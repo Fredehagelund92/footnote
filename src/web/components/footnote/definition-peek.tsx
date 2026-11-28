@@ -21,7 +21,7 @@ export function DefinitionPeek({ name }: { name: string }) {
     )
   return (
     <React.Suspense fallback={<DockWaiting title="Definition" />}>
-      <DefinitionPanel key={d.name} d={d} parts={familyParts} />
+      <DefinitionPanel d={d} parts={familyParts} />
     </React.Suspense>
   )
 }

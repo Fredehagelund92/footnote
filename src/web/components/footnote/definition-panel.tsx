@@ -77,7 +77,9 @@ export default function DefinitionPanel({ d, parts }: { d: Definition; parts: Fa
           )
         }
       >
-        <div className="flex flex-col gap-6 px-4 py-6 @md:px-5">
+        {/* Keyed by the name, so stepping to another definition starts its body afresh while the
+            frame, and the focus in its title, stay. */}
+        <div key={d.name} className="flex flex-col gap-6 px-4 py-6 @md:px-5">
           <div>
             {family ? (
               <FamilyHead name={d.name} family={family} count={family.variants.length} />

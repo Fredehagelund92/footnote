@@ -4,11 +4,11 @@ line: Changes people notice, newest first.
 reviewed: 2026-11-28
 ---
 
-## A definition's quick view matches its page
+## A definition's side panel matches its page
 
 2026-11-28
 
-The panel that opens a definition beside Context, Ask and the Inbox now reads like its page: what it means first, in large words, its other names in one line with Add a name, a metric's Built from tree, the context about it, then the same closed rows.
+The side panel that opens a definition beside Context, Ask and the Inbox now reads like its page: what it means first, in large words, its other names in one line with Add a name, a metric's Built from tree, the context about it, then the same closed rows.
 
 A family's Variants row there shows the values its variants hold, with the usual variant, which an owner can change. See [Definitions and synonyms](definitions-and-synonyms.md#a-definitions-page).
 
