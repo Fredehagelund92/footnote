@@ -1,10 +1,10 @@
 ---
 title: Connect an agent
-line: One prompt for Claude, Cursor or another agent, and what approving does.
+line: Connect Claude, ChatGPT, Cursor or another agent, and what approving does.
 group: Start
 order: 3
-minutes: 5
-reviewed: 2026-11-27
+minutes: 7
+reviewed: 2026-11-28
 open:
   label: Open Agents and access
   href: /settings/agents
@@ -12,21 +12,56 @@ does:
   paste-the-prompt: connect_agent
 ---
 
-Connect Claude, Cursor or another agent, so it reads your published context before it answers a question about the numbers.
+Connect the AI you already use, so it answers from your team's checked context: it reads what your team published before it answers a question about the numbers.
 
 ## Before you start
 
 You need to be signed in. Anyone in the workspace can connect their own agent. In Agents and access, an admin sees every agent, and anyone else sees their own. An agent reads only context an owner has published, never comments, and a draft only for the person it writes with: [How agents use it](how-agents-use-it.md).
 
-A job that runs on its own, with nobody there to approve a sign-in, does not use this prompt. It uses an access key, which an admin makes in Agents and access, under Tools and access keys.
+Until you have connected one, Ask and Definitions show a quiet Connect your AI line with the logos of the agents it knows. Choose yours there and copy what it needs, the address or the prompt, and the line says when your agent has signed in. Its menu also opens every step. A workspace whose agents can't connect, such as the online trial, doesn't show it.
+
+A job that runs on its own, with nobody there to approve a sign-in, does not use these steps. It uses an access key, which an admin makes in Agents and access, under Tools and access keys.
+
+## Choose your agent
+
+![Connect an agent in Agents and access: a choice of Claude, Claude Code, Cursor, ChatGPT and Other agents, with Claude chosen and its steps under it, and under them the line that says whether an agent is connected.](../images/docs/agents-light.webp)
+
+Open **Settings**, then **Agents and access**, and choose your agent in Connect an agent. Each one's steps follow its maker's own help page: [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), [Claude Code](https://code.claude.com/docs/en/mcp), [Cursor](https://cursor.com/docs/mcp), [ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt), [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) and [Codex](https://developers.openai.com/codex/mcp).
+
+### Claude, on the web or the desktop
+
+Claude takes the address as a custom connector, and the connector then works on the web and in the desktop app.
+
+1. Copy the address.
+2. In Claude, open Customize, then Connectors. Press + Add, then Add custom connector.
+3. Give it a name, paste the address, and press Continue.
+4. Keep Sign in now and the sign-in Claude recommends, press Add, and approve the connection in the browser.
+
+Every Claude plan can add one, and the Free plan takes one custom connector. On a Team or Enterprise plan, an owner adds it under Organization settings, Connectors. Each person then presses Connect beside it under Customize, Connectors.
+
+Claude's app has no instructions file. To have it check first in every chat of a Project, paste the line the steps give into the Project's instructions.
+
+### ChatGPT
+
+ChatGPT takes the address as a custom MCP server, which it calls a plugin, on the web.
+
+1. Copy the address.
+2. In ChatGPT, open Plugins. Press +, then Add custom MCP server.
+3. Give it a name, paste the address under Connection, and choose OAuth.
+4. Tick I understand and want to continue, press Create as a plugin, and approve the connection in the browser.
+
+On a Business, Enterprise or Edu plan, an admin or owner adds it. Each person then connects it under Settings, Plugins. On Pro, ChatGPT can only read. OpenAI's help doesn't say whether Plus or Free can add one.
+
+### Claude Code, Cursor and other agents
+
+A coding agent takes one prompt and does the rest itself. Choose Claude Code, Cursor or Other agents.
+
+1. Press **Copy prompt** and paste it into your agent.
+2. Let the agent run it. It adds the connection, writes one line into the project's instructions file (CLAUDE.md if there is one, otherwise AGENTS.md), and tells you how to sign in. It never asks for a key.
+
+Claude Code also has the one command to copy, and Cursor has **Add to Cursor**, which adds it in one click. Each one's own steps are under Prefer to do it by hand. Under Other agents they are for VS Code, with a link that installs it, for Codex, and for any agent that can add a server by its address.
 
 ## Paste the prompt
-
-![Connect an agent in Agents and access: the prompt to paste into your agent, with Copy prompt, and under it the line that says whether an agent is connected.](../images/docs/agents-light.webp)
-
-1. Open **Settings**, then **Agents and access**.
-2. Press **Copy prompt** and paste it into your agent.
-3. Let the agent run it. It adds the connection, writes one line into the project's instructions file (CLAUDE.md if there is one, otherwise AGENTS.md), and tells you how to sign in. It never asks for a key.
 
 <!-- include prompt -->
 
@@ -46,6 +81,8 @@ Before you answer a question about a company metric, call get_context first and 
 
 <!-- /include -->
 
+In technical terms, your workspace is a remote MCP server, over HTTP, that signs agents in through the browser (OAuth). Agents and access shows its address.
+
 ## Approve it once
 
 ![The screen that asks whether to let Claude Code use your workspace as you. It lists Read context, Report what is missing or wrong and Suggest changes, says it sees only what you can see, names who is signed in, and has Allow and Don't allow.](../images/docs/approve-light.webp)
@@ -53,10 +90,6 @@ Before you answer a question about a company metric, call get_context first and 
 Your browser opens a screen that names the agent and what it can do: read published context, and send a report or a suggestion after you say yes. Choose Allow. The page says Connected, with the agent's name and yours, and it joins Connected agents.
 
 The agent stays connected for 30 days, or until it goes 7 days unused. Then it asks you to approve it again.
-
-> **Cursor and VS Code.** They have one-click install links on the same page. Claude's app and ChatGPT take the address as a connector; their steps are under Prefer to do it by hand. Codex signs in with its one command, which opens the browser; `codex mcp login` is only for when it did not.
-
-> **Claude's app.** It has no instructions file. Its steps give the line to paste into a Project's instructions instead.
 
 ## If nothing signs in
 

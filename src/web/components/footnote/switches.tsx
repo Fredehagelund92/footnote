@@ -99,6 +99,7 @@ export function TextSwitch<T extends string>({
   onChange,
   lead,
   separator,
+  wrap,
   className,
 }: {
   /** The group's name for screen readers. */
@@ -111,21 +112,26 @@ export function TextSwitch<T extends string>({
   lead?: string
   /** A quiet mark between the words, for the sentence form. */
   separator?: string
+  /** Let the choices go onto a second row where there is no room for them on one. */
+  wrap?: boolean
   className?: string
 }) {
-  const wrap = React.useRef<HTMLDivElement>(null)
+  const group = React.useRef<HTMLDivElement>(null)
   // The underline slides only when the choice changes; a label growing (a count) just moves it.
   const [bar, setBar] = React.useState<{
     left: number
+    top: number
     width: number
     of: T
     slide: boolean
   } | null>(null)
   React.useLayoutEffect(() => {
-    const el = wrap.current?.querySelector<HTMLElement>(`[data-value="${value}"]`)
+    const el = group.current?.querySelector<HTMLElement>(`[data-value="${value}"]`)
     if (el)
       setBar((b) => ({
         left: el.offsetLeft,
+        // One pixel under the choice's foot, so on a second row it sits under that row.
+        top: el.offsetTop + el.offsetHeight - 1,
         width: el.offsetWidth,
         of: value,
         slide: !!b && b.of !== value,
@@ -140,11 +146,11 @@ export function TextSwitch<T extends string>({
     <div className={cn('flex items-center gap-2 text-sm', className)}>
       {lead && <span className="text-muted-foreground">{lead}</span>}
       <div
-        ref={wrap}
+        ref={group}
         role="radiogroup"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="relative flex items-center gap-3"
+        className={cn('relative flex items-center gap-x-3', wrap && 'flex-wrap')}
       >
         {options.map((o, i) => {
           const on = o.value === value
@@ -185,10 +191,10 @@ export function TextSwitch<T extends string>({
           <span
             aria-hidden
             className={cn(
-              'pointer-events-none absolute -bottom-px h-0.5 rounded-full bg-foreground',
+              'pointer-events-none absolute h-0.5 rounded-full bg-foreground',
               bar.slide && 'transition-[left,width] duration-(--dur-3) ease-out',
             )}
-            style={{ left: bar.left, width: bar.width }}
+            style={{ left: bar.left, top: bar.top, width: bar.width }}
           />
         )}
       </div>

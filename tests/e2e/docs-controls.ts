@@ -18,6 +18,8 @@ export type DocControl = {
   drawn: Drawn
   /** A button to press first, by its name, when the control is in what it opens. */
   open?: string
+  /** A choice to make first, by its name, when the control is drawn for one choice only. */
+  choose?: string
   /** Drawn only once an admin has turned writing help on, which the check does first. */
   writingHelp?: boolean
 }
@@ -25,7 +27,20 @@ export type DocControl = {
 export const docControls: DocControl[] = [
   { phrase: 'Settings', page: 'connect-an-agent', at: '/inbox', drawn: 'link' },
   { phrase: 'Agents and access', page: 'connect-an-agent', at: '/settings/general', drawn: 'link' },
-  { phrase: 'Copy prompt', page: 'connect-an-agent', at: '/settings/agents', drawn: 'button' },
+  {
+    phrase: 'Copy prompt',
+    page: 'connect-an-agent',
+    at: '/settings/agents',
+    drawn: 'button',
+    choose: 'Claude Code',
+  },
+  {
+    phrase: 'Add to Cursor',
+    page: 'connect-an-agent',
+    at: '/settings/agents',
+    drawn: 'link',
+    choose: 'Cursor',
+  },
   { phrase: 'Disconnect', page: 'connect-an-agent', at: '/settings/agents', drawn: 'button' },
   { phrase: 'Ask', page: 'ask-a-question', at: '/inbox', drawn: 'link' },
   { phrase: 'Read as', page: 'ask-a-question', at: '/ask?example=grounded', drawn: 'text' },

@@ -1,0 +1,150 @@
+import * as React from 'react'
+import claude from '@/assets/logos/claude.svg?no-inline'
+import cursor from '@/assets/logos/cursor.svg?no-inline'
+import openai from '@/assets/logos/openai.svg?no-inline'
+import {
+  ChevronDownIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+  LoaderCircleIcon,
+} from '@/components/icons'
+import { CopiedIcon, useCopied } from '@/components/footnote/copied-icon'
+import { ToolLogo } from '@/components/footnote/tool-logo'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useAgentConnections, useSettings } from '@/api/queries'
+import { promptOf, promptParts } from '@/lib/agent-prompt'
+import { CLIENTS, readClient, saveClient, type Client } from '@/lib/connect-clients'
+import { liveCopy } from '@/lib/connect'
+import { useLive } from '@/lib/connect-live'
+import { open } from '@/lib/events'
+import { useMe } from '@/lib/workspace'
+import { cn } from '@/lib/utils'
+
+// Connect your AI: one quiet line on Ask and Definitions for someone who has not connected an
+// agent yet. The logos of the agents Connect an agent has steps for, which agent is theirs, and one
+// copy: the prompt a coding agent runs, or the address Claude's app and ChatGPT take as a
+// connector. Then it says, as the live line does, whether the agent signed in. A workspace with no
+// address for agents (the hosted trial) shows nothing, nor does it once the person has an agent.
+
+const LOGOS: Record<Client, string | undefined> = {
+  'claude-app': claude,
+  'claude-code': claude,
+  cursor,
+  chatgpt: openai,
+  other: undefined,
+}
+
+/** The bar, where the person has no agent of their own yet and the workspace has an address for one. */
+export function ConnectBar({ className }: { className?: string }) {
+  const address = useSettings().mcpAddress
+  const me = useMe()
+  const mine = useAgentConnections().some((r) => r.kind === 'app' && r.who === me.name)
+  // Once shown it stays for this visit, so the agent that just signed in is said to have.
+  const [shown] = React.useState(!mine)
+  if (!address || !shown) return null
+  return <Bar address={address} className={className} />
+}
+
+function Bar({ address, className }: { address: string; className?: string }) {
+  const [client, setClient] = React.useState(readClient)
+  const { live, start, me } = useLive()
+  const [copied, copyNow] = useCopied()
+  const chosen = CLIENTS.find((c) => c.id === client)!
+  const pick = (c: Client) => {
+    setClient(c)
+    saveClient(c)
+  }
+  const copy = () => {
+    copyNow(chosen.copies === 'prompt' ? promptOf(promptParts(address)) : address)
+    if (chosen.copies === 'prompt') start('prompt', chosen.agent)
+    else start(chosen.id)
+  }
+  const said =
+    live.phase === 'idle'
+      ? undefined
+      : liveCopy(live.phase, live.via, live.agent ?? 'your agent', me)
+  // Where waiting stalls, the live line lists what usually helps: here, the steps hold it.
+  const stalled = live.phase === 'hint' || live.phase === 'timeout' || live.phase === 'declined'
+  const spin = 'shrink-0 animate-spin text-primary'
+  const icon = {
+    idle: null,
+    waiting: <LoaderCircleIcon aria-hidden className={spin} />,
+    hint: <LoaderCircleIcon aria-hidden className={spin} />,
+    connected: <CircleCheckIcon aria-hidden className="shrink-0 text-primary" />,
+    timeout: <ClockIcon aria-hidden className="shrink-0 text-muted-foreground" />,
+    declined: <CircleXIcon aria-hidden className="shrink-0 text-destructive" />,
+  }[live.phase]
+  return (
+    <section
+      aria-label="Connect your AI"
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 text-sm', className)}
+    >
+      {/* Its words keep a width of their own, so on a phone the buttons go onto a row under them. */}
+      <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+        <span aria-hidden className="flex shrink-0 gap-1">
+          {[claude, cursor, openai].map((logo) => (
+            <ToolLogo key={logo} c={{ logo }} size="sm" />
+          ))}
+        </span>
+        <p role="status" className="flex min-w-0 items-center gap-1.5 text-pretty [&>svg]:size-4">
+          {icon}
+          <span>
+            <span className="font-medium">{said?.title ?? 'Connect your AI'}</span>{' '}
+            <span className="text-muted-foreground">
+              {!said ? "to your team's checked context." : live.phase === 'waiting' && said.body}
+            </span>
+          </span>
+        </p>
+      </div>
+      {live.phase !== 'connected' && (
+        <div className="flex shrink-0 items-center gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" aria-label={`Your AI: ${chosen.name}`} className="px-2" />
+              }
+            >
+              {LOGOS[client] && <ToolLogo c={{ logo: LOGOS[client] }} size="sm" />}
+              {chosen.name}
+              <ChevronDownIcon aria-hidden className="size-3.5 opacity-60" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuRadioGroup
+                aria-label="Your AI"
+                value={client}
+                onValueChange={(v) => pick(v as Client)}
+              >
+                {CLIENTS.map((c) => (
+                  <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
+                    {c.name}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => open('connect')}>See every step</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" onClick={copy}>
+            <CopiedIcon copied={copied} data-icon="inline-start" />
+            {copied ? 'Copied' : chosen.copies === 'prompt' ? 'Copy prompt' : 'Copy address'}
+          </Button>
+          {stalled && (
+            <Button variant="ghost" onClick={() => open('connect')}>
+              Steps
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}

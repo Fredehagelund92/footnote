@@ -13,6 +13,7 @@ import { toast } from '@/lib/toast'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { FrameSection } from '@/components/footnote/frame'
 import { PublicGuideLink } from '@/components/footnote/guide-link'
+import { TextSwitch } from '@/components/footnote/switches'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'
@@ -32,38 +33,20 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 import { AgentPreviewLink } from '@/components/agent-preview'
-import {
-  CHECKS,
-  TOOL_NAMES,
-  claudeCodeCommand,
-  cursorLink,
-  guide,
-  guidesFor,
-  liveCopy,
-  promptOf,
-  promptParts,
-  vscodeLink,
-  type AgentId,
-  type Via,
-} from '@/lib/agents'
-import { CHECK_MS, HINT_MS, phaseAt, STOP_MS, type LivePhase } from '@/lib/connect'
+import { CHECKS, TOOL_NAMES, cursorLink, guide, guidesFor, vscodeLink } from '@/lib/agents'
+import { claudeCodeCommand, promptOf, promptParts } from '@/lib/agent-prompt'
+import { liveCopy, type AgentId, type Via } from '@/lib/connect'
+import { CLIENTS, readClient, saveClient, type Client } from '@/lib/connect-clients'
+import { useLive, type Live } from '@/lib/connect-live'
 import { onOpen } from '@/lib/events'
-import { storageKey } from '@/lib/brand'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/api'
-import {
-  agentConnectionsQuery,
-  connectReviewQuery,
-  useAgentConnections,
-  useSettings,
-} from '@/api/queries'
-import { useMe } from '@/lib/workspace'
+import { useAgentConnections, useSettings } from '@/api/queries'
 import { friendlyAgentName } from '@domain/app-family'
 
-// Connect an agent: one prompt first, shown in full and copied exactly as shown, with a live line
-// that watches for the sign-in; then one cell per agent for a quick start, with the one-click links
-// where a client has them; then every agent's steps by hand, in a fold. The Settings page and the
-// Connect an agent dialog (user menu, palette, setup checklist) show this same body.
+// Connect an agent: what it gives first, then one switch per agent. Claude's app and ChatGPT take
+// the address as a connector, with their steps; a coding agent gets one prompt, shown in full and
+// copied exactly as shown, with its steps by hand in a fold. Under every agent, a live line watches
+// for the sign-in. The Settings page and the Connect an agent dialog (user menu, palette, setup
+// checklist, the Connect your AI bar) show this same body, on the agent the person chose last.
 
 const copy = (text: string) => navigator.clipboard?.writeText(text).catch(() => undefined)
 
@@ -79,78 +62,20 @@ function useConnectWords() {
   }, [address])
 }
 
-/** The name an agent reports when it signs in; a pasted prompt is most often run in Claude Code. */
-const agentOf = (via: Via) =>
-  via === 'prompt' ? 'Claude Code' : guide(via).name === 'Your agent' ? 'ChatGPT' : guide(via).name
-
-/** `asks`: a wait the person started, so the page asks whether an agent signed in; a review state waits for nobody. */
-type Live = { phase: LivePhase; via: Via; started: number; asks?: boolean; agent?: string }
-
-/** A state from the review flag: it waits for nobody, so each state stays until acted on. */
-function fromFlag(flag?: LivePhase): Live {
-  const now = Date.now()
-  return {
-    phase: flag ?? 'idle',
-    via: 'prompt',
-    started: flag === 'hint' ? now - HINT_MS : now,
-    agent: 'Claude Code',
-  }
-}
-
-/**
- * The live line's state: every few seconds it asks whether an agent signed in since the wait began
- * (in the mock, one signs in 8 seconds after a copy), and a review address shows any state.
- */
-function useLive() {
-  const me = useMe()
-  const queryClient = useQueryClient()
-  const flag = useQuery(connectReviewQuery()).data ?? undefined
-  const [live, setLive] = React.useState<Live>(() => fromFlag(flag))
-  // A new review flag starts that state over, during render rather than after it.
-  const [shownFlag, setShownFlag] = React.useState(flag)
-  if (flag !== shownFlag) {
-    setShownFlag(flag)
-    setLive(fromFlag(flag))
-  }
-
-  const waiting = live.phase === 'waiting' || live.phase === 'hint'
-  React.useEffect(() => {
-    if (!waiting) return
-    const check = async () => {
-      const elapsed = Date.now() - live.started
-      const answer =
-        live.asks && elapsed < STOP_MS
-          ? await api.checkConnect({ since: live.started, agent: live.agent ?? 'Claude Code' })
-          : { state: 'waiting' as const }
-      const phase: LivePhase =
-        answer.state === 'connected' || answer.state === 'declined'
-          ? answer.state
-          : phaseAt(elapsed)
-      if (phase === 'connected')
-        void queryClient.invalidateQueries({ queryKey: agentConnectionsQuery().queryKey })
-      // The agent that signed in, or was declined, as it named itself.
-      const agent = 'agent' in answer && answer.agent ? answer.agent : undefined
-      setLive((l) => (l.phase === phase ? l : { ...l, phase, ...(agent ? { agent } : {}) }))
-    }
-    const t = setInterval(() => void check(), CHECK_MS)
-    return () => clearInterval(t)
-  }, [waiting, live, queryClient])
-
-  const start = (via: Via) =>
-    setLive({ phase: 'waiting', via, started: Date.now(), asks: true, agent: agentOf(via) })
-  return { live, start, again: () => start(live.via), me: me.name }
-}
+/** What the page and the dialog say under their title: what connecting gives, then what to do. */
+export const CONNECT_LINE =
+  "Your AI answers from your team's checked context. Choose yours, then approve the connection once, in the browser."
 
 /* ---------- The prompt ---------- */
 
-function PromptCard({ onCopy }: { onCopy: () => void }) {
+function PromptCard({ agent, onCopy }: { agent: string; onCopy: () => void }) {
   const { parts, prompt } = useConnectWords()
   const [copied, copyNow] = useCopied()
   return (
     <figure className="border bg-background" aria-labelledby="connect-prompt-label">
       <figcaption className="flex min-h-11 items-center justify-between gap-3 border-b bg-band py-1.5 pr-1.5 pl-3">
         <span id="connect-prompt-label" className="text-xs text-muted-foreground">
-          Paste this into your agent
+          Paste this into {agent}
         </span>
         <Button
           onClick={() => {
@@ -248,7 +173,9 @@ function LiveLine({
             {phase === 'timeout' && <Button onClick={onAgain}>Keep waiting</Button>}
             <Button variant="outline" onClick={onCopyAgain}>
               <CopyIcon data-icon="inline-start" />
-              Copy prompt again
+              {live.via === 'claude-app' || live.via === 'chatgpt'
+                ? 'Copy address again'
+                : 'Copy prompt again'}
             </Button>
           </div>
         )}
@@ -257,159 +184,7 @@ function LiveLine({
   )
 }
 
-/* ---------- The quick cells ---------- */
-
-function CopyButton({ label, text, onCopy }: { label: string; text: string; onCopy: () => void }) {
-  const [copied, copyNow] = useCopied()
-  return (
-    <Button
-      variant="outline"
-      onClick={() => {
-        copyNow(text)
-        onCopy()
-      }}
-    >
-      <CopiedIcon copied={copied} data-icon="inline-start" />
-      {copied ? 'Copied' : label}
-    </Button>
-  )
-}
-
-function LinkButton({ label, href, onOpen }: { label: string; href: string; onOpen: () => void }) {
-  return (
-    <a href={href} onClick={onOpen} className={cn(buttonVariants({ variant: 'outline' }))}>
-      <PlugIcon data-icon="inline-start" />
-      {label}
-    </a>
-  )
-}
-
-/** A quiet text button inside a cell: the Claude switch, and the way into an agent's steps. */
-function TextButton({ children, ...props }: React.ComponentProps<'button'>) {
-  return (
-    <button
-      type="button"
-      className="-mx-1 inline-flex min-h-6 items-center rounded-sm px-1 text-xs text-muted-foreground underline decoration-muted-foreground/40 underline-offset-4 outline-none hover:text-foreground hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      {...props}
-    >
-      {children}
-    </button>
-  )
-}
-
-const CLAUDE_KEY = storageKey('connect-claude')
-function readClaude(): 'code' | 'app' {
-  try {
-    return sessionStorage.getItem(CLAUDE_KEY) === 'app' ? 'app' : 'code'
-  } catch {
-    return 'code'
-  }
-}
-
-function Cell({
-  logo,
-  name,
-  hint,
-  children,
-  switcher,
-}: {
-  logo: string
-  name: string
-  hint: string
-  children: React.ReactNode
-  switcher?: React.ReactNode
-}) {
-  return (
-    <li className="grid grid-cols-(--cols-lead-auto) items-start gap-x-3 gap-y-2 bg-background p-4 min-[28rem]:flex min-[28rem]:min-h-40 min-[28rem]:flex-col md:p-5">
-      <ToolLogo c={{ logo }} />
-      <div>
-        <p className="text-sm font-medium">{name}</p>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {hint}
-        </p>
-        {switcher}
-      </div>
-      <div className="col-start-2 mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 min-[28rem]:pt-1">
-        {children}
-      </div>
-    </li>
-  )
-}
-
-function QuickCells({
-  start,
-  showSteps,
-}: {
-  start: (via: Via) => void
-  showSteps: (id: AgentId) => void
-}) {
-  const { address } = useConnectWords()
-  const [claude, setClaude] = React.useState(readClaude)
-  const pick = (v: 'code' | 'app') => {
-    setClaude(v)
-    try {
-      sessionStorage.setItem(CLAUDE_KEY, v)
-    } catch {
-      // Remembering the choice is a convenience only.
-    }
-  }
-  return (
-    <ul
-      aria-label="Start from your agent"
-      className="grid grid-cols-1 gap-px border-t bg-border min-[28rem]:grid-cols-2 @3xl/main:grid-cols-4"
-    >
-      <Cell
-        logo={guide('claude-code').logo}
-        name="Claude"
-        hint={
-          claude === 'code' ? 'Claude Code, in a terminal' : 'The app, on the web or the desktop'
-        }
-        switcher={
-          <TextButton onClick={() => pick(claude === 'code' ? 'app' : 'code')}>
-            {claude === 'code' ? 'Use the app instead' : 'Use Claude Code instead'}
-          </TextButton>
-        }
-      >
-        {claude === 'code' ? (
-          <CopyButton
-            label="Copy command"
-            text={claudeCodeCommand(address)}
-            onCopy={() => start('claude-code')}
-          />
-        ) : (
-          <>
-            <CopyButton label="Copy address" text={address} onCopy={() => start('claude-app')} />
-            <TextButton onClick={() => showSteps('claude-app')}>Steps</TextButton>
-          </>
-        )}
-      </Cell>
-      <Cell logo={guide('cursor').logo} name="Cursor" hint="In the editor">
-        <LinkButton
-          label="Add to Cursor"
-          href={cursorLink(undefined, address)}
-          onOpen={() => start('cursor')}
-        />
-      </Cell>
-      <Cell logo={guide('vscode').logo} name="VS Code" hint="With Copilot">
-        <LinkButton
-          label="Install in VS Code"
-          href={vscodeLink(undefined, address)}
-          onOpen={() => start('vscode')}
-        />
-      </Cell>
-      <Cell
-        logo={guide('chatgpt').logo}
-        name="ChatGPT and others"
-        hint="Any other agent that can connect by address (MCP)"
-      >
-        <CopyButton label="Copy address" text={address} onCopy={() => start('other')} />
-        <TextButton onClick={() => showSteps('chatgpt')}>Steps</TextButton>
-      </Cell>
-    </ul>
-  )
-}
-
-/* ---------- By hand ---------- */
+/* ---------- Steps ---------- */
 
 export function SetupLine({ line, onCopy }: { line: string; onCopy?: () => void }) {
   const [copied, copyNow] = useCopied()
@@ -438,67 +213,235 @@ export function SetupLine({ line, onCopy }: { line: string; onCopy?: () => void 
   )
 }
 
-function ByHand({
-  shown,
-  onShow,
+/** One agent's steps, numbered; a copy in the first step starts the wait for it. */
+function Steps({
+  id,
   start,
-  pad,
+  className,
 }: {
-  shown?: AgentId
-  onShow: (id?: AgentId) => void
+  id: AgentId
   start: (via: Via) => void
-  pad: string
+  className?: string
 }) {
   const { guides } = useConnectWords()
+  const g = guides.find((x) => x.id === id)!
+  return (
+    <ol className={cn('flex max-w-208 flex-col gap-3', className)}>
+      {g.steps.map((s, i) => (
+        <li key={i} className="grid grid-cols-(--cols-lead-6) gap-x-3 gap-y-2">
+          <span
+            aria-hidden
+            className="grid size-6 place-items-center border text-xs font-medium tabular-nums"
+          >
+            {i + 1}
+          </span>
+          <span className="self-center text-sm text-pretty">{s.what}</span>
+          {s.copy && (
+            <div className="col-start-2 min-w-0">
+              <SetupLine line={s.copy} onCopy={i === 0 ? () => start(g.id) : undefined} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** A quiet line under an agent's steps: who may add it, and what its maker's help page does not say. */
+function Note({ children }: { children: React.ReactNode }) {
+  return <p className="text-xs text-pretty text-muted-foreground">{children}</p>
+}
+
+/** What the browser asks when the agent signs in: the consent page (pages/connect-approve.tsx). */
+function Approving({ agent }: { agent: string }) {
+  return (
+    <p className="text-sm text-pretty text-muted-foreground">
+      To approve, a browser window asks whether to let {agent} use your workspace as you. It lists
+      what {agent} may do, such as read context and report what is missing or wrong. Choose Allow.
+    </p>
+  )
+}
+
+/** Several agents' steps, each in its own fold: the Other agents switch. */
+function Folds({ ids, start, pad }: { ids: AgentId[]; start: (via: Via) => void; pad: string }) {
+  const { address } = useConnectWords()
+  const [shown, setShown] = React.useState<AgentId>()
   return (
     <ul aria-label="Each agent's steps" className="border-t">
-      {guides.map((g) => {
-        const open = g.id === shown
+      {ids.map((id) => {
+        const g = guide(id)
         return (
           <Collapsible
-            key={g.id}
-            open={open}
-            onOpenChange={(o) => onShow(o ? g.id : undefined)}
-            render={<li id={`guide-${g.id}`} className="scroll-mt-4 border-t first:border-t-0" />}
+            key={id}
+            open={shown === id}
+            onOpenChange={(o) => setShown(o ? id : undefined)}
+            render={<li className="border-t first:border-t-0" />}
           >
             <h4>
               <FoldTrigger
                 lead={<ToolLogo c={g} size="sm" />}
-                label={
-                  g.id === 'claude-app'
-                    ? 'Claude, the app'
-                    : g.id === 'other'
-                      ? 'Other agents'
-                      : g.name
-                }
+                label={id === 'other' ? 'Any other agent' : g.name}
                 // The chevron lines up with the section header's above it.
                 className={cn('min-h-12 gap-3', pad, 'pr-5.5 md:pr-6.5')}
               />
             </h4>
-            <CollapsibleContent id={`by-hand-${g.id}`} keepMounted>
-              <ol className={cn('flex max-w-208 flex-col gap-3 pt-1 pb-4', pad)}>
-                {g.steps.map((s, i) => (
-                  <li key={i} className="grid grid-cols-(--cols-lead-6) gap-x-3 gap-y-2">
-                    <span
-                      aria-hidden
-                      className="grid size-6 place-items-center border text-xs font-medium tabular-nums"
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="self-center text-sm text-pretty">{s.what}</span>
-                    {s.copy && (
-                      <div className="col-start-2 min-w-0">
-                        <SetupLine line={s.copy} onCopy={i === 0 ? () => start(g.id) : undefined} />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ol>
+            <CollapsibleContent id={`by-hand-${id}`} keepMounted>
+              <div className={cn('flex flex-col items-start gap-3 pt-1 pb-4', pad)}>
+                {id === 'vscode' && (
+                  <LinkButton
+                    label="Install in VS Code"
+                    href={vscodeLink(undefined, address)}
+                    onOpen={() => start('vscode')}
+                  />
+                )}
+                <Steps id={id} start={start} className="self-stretch" />
+              </div>
             </CollapsibleContent>
           </Collapsible>
         )
       })}
     </ul>
+  )
+}
+
+function LinkButton({ label, href, onOpen }: { label: string; href: string; onOpen: () => void }) {
+  return (
+    <a href={href} onClick={onOpen} className={cn(buttonVariants({ variant: 'outline' }))}>
+      <PlugIcon data-icon="inline-start" />
+      {label}
+    </a>
+  )
+}
+
+function CopyButton({ label, text, onCopy }: { label: string; text: string; onCopy: () => void }) {
+  const [copied, copyNow] = useCopied()
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        copyNow(text)
+        onCopy()
+      }}
+    >
+      <CopiedIcon copied={copied} data-icon="inline-start" />
+      {copied ? 'Copied' : label}
+    </Button>
+  )
+}
+
+/* ---------- One agent ---------- */
+
+/** What the switch shows for an app that takes the address: its steps, who may add it, the approval. */
+function AppAgent({
+  client,
+  start,
+}: {
+  client: 'claude-app' | 'chatgpt'
+  start: (via: Via) => void
+}) {
+  return client === 'claude-app' ? (
+    <>
+      <p className="text-sm text-pretty">
+        Add the address to Claude as a custom connector. It works on the web and in the desktop app.
+      </p>
+      <Steps id="claude-app" start={start} />
+      <Approving agent="Claude" />
+      <Note>
+        Every Claude plan can add one, and the Free plan takes one custom connector. On a Team or
+        Enterprise plan, an owner adds it under Organization settings, Connectors. Each person then
+        presses Connect beside it under Customize, Connectors.
+      </Note>
+    </>
+  ) : (
+    <>
+      <p className="text-sm text-pretty">
+        Add the address to ChatGPT on the web as a custom MCP server, which ChatGPT calls a plugin.
+      </p>
+      <Steps id="chatgpt" start={start} />
+      <Approving agent="ChatGPT" />
+      <Note>
+        On a Business, Enterprise or Edu plan, an admin or owner adds it. Each person then connects
+        it under Settings, Plugins. On Pro, ChatGPT can only read. OpenAI&apos;s help doesn&apos;t
+        say whether Plus or Free can add one.
+      </Note>
+    </>
+  )
+}
+
+/** What the switch shows for a coding agent: the prompt and its quick link; its steps by hand are in ByHand. */
+function CodingAgent({
+  client,
+  start,
+}: {
+  client: 'claude-code' | 'cursor' | 'other'
+  start: (via: Via, agent?: string) => void
+}) {
+  const { address } = useConnectWords()
+  const info = CLIENTS.find((c) => c.id === client)!
+  return (
+    <>
+      <PromptCard
+        agent={client === 'other' ? 'your agent' : info.name}
+        onCopy={() => start('prompt', info.agent)}
+      />
+      <p className="-mt-1.5 text-xs text-muted-foreground">
+        It adds the connection, writes one line into the agent&apos;s instructions, and tells you
+        how to sign in. It never asks for a key.
+      </p>
+      {client === 'claude-code' && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+          Or run the one command yourself:
+          <CopyButton
+            label="Copy command"
+            text={claudeCodeCommand(address)}
+            onCopy={() => start('claude-code')}
+          />
+        </div>
+      )}
+      {client === 'cursor' && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+          Or add it in one click:
+          <LinkButton
+            label="Add to Cursor"
+            href={cursorLink(undefined, address)}
+            onOpen={() => start('cursor')}
+          />
+        </div>
+      )}
+    </>
+  )
+}
+
+/** A coding agent's steps by hand, in a fold under the live line. */
+function ByHand({
+  client,
+  start,
+  pad,
+}: {
+  client: Client
+  start: (via: Via) => void
+  pad: string
+}) {
+  if (client === 'claude-app' || client === 'chatgpt') return null
+  return (
+    <FrameSection
+      title="Prefer to do it by hand"
+      description={
+        client === 'other'
+          ? 'VS Code, Codex and any other agent, if you would rather type the steps yourself.'
+          : 'Its own steps, if you would rather type them yourself.'
+      }
+      level={3}
+      collapsible
+      defaultOpen={false}
+      className="border-t"
+    >
+      {client === 'other' ? (
+        <Folds ids={['vscode', 'codex', 'other']} start={start} pad={pad} />
+      ) : (
+        <Steps id={client} start={start} className={cn('border-t pt-4 pb-5', pad)} />
+      )}
+    </FrameSection>
   )
 }
 
@@ -540,61 +483,57 @@ export function ConnectAgent({ inDialog }: { inDialog?: boolean }) {
   )
 }
 
+/** Each agent's logo in the switch, where it has one, on its white tile as everywhere. */
+const switchLogo = (c: Client) => (c === 'other' ? undefined : <ToolLogo c={guide(c)} size="sm" />)
+
 function ConnectBody({ inDialog }: { inDialog?: boolean }) {
-  const { prompt } = useConnectWords()
+  const { prompt, address } = useConnectWords()
   const { live, start, again, me } = useLive()
-  const [fold, setFold] = React.useState(false)
-  const [shown, setShown] = React.useState<AgentId>()
-  const pad = inDialog ? 'px-4' : 'px-4 md:px-5'
-  const showSteps = (id: AgentId) => {
-    setFold(true)
-    setShown(id)
-    requestAnimationFrame(() => {
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-      document
-        .getElementById(`guide-${id}`)
-        ?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
-    })
+  const [client, setClient] = React.useState(readClient)
+  const pick = (c: Client) => {
+    setClient(c)
+    saveClient(c)
   }
+  const pad = inDialog ? 'px-4' : 'px-4 md:px-5'
+  const app = client === 'claude-app' || client === 'chatgpt'
   return (
     <div className="flex flex-col">
       <div className={cn('flex max-w-208 flex-col gap-4 pb-5', pad, inDialog && 'pt-4')}>
-        <PromptCard onCopy={() => start('prompt')} />
-        <p className="-mt-1.5 text-xs text-muted-foreground">
-          It adds the connection, writes one line into the agent's instructions, and tells you how
-          to sign in. It never asks for a key.
-        </p>
+        <TextSwitch
+          label="Your AI"
+          value={client}
+          onChange={pick}
+          wrap
+          options={CLIENTS.map((c) => ({ value: c.id, label: c.name, icon: switchLogo(c.id) }))}
+        />
+        {app ? (
+          <AppAgent client={client} start={start} />
+        ) : (
+          <CodingAgent client={client} start={start} />
+        )}
         <LiveLine
           live={live}
           me={me}
           onAgain={again}
           onCopyAgain={() => {
-            void copy(prompt)
-            start('prompt')
+            const viaApp = live.via === 'claude-app' || live.via === 'chatgpt'
+            void copy(viaApp ? address : prompt)
+            if (viaApp) start(live.via)
+            else start('prompt', live.agent)
           }}
         />
+        <p className="text-xs text-pretty text-muted-foreground">
+          In technical terms, this is a remote MCP server at {address}, over HTTP, that signs agents
+          in through the browser (OAuth).
+        </p>
       </div>
-      <p className={cn('border-t py-3 text-sm text-muted-foreground', pad)}>
-        Or start from your agent
-      </p>
-      <QuickCells start={start} showSteps={showSteps} />
-      <FrameSection
-        title="Prefer to do it by hand"
-        description="Each agent's own steps, if you would rather type them yourself."
-        level={3}
-        collapsible
-        open={fold}
-        onOpenChange={setFold}
-        className="border-t"
-      >
-        <ByHand shown={shown} onShow={setShown} start={start} pad={pad} />
-      </FrameSection>
+      <ByHand client={client} start={start} pad={pad} />
     </div>
   )
 }
 
-// Connect an agent, from the user menu, the palette or the setup checklist: the same body. The app
-// mounts it, open, the first time it is asked for (App.tsx).
+// Connect an agent, from the user menu, the palette, the setup checklist or the Connect your AI bar:
+// the same body. The app mounts it, open, the first time it is asked for (App.tsx).
 export function ConnectAgentDialog() {
   const [open, setOpen] = React.useState(true)
   React.useEffect(() => onOpen('connect', () => setOpen(true)), [])
@@ -603,10 +542,7 @@ export function ConnectAgentDialog() {
       <DialogContent className="max-h-screen-inset grid-rows-(--rows-frame) sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Connect an agent</DialogTitle>
-          <DialogDescription>
-            Paste one prompt into your agent, or start from your agent below. You approve the
-            connection once, in the browser.
-          </DialogDescription>
+          <DialogDescription>{CONNECT_LINE}</DialogDescription>
         </DialogHeader>
         <div className="@container/main -mx-4 min-h-0 overflow-y-auto overscroll-contain border-t **:data-[slot=frame-section-header]:px-4">
           <ConnectAgent inDialog />
