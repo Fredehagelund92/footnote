@@ -99,6 +99,9 @@ const envSchema = z
     // the default in production. `dev` and `demo` pick a person from a local file (`demo` for
     // demos); production refuses both. Unset: `oidc` in production, `dev` elsewhere.
     FOOTNOTE_AUTH: z.enum(['dev', 'demo', 'oidc']).optional(),
+    // The draft card (Route 2 spike): read_draft names a read-only view of the person's draft that
+    // a host which renders MCP Apps draws in the chat. Off unless on; refused on the demo.
+    FOOTNOTE_MCP_APPS: z.enum(['on', 'off']).default('off'),
     // A list of people of the host's own for the `dev` and `demo` pickers. Unset, the demo's
     // sample people on the demo, and on your own data the first person says who they are.
     FOOTNOTE_DEV_PEOPLE_FILE: z.string().optional(),
@@ -248,6 +251,12 @@ const envSchema = z
       })
     }
     const auth = env.FOOTNOTE_AUTH ?? (env.NODE_ENV === 'production' ? 'oidc' : 'dev')
+    if (env.FOOTNOTE_MCP_APPS === 'on' && auth === 'demo')
+      context.addIssue({
+        code: 'custom',
+        path: ['FOOTNOTE_MCP_APPS'],
+        message: 'The draft card is refused on the demo: use FOOTNOTE_MCP_APPS=off',
+      })
     if (auth === 'oidc')
       for (const name of ['FOOTNOTE_OIDC_ISSUER', 'FOOTNOTE_OIDC_CLIENT_ID'] as const)
         if (env[name] === undefined)
@@ -370,6 +379,8 @@ export interface Config {
   mcpDevKeyFile: string
   loginServer: LoginServerConfig
   auth: 'dev' | 'demo' | 'oidc'
+  /** FOOTNOTE_MCP_APPS=on: read_draft names the draft card to hosts that render MCP Apps. */
+  mcpApps: boolean
   /** FOOTNOTE_AUTH=oidc: the provider and this app's client there. */
   oidc: OidcConfig | null
   sessions: SessionLifetime
@@ -454,6 +465,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     mcpDevKeyFile: env.MCP_DEV_KEY_FILE,
     loginServer,
     auth,
+    mcpApps: env.FOOTNOTE_MCP_APPS === 'on',
     oidc: auth === 'oidc' ? oidcConfig(env) : null,
     sessions: {
       idleHours: env.FOOTNOTE_SESSION_IDLE_HOURS,

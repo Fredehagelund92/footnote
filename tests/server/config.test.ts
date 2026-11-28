@@ -31,6 +31,7 @@ describe('loadConfig', () => {
         connectionDays: 30,
       },
       auth: 'dev',
+      mcpApps: false,
       oidc: null,
       sessions: { idleHours: 12, maxDays: 7 },
       devPeopleFile: undefined,
@@ -520,5 +521,19 @@ describe('describeDatabase', () => {
     expect(load({ FOOTNOTE_OAUTH_CONNECTION_DAYS: '400' })).toThrow(
       /FOOTNOTE_OAUTH_CONNECTION_DAYS/,
     )
+  })
+})
+
+describe('FOOTNOTE_MCP_APPS, the draft card', () => {
+  it('is off unless on', () => {
+    expect(loadConfig({ DATABASE_URL: databaseUrl }).mcpApps).toBe(false)
+    expect(loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_MCP_APPS: 'on' }).mcpApps).toBe(true)
+  })
+
+  it('is refused on the demo', () => {
+    expect(() =>
+      loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_AUTH: 'demo', FOOTNOTE_MCP_APPS: 'on' }),
+    ).toThrow(ConfigError)
+    expect(loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_AUTH: 'demo' }).mcpApps).toBe(false)
   })
 })

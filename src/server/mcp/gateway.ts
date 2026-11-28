@@ -24,6 +24,7 @@ import {
 } from './invalid-input.ts'
 import { createLimiter } from '../http/rate-limit.ts'
 import type { Metrics } from '../observability/metrics.ts'
+import { draftCardToolMeta, mayRenderApps, registerDraftCard } from './apps.ts'
 import type { DraftSession } from './draft-session.ts'
 import { byteSize, createToolService, failure } from './service.ts'
 import type { ServingReads } from './reads.ts'
@@ -82,6 +83,11 @@ export interface McpDependencies {
    * item's page in Footnote (FR-347). Without it the pages are paths on the web app.
    */
   web?: string | null
+  /**
+   * FOOTNOTE_MCP_APPS: the draft card (Route 2 spike, ./apps.ts), a read-only view of the
+   * person's draft that read_draft names for a host that renders MCP Apps. Off when not given.
+   */
+  apps?: boolean
 }
 
 /**
@@ -380,6 +386,9 @@ export function registerMcpRoutes(app: FastifyInstance, deps: McpDependencies, m
       permits,
       allowed.includes('write_draft'),
     )
+    // The draft card comes with read_draft; read_draft names it to a client that may draw it.
+    const card = deps.apps === true && allowed.includes('read_draft')
+    const namesCard = card && mayRenderApps(body)
     const handler = createMcpHandler(
       () => {
         const server = new McpServer(
@@ -409,6 +418,7 @@ export function registerMcpRoutes(app: FastifyInstance, deps: McpDependencies, m
               annotations: definition.annotations,
               // get_context loads in Claude Code before any search for it (anthropic/alwaysLoad).
               ...('_meta' in definition ? { _meta: definition._meta } : {}),
+              ...(tool === 'read_draft' && namesCard ? { _meta: draftCardToolMeta } : {}),
             },
             async (args: unknown) => {
               const issues = invalidInputOf(args)
@@ -465,6 +475,7 @@ export function registerMcpRoutes(app: FastifyInstance, deps: McpDependencies, m
           )
         }
         for (const tool of allowed) list(tool)
+        if (card) registerDraftCard(server)
         // The prompt that starts a draft with the person comes with the tool that writes it.
         if (allowed.includes('write_draft'))
           server.registerPrompt(

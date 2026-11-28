@@ -104,6 +104,7 @@ export function logConfiguration(config: Config, logger: Logger): void {
       metrics: config.metricsToken === undefined ? 'off' : 'on',
       webReadLoopback: config.webReadLoopback ? 'on' : 'off',
       loginServer: config.loginServer.kind,
+      mcpApps: config.mcpApps ? 'on' : 'off',
       trustedProxies: config.trustedProxies,
     },
     'configuration loaded',

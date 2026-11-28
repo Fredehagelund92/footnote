@@ -267,6 +267,40 @@ lists the prompt as `/footnote:write_context`. Its words are `writeContextPrompt
 `src/domain/mcp-text.ts`, which the web app's Write with Claude button sends too; a token that
 names no person gets neither the prompt nor the line.
 
+### The draft card (a trial, off by default)
+
+With `FOOTNOTE_MCP_APPS=on`, `read_draft` names a view in its `_meta.ui` (the MCP Apps extension,
+`io.modelcontextprotocol/ui`): a read-only card of the person's draft that an AI app which draws
+MCP Apps shows in the chat when its agent calls `read_draft`. It is a trial of Route 2, the editor
+inside the chat, to learn whether a person's AI app draws it. The card shows the draft's fields with
+who changed each last, what stops it being sent, an **Open the draft** button and **Refresh**, which
+asks the AI app to call `read_draft` again. It edits nothing, sends nothing and holds no token:
+the AI app calls the tools, as the signed-in person, with the rights it already has.
+
+- The view is one file, `src/server/mcp/draft-card.html`, served as the resource
+  `ui://footnote/draft-card.html` (`text/html;profile=mcp-app`). It is generated from
+  `src/web/mcp-apps` with the tokens it uses from `src/web/styles/tokens.css`, light and dark, by
+  `npm run apps:generate`; a test fails when it is out of date. The server writes the product's
+  font into it.
+- It loads nothing: its own content security policy allows only its script, by hash, and inline
+  styles and fonts, and its resource asks the AI app for no domains (`_meta.ui.csp`).
+- `read_draft` names it to a client whose capabilities list MCP Apps, and to a client that sends
+  none on that request (protocol 2025-11-25 sends them only when a session starts, which this
+  server does not keep). An app that does not draw MCP Apps ignores `_meta.ui`: it gets the same
+  tool and the same result.
+- It is refused on the demo (`FOOTNOTE_AUTH=demo`), and the hosted demo serves no MCP server.
+
+**Try it in Claude on the web or Claude Desktop.** Claude reaches a custom connector from
+Anthropic's servers, so Footnote must be at a public HTTPS address on port 443 (a tunnel to this
+computer works), with `MCP_RESOURCE_URL` set to it and `FOOTNOTE_MCP_APPS=on`. Add
+`<address>/mcp` as a custom connector (Settings, Connectors, Add custom connector), sign in as
+yourself, then in a chat ask Claude to write a short draft with `write_draft` and then to show it
+with `read_draft`. Look for a card under the `read_draft` call, in the app's theme, with the
+draft's title, fields and the two buttons; press **Refresh** after changing the draft in Footnote.
+Without a card, the call's result shows as text, as before: Anthropic says some MCP Apps features for
+custom connectors are not available in every organization, and an open issue reports that Claude
+never reads the view's resource (ext-apps issue 671).
+
 `token:dev` creates a reusable Ed25519 key in `.footnote-dev-key.pem` with owner-only permissions.
 The file is ignored by Git. Tokens expire after eight hours; mint a new one and update the
 client header when it expires. Tokens contain a client label and scopes, never a person or
