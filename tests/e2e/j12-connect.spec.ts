@@ -1,10 +1,12 @@
 import { agentToolNames } from '../../src/domain/agents.ts'
-import { agentSignsIn, expect, go, test, unfold } from './go.ts'
+import { agentSignsIn, expect, go, signInAs, test, unfold } from './go.ts'
 
-// J12, connect an agent: copy the prompt, the page waits and checks every 3 seconds, the agent
-// signs in and joins Connected agents; past 2 minutes it shows what usually helps, at 10 it stops
-// and Keep waiting resumes. One Claude cell switches between Claude Code and the app. On the
-// service the agent really signs in (agentSignsIn), and each state of the live line happens.
+// J12, connect an agent: choose the agent, copy the prompt, the page waits and checks every 3
+// seconds, the agent signs in and joins Connected agents; past 2 minutes it shows what usually
+// helps, at 10 it stops and Keep waiting resumes. One switch per agent: Claude's app and ChatGPT
+// take the address, a coding agent the prompt. Someone with no agent of their own meets the
+// Connect your AI line on Ask and Definitions, which copies what their agent needs. On the service
+// the agent really signs in (agentSignsIn), and each state of the live line happens.
 
 test('copy the prompt, wait, and the agent joins the list', async ({ page }) => {
   await page.clock.install()
@@ -13,6 +15,7 @@ test('copy the prompt, wait, and the agent joins the list', async ({ page }) => 
   // Before a wait begins the line counts the agents the list under it holds, so the two agree.
   await expect(live).toContainText('4 agents are connected')
   await expect(page.getByText('4 agents people have connected.')).toBeVisible()
+  await page.getByRole('radio', { name: 'Claude Code', exact: true }).click()
   await page.getByRole('button', { name: 'Copy prompt' }).click()
   await expect(live).toContainText('Waiting for your agent to connect…')
   await agentSignsIn(page)
@@ -55,22 +58,43 @@ test('each state has an address', async ({ page }) => {
   }
 })
 
-test("one Claude cell: Claude Code or the app, and the app's steps by hand", async ({ page }) => {
+test('one switch per agent: the apps take the address, a coding agent the prompt', async ({
+  page,
+}) => {
   await go(page, '/settings/agents')
-  const cells = page.getByRole('list', { name: 'Start from your agent' })
-  await expect(cells.getByText('Claude', { exact: true })).toHaveCount(1)
-  await expect(cells.getByRole('button', { name: 'Copy command' })).toBeVisible()
-  await cells.getByRole('button', { name: 'Use the app instead' }).click()
-  await expect(cells.getByText('The app, on the web or the desktop')).toBeVisible()
-  await cells.getByRole('button', { name: 'Steps' }).first().click()
+  const agents = page.getByRole('radiogroup', { name: 'Your AI' })
+  for (const name of ['Claude', 'Claude Code', 'Cursor', 'ChatGPT', 'Other agents'])
+    await expect(agents.getByRole('radio', { name, exact: true })).toBeVisible()
+  // Claude's app first: a custom connector, its steps and what the browser asks.
+  await expect(agents.getByRole('radio', { name: 'Claude', exact: true })).toBeChecked()
   await expect(
     page.getByText('In Claude, open Customize, then Connectors.', { exact: false }),
   ).toBeVisible()
-  await expect(cells.getByRole('link', { name: 'Add to Cursor' })).toHaveAttribute(
+  await expect(
+    page.getByText('asks whether to let Claude use your workspace as you', { exact: false }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toHaveCount(0)
+  await agents.getByRole('radio', { name: 'ChatGPT', exact: true }).click()
+  await expect(
+    page.getByText('In ChatGPT on the web, open Plugins.', { exact: false }),
+  ).toBeVisible()
+  await expect(
+    page.getByText("OpenAI's help doesn't say whether Plus or Free can add one."),
+  ).toBeVisible()
+  await agents.getByRole('radio', { name: 'Cursor', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Copy prompt' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add to Cursor' })).toHaveAttribute(
     'href',
     /^cursor:\/\/anysphere\.cursor-deeplink\/mcp\/install\?name=/,
   )
-  await expect(cells.getByRole('link', { name: 'Install in VS Code' })).toHaveAttribute(
+  // The arrow keys move the choice, as in any group of choices.
+  await page.keyboard.press('ArrowRight')
+  await expect(agents.getByRole('radio', { name: 'ChatGPT', exact: true })).toBeChecked()
+  await page.keyboard.press('ArrowRight')
+  await expect(agents.getByRole('radio', { name: 'Other agents', exact: true })).toBeChecked()
+  await unfold(page, 'Prefer to do it by hand')
+  await page.getByRole('button', { name: /VS Code/ }).click()
+  await expect(page.getByRole('link', { name: 'Install in VS Code' })).toHaveAttribute(
     'href',
     /^vscode:mcp\/install\?/,
   )
@@ -80,6 +104,7 @@ test('the dialog shows the same body, and a connect there reaches Settings', asy
   await page.clock.install()
   await go(page, '/inbox?open=connect')
   const dialog = page.getByRole('dialog', { name: 'Connect an agent' })
+  await dialog.getByRole('radio', { name: 'Claude Code', exact: true }).click()
   await dialog.getByRole('button', { name: 'Copy prompt' }).click()
   await agentSignsIn(page)
   await page.clock.runFor(9_000)
@@ -89,6 +114,53 @@ test('the dialog shows the same body, and a connect there reaches Settings', asy
   await expect(
     page.getByRole('list', { name: 'Connected agents' }).getByRole('listitem').first(),
   ).toContainText('Claude CodeNew')
+})
+
+test('someone with no agent connects one from the Connect your AI line on Ask', async ({
+  page,
+}) => {
+  await page.clock.install()
+  // Jon has an agent of his own: no line for him.
+  await go(page, '/ask')
+  await expect(
+    page.getByRole('heading', { name: 'What do you want to know about your metrics?' }),
+  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Connect your AI' })).toHaveCount(0)
+  await signInAs(page, 'Tomas Eriksen')
+  await go(page, '/definitions')
+  await expect(page.getByRole('region', { name: 'Connect your AI' })).toContainText(
+    "Connect your AI to your team's checked context.",
+  )
+  await go(page, '/ask')
+  const bar = page.getByRole('region', { name: 'Connect your AI' })
+  // Claude's app takes the address; Claude Code the prompt.
+  await expect(bar.getByRole('button', { name: 'Copy address' })).toBeVisible()
+  await bar.getByRole('button', { name: 'Your AI: Claude' }).click()
+  await page.getByRole('menuitemradio', { name: 'Claude Code' }).click()
+  await bar.getByRole('button', { name: 'Copy prompt' }).click()
+  await expect(bar).toContainText('Waiting for your agent to connect…')
+  await agentSignsIn(page)
+  await page.clock.runFor(9_000)
+  await expect(bar).toContainText('Connected: Claude Code, Tomas Eriksen')
+  // Connected, the line is gone from the next page.
+  await go(page, '/definitions')
+  await expect(page.getByPlaceholder('Search definitions')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Connect your AI' })).toHaveCount(0)
+})
+
+test('the line opens every step, on the agent chosen there', async ({ page }) => {
+  await signInAs(page, 'Tomas Eriksen')
+  await go(page, '/ask')
+  const bar = page.getByRole('region', { name: 'Connect your AI' })
+  await bar.getByRole('button', { name: 'Your AI: Claude' }).click()
+  await page.getByRole('menuitemradio', { name: 'ChatGPT' }).click()
+  await bar.getByRole('button', { name: 'Your AI: ChatGPT' }).click()
+  await page.getByRole('menuitem', { name: 'See every step' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Connect an agent' })
+  await expect(dialog.getByRole('radio', { name: 'ChatGPT', exact: true })).toBeChecked()
+  await expect(
+    dialog.getByText('In ChatGPT on the web, open Plugins.', { exact: false }),
+  ).toBeVisible()
 })
 
 test('an admin makes a named access key, shown once, lists it, and revokes it', async ({

@@ -366,11 +366,12 @@ async function httpRoute(
 
 /**
  * The live line in a state the mock's `?connect=` shows, reached on the service: the wait starts
- * with Copy prompt, the agent signs in or the person says no, or the wait runs out (a journey
+ * with Claude Code's Copy prompt, the agent signs in or the person says no, or the wait runs out (a journey
  * with the clock installed).
  */
 async function connectState(page: Page, flag: string) {
   if (flag === 'idle') return
+  await page.getByRole('radio', { name: 'Claude Code', exact: true }).click()
   await page.getByRole('button', { name: 'Copy prompt' }).first().click()
   if (flag === 'waiting') return
   if (flag === 'connected' || flag === 'declined')

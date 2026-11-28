@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { toast } from '@/lib/toast'
 import { KeyRoundIcon } from '@/components/icons'
-import { ConnectAgent } from '@/components/connect-agent'
+import { CONNECT_LINE, ConnectAgent } from '@/components/connect-agent'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -631,10 +631,7 @@ export function Agents() {
   const { shown, more, next, showMore } = useShowMore(rows, 5, 20)
   return (
     <Frame>
-      <FrameSection
-        title="Connect an agent"
-        description="Paste one prompt into your agent, or start from your agent below. You approve the connection once, in the browser."
-      >
+      <FrameSection title="Connect an agent" description={CONNECT_LINE}>
         <ConnectAgent />
       </FrameSection>
       <FrameSection

@@ -16,6 +16,7 @@ import {
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { ToolLogo } from '@/components/footnote/tool-logo'
+import { ConnectBar } from '@/components/footnote/connect-bar'
 import { connectorByTool, connectorById, definitionsConnectHref } from '@/model/catalogue'
 import { integrationHref } from '@/model/integrations'
 import { PersonAvatar, WithAction } from '@/components/footnote/bits'
@@ -1067,6 +1068,8 @@ export function DefinitionsPage() {
                 </WithAction>
               </div>
             )}
+            {/* For someone with no agent of their own yet: these definitions, from their own AI. */}
+            <ConnectBar className="shrink-0 border-b py-1.5 pr-2 pl-4 md:pl-6" />
             {view === 'family' ? (
               <DefinitionFamilies
                 rows={rowsShown ? shown : NO_DEFINITIONS}

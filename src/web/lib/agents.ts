@@ -2,50 +2,22 @@ import claude from '@/assets/logos/claude.svg'
 import cursor from '@/assets/logos/cursor.svg'
 import openai from '@/assets/logos/openai.svg'
 import vscode from '@/assets/logos/vscode.svg'
+import { ASK_FIRST_LINE, claudeCodeCommand, promptOf, promptParts } from '@/lib/agent-prompt'
 import { MCP_URL, SLUG } from '@/lib/brand'
-import type { LivePhase } from '@/lib/connect'
+import type { AgentId } from '@/lib/connect'
 import { friendlyAgentName } from '@domain/app-family'
-import { AGENT_TOOLS, askFirstLine, finishDraftPrompt, writeContextPrompt } from '@domain/mcp-text'
+import { AGENT_TOOLS, finishDraftPrompt, writeContextPrompt } from '@domain/mcp-text'
 
-// How an agent connects. One prompt first: the agent adds the server, writes the Ask-first line into
-// the project's instructions file and says how to sign in. Quick links where a client has a real
-// one (Cursor, VS Code), one line to copy for the rest, and every agent's steps by hand in a fold.
-// The product's name appears only inside commands and the address. Logos are Simple Icons (CC0).
+// How an agent connects, one switch per agent (lib/connect-clients.ts). A coding agent gets one
+// prompt: it adds the server, writes the Ask-first line into the project's instructions file and
+// says how to sign in. Claude's app and ChatGPT take the address as a connector. Quick links where
+// a client has a real one (Cursor, VS Code), and every agent's steps by hand. The product's name
+// appears only inside commands and the address. Logos are Simple Icons (CC0).
 
 export const ADDRESS = MCP_URL
 
-/** What a coding agent adds to its instructions so it asks before it answers about numbers. */
-export const ASK_FIRST_LINE = askFirstLine
-
-/** Claude Code's one line, for the MCP server at `address`. */
-export const claudeCodeCommand = (address = ADDRESS) =>
-  `claude mcp add --transport http ${SLUG} ${address}`
 export const CLAUDE_CODE_COMMAND = claudeCodeCommand()
-
-/**
- * The prompt for the MCP server at `address`, as parts: the page shows each part and copies them
- * joined, so the copy is the screen.
- */
-export const promptParts = (address = ADDRESS): { code?: true; text: string }[] => [
-  {
-    text: "Connect this agent to our team's checked context, so it checks it before it answers about company numbers.",
-  },
-  {
-    text: `1. Add a remote MCP server at ${address}, over HTTP, in your own way of doing that. In Claude Code, run:`,
-  },
-  { code: true, text: claudeCodeCommand(address) },
-  {
-    text: '2. Add this line to the instructions file this project uses: CLAUDE.md if it exists, otherwise AGENTS.md, which you can create:',
-  },
-  { code: true, text: ASK_FIRST_LINE },
-  {
-    text: '3. Then tell me how to sign in. A browser window opens once, and I approve the connection there. Never ask me for a key or a token. Change nothing else.',
-  },
-]
-
 export const PROMPT_PARTS = promptParts()
-/** The prompt as it is copied: its parts, one after another. */
-export const promptOf = (parts: { text: string }[]) => parts.map((p) => p.text).join('\n\n')
 export const PROMPT = promptOf(PROMPT_PARTS)
 
 /**
@@ -71,9 +43,6 @@ export const cursorLink = (name = SLUG, url = ADDRESS) =>
 export const vscodeLink = (name = SLUG, url = ADDRESS) =>
   `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, url }))}`
 
-export type AgentId =
-  'claude-code' | 'claude-app' | 'cursor' | 'vscode' | 'codex' | 'chatgpt' | 'other'
-
 export type Step = { what: string; copy?: string }
 
 export type AgentGuide = {
@@ -90,7 +59,10 @@ const instructions = (file: string): Step => ({
   copy: ASK_FIRST_LINE,
 })
 
-/** Each agent's steps by hand, for the MCP server at `address`. */
+/**
+ * Each agent's steps by hand, for the MCP server at `address`, as its maker's own help page gave
+ * them on 28 November 2026 (the sources are in docs/help/connect-an-agent.md).
+ */
 export const guidesFor = (address = ADDRESS): AgentGuide[] => [
   {
     id: 'claude-code',
@@ -100,7 +72,7 @@ export const guidesFor = (address = ADDRESS): AgentGuide[] => [
       { what: 'Run this in a terminal:', copy: claudeCodeCommand(address) },
       instructions('CLAUDE.md if the project has one, otherwise AGENTS.md'),
       {
-        what: 'In Claude Code, type /mcp, choose the server you added, press Authenticate, and approve the connection in the browser.',
+        what: 'In Claude Code, type /mcp, choose the server you added, and approve the connection in the browser that opens.',
       },
     ],
   },
@@ -111,11 +83,11 @@ export const guidesFor = (address = ADDRESS): AgentGuide[] => [
     steps: [
       { what: 'Copy the address:', copy: address },
       {
-        what: 'In Claude, open Customize, then Connectors. Press + Add, then Add custom connector, and paste the address.',
+        what: 'In Claude, open Customize, then Connectors. Press + Add, then Add custom connector.',
       },
-      { what: 'Press Add, then Connect, and approve the connection in the browser.' },
+      { what: 'Give it a name, paste the address, and press Continue.' },
       {
-        what: 'On a Team or Enterprise plan an owner adds it under Organization settings, Connectors; then each person presses Connect.',
+        what: 'Keep Sign in now and the sign-in Claude recommends, press Add, and approve the connection in the browser.',
       },
       {
         what: "Claude's app has no instructions file. To have it check first in every chat of a Project, paste this line into the Project's instructions:",
@@ -134,36 +106,7 @@ export const guidesFor = (address = ADDRESS): AgentGuide[] => [
       },
       instructions('AGENTS.md'),
       {
-        what: "In Cursor's settings, under MCP, press Connect and approve the connection in the browser.",
-      },
-    ],
-  },
-  {
-    id: 'vscode',
-    name: 'VS Code',
-    logo: vscode,
-    steps: [
-      {
-        what: 'Add this to .vscode/mcp.json:',
-        copy: `{ "servers": { "${SLUG}": { "type": "http", "url": "${address}" } } }`,
-      },
-      instructions('AGENTS.md'),
-      { what: 'Start the server from the file, and approve the connection in the browser.' },
-    ],
-  },
-  {
-    id: 'codex',
-    name: 'Codex',
-    logo: openai,
-    steps: [
-      {
-        what: 'Run this in a terminal, and approve the connection in the browser it opens:',
-        copy: `codex mcp add ${SLUG} --url ${address}`,
-      },
-      instructions('AGENTS.md'),
-      {
-        what: 'If the browser did not open, run this and approve the connection in the browser:',
-        copy: `codex mcp login ${SLUG}`,
+        what: 'In Cursor, open Customize, then MCPs, and follow its sign-in prompt to approve the connection in the browser.',
       },
     ],
   },
@@ -173,13 +116,39 @@ export const guidesFor = (address = ADDRESS): AgentGuide[] => [
     logo: openai,
     steps: [
       { what: 'Copy the address:', copy: address },
+      { what: 'In ChatGPT on the web, open Plugins. Press +, then Add custom MCP server.' },
+      { what: 'Give it a name, paste the address under Connection, and choose OAuth.' },
       {
-        what: 'In ChatGPT on the web, open Settings, Apps and Connectors, Advanced settings, and turn on Developer mode.',
+        what: 'Tick I understand and want to continue, press Create as a plugin, and approve the connection in the browser.',
       },
+    ],
+  },
+  {
+    id: 'vscode',
+    name: 'VS Code',
+    logo: vscode,
+    steps: [
       {
-        what: 'Press Create, name it, paste the address, choose OAuth (sign in through the browser), and approve the connection in the browser.',
+        what: 'Add this to .mcp.json in the folder you work in:',
+        copy: `{ "mcpServers": { "${SLUG}": { "type": "http", "url": "${address}" } } }`,
       },
-      { what: 'On a Business or Enterprise plan an admin turns on connectors first.' },
+      instructions('AGENTS.md'),
+      {
+        what: "In the chat's server actions, press Authenticate, and approve the connection in the browser.",
+      },
+    ],
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    logo: openai,
+    steps: [
+      { what: 'Run this in a terminal:', copy: `codex mcp add ${SLUG} --url ${address}` },
+      instructions('AGENTS.md'),
+      {
+        what: 'Then run this, and approve the connection in the browser it opens:',
+        copy: `codex mcp login ${SLUG}`,
+      },
     ],
   },
   {
@@ -231,22 +200,6 @@ export const TOOL_NAMES = AGENT_TOOLS.map((t) => t.name)
 
 /* ---------- What the live line says ---------- */
 
-/** How a wait began: it decides which agent the demo signs in, and what the live line says to do. */
-export type Via = 'prompt' | AgentId
-
-export const WAIT_HINT: Record<Via, string> = {
-  prompt:
-    'Paste the prompt into your agent, then approve the connection in the browser when it asks.',
-  'claude-code':
-    'Run the command in a terminal, then type /mcp in Claude Code, choose the server and press Authenticate.',
-  'claude-app': 'In Claude, add a custom connector with the address, then press Connect.',
-  cursor: 'Install it in Cursor, then approve the connection in the browser.',
-  vscode: 'Install it in VS Code, then approve the connection in the browser.',
-  codex: 'Run the command in a terminal, then approve the connection in the browser it opens.',
-  chatgpt: 'Add the address in ChatGPT as a connector, then approve the connection in the browser.',
-  other: 'Add the address to your agent, then approve the connection in the browser.',
-}
-
 /** What usually goes wrong, shown after 2 minutes and when waiting stops. */
 export const CHECKS = [
   'Paste the prompt into your agent and press Enter.',
@@ -254,48 +207,3 @@ export const CHECKS = [
   'Approve the connection in the browser, or ask your agent how to sign in.',
   'If it says the server already exists, ask it to remove the old one and try again.',
 ]
-
-/**
- * The live line's two lines, per state. Connected names the agent as it reported itself, and the
- * person. Before a wait begins it says how many agents are connected already (`connected`, the
- * ones Connected agents lists for this person), so it never says Not connected yet above them.
- */
-export function liveCopy(
-  phase: LivePhase,
-  via: Via,
-  agent: string,
-  me: string,
-  connected = 0,
-): { title: string; body?: string } {
-  switch (phase) {
-    case 'idle':
-      return connected > 0
-        ? {
-            title: connected === 1 ? '1 agent is connected' : `${connected} agents are connected`,
-            body: 'To connect another, paste the prompt. This page says Connected when it signs in.',
-          }
-        : {
-            title: 'Not connected yet',
-            body: 'After you paste it, this page says Connected. It looks every few seconds.',
-          }
-    case 'waiting':
-      return { title: 'Waiting for your agent to connect…', body: WAIT_HINT[via] }
-    case 'hint':
-      return {
-        title: 'Still waiting. Nothing has signed in yet.',
-        body: 'It keeps waiting for a few more minutes. What usually helps:',
-      }
-    case 'connected':
-      return { title: `Connected: ${friendlyAgentName(agent) ?? 'your agent'}, ${me}` }
-    case 'timeout':
-      return {
-        title: 'Stopped waiting after 10 minutes. Nothing has signed in.',
-        body: 'What usually helps, before you keep waiting:',
-      }
-    case 'declined':
-      return {
-        title: 'The connection was declined in the browser. Nothing is connected.',
-        body: 'Paste the prompt again, and choose Allow when the browser asks.',
-      }
-  }
-}

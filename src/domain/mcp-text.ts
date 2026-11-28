@@ -130,10 +130,6 @@ export const kindFilters = {
   guide: 'guide',
 } as const
 
-/** What a coding agent adds to its instructions, so it asks before it answers about numbers. */
-export const askFirstLine =
-  'Before you answer a question about a company metric, call get_context first and use what it returns.'
-
 /** The absence rule (FR-318, FR-343): what no_match means, and how far a "nothing" may go. */
 export const absenceRule =
   'no_match does not prove that no caveat exists: say nothing is written down only for exactly what you asked, never the whole topic.'

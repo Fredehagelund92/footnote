@@ -4,6 +4,7 @@
 // copy (the mock binding plays it), and its review flag ?connect= shows each state.
 
 import type { AgentKind, AgentToolName } from '@domain/agents'
+import { friendlyAgentName } from '@domain/app-family'
 import type { Policy } from './policies'
 
 export const CHECK_MS = 3_000
@@ -31,6 +32,74 @@ export function phaseAt(elapsed: number, signIn?: number): Exclude<LivePhase, 'i
   if (elapsed >= STOP_MS) return 'timeout'
   if (elapsed >= HINT_MS) return 'hint'
   return 'waiting'
+}
+
+/** The agents the page has steps for. */
+export type AgentId =
+  'claude-code' | 'claude-app' | 'cursor' | 'vscode' | 'codex' | 'chatgpt' | 'other'
+
+/* ---------- What the live line says ---------- */
+
+/** How a wait began: it decides which agent the demo signs in, and what the live line says to do. */
+export type Via = 'prompt' | AgentId
+
+export const WAIT_HINT: Record<Via, string> = {
+  prompt:
+    'Paste the prompt into your agent, then approve the connection in the browser when it asks.',
+  'claude-code':
+    'Run the command in a terminal, then type /mcp in Claude Code and choose the server.',
+  'claude-app':
+    'In Claude, open Customize, then Connectors, and add a custom connector with the address.',
+  cursor: 'Install it in Cursor, then approve the connection in the browser.',
+  vscode: 'Install it in VS Code, then approve the connection in the browser.',
+  codex: 'Run the two commands in a terminal, then approve the connection in the browser.',
+  chatgpt: 'In ChatGPT, open Plugins and add a custom MCP server with the address.',
+  other: 'Add the address to your agent, then approve the connection in the browser.',
+}
+
+/**
+ * The live line's two lines, per state. Connected names the agent as it reported itself, and the
+ * person. Before a wait begins it says how many agents are connected already (`connected`, the
+ * ones Connected agents lists for this person), so it never says Not connected yet above them.
+ */
+export function liveCopy(
+  phase: LivePhase,
+  via: Via,
+  agent: string,
+  me: string,
+  connected = 0,
+): { title: string; body?: string } {
+  switch (phase) {
+    case 'idle':
+      return connected > 0
+        ? {
+            title: connected === 1 ? '1 agent is connected' : `${connected} agents are connected`,
+            body: 'To connect another, follow its steps. This page says Connected when it signs in.',
+          }
+        : {
+            title: 'Not connected yet',
+            body: 'Once your agent signs in, this page says Connected. It looks every few seconds.',
+          }
+    case 'waiting':
+      return { title: 'Waiting for your agent to connect…', body: WAIT_HINT[via] }
+    case 'hint':
+      return {
+        title: 'Still waiting. Nothing has signed in yet.',
+        body: 'It keeps waiting for a few more minutes. What usually helps:',
+      }
+    case 'connected':
+      return { title: `Connected: ${friendlyAgentName(agent) ?? 'your agent'}, ${me}` }
+    case 'timeout':
+      return {
+        title: 'Stopped waiting after 10 minutes. Nothing has signed in.',
+        body: 'What usually helps, before you keep waiting:',
+      }
+    case 'declined':
+      return {
+        title: 'The connection was declined in the browser. Nothing is connected.',
+        body: 'Try again, and choose Allow when the browser asks.',
+      }
+  }
 }
 
 /* ---------- The connected agents, shared by the page, the dialog and the live line ---------- */
