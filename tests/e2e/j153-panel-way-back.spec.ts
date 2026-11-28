@@ -11,10 +11,19 @@ const TITLE = 'Online sales to Norway stopped on 4 August 2026'
 
 const dock = (page: Page) => page.locator('[data-slot=dock]')
 const back = (page: Page, to: string) => dock(page).getByRole('button', { name: `Back to ${to}` })
-/** The item's words, with the definitions it names, are under Details. */
+/**
+ * The item's words, with the definitions it names, are under Details. It opens and stands still
+ * first: on a busy machine a press while it grows can land on a line sliding past, and do nothing.
+ */
 async function pressWebshop(page: Page) {
   const details = dock(page).getByRole('button', { name: /^Details/ })
   if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click()
+  const panel = page.locator(`[id="${await details.getAttribute('aria-controls')}"]`)
+  await expect
+    .poll(() =>
+      panel.evaluate((el) => !el.getAnimations().length && el.clientHeight === el.scrollHeight),
+    )
+    .toBe(true)
   await dock(page).getByRole('button', { name: 'Webshop' }).click()
 }
 const heading = (page: Page) => dock(page).getByRole('heading', { level: 2 }).first()
