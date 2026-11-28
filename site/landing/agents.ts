@@ -81,11 +81,10 @@ export const clients = [
   { name: 'Any other MCP client', logo: 'l-mcp' },
 ] as const
 
-/** Markdown in Git only where what the reader starts reads it (`markdownRead` in landing/release.ts). */
-export const sources = (markdownRead: boolean) => [
+export const sources = [
   { name: 'Cube', logo: 'l-cube' },
   { name: 'dbt MetricFlow', logo: 'l-dbt' },
-  ...(markdownRead ? [{ name: 'Markdown in Git', logo: 'l-markdown' }] : []),
+  { name: 'Markdown in Git', logo: 'l-markdown' },
   { name: 'Google Drive', logo: 'l-drive' },
 ]
 

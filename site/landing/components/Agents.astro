@@ -1,6 +1,5 @@
 ---
 import { answer, caption, clients, exchange, item, sources, tools, toolsLine } from '../agents.ts'
-import { released, releaseWords } from '../release.ts'
 
 /* The exchange (landing/agents.ts): the person's agent on the left, the wire in the middle and
    what Footnote sends back on the right, with the agent's answer under its question. Each sentence
@@ -8,7 +7,6 @@ import { released, releaseWords } from '../release.ts'
    shows it whole without a script and with reduced motion. With motion, landing/page.ts plays it
    once as it scrolls into view: each part arrives at its `data-at`, ms from the start. */
 
-const words = releaseWords(released)
 /** An address that may break after each slash, never inside a word. */
 const address = item.source.split('/')
 ---
@@ -97,7 +95,7 @@ const address = item.source.split('/')
   <div>
     <h3>What it reads</h3>
     <ul class="rows">
-      {sources(words.markdownRead).map((s) => <li><svg aria-hidden="true"><use href={`#${s.logo}`}></use></svg>{s.name}</li>)}
+      {sources.map((s) => <li><svg aria-hidden="true"><use href={`#${s.logo}`}></use></svg>{s.name}</li>)}
     </ul>
   </div>
 </div>

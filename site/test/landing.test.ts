@@ -6,13 +6,13 @@ import { storyFacts } from '../../db/seed/fixtures/story-facts.ts'
 import { ANSWER_LINES } from '../../src/domain/answer-state.ts'
 import { toolNames } from '../../src/server/mcp/tools.ts'
 import { contextOutput, writeDraftOutput } from '../../src/server/mcp/schemas.ts'
+import { ownCaveat } from '../../src/domain/proposal-rules.ts'
 import { ownerRole } from '../../src/domain/served-review.ts'
 import { contextSaid, contextVoice, scopeWords } from '../../src/domain/say.ts'
 import * as agents from '../landing/agents.ts'
 import { answers, lines } from '../landing/demo.ts'
 import { metrics } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
-import { releaseWords } from '../landing/release.ts'
 import { agentDoor, caption, checked, draft, pasted, thread } from '../landing/said.ts'
 import { repoRoot } from '../lib/pages.ts'
 
@@ -243,11 +243,9 @@ describe('the exchange with an agent', () => {
 
   it("marks each sentence of the answer to a field of get_context's reply", () => {
     const fields = Object.keys(contextOutput.shape.context.unwrap().element.shape)
-    // The writer's own don't-conclude line, which the schema leaves loose: contextEntry in
-    // src/server/mcp/service.ts adds it when the writer wrote one, as this note's did.
-    const service = read('src/server/mcp/service.ts')
-    const entry = service.slice(service.indexOf('export function contextEntry('))
-    expect(entry.slice(0, entry.indexOf('\n}\n'))).toContain('not_to_conclude:')
+    // The writer's own don't-conclude line, which the schema leaves loose: the server sends it as
+    // not_to_conclude when it is the writer's and not the default.
+    expect(ownCaveat(agents.item.dont)).toBe(agents.item.dont)
     for (const part of agents.answer)
       expect([...fields, 'not_to_conclude'], part.field).toContain(part.field)
     expect(agents.item.dont).toBeTruthy()
@@ -258,11 +256,13 @@ describe('the exchange with an agent', () => {
     expect([...shown].sort()).toEqual([...toolNames].sort())
   })
 
-  it('lists only what is built, and Markdown in Git only where the build reads it', () => {
-    const named = (released: boolean) =>
-      agents.sources(releaseWords(released).markdownRead).map((source) => source.name)
-    expect(named(false)).toEqual(['Cube', 'dbt MetricFlow', 'Markdown in Git', 'Google Drive'])
-    expect(named(true)).not.toContain('Markdown in Git')
+  it('lists only what is built', () => {
+    expect(agents.sources.map((source) => source.name)).toEqual([
+      'Cube',
+      'dbt MetricFlow',
+      'Markdown in Git',
+      'Google Drive',
+    ])
     expect(JSON.stringify(agents)).not.toContain('Notion')
   })
 })
