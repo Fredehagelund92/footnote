@@ -209,13 +209,10 @@ export function openFromButton(kind: DockKind, id: string, from: HTMLElement | n
   fromButtonId = id
 }
 
-/**
- * A panel that has just drawn asks once whether focus should go into it. One still loading (`keep`)
- * takes it too, so Escape and H work at once, and leaves the ask for the panel that replaces it.
- */
-export function takeDockFocus(keep = false) {
+/** A panel that has just drawn asks once whether focus should go into it. */
+export function takeDockFocus() {
   const take = intoPanel
-  if (!keep) intoPanel = false
+  intoPanel = false
   return take
 }
 
