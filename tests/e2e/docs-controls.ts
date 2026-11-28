@@ -212,6 +212,13 @@ export const docControls: DocControl[] = [
   { phrase: 'Write context', page: 'writing-help', at: '/context', drawn: 'button' },
   { phrase: 'Writing help', page: 'writing-help', at: '/context/new', drawn: 'button' },
   { phrase: 'Try it', page: 'writing-help', at: '/context/new', drawn: 'button' },
+  // An install with no AI model, which the mock plays from ?model=none.
+  {
+    phrase: 'Draft from text',
+    page: 'writing-help',
+    at: '/context/new?model=none',
+    drawn: 'button',
+  },
   {
     phrase: 'Event',
     page: 'write-context',

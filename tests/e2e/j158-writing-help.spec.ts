@@ -2,17 +2,20 @@ import type { Page } from '@playwright/test'
 import { expect, go, mode, signInAs, test } from './go.ts'
 
 /*
-  J158, Writing help (Route 3, slice S3; arrival, slice A1): Footnote's own help with one draft,
-  in the dock beside the editor, open as a new item opens. Off as installed: the dock says so in
-  one line, with the switch for an admin, and Draft from text fills the fields by rule. With no
-  model connected, an admin's switch changes nothing and the dock says what is missing. With a
-  model, the first minute: the words said in the dock become a draft field by field, marked, with
-  one question; the person's words win in a field they are typing in, with Writing help's under it
-  to use or dismiss; and Undo takes back one turn at a time, the latest first. Ask's Write context
-  and Update it open the dock with what Ask found, also after the person closed it.
+  J158, Writing help (Route 3, slice S3; arrival, slice A1; no model, slice A2): Footnote's own
+  help with one draft, in the dock beside the editor, open as a new item opens. Off as installed:
+  the dock says so in one line, with the switch for an admin, and Draft from text, in More, fills
+  the fields by rule. With no model connected, the dock is Draft from text: one line of what it does
+  and cannot, with the guide for an admin, and its box fills an empty draft in by rule, marked, with
+  Undo; a draft with words is left as it is; an admin's switch changes nothing. With a model, the
+  first minute: the words said in the dock become a draft field by field, marked, with one
+  question; the person's words win in a field they are typing in, with Writing help's under it to
+  use or dismiss; and Undo takes back one turn at a time, the latest first. Ask's Write context and
+  Update it open the dock with what Ask found, also after the person closed it.
 
-  The service in http mode has no model, so the no-model part runs there, and the parts that need a
-  model run on the mock, whose writing help plays the first minute by rule with no model.
+  The service in http mode has no model, so the no-model part runs there, and on the mock with
+  ?model=none; the parts that need a model run on the mock, whose writing help plays the first
+  minute by rule with no model.
 */
 
 const MESSAGE =
@@ -59,28 +62,29 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-test('Writing help is off as installed: the dock says what is missing, and the fields fill in by rule', async ({
+const ruleDock = (page: Page) => page.getByRole('region', { name: 'Draft from text', exact: true })
+const ruleBox = (page: Page) =>
+  ruleDock(page).getByRole('textbox', { name: 'Paste or say what happened' })
+const ruleLine =
+  "No AI model is connected, so this fills in fields from your words. It can't talk the draft through."
+/** An address with no model: the service has none; the mock plays one missing, as the visit opens. */
+const noModel = (route: string) =>
+  mode === 'http' ? route : `${route}${route.includes('?') ? '&' : '?'}model=none`
+
+test('Writing help is off as installed: the dock says so, and the fields fill in by rule from More', async ({
   page,
 }) => {
+  test.skip(mode === 'http', 'the service has no model, so its dock is Draft from text: below')
   await go(page, '/context/new')
-  // The dock opens beside the new item, says in one line what is missing, and has no box. The
-  // service has no model, which comes first; the mock has one, so it is the switch that is off.
+  // The dock opens beside the new item, says in one line that it is off, and has no box.
   await expect(page).toHaveURL(/[?&]dock=write/)
-  await expect(dock(page)).toContainText(
-    mode === 'http'
-      ? 'Writing help needs an AI model, and none is connected to this workspace.'
-      : 'Writing help is off for this workspace.',
-  )
+  await expect(dock(page)).toContainText('Writing help is off for this workspace.')
   await expect(box(page)).toHaveCount(0)
-  // An admin is led to the guide for a model, or to the switch.
-  if (mode === 'http')
-    await expect(dock(page).getByRole('link', { name: 'How to connect a model' })).toBeVisible()
-  else
-    await expect(dock(page).getByRole('link', { name: 'Turn it on in Settings' })).toHaveAttribute(
-      'href',
-      '/settings/advanced/writing-help',
-    )
-  await expect(page.getByText('Filled in by rule, with no AI model.')).toHaveCount(0)
+  // An admin is led to the switch.
+  await expect(dock(page).getByRole('link', { name: 'Turn it on in Settings' })).toHaveAttribute(
+    'href',
+    '/settings/advanced/writing-help',
+  )
   // Draft from text, in More, fills the fields by rule.
   await page.getByRole('button', { name: 'More' }).click()
   await page.getByRole('menuitem', { name: 'Draft from text' }).click()
@@ -91,19 +95,75 @@ test('Writing help is off as installed: the dock says what is missing, and the f
   await expect(toggle(page)).toBeVisible()
 })
 
+test('Someone who is not an admin is told who can connect a model', async ({ page }) => {
+  await go(page, noModel('/context'))
+  await signInAs(page, 'Ines Duarte')
+  await go(page, '/context/new')
+  await expect(ruleDock(page)).toContainText(`${ruleLine} An admin can connect one in Settings.`)
+  await expect(ruleDock(page).getByRole('link')).toHaveCount(0)
+  await expect(ruleBox(page)).toBeVisible()
+})
+
 test('Someone who is not an admin is told who can turn writing help on', async ({ page }) => {
+  test.skip(mode === 'http', 'the service has no model, so its dock is Draft from text: above')
   await signInAs(page, 'Ines Duarte')
   await go(page, '/context/new')
   await expect(dock(page)).toContainText(
-    mode === 'http'
-      ? 'Writing help needs an AI model, and none is connected to this workspace. An admin can connect one in Settings.'
-      : 'Writing help is off for this workspace. An admin can turn it on in Settings.',
+    'Writing help is off for this workspace. An admin can turn it on in Settings.',
   )
   await expect(page.getByRole('link', { name: 'Turn it on in Settings' })).toHaveCount(0)
   await expect(box(page)).toHaveCount(0)
 })
 
-test('With no model connected, the switch changes nothing, and the dock says what is missing', async ({
+test('With no model, the dock is Draft from text: an empty draft fills in by rule, marked, with Undo', async ({
+  page,
+}) => {
+  await go(page, noModel('/context/new'))
+  // Its name is the header toggle's too; its one line says what it is, with the guide for an admin.
+  await expect(ruleDock(page)).toContainText(ruleLine)
+  await expect(ruleDock(page).getByRole('link', { name: 'How to connect a model' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Draft from text', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(toggle(page)).toHaveCount(0)
+  await expect(ruleBox(page)).toBeFocused()
+
+  // What the person says fills the draft in beside the dock, said in the app's words, never an "I".
+  await ruleBox(page).fill(MESSAGE)
+  await ruleDock(page).getByRole('button', { name: 'Say it' }).click()
+  const said = ruleDock(page).getByText(
+    /^Filled in \d+ fields from your message\. Check each one\.$/,
+  )
+  await expect(said).toBeVisible()
+  await expect(title(page)).toHaveValue(/Norway/)
+  const strip = page.getByRole('region', { name: 'What Draft from text changed' })
+  await expect(strip).toContainText(/^Draft from text filled in \d+ fields from your message/)
+  await expect(page.getByText('Draft from text wrote the title and the text.')).toBeVisible()
+  await expect(ruleDock(page).getByRole('list', { name: 'Fields it changed' })).toContainText(
+    'Title',
+  )
+
+  // A draft with words is left as it is, and the dock says what to do instead.
+  const before = await title(page).inputValue()
+  await ruleBox(page).fill('It ended on 3 October.')
+  await ruleBox(page).press('Enter')
+  await expect(
+    ruleDock(page).getByText(
+      'This fills in an empty draft only, and this one has words in it. Change a field yourself, or connect an AI model to talk the draft through.',
+    ),
+  ).toBeVisible()
+  await expect(title(page)).toHaveValue(before)
+
+  // Undo, on the strip, puts the fields back as they were, and the dock says so.
+  await strip.getByRole('button', { name: 'Undo' }).click()
+  await expect(title(page)).toHaveValue('')
+  await expect(text(page)).toHaveText('')
+  await expect(strip).toHaveCount(0)
+  await expect(ruleDock(page).getByText('Undone')).toBeVisible()
+})
+
+test('With no model connected, the switch changes nothing: the dock is Draft from text', async ({
   page,
 }) => {
   test.skip(
@@ -113,15 +173,10 @@ test('With no model connected, the switch changes nothing, and the dock says wha
   await turnOn(page)
   await page.getByRole('link', { name: 'Context', exact: true }).click()
   await page.getByRole('button', { name: 'Write context' }).first().click()
-  await expect(dock(page)).toContainText(
-    'Writing help needs an AI model, and none is connected to this workspace.',
-  )
-  await expect(dock(page).getByRole('link', { name: 'How to connect a model' })).toBeVisible()
-  await expect(box(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'More' }).click()
-  await page.getByRole('menuitem', { name: 'Draft from text' }).click()
-  await page.getByRole('textbox', { name: 'Draft from text' }).fill(MESSAGE)
-  await page.getByRole('button', { name: 'Fill it in' }).click()
+  await expect(ruleDock(page)).toContainText(ruleLine)
+  await expect(ruleBox(page)).toBeFocused()
+  await ruleBox(page).fill(MESSAGE)
+  await ruleBox(page).press('Enter')
   await expect(title(page)).toHaveValue(/Norway/)
 })
 

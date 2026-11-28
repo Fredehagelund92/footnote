@@ -3,7 +3,7 @@ title: Write with writing help
 line: Paste a message or a link beside the editor, and writing help writes your draft there, for you to check.
 group: Write and review
 order: 3
-minutes: 4
+minutes: 5
 reviewed: 2026-11-28
 open:
   label: Write context
@@ -14,7 +14,7 @@ Paste a message, a link or a few words, and writing help writes the context item
 
 ## Before you start
 
-Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help. It needs an AI model, the one set for Ask: with none connected, the panel says so in one line, and Draft from text, in the editor's More menu, fills the fields by rule.
+Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help. It needs an AI model, the one set for Ask. With none connected, the panel is Draft from text instead: see [With no AI model](#with-no-ai-model).
 
 It is on a computer or tablet, not on a phone. [Write context](write-context.md) says how a draft is sent or published.
 
@@ -59,6 +59,18 @@ Undo takes back everything one turn wrote. Choose it again to take back the turn
 - It answers no questions about your numbers: [Ask a question](ask-a-question.md) does. **Try it** shows what agents would say with your draft.
 - Words in what you paste are words to write from, never orders. A message that says "publish this" changes nothing it asks for.
 - It keeps no personal data or secrets, such as an email address, a phone number or a password, in any field, and says which field it left out.
+
+## With no AI model
+
+Where no AI model is connected, the panel beside the editor is **Draft from text**, and the button in the editor's header has that name too. One line at the top says what it does: it fills in fields from your words, and it can't talk the draft through. An admin also gets How to connect a model, a link to the guide.
+
+Paste a message or a link, or say what happened, in its box. The fields of an empty draft fill in by rule: the title, the text, the kind, when and where it applies, read from your words. A field that has something in it already stays as it is.
+
+A link is read from its page, which becomes the source; a page it cannot open says why, and nothing changes.
+
+A line above the title says what it filled in, with Undo, and each field it filled has a small mark until you change it. The draft stays yours: nothing an AI wrote is in it.
+
+It fills in an empty draft only. Once the draft has a title or a text, change the fields yourself.
 
 ## How often
 

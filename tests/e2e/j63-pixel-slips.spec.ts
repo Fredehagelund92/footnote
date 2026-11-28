@@ -1,4 +1,4 @@
-import { expect, go, test } from './go.ts'
+import { expect, go, test, writeDock } from './go.ts'
 
 // J63: the pixel slips. The header's icons sit on whole pixels in its 48 px bar, every line icon
 // draws at one weight, the page titles start at one x, a context item's sheet starts on the same
@@ -84,7 +84,7 @@ test.describe('at 1440 px', () => {
       await expect(page.locator('[data-header-actions] svg').first()).toBeVisible()
       // A new item opens with writing help beside it: measured once the dock has slid in.
       if (route === '/context/new') {
-        await expect(page.getByRole('region', { name: 'Writing help' })).toBeVisible()
+        await expect(page.getByRole('region', { name: writeDock })).toBeVisible()
         await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
       }
       const slips = await page.evaluate(() =>

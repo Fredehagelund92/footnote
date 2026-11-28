@@ -213,6 +213,12 @@ export async function go(page: Page, route: string) {
 }
 
 /**
+ * The editor's dock for writing, by its name: Writing help, or Draft from text where no AI model is
+ * connected, as the service of the http mode has none.
+ */
+export const writeDock = mode === 'http' ? 'Draft from text' : 'Writing help'
+
+/**
  * Write context's form with nothing in it, as a person who writes it themselves has it: writing
  * help, which opens beside a new item from 1100 px, closed.
  */
@@ -221,7 +227,7 @@ export async function newContext(page: Page) {
   await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible()
   if ((page.viewportSize()?.width ?? 0) >= 1100) {
     await page
-      .getByRole('region', { name: 'Writing help' })
+      .getByRole('region', { name: writeDock })
       .getByRole('button', { name: 'Close the panel' })
       .click()
     await expect(page).not.toHaveURL(/[?&]dock=write/)

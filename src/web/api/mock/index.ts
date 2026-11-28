@@ -658,8 +658,9 @@ export function createMockApi() {
         install: state.install,
         fresh: state.fresh,
         profileLabel: profileLabel(),
-        // The mock's Ask is its own reader in the browser, a design preview of Ask.
-        answeredBy: 'preview',
+        // The mock's Ask is its own reader in the browser, a design preview of Ask; `?model=none`
+        // plays an install with no model connected, as the hosted demo is.
+        answeredBy: noModel ? 'reader' : 'preview',
       })),
     // The picker, with the address's label if any; an invite link opens the invite it names. Not
     // the demo install (demo: false), which lets a visitor in as its admin and has its own switch
@@ -698,7 +699,7 @@ export function createMockApi() {
           install: state.install,
           fresh: state.fresh,
           profileLabel: profileLabel(),
-          answeredBy: 'preview',
+          answeredBy: noModel ? 'reader' : 'preview',
         }
       })
     },
@@ -715,7 +716,7 @@ export function createMockApi() {
           install: state.install,
           fresh: state.fresh,
           profileLabel: profileLabel(),
-          answeredBy: 'preview',
+          answeredBy: noModel ? 'reader' : 'preview',
         }
       })
     },
@@ -727,7 +728,7 @@ export function createMockApi() {
         people: workspace.people(),
         invites: workspace.invites(),
         about: state.about,
-        writingHelp: helping.on,
+        writingHelp: helping.on && !noModel,
         setup: { done: state.setup, serverSource: null },
       })),
     getVocabulary: () =>
@@ -2309,6 +2310,8 @@ export function createMockApi() {
     setAddress: (address: Address) => {
       const before = state
       const demo = address.query.demo
+      // Once an address said so, the visit has no model, as a session keeps what it was given.
+      if (address.query.model === 'none') noModel = true
       const result = scenario.setAddress(address)
       let mentions = false
       if (demo !== lastDemo) {
@@ -2373,6 +2376,8 @@ export function createMockApi() {
     subscribe: scenario.subscribe,
   }
   let lastDemo: string | undefined
+  /** `?model=none`: no AI model is connected, so writing help's dock is Draft from text. */
+  let noModel = false
   /** `?demo=first`: nobody is in the workspace yet, until the first person says who they are. */
   let firstVisit = false
   /** The first person made this visit, whom the picker offers from then on. */

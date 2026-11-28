@@ -43,10 +43,14 @@ import {
 import {
   HELP_NAME,
   helpChangeLine,
+  sameField,
   sessionFieldLabel,
+  undoChange,
   type SessionField,
 } from '@/model/draft-session'
 import { openingLine, workingLine, type HelpFrom } from '@/model/writing-help'
+import { hasWords as wordsIn, RULE_NAME, ruleFill } from '@/model/draft-from-text'
+import { focusRule, setRuleDesk, undoRule, useRule, type RuleDesk } from '@/lib/draft-from-text'
 import {
   helpKeptClosed,
   keepHelpClosed,
@@ -160,6 +164,7 @@ import {
   draftNowQuery,
   itemPageQuery,
   useInbox,
+  useSession,
   useVocabulary,
   useWorkspace,
   useWrite,
@@ -1144,12 +1149,15 @@ function Editor({
   // Writing help, in the dock beside the draft (Route 3): for the person's own draft, and for words
   // that can be kept as one, a new item or a change to a published one, which the first thing they
   // say to it does. It is there to ask when an admin turned it on and a model is connected; where
-  // it is not, its dock says why. A phone has no dock beside a page.
+  // it is off, its dock says so. With no model connected, the dock is Draft from text, which fills
+  // an empty draft in by rule. A phone has no dock beside a page.
   const dockKind = useDock()?.kind
   const helping = dockKind === 'write'
   const workspace = useWorkspace()
   const helpable = !mobile && (session.on || savesDraft)
   const helpThere = workspace.writingHelp && helpable
+  const ruleOnly = useSession().answeredBy === 'reader'
+  const ruleThere = ruleOnly && helpable
   const help = useHelp()
   const overPage = useDockOverPage()
   // A card that asks the person to write (Ask's, the Inbox's, a definition's) says where they came
@@ -1257,6 +1265,63 @@ function Editor({
     })
     return () => setHelpDesk(null)
   }, [helpThere, helpDraft, helpPage, opening])
+
+  // Draft from text, in the dock: what the person gives it fills the fields of an empty draft by
+  // rule, as the More menu's does, where they are still empty, and is one Undo from the form as it
+  // was. The draft's writer stays the person: they filled it in.
+  const rule = useRule()
+  const formNow = React.useRef(form)
+  const ruleDesk = React.useRef<Omit<RuleDesk, 'page' | 'opening'>>(null)
+  React.useLayoutEffect(() => {
+    formNow.current = form
+    ruleDesk.current = {
+      fill: async (text) => {
+        if (wordsIn(formNow.current)) return 'kept'
+        const drafted = await queryClient.fetchQuery(draftFromTextQuery(text))
+        // The person may have written while it read: a draft with words now is theirs.
+        const before = formNow.current
+        if (wordsIn(before)) return 'kept'
+        const { form: after, fields } = ruleFill(
+          before,
+          fromFact(drafted, domains, vocabulary),
+          (domain) => !!domains[domain],
+        )
+        if (!fields.length) return { change: null }
+        formNow.current = after
+        setForm(after)
+        if (fields.includes('text'))
+          editor?.commands.setContent(after.body, { contentType: 'markdown', emitUpdate: false })
+        // Dates read from the words are an answer to When; the field shows them rather than asking.
+        if (fields.includes('when')) setWhenChosen(true)
+        return { change: { agent: RULE_NAME, fields, at: new Date().toISOString(), before, after } }
+      },
+      undo: (change) => {
+        const undone = undoChange(formNow.current, change)
+        formNow.current = undone
+        setForm(undone)
+        if (change.fields.includes('text') && sameField(undone, change.before, 'text'))
+          editor?.commands.setContent(undone.body, { contentType: 'markdown', emitUpdate: false })
+        if (change.fields.includes('when') && undone.when === 'always') setWhenChosen(false)
+      },
+    }
+  })
+  // This page, once: a new item opened again starts a chat of its own.
+  const [rulePage] = React.useState(() => `${original?.id ?? 'new'}:${Date.now().toString(36)}`)
+  React.useEffect(() => {
+    if (!ruleThere) return
+    setRuleDesk({
+      page: rulePage,
+      fill: (text) => ruleDesk.current!.fill(text),
+      undo: (change) => ruleDesk.current!.undo(change),
+      opening,
+    })
+    return () => setRuleDesk(null)
+  }, [ruleThere, rulePage, opening])
+  const ruleChange = rule.latest?.change ?? null
+  const [ruleChangeHidden, setRuleChangeHidden] = React.useState<string | null>(null)
+  /** A field the rule filled in that still holds what it wrote: marked for the person to check. */
+  const ruleWrote = (field: SessionField) =>
+    !!ruleChange?.fields.includes(field) && sameField(form, ruleChange.after, field)
 
   const heading =
     form.title || (mode === 'new' ? 'New context' : mode === 'edit' ? 'Edit' : 'Suggest a change')
@@ -1438,7 +1503,7 @@ function Editor({
   )
   // Who wrote a field nobody has read yet, and the agent's words waiting at one being written in.
   const markOf = (field: SessionField) => {
-    const agent = session.agentIn(field)
+    const agent = session.agentIn(field) ?? (ruleWrote(field) ? RULE_NAME : undefined)
     return agent ? agentMark(agent) : undefined
   }
   const wordsOf: Record<SessionField, (f: Form) => React.ReactNode> = {
@@ -1515,7 +1580,8 @@ function Editor({
                 />
               )
             )}
-            {/* Writing help and Try it swap in the one dock: write it, then see what agents would say. */}
+            {/* Writing help, or Draft from text with no model, and Try it swap in the one dock: write
+                it, then see what agents would say. */}
             {helpable && (
               <ViewToggle
                 pressed={helping}
@@ -1525,8 +1591,8 @@ function Editor({
                   openDock('write')
                 }}
                 icon={<SparklesIcon />}
-                on="Writing help"
-                off="Close writing help"
+                on={ruleOnly ? RULE_NAME : HELP_NAME}
+                off={ruleOnly ? 'Close draft from text' : 'Close writing help'}
               />
             )}
             {/* Write or try it: the same draft, seen two ways, so a quiet toggle rather than tabs. */}
@@ -1599,8 +1665,16 @@ function Editor({
                   Save as draft
                 </DropdownMenuItem>
               )}
+              {/* With no model, Draft from text is the dock, beside the draft; elsewhere a dialog. */}
               {mode === 'new' && (
-                <DropdownMenuItem onClick={() => setFromTextOpen(true)}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    if (!ruleThere) return setFromTextOpen(true)
+                    keepHelpClosed(me.name, false)
+                    if (!helping) openDock('write')
+                    focusRule()
+                  }}
+                >
                   <SparklesIcon />
                   Draft from text
                 </DropdownMenuItem>
@@ -1766,6 +1840,16 @@ function Editor({
             />
           )
         )}
+        {/* Draft from text: what the latest message filled in, with Undo. */}
+        {ruleThere && <AgentChangeSaid change={ruleChange} />}
+        {ruleThere && ruleChange && ruleChangeHidden !== ruleChange.at && (
+          <AgentChangeStrip
+            change={ruleChange}
+            words={helpChangeLine}
+            onUndo={undoRule}
+            onClose={() => setRuleChangeHidden(ruleChange.at)}
+          />
+        )}
         <textarea
           ref={titleRef}
           aria-label="Title"
@@ -1790,10 +1874,14 @@ function Editor({
         )}
         {versionOf('title', 'mb-4')}
         <AgentWroteLine
-          agent={session.agentIn('title') ?? session.agentIn('text') ?? ''}
+          agent={
+            session.agentIn('title') ??
+            session.agentIn('text') ??
+            (ruleWrote('title') || ruleWrote('text') ? RULE_NAME : '')
+          }
           parts={[
-            ...(session.agentIn('title') ? ['the title'] : []),
-            ...(session.agentIn('text') ? ['the text'] : []),
+            ...(session.agentIn('title') || ruleWrote('title') ? ['the title'] : []),
+            ...(session.agentIn('text') || ruleWrote('text') ? ['the text'] : []),
           ]}
         />
         {orders.length > 0 && (

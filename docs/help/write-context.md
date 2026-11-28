@@ -19,7 +19,9 @@ How to add a context item, what to put in it, and the line that stops an agent f
 
 To create one, open **Context** and choose **Write context**. The editor opens on an empty item, with writing help beside it on a computer: paste a message or a link, or say what happened, in its box, and an AI model writes the draft beside it while you watch, where an admin has turned it on. See [Write with writing help](writing-help.md). Or write in the fields yourself.
 
-Draft from text, in the editor's More menu, fills the fields by rule, with no AI model: paste a message, a link, or just say what happened, and choose Fill it in. The title, the text, the kind, the dates and where it applies fill in from your words, and you check each one. A link is read from its page, which becomes the source.
+Draft from text fills the fields by rule, with no AI model: paste a message, a link, or just say what happened. The title, the text, the kind, the dates and where it applies fill in from your words, and you check each one. A link is read from its page, which becomes the source.
+
+Where no model is connected, Draft from text is the panel beside the editor, the one in [With no AI model](writing-help.md#with-no-ai-model). Elsewhere it is in the editor's More menu, with Fill it in.
 
 To write it with Claude or another agent of yours instead, see [Write with your agent](write-with-your-agent.md).
 

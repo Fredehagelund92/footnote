@@ -21,9 +21,18 @@ import { isTyping } from '@/lib/keys'
 import { href } from '@/lib/router'
 import { inputSurface } from '@/lib/surfaces'
 import { cn } from '@/lib/utils'
+import { askRule, undoRule, useRule } from '@/lib/draft-from-text'
 import { askHelp, stopHelp, undoHelp, useHelp, type HelpOpening } from '@/lib/writing-help'
 import { useMe } from '@/lib/workspace'
-import { sessionFieldLabel } from '@/model/draft-session'
+import {
+  failedLine as ruleFailedLine,
+  filledLine,
+  keptLine as ruleKeptLine,
+  ruleLine,
+  RULE_NAME,
+  type RuleTurn,
+} from '@/model/draft-from-text'
+import { sessionFieldLabel, type SessionField } from '@/model/draft-session'
 import {
   failedLine,
   HELP_NAME,
@@ -35,7 +44,7 @@ import {
   stoppedByPersonLine,
   stoppedLine,
   suggestedLine,
-  unavailableLine,
+  offLine,
   type HelpTurn,
 } from '@/model/writing-help'
 
@@ -44,6 +53,8 @@ import {
 // replied, and under each reply the fields it changed, with Undo. It writes one draft: it has no
 // Send, since sending is the page's own button, and its arrow is Say it. Nothing here rates or
 // cites, as Ask does. A new item opens with it beside the editor, its box ready for the first words.
+// With no AI model connected, the dock is Draft from text: the same box fills an empty draft in by
+// rule, says so at the top, and cannot talk the draft through.
 
 /**
  * What the person said: clamped at three lines when it is a long paste, with a way to see all of
@@ -115,20 +126,18 @@ function Problem({ children, onAgain }: { children: React.ReactNode; onAgain?: (
   )
 }
 
-/**
- * The fields a turn changed, as chips, with Undo while its change is the one Undo takes back. A
- * field whose words wait under the person's own is not one of them: the draft still says theirs.
- */
+/** The fields a message changed, as chips, with Undo while its change is the one Undo takes back. */
 function Changed({
-  turn,
+  changed,
+  undone,
   undoable,
   onUndo,
 }: {
-  turn: HelpTurn
+  changed: readonly SessionField[]
+  undone: boolean
   undoable: boolean
   onUndo: () => void
 }) {
-  const changed = landedFields(turn)
   if (!changed.length) return null
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -140,17 +149,14 @@ function Changed({
           </li>
         ))}
       </ul>
-      {turn.undone ? (
+      {undone ? (
         <span className="text-sm text-muted-foreground">Undone</span>
       ) : (
         undoable && (
           <Button
             variant="link"
             className="h-6 px-0 text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              undoHelp()
-              onUndo()
-            }}
+            onClick={onUndo}
           >
             <Undo2Icon data-icon="inline-start" />
             Undo
@@ -223,7 +229,19 @@ function Turn({
       {turn.suggested.length > 0 && (
         <p className="text-base leading-chat wrap-anywhere">{suggestedLine(turn.suggested)}</p>
       )}
-      {turn.state !== 'asking' && <Changed turn={turn} undoable={undoable} onUndo={focusBox} />}
+      {/* A field whose words wait under the person's own is not one it changed: the draft still
+          says theirs. */}
+      {turn.state !== 'asking' && (
+        <Changed
+          changed={changed}
+          undone={turn.undone}
+          undoable={undoable}
+          onUndo={() => {
+            undoHelp()
+            focusBox()
+          }}
+        />
+      )}
       {reply && reply.kept.length > 0 && <Line>{keptLine(reply.kept)}</Line>}
       {reply?.refused.map((refused) => (
         <Line key={refused.field}>{refusedLine(refused)}</Line>
@@ -270,24 +288,17 @@ function Notice({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Where writing help is not there to ask, the dock says why in one line, with the guide or the
- * switch for an admin, and has no box.
+ * Where an admin has not turned writing help on, the dock says so in one line, with the switch for
+ * an admin, and has no box.
  */
-function Unavailable() {
-  const { answeredBy } = useSession()
+function Off() {
   const me = useMe()
-  const line = unavailableLine({ model: answeredBy !== 'reader', admin: me.admin })
+  const line = offLine({ admin: me.admin })
   return (
     <div className="px-4 pt-6 pb-6">
       <Notice>
         {line.text}
-        {line.link?.to === 'model-guide' && (
-          <>
-            {' '}
-            <PublicGuideLink slug="model-providers">{line.link.label}</PublicGuideLink>
-          </>
-        )}
-        {line.link?.to === 'switch' && (
+        {line.link && (
           <>
             {' '}
             <a
@@ -303,15 +314,24 @@ function Unavailable() {
   )
 }
 
-/** The box at the foot: Enter says it, Shift and Enter makes a new line, and Say it becomes Stop. */
+/**
+ * The box at the foot: Enter says it, Shift and Enter makes a new line, and Say it becomes Stop
+ * where a turn can be stopped (`onStop`).
+ */
 function Composer({
   busy,
-  first,
   box,
+  label,
+  placeholder,
+  onSay,
+  onStop,
 }: {
   busy: boolean
-  first: boolean
   box: React.RefObject<HTMLTextAreaElement | null>
+  label: string
+  placeholder: string
+  onSay: (text: string) => void
+  onStop?: () => void
 }) {
   const [text, setText] = React.useState('')
   // A touch screen gets no automatic focus: the keyboard would cover the draft before anyone asked.
@@ -323,7 +343,7 @@ function Composer({
   }, [touch, box])
   const send = () => {
     if (busy || !text.trim()) return
-    void askHelp(text)
+    onSay(text)
     setText('')
   }
   return (
@@ -343,24 +363,22 @@ function Composer({
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault()
             send()
-          } else if (e.key === 'Escape' && busy) {
+          } else if (e.key === 'Escape' && busy && onStop) {
             e.preventDefault()
-            stopHelp()
+            onStop()
           }
         }}
         rows={1}
-        aria-label="Say something to writing help"
+        aria-label={label}
         aria-keyshortcuts="Enter"
-        placeholder={
-          first ? 'Paste a message or a link, or say what happened' : 'Tell me what to change'
-        }
+        placeholder={placeholder}
         className="field-sizing-content max-h-48 min-h-10 w-full resize-none bg-transparent px-4 pt-3 pb-1 text-base leading-6 outline-none placeholder:text-muted-foreground"
       />
       <div className="flex h-11 items-center justify-end px-2">
         {/* Say it and Stop share one slot, so Stop is where Say it was while a turn runs. Send is
             the page's own word, in its header. */}
         <Tooltip>
-          {busy ? (
+          {busy && onStop ? (
             <TooltipTrigger
               render={
                 <Button
@@ -369,7 +387,7 @@ function Composer({
                   aria-label="Stop"
                   aria-keyshortcuts="Escape"
                   className="rounded-md bg-foreground text-background hover:bg-foreground/80"
-                  onClick={stopHelp}
+                  onClick={onStop}
                 />
               }
             >
@@ -382,7 +400,7 @@ function Composer({
                   type="submit"
                   size="icon"
                   aria-label="Say it"
-                  disabled={!text.trim()}
+                  disabled={busy || !text.trim()}
                   className="rounded-md"
                 />
               }
@@ -391,7 +409,7 @@ function Composer({
             </TooltipTrigger>
           )}
           <TooltipContent>
-            {busy ? (
+            {busy && onStop ? (
               <>
                 Stop <Kbd>Esc</Kbd>
               </>
@@ -407,11 +425,146 @@ function Composer({
   )
 }
 
+/** A message to Draft from text, and what came of it: the app's own words, never an "I". */
+function RuleMessage({
+  turn,
+  latest,
+  undoable,
+  focusBox,
+}: {
+  turn: RuleTurn
+  latest: boolean
+  undoable: boolean
+  focusBox: () => void
+}) {
+  const me = useMe()
+  return (
+    <div className="flex flex-col gap-y-3">
+      <Said text={turn.said} />
+      {turn.state === 'reading' && (
+        <Line icon={<Loader2Icon className="animate-spin" aria-hidden />}>
+          Reading your message
+        </Line>
+      )}
+      {turn.state === 'filled' && (
+        <>
+          <p className="text-base leading-chat wrap-anywhere">{filledLine(turn.fields)}</p>
+          <Changed
+            changed={turn.fields}
+            undone={turn.undone}
+            undoable={undoable}
+            onUndo={() => {
+              undoRule()
+              focusBox()
+            }}
+          />
+        </>
+      )}
+      {turn.state === 'kept' && (
+        <p className="text-base leading-chat wrap-anywhere">{ruleKeptLine({ admin: me.admin })}</p>
+      )}
+      {turn.state === 'failed' && (
+        <Problem
+          {...(latest && !turn.problem
+            ? {
+                onAgain: () => {
+                  void askRule(turn.said)
+                  focusBox()
+                },
+              }
+            : {})}
+        >
+          {ruleFailedLine(turn.problem)}
+        </Problem>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Draft from text, in the dock, where no AI model is connected: one line that says what it does
+ * and cannot, with the guide for an admin, then the box. What the person gives it fills an empty
+ * draft in by rule, beside the dock.
+ */
+function RuleDock() {
+  const rule = useRule()
+  const me = useMe()
+  const end = React.useRef<HTMLDivElement>(null)
+  const box = React.useRef<HTMLTextAreaElement>(null)
+  const focusBox = () => box.current?.focus()
+  const last = rule.turns.at(-1)
+  React.useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [rule.turns.length, last?.state])
+  // Asked for from the More menu, after the menu has handed the keyboard back to its button.
+  React.useEffect(() => {
+    if (!rule.focus) return
+    const timer = window.setTimeout(() => box.current?.focus(), 0)
+    return () => window.clearTimeout(timer)
+  }, [rule.focus])
+  if (!rule.there)
+    return (
+      <DockFrame title={RULE_NAME}>
+        <p className="p-4 text-sm text-muted-foreground md:p-5">
+          {RULE_NAME} works on a draft that is open. Open a draft, or start one from Write context.
+        </p>
+      </DockFrame>
+    )
+  const line = ruleLine({ admin: me.admin })
+  return (
+    <DockFrame
+      title={RULE_NAME}
+      foot={
+        <div className="px-4 pt-3 pb-4">
+          <Composer
+            busy={rule.busy}
+            box={box}
+            label="Paste or say what happened"
+            placeholder="Paste a message or a link, or say what happened"
+            onSay={(text) => void askRule(text)}
+          />
+        </div>
+      }
+    >
+      <div data-touch-targets className="flex min-h-full flex-col gap-6 px-4 pt-6 pb-6">
+        <Notice>
+          {line.text}
+          {line.link && (
+            <>
+              {' '}
+              <PublicGuideLink slug="model-providers">{line.link.label}</PublicGuideLink>
+            </>
+          )}
+        </Notice>
+        {rule.opening && <Opening opening={rule.opening} />}
+        {rule.turns.length > 0 && (
+          <div role="log" aria-label={RULE_NAME} className="flex flex-col gap-8">
+            {rule.turns.map((turn, i) => (
+              <RuleMessage
+                key={turn.id}
+                turn={turn}
+                latest={i === rule.turns.length - 1}
+                undoable={rule.latest?.turn === turn.id}
+                focusBox={focusBox}
+              />
+            ))}
+          </div>
+        )}
+        <div ref={end} />
+      </div>
+      <p role="status" className="sr-only">
+        {last?.state === 'reading' ? 'Reading your message.' : ''}
+      </p>
+    </DockFrame>
+  )
+}
+
 /** Writing help, in the dock beside the draft it works on. */
 export function WritingHelpDock() {
   const help = useHelp()
   const mobile = useIsMobile()
   const workspace = useWorkspace()
+  const { answeredBy } = useSession()
   const end = React.useRef<HTMLDivElement>(null)
   const box = React.useRef<HTMLTextAreaElement>(null)
   const focusBox = () => box.current?.focus()
@@ -429,11 +582,13 @@ export function WritingHelpDock() {
           ? 'Stopped.'
           : ''
   // A phone has no dock beside a page, so no writing help: a link to it opened there says so.
-  // Where an admin has not turned it on, or no model is connected, the dock says that instead.
+  // With no model connected, the dock is Draft from text; where an admin has not turned writing
+  // help on, the dock says so instead.
+  if (!mobile && answeredBy === 'reader') return <RuleDock />
   if (!mobile && !workspace.writingHelp)
     return (
       <DockFrame title={HELP_NAME}>
-        <Unavailable />
+        <Off />
       </DockFrame>
     )
   if (mobile || !help.there)
@@ -451,7 +606,18 @@ export function WritingHelpDock() {
       title={HELP_NAME}
       foot={
         <div className="px-4 pt-3 pb-4">
-          <Composer busy={help.busy} first={help.turns.length === 0} box={box} />
+          <Composer
+            busy={help.busy}
+            box={box}
+            label="Say something to writing help"
+            placeholder={
+              help.turns.length === 0
+                ? 'Paste a message or a link, or say what happened'
+                : 'Tell me what to change'
+            }
+            onSay={(text) => void askHelp(text)}
+            onStop={stopHelp}
+          />
         </div>
       }
     >

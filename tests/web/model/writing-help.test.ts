@@ -9,6 +9,7 @@ import {
   heardTurn,
   keptLine,
   landedFields,
+  offLine,
   openingLine,
   progressLine,
   readLine,
@@ -18,7 +19,6 @@ import {
   stoppedTurn,
   suggestedLine,
   suggestedTurn,
-  unavailableLine,
   workingLine,
   type HelpReply,
 } from '@/model/writing-help'
@@ -137,25 +137,13 @@ describe('the opening line of a chat reached from a card', () => {
   })
 })
 
-describe('the dock where writing help is not there to ask', () => {
-  const noModel = 'Writing help needs an AI model, and none is connected to this workspace.'
-
-  it('with no model, leads an admin to the guide and tells anyone else who can connect one', () => {
-    expect(unavailableLine({ model: false, admin: true })).toEqual({
-      text: noModel,
-      link: { to: 'model-guide', label: 'How to connect a model' },
-    })
-    expect(unavailableLine({ model: false, admin: false })).toEqual({
-      text: `${noModel} An admin can connect one in Settings.`,
-    })
-  })
-
-  it('with a model and the switch off, leads an admin to it and tells anyone else who can', () => {
-    expect(unavailableLine({ model: true, admin: true })).toEqual({
+describe('the dock where an admin has not turned writing help on', () => {
+  it('leads an admin to the switch and tells anyone else who can', () => {
+    expect(offLine({ admin: true })).toEqual({
       text: 'Writing help is off for this workspace.',
       link: { to: 'switch', label: 'Turn it on in Settings' },
     })
-    expect(unavailableLine({ model: true, admin: false })).toEqual({
+    expect(offLine({ admin: false })).toEqual({
       text: 'Writing help is off for this workspace. An admin can turn it on in Settings.',
     })
   })
