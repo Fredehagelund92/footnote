@@ -127,16 +127,21 @@ export function TextSwitch<T extends string>({
   } | null>(null)
   React.useLayoutEffect(() => {
     const el = group.current?.querySelector<HTMLElement>(`[data-value="${value}"]`)
-    if (el)
-      setBar((b) => ({
-        left: el.offsetLeft,
-        // One pixel under the choice's foot, so on a second row it sits under that row.
-        top: el.offsetTop + el.offsetHeight - 1,
-        width: el.offsetWidth,
-        of: value,
-        slide: !!b && b.of !== value,
-      }))
+    // A value none of the choices is (a zoom between two of them) underlines none.
+    setBar((b) =>
+      el
+        ? {
+            left: el.offsetLeft,
+            // One pixel under the choice's foot, so on a second row it sits under that row.
+            top: el.offsetTop + el.offsetHeight - 1,
+            width: el.offsetWidth,
+            of: value,
+            slide: !!b && b.of !== value,
+          }
+        : null,
+    )
   }, [value, options])
+  const chosen = options.some((o) => o.value === value)
   const onKeyDown = useArrows(
     options.map((o) => o.value),
     value,
@@ -166,7 +171,7 @@ export function TextSwitch<T extends string>({
                 role="radio"
                 aria-checked={on}
                 aria-label={o.name}
-                tabIndex={on ? 0 : -1}
+                tabIndex={on || (!chosen && i === 0) ? 0 : -1}
                 data-value={o.value}
                 onClick={(e) => onChange(o.value, e)}
                 className={cn(

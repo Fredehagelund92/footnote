@@ -42,6 +42,9 @@ const places = [
   // Context by time, and an item of it open in the side panel.
   '/context?view=time',
   '/context?view=time&dock=context.itm_za26xpzv',
+  // A group's Always line in full, and what agents asked, in the side panel.
+  `/context?view=time&dock=always.${encodeURIComponent(JSON.stringify(['domain', 'sales']))}`,
+  '/context?view=time&dock=asked.7f0c8f8e-4f0b-4d1c-9a51-5d2f3c1a0001',
   '/context/itm_norway_stop',
   '/context/itm_norway_stop/edit',
   '/context/itm_norway_stop/suggest',

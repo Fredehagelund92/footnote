@@ -1,4 +1,4 @@
-import { expect, go, test } from './go.ts'
+import { expect, go, mode, test } from './go.ts'
 
 // J123, Context by time: the same items as the list, along a time line. The header's View switch
 // opens By time (?view=time) and goes back to the list. Groups run down the side, Domain first;
@@ -6,7 +6,9 @@ import { expect, go, test } from './go.ts'
 // the item in the side panel on a press. Grouping by a dimension of the definitions draws an item
 // in each value it names; filters read as the list's sentences, OR inside a field and AND across
 // fields; search narrows the bars; the zooms change what a tick of the axis is; the keys move
-// between bars and groups; a group folds to its line.
+// between bars and groups; a group folds to its line. An item with no dates stands on its group's
+// Always line, and a day agents asked about something nothing is written for has a mark that opens
+// the topic, never the question.
 
 const norway = 'Regulator paused price promotions in Norway on 9 May 2026'
 const italy = 'Regulator paused price promotions in Italy on 18 April 2026'
@@ -21,7 +23,7 @@ test('Context by time shows, finds and opens the items along their dates', async
   await expect(view.getByRole('radio', { name: 'By time' })).toHaveAttribute('aria-checked', 'true')
 
   // Domain first: each group is a line with its name and how many items it holds, open.
-  const marketing = time.getByRole('button', { name: /^Marketing \d+$/ })
+  const marketing = time.getByRole('button', { name: /^Marketing( \d+)+$/ })
   await expect(marketing).toHaveAttribute('aria-expanded', 'true')
   await expect(time.getByText('Today', { exact: true })).toBeVisible()
   const bar = time.getByRole('button', { name: new RegExp(`^${norway}\\. Checked\\.`) })
@@ -58,7 +60,7 @@ test('Context by time shows, finds and opens the items along their dates', async
   const menu = page.getByRole('menu')
   await expect(menu.getByText('Dimensions from your definitions')).toBeVisible()
   await menu.getByRole('menuitemradio', { name: 'Market' }).click()
-  await expect(time.getByRole('button', { name: /^Norway \d+$/ })).toBeVisible()
+  await expect(time.getByRole('button', { name: /^Norway( \d+)+$/ })).toBeVisible()
   await expect(time.getByText('Market', { exact: true })).toBeVisible()
 
   // Filters: two metrics are either one; a market with them is both.
@@ -112,7 +114,7 @@ test('Context by time shows, finds and opens the items along their dates', async
 
   // The keys: on a group's line Left folds it and Right opens it; Down goes to its first lane,
   // and Enter opens the bar there.
-  const norwayGroup = time.getByRole('button', { name: /^Norway \d+$/ })
+  const norwayGroup = time.getByRole('button', { name: /^Norway( \d+)+$/ })
   await norwayGroup.focus()
   await page.keyboard.press('ArrowLeft')
   await expect(norwayGroup).toHaveAttribute('aria-expanded', 'false')
@@ -179,3 +181,88 @@ for (const size of [
     await expect(page.getByRole('button', { name: 'Domain', exact: true })).toContainText('Domain')
   })
 }
+
+test('By time keeps undated items on an Always line, and marks what agents asked', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await go(page, '/context?view=time')
+  const time = page.getByRole('region', { name: /^Items by time/ })
+  await expect(time).toBeVisible()
+  // The foot says what each fill and mark means.
+  await expect(page.getByText('Asked, nothing written', { exact: true }).last()).toBeVisible()
+
+  // An undated item is a chip on its group's Always line, which says what is due first.
+  const chip = time.getByRole('button', { name: /\. Always\.$/ }).first()
+  await expect(chip).toBeVisible()
+  await chip.click()
+  await expect(page).toHaveURL(/[?&]dock=context\./)
+  await page.keyboard.press('Escape')
+
+  // What does not fit opens in the side panel, in full; an item there opens with a way back.
+  const more = time.getByRole('button', { name: /^\d+ more$/ }).first()
+  await more.click()
+  await expect(page).toHaveURL(/[?&]dock=always\./)
+  const panel = page.getByRole('region', { name: 'Always', exact: true })
+  await expect(panel.getByRole('heading', { name: /^Always in / })).toBeVisible()
+  await panel.getByRole('listitem').first().getByRole('button').click()
+  await expect(page).toHaveURL(/[?&]dock=context\./)
+  await expect(page.getByRole('button', { name: 'Back to Always' })).toBeVisible()
+  // H goes back to the line's list; Escape from inside it closes the panel.
+  await page.keyboard.press('h')
+  await expect(page).toHaveURL(/[?&]dock=always\./)
+  await panel.getByRole('listitem').first().getByRole('button').focus()
+  await page.keyboard.press('Escape')
+  await expect(page).not.toHaveURL(/dock=/)
+
+  // A filter on state leaves the marks out: a mark has no state.
+  const marks = time.locator('[data-asked]')
+  if (mode === 'http' && (await marks.count()) === 0) return
+  await expect(marks.first()).toBeVisible()
+  await page.keyboard.press('f')
+  await page.getByRole('menuitem', { name: 'State' }).click()
+  await page.getByRole('menuitemcheckbox', { name: /^Checked/ }).click()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(marks).toHaveCount(0)
+  await page
+    .getByRole('button', { name: /^Remove/ })
+    .first()
+    .click()
+  await expect(marks.first()).toBeVisible()
+  if (mode === 'http') return
+
+  // Marks close together at this zoom are one, with how many; it opens them as a list, and each
+  // opens the topic and the day, and how often agents asked as the reader may see it, never the
+  // question or who asked.
+  const set = time.getByRole('button', { name: /^\d+ topics asked, nothing written\.$/ }).first()
+  await set.click()
+  await expect(page).toHaveURL(/[?&]dock=asked\.[^&]*%2C/)
+  await page
+    .getByRole('region', { name: 'Asked, nothing written', exact: true })
+    .getByRole('button', { name: /^Orders in Spain, October 2026/ })
+    .click()
+  await expect(page).toHaveURL(/[?&]dock=asked\./)
+  const asked = page.getByRole('region', { name: 'Asked, nothing written', exact: true })
+  await expect(asked.getByRole('heading', { name: 'Orders in Spain, October 2026' })).toBeVisible()
+  await expect(asked).toContainText('Nothing is written for this yet.')
+  await expect(asked).toContainText('Asked 9 times')
+  await expect(asked).toContainText('never the question or who asked')
+  // A small count is hidden: "Fewer than 5".
+  await page.keyboard.press('h')
+  await asked.getByRole('button', { name: /^Returns in Norway/ }).click()
+  await expect(asked).toContainText('Asked fewer than 5 times')
+
+  // An owner of its domain says it is not something we write down: the mark goes, until Undo.
+  await asked.getByRole('button', { name: 'Not something we write down' }).click()
+  await expect(page).not.toHaveURL(/dock=/)
+  await expect(page.getByText('Closed', { exact: true })).toBeVisible()
+  await expect(time.locator('[data-asked*="5d2f3c1a0003"]')).toHaveCount(0)
+
+  // Write context starts the editor on its topic.
+  await set.click()
+  await asked.getByRole('button', { name: /^Orders in Spain, October 2026/ }).click()
+  await asked.getByRole('button', { name: 'Write context' }).click()
+  await expect(page).toHaveURL(/\/context\/new\?.*metric=Orders/)
+  await expect(page).toHaveURL(/about=Spain/)
+})

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { GapDetail } from '../../src/contract/gaps.ts'
+import type { AskedMarks, GapDetail } from '../../src/contract/gaps.ts'
 import { gapMoves, gapStatuses } from '../../src/domain/gaps.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { identifier, localRoles } from '../../src/server/db/roles.ts'
@@ -727,6 +727,47 @@ describe('gaps over the API', () => {
     const owner = await weeksOf('owner', id)
     expect(owner.weeks).toHaveLength(3)
     expect(owner.reports).toBe(16)
+  })
+
+  // Context by time's asked marks: the topic and the day, for everyone who can open Context, as
+  // FR-614 shows each gap to them; never a note, a question or who asked.
+  const marksOf = async (name: string) => {
+    const response = await api(name, 'GET', '/gaps/asked')
+    expect(response.statusCode, response.body).toBe(200)
+    return response.json<AskedMarks>()
+  }
+
+  it('marks a small gap for its owner and administrators, its count hidden, never its note', async () => {
+    const { id } = await smallGap()
+    for (const name of ['owner', 'admin']) {
+      const { minimumCount, marks } = await marksOf(name)
+      expect(minimumCount).toBe(5)
+      const mark = marks.find((m) => m.id === id)
+      expect(mark).toMatchObject({
+        areaIds: ['finance'],
+        metrics: ['Orders'],
+        values: [{ dimension: expect.any(String) as string, name: expect.any(String) as string }],
+        day: new Date().toISOString().slice(0, 10),
+        times: null,
+        atLeast: false,
+        canManage: true,
+      })
+      expect(mark!.title).toMatch(/^Orders\b.*, [A-Z][a-z]+ \d{4}$/)
+      expect(JSON.stringify(mark)).not.toContain('market comparison')
+    }
+    expect((await marksOf('stranger')).marks.some((m) => m.id === id)).toBe(false)
+  })
+
+  it('marks a gap that reaches the minimum for anyone, with its count', async () => {
+    const { id } = await shownGap()
+    const mark = (await marksOf('stranger')).marks.find((m) => m.id === id)
+    expect(mark).toMatchObject({ times: 5, atLeast: false, canManage: false })
+  })
+
+  it('marks only open gaps', async () => {
+    const { id } = await smallGap()
+    await move('owner', id, 'set_aside')
+    expect((await marksOf('owner')).marks.some((m) => m.id === id)).toBe(false)
   })
 
   it('lets an owner set a gap aside with a checked reason, with history', async () => {

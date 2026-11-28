@@ -1,3 +1,4 @@
+import type { AskedMark } from '@contract/gaps'
 import type { Fact } from '@/model/items'
 import { matchesWords } from '@/lib/list'
 import { dayNumber, monthShort, monthYearLong } from '@/lib/dates'
@@ -5,7 +6,10 @@ import { dayNumber, monthShort, monthYearLong } from '@/lib/dates'
 // Context by time, as numbers: what each item draws as (its state and its days), what a filter
 // lets through, the groups down the side, and where each bar sits. Bars inside a group share a
 // lane wherever they do not overlap, with room for their names, so a group of 600 items takes tens
-// of lanes rather than 600. Pure functions of what they are given, so the view only draws.
+// of lanes rather than 600. An item with no dates sits on its group's Always line, and what agents
+// asked that nothing is written for is a mark on the day, packed into the lanes as a bar is. A
+// folded group is one line with a band of where its items start and end. Pure functions of what
+// they are given, so the view only draws.
 
 export const DAY = 86_400_000
 
@@ -159,8 +163,67 @@ export type TimeGroup = {
   key: string
   /** Its items with dates, which are bars. */
   timed: TimeItem[]
-  /** Its items without dates. */
+  /** Its items without dates, on its Always line. */
   always: TimeItem[]
+  /** What agents asked about it that nothing is written for. */
+  asked: TimeAsked[]
+}
+
+/**
+ * What agents asked that nothing is written for, as By time marks it: the topic and the last day
+ * agents asked (`askedMarkSchema`), never a question or who asked.
+ */
+export type TimeAsked = {
+  id: string
+  mark: AskedMark
+  /** The last day agents asked, as a UTC time. */
+  t: number
+  /** Who answers for its domains. */
+  owners: string[]
+  /** Its values by dimension name. */
+  dims: Record<string, string[]>
+  /** The words a search reads, read once. */
+  words: string[]
+}
+
+/** The marks By time draws, read once from the open gaps. */
+export function timeAskedOf(
+  marks: readonly AskedMark[],
+  ctx: { ownersOf: (domain: string) => string[]; words: (mark: AskedMark) => string[] },
+): TimeAsked[] {
+  return marks.map((mark) => {
+    const dims: Record<string, string[]> = {}
+    for (const v of mark.values) (dims[v.dimension] ??= []).push(v.name)
+    return {
+      id: mark.id,
+      mark,
+      t: dayOf(mark.day),
+      owners: [...new Set(mark.areaIds.flatMap(ctx.ownersOf))],
+      dims,
+      words: ctx.words(mark),
+    }
+  })
+}
+
+const NO_VALUES: readonly string[] = []
+
+/** A mark's values of a field: it has no state or kind, so a filter on either leaves it out. */
+export function askedValuesOf(asked: TimeAsked, field: FieldKey): readonly string[] {
+  if (field === 'state' || field === 'kind') return NO_VALUES
+  if (field === 'domain') return asked.mark.areaIds
+  if (field === 'owner') return asked.owners.length ? asked.owners : ONE
+  if (field === 'metric') return asked.mark.metrics.length ? asked.mark.metrics : ONE
+  return asked.dims[field.slice(4)] ?? ONE
+}
+
+/** Whether a mark passes the filters and the search, as an item does. */
+export function askedPasses(asked: TimeAsked, filters: Filters, words: readonly string[]): boolean {
+  for (const field in filters) {
+    const chosen = filters[field as FieldKey]
+    if (!chosen?.length) continue
+    if (!askedValuesOf(asked, field as FieldKey).some((v) => chosen.includes(v))) return false
+  }
+  return !words.length || matchesWords(words, asked.words)
 }
 
 /**
@@ -172,16 +235,26 @@ export function groupsOf(
   items: readonly TimeItem[],
   by: GroupBy,
   rank?: (value: string) => number,
+  asked: readonly TimeAsked[] = [],
 ): TimeGroup[] {
   const groups = new Map<string, TimeGroup>()
-  const add = (key: string, item: TimeItem) => {
+  const group = (key: string) => {
     let g = groups.get(key)
-    if (!g) groups.set(key, (g = { key, timed: [], always: [] }))
+    if (!g) groups.set(key, (g = { key, timed: [], always: [], asked: [] }))
+    return g
+  }
+  const add = (key: string, item: TimeItem) => {
+    const g = group(key)
     ;(item.always ? g.always : g.timed).push(item)
   }
   for (const item of items)
     if (by === 'none') add('all', item)
     else for (const v of new Set(valuesOf(item, by))) add(v, item)
+  // A mark has no kind: grouped by kind, there is no group it belongs in.
+  if (by !== 'kind')
+    for (const a of asked)
+      if (by === 'none') group('all').asked.push(a)
+      else for (const v of new Set(askedValuesOf(a, by))) group(v).asked.push(a)
   const noneFirst = isDim(by) ? -1 : 1
   return [...groups.values()].sort((a, b) => {
     if (a.key === NONE || b.key === NONE) return (a.key === NONE ? 1 : -1) * noneFirst
@@ -198,20 +271,28 @@ export const ZOOM_ORDER = Object.keys(ZOOMS) as Zoom[]
 /** The time the axis covers, whole years: at least two years back and one ahead of today. */
 export type Span = { t0: number; t1: number }
 
+/** The zoom that shows the whole span on a screen `width` wide. */
+export const fitPpd = (span: Span, width: number) =>
+  Math.max(0.05, width / ((span.t1 - span.t0) / DAY))
+
 /** How far back the axis reaches at most: an older start fades in from the axis's first day. */
 const MAX_YEARS_BACK = 15
 
-export function spanOf(items: readonly TimeItem[], today: number): Span {
+export function spanOf(
+  items: readonly TimeItem[],
+  today: number,
+  asked: readonly TimeAsked[] = [],
+): Span {
   const year = new Date(today).getUTCFullYear()
   let first = year - 2
   let last = year + 1
-  for (const item of items)
-    for (const t of [item.start, item.end])
-      if (t !== null) {
-        const y = new Date(t).getUTCFullYear()
-        if (y < first) first = y
-        if (y > last) last = y
-      }
+  const reach = (t: number) => {
+    const y = new Date(t).getUTCFullYear()
+    if (y < first) first = y
+    if (y > last) last = y
+  }
+  for (const item of items) for (const t of [item.start, item.end]) if (t !== null) reach(t)
+  for (const a of asked) reach(a.t)
   first = Math.max(first, year - MAX_YEARS_BACK)
   return { t0: Date.UTC(first, 0, 1), t1: Date.UTC(last + 1, 0, 1) }
 }
@@ -253,18 +334,83 @@ export function barOf(
   return { item, x0, w, beside, ext: beside ? x0 + w + BESIDE_GAP + label : x0 + w }
 }
 
+/**
+ * Asked marks on one day or close together at a zoom, as one mark: a dashed circle on the day,
+ * with how many when it holds more than one.
+ */
+export type MarkSet = {
+  marks: TimeAsked[]
+  /** Its middle, in pixels from the axis's first day. */
+  x: number
+  x0: number
+  w: number
+  ext: number
+  /** Its key's part: the marks' ids. */
+  id: string
+  /** A single mark with room for its words beside it. */
+  labelled: boolean
+}
+
+/** What sits in a lane: a bar, or a set of asked marks. */
+export type Placed = Bar | MarkSet
+export const isMarks = (p: Placed): p is MarkSet => 'marks' in p
+/** Its key's part, after its group: an item's id, or `asked:` and the marks' ids. */
+export const placedId = (p: Placed) => (isMarks(p) ? p.id : p.item.id)
+
+/** Marks nearer than this merge into one, in px. */
+export const MARK_MERGE = 26
+/** A mark's circle, in px across. */
+export const MARK_D = 20
+/** From this zoom, in px a day, a single mark has room for its words. */
+const MARK_WORDS_FROM = 4
+/** What a single mark says beside it, at a zoom with room. */
+export const MARK_WORDS = 'Asked, nothing written'
+
+export const askedKey = (ids: readonly string[]) => `asked:${ids.join(',')}`
+
+/** A group's marks at a zoom, by day: those nearer than `MARK_MERGE` px are one set. */
+export function markSetsOf(
+  asked: readonly TimeAsked[],
+  span: Span,
+  ppd: number,
+  labelWidth: (title: string) => number,
+): MarkSet[] {
+  const sorted = [...asked].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))
+  const out: MarkSet[] = []
+  for (let i = 0; i < sorted.length;) {
+    let j = i + 1
+    while (j < sorted.length && ((sorted[j]!.t - sorted[i]!.t) / DAY) * ppd < MARK_MERGE) j++
+    const marks = sorted.slice(i, j)
+    const x = xOf(marks[0]!.t, span, ppd) + ppd / 2
+    const labelled = marks.length === 1 && ppd >= MARK_WORDS_FROM
+    const w = marks.length === 1 ? MARK_D : MARK_D + 6 * String(marks.length).length
+    const x0 = x - MARK_D / 2
+    out.push({
+      marks,
+      x,
+      x0,
+      w,
+      ext: x0 + w + (labelled ? BESIDE_GAP + labelWidth(MARK_WORDS) - 14 : 0),
+      id: askedKey(marks.map((m) => m.id)),
+      labelled,
+    })
+    i = j
+  }
+  return out
+}
+
 /** The space left between two bars in a lane. */
 const LANE_GAP = 8
 
 /**
- * Bars into lanes: each goes in the first lane where it fits after what is already there, so
- * the top lanes fill first and a lane reads left to right.
+ * Bars and marks into lanes: each goes in the first lane where it fits after what is already
+ * there, so the top lanes fill first and a lane reads left to right.
  */
-export function lanesOf(bars: readonly Bar[]): Bar[][] {
+export function lanesOf<P extends Placed>(bars: readonly P[]): P[][] {
   const sorted = [...bars].sort(
-    (a, b) => a.x0 - b.x0 || b.w - a.w || (a.item.id < b.item.id ? -1 : 1),
+    (a, b) => a.x0 - b.x0 || b.w - a.w || (placedId(a) < placedId(b) ? -1 : 1),
   )
-  const lanes: { end: number; bars: Bar[] }[] = []
+  const lanes: { end: number; bars: P[] }[] = []
   for (const bar of sorted) {
     let lane = lanes.find((l) => l.end + LANE_GAP <= bar.x0)
     if (!lane) lanes.push((lane = { end: -Infinity, bars: [] }))
@@ -276,12 +422,46 @@ export function lanesOf(bars: readonly Bar[]): Bar[][] {
 
 export const GROUP_H = 36
 export const LANE_H = 32
+export const ALWAYS_H = 34
 /** Room under the last lane, so its bars never touch the foot. */
 const END_PAD = 24
 
+/** An Always chip is never wider than this, in px; a longer name is cut with an ellipsis. */
+export const CHIP_MAX = 260
+export const CHIP_GAP = 6
+/** Room kept on an Always line for "N more". */
+export const MORE_W = 88
+
+/** The order an Always line reads in: what needs a look first, then A to Z. */
+const ALWAYS_ORDER: Record<TimeState, number> = { due: 0, waiting: 1, checked: 2, ended: 3 }
+
+/** How many of a line's items fit in `room` px as chips, with room for "N more" when not all do. */
+export function alwaysFit(
+  items: readonly TimeItem[],
+  room: number,
+  labelWidth: (title: string) => number,
+): number {
+  let used = 0
+  for (let i = 0; i < items.length; i++) {
+    used += Math.min(CHIP_MAX, labelWidth(items[i]!.fact.title)) + CHIP_GAP
+    const left = i < items.length - 1 ? MORE_W : 0
+    if (used + left > room) return Math.max(1, i)
+  }
+  return items.length
+}
+
 export type TimeRow =
   | { kind: 'group'; group: TimeGroup; y: number; h: number; open: boolean }
-  | { kind: 'lane'; group: TimeGroup; y: number; h: number; bars: Bar[] }
+  | {
+      kind: 'always'
+      group: TimeGroup
+      y: number
+      h: number
+      /** Every item of the line, in its order; the first `fit` are chips. */
+      items: TimeItem[]
+      fit: number
+    }
+  | { kind: 'lane'; group: TimeGroup; y: number; h: number; bars: Placed[] }
 
 export type TimeLayout = {
   rows: TimeRow[]
@@ -297,8 +477,13 @@ export type TimeLayout = {
 export const barKey = (group: string, id: string) => `${group}\n${id}`
 /** A group row's key, for the keyboard. */
 export const groupKey = (group: string) => `group\n${group}`
+/** The key of a group's "N more", for the keyboard. */
+export const moreKey = (group: string) => `more\n${group}`
 
-/** The rows down the page: each group's line, then, when it is open, its lanes. */
+/**
+ * The rows down the page: each group's line, then, when it is open, its Always line and its lanes.
+ * An Always line shows as many chips as fit in `alwaysRoom` px.
+ */
 export function timeLayout(
   groups: readonly TimeGroup[],
   opts: {
@@ -306,6 +491,7 @@ export function timeLayout(
     ppd: number
     folded: ReadonlySet<string>
     labelWidth: (title: string) => number
+    alwaysRoom: number
   },
 ): TimeLayout {
   const rows: TimeRow[] = []
@@ -317,16 +503,159 @@ export function timeLayout(
     rows.push({ kind: 'group', group, y, h: GROUP_H, open })
     y += GROUP_H
     if (!open) continue
-    const bars = group.timed.map((item) => barOf(item, opts.span, opts.ppd, opts.labelWidth))
+    if (group.always.length) {
+      const items = [...group.always].sort(
+        (a, b) =>
+          ALWAYS_ORDER[a.state] - ALWAYS_ORDER[b.state] || a.fact.title.localeCompare(b.fact.title),
+      )
+      const fit = alwaysFit(items, opts.alwaysRoom, opts.labelWidth)
+      items.slice(0, fit).forEach((item, index) => {
+        at.set(barKey(group.key, item.id), { row: rows.length, index })
+      })
+      if (fit < items.length) at.set(moreKey(group.key), { row: rows.length, index: fit })
+      rows.push({ kind: 'always', group, y, h: ALWAYS_H, items, fit })
+      y += ALWAYS_H
+    }
+    const bars: Placed[] = [
+      ...group.timed.map((item) => barOf(item, opts.span, opts.ppd, opts.labelWidth)),
+      ...markSetsOf(group.asked, opts.span, opts.ppd, opts.labelWidth),
+    ]
     for (const lane of lanesOf(bars)) {
       lane.forEach((bar, index) =>
-        at.set(barKey(group.key, bar.item.id), { row: rows.length, index }),
+        at.set(barKey(group.key, placedId(bar)), { row: rows.length, index }),
       )
       rows.push({ kind: 'lane', group, y, h: LANE_H, bars: lane })
       y += LANE_H
     }
   }
   return { rows, height: y + END_PAD, span: opts.span, ppd: opts.ppd, at }
+}
+
+/* A folded group's band and the overview strip: where items start and end, in three greys. */
+
+/** How many weeks the span holds. */
+const weeksIn = (span: Span) => Math.ceil((span.t1 - span.t0) / DAY / 7)
+const weekOf = (t: number, span: Span, weeks: number) =>
+  Math.max(0, Math.min(weeks - 1, Math.floor((t - span.t0) / DAY / 7)))
+
+/**
+ * How many items start or end in each week of the span. An open end counts nothing: an item with
+ * no end would pile up in every week after its start, and the band would go solid.
+ */
+export function edgesOf(items: readonly TimeItem[], span: Span): Int32Array {
+  const weeks = weeksIn(span)
+  const counts = new Int32Array(weeks)
+  for (const item of items) {
+    if (item.start !== null && item.start >= span.t0) counts[weekOf(item.start, span, weeks)]!++
+    if (item.end !== null && item.end < span.t1) counts[weekOf(item.end, span, weeks)]!++
+  }
+  return counts
+}
+
+/** A stretch of a band in one of three greys, in pixels from the axis's first day. */
+export type BandRun = { x0: number; w: number; level: 1 | 2 | 3 }
+
+/** Weeks a step of a folded band takes together at a zoom: at least 6 px, so a far zoom stays calm. */
+const weeksAStep = (ppd: number) => Math.max(1, Math.ceil(6 / (7 * ppd)))
+
+/** The most items that start or end in one step of any of the bands, at a zoom. */
+export function bandPeak(bands: readonly Int32Array[], ppd: number): number {
+  const per = weeksAStep(ppd)
+  let peak = 1
+  for (const edges of bands)
+    for (let b = 0; b < edges.length; b += per) {
+      let c = 0
+      for (let w = b; w < Math.min(edges.length, b + per); w++) c += edges[w]!
+      if (c > peak) peak = c
+    }
+  return peak
+}
+
+/**
+ * A folded group's band between two places at a zoom: weeks are taken together in steps of at
+ * least 6 px, and each step is one of three greys by how many items start or end in it against
+ * `peak`, the busiest step of every group, so groups can be told apart. Never a height: it is not
+ * a chart.
+ */
+export function bandOf(
+  edges: Int32Array,
+  ppd: number,
+  xa: number,
+  xb: number,
+  peak: number,
+): BandRun[] {
+  const per = weeksAStep(ppd)
+  const stepW = per * 7 * ppd
+  const steps = Math.ceil(edges.length / per)
+  const level = (c: number) => (c <= 0 ? 0 : c <= peak * 0.2 ? 1 : c <= peak * 0.55 ? 2 : 3)
+  const first = Math.max(0, Math.floor(xa / stepW))
+  const last = Math.min(steps, Math.ceil(xb / stepW))
+  const runs: BandRun[] = []
+  for (let b = first; b < last; b++) {
+    let c = 0
+    for (let w = b * per; w < Math.min(edges.length, (b + 1) * per); w++) c += edges[w]!
+    const l = level(c)
+    if (!l) continue
+    const prev = runs.at(-1)
+    if (prev && prev.level === l && Math.abs(prev.x0 + prev.w + 1 - b * stepW) < 0.01)
+      prev.w += stepW
+    else runs.push({ x0: b * stepW, w: stepW - 1, level: l })
+  }
+  return runs
+}
+
+/**
+ * The overview strip over the whole span, `width` px wide: where items start and end, taken
+ * together over five weeks so it shows where they gather rather than single weeks, in three greys
+ * against the busiest stretch.
+ */
+export function overviewOf(edges: Int32Array, width: number): BandRun[] {
+  const n = edges.length
+  if (!n || width <= 0) return []
+  const smooth = new Float64Array(n)
+  let max = 0
+  for (let i = 0; i < n; i++) {
+    let sum = 0
+    let k = 0
+    for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++, k++) sum += edges[j]!
+    smooth[i] = sum / k
+    if (smooth[i]! > max) max = smooth[i]!
+  }
+  const step = width / n
+  const runs: BandRun[] = []
+  for (let i = 0; i < n; i++) {
+    const v = smooth[i]!
+    if (!v) continue
+    const level = v <= max * 0.2 ? 1 : v <= max * 0.55 ? 2 : 3
+    const prev = runs.at(-1)
+    if (prev && prev.level === level && Math.abs(prev.x0 + prev.w - i * step) < 0.01) prev.w += step
+    else runs.push({ x0: i * step, w: step, level })
+  }
+  return runs
+}
+
+/**
+ * Whether a lane goes on past the screen, from `xa` to `xb`: the nearest bar or mark wholly off
+ * each side, when nothing already covers that edge (its name is there). Places are at `scale`
+ * times where they were packed.
+ */
+export function offScreen(
+  lane: readonly Placed[],
+  xa: number,
+  xb: number,
+  scale = 1,
+): { before?: Placed; after?: Placed } {
+  const covers = (x: number) => lane.some((p) => p.x0 * scale < x && p.ext * scale > x)
+  let before: Placed | undefined
+  let after: Placed | undefined
+  for (const p of lane) {
+    if (p.ext * scale < xa + 4) before = p
+    else if (!after && p.x0 * scale > xb - 4) after = p
+  }
+  return {
+    ...(before && !covers(xa + 30) ? { before } : {}),
+    ...(after && !covers(xb - 30) ? { after } : {}),
+  }
 }
 
 /** The first row that reaches below `y`, by halving: rows are in order. */

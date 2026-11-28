@@ -58,6 +58,7 @@ export const queryKeys = {
   definitions: ['getDefinitions'] as const,
   definitionsPage: ['definitionsPage'] as const,
   keptApart: ['getKeptApart'] as const,
+  askedMarks: ['getAskedMarks'] as const,
   definitionPage: (name: string) => ['definitionPage', name.toLowerCase()] as const,
   definitionPages: ['definitionPage'] as const,
   definitionRelations: (name: string) => ['getDefinitionRelations', name.toLowerCase()] as const,
@@ -237,6 +238,8 @@ export const definitionsPageQuery = () =>
 
 export const keptApartQuery = () =>
   queryOptions({ queryKey: queryKeys.keptApart, queryFn: () => api.getKeptApart() })
+export const askedMarksQuery = () =>
+  queryOptions({ queryKey: queryKeys.askedMarks, queryFn: () => api.getAskedMarks() })
 
 export const definitionPageQuery = (name: string) =>
   queryOptions({
@@ -577,7 +580,13 @@ const definitions: QueryKey[] = [
   queryKeys.chats,
   queryKeys.askedWeek,
 ]
-const inbox: QueryKey[] = [queryKeys.inbox, queryKeys.inboxPage, queryKeys.myReports]
+/** What the Inbox shows, and the open gaps Context by time marks, which its cards close. */
+const inbox: QueryKey[] = [
+  queryKeys.inbox,
+  queryKeys.inboxPage,
+  queryKeys.myReports,
+  queryKeys.askedMarks,
+]
 /** What a change to a connected tool makes stale: its row, its page, and its connect form. */
 const integrations: QueryKey[] = [
   queryKeys.integrationsPage,

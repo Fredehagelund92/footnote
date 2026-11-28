@@ -1215,6 +1215,13 @@ export function createRouter({
       archived: authorized.areas.archived.handler(({ context }) => archivedAreas(context.tx)),
     },
     gaps: {
+      asked: authorized.gaps.asked.handler(async ({ context }) =>
+        context.gaps.asked(
+          (await liveEditionKey(context.tx))
+            ? await liveServingBundle(context.tx, answerBundles)
+            : null,
+        ),
+      ),
       get: authorized.gaps.get.handler(({ context, input }) => context.gaps.get(input.id)),
       report: authorized.gaps.report.handler(async ({ context, input }) => {
         const key = idempotencyKey(context)

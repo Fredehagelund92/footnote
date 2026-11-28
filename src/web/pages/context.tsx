@@ -225,10 +225,11 @@ function ContextHeader({ view }: { view: 'list' | 'time' }) {
         />
       }
     >
-      {/* With a context item's quick view open, its own action (Edit) is the one solid blue button. */}
+      {/* With a context item's quick view or an asked mark open, its own action (Edit, Write context)
+          is the one solid blue button. */}
       {/* In a narrow header it is its plus alone, so the install's label beside it keeps its words. */}
       <Button
-        variant={dock?.kind === 'context' ? 'outline' : 'default'}
+        variant={dock?.kind === 'context' || dock?.kind === 'asked' ? 'outline' : 'default'}
         data-narrow="icon"
         aria-label="Write context"
         onClick={() => navigate('/context/new')}

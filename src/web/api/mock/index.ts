@@ -111,6 +111,7 @@ import { factsOf, reduce, start, type Action, type State } from './store'
 import { familyFacts } from './data/variants'
 import { IMPORTED, backlogDrafts, importedDrafts } from './data/imported'
 import { manyFacts } from './data/many'
+import { askedSeeds, manyAsked, type AskedSeed } from './data/asked'
 import { createWorkspace } from './workspace'
 import {
   conflictOf,
@@ -1569,6 +1570,17 @@ export function createMockApi() {
             !factsOf(state).some((f) => f.id === c.factId && f.status === 'Live'),
         )
       }),
+    // An owner of a mark's domain or an admin sees every one; anyone else only those whose count
+    // reaches the minimum, as the service shows them (FR-614).
+    getAskedMarks: () =>
+      now(() => {
+        const reader = obsReader()
+        const marks = openGaps.flatMap((mark) => {
+          const canManage = reader.admin || mark.areaIds.some((a) => reader.owns.includes(a))
+          return canManage || mark.times !== null ? [{ ...mark, canManage }] : []
+        })
+        return { minimumCount: 5, marks }
+      }),
     getKeptApart: () =>
       now(() =>
         definitions.splits(
@@ -1678,6 +1690,15 @@ export function createMockApi() {
     markReviewed: ({ id }) => now(() => dispatch({ type: 'reviewed', card: id })),
     decideCard: ({ card, outcome, patch }) =>
       now(() => {
+        // An asked mark of Context by time set aside: it goes, until Undo.
+        const gap = openGaps.find((m) => `gap:${m.id}` === card)
+        if (gap) {
+          const kept = openGaps
+          openGaps = openGaps.filter((m) => m !== gap)
+          return remember(() => {
+            openGaps = kept
+          }, true)
+        }
         const found = [...splitCards, ...cards].find((c) => c.id === card)
         const factId = found?.factId
         const before = state
@@ -2338,7 +2359,11 @@ export function createMockApi() {
           for (const fact of importedDrafts())
             if (!factsOf(state).some((f) => f.id === fact.id)) dispatch({ type: 'addFact', fact })
         // 5,000 published items over 40 markets, for Context by time at the size of a large library.
-        if (demo === 'many') dispatch({ type: 'addFacts', facts: manyFacts() })
+        if (demo === 'many') {
+          dispatch({ type: 'addFacts', facts: manyFacts() })
+          // And 320 open gaps over its markets.
+          if (openGaps === askedSeeds) openGaps = [...askedSeeds, ...manyAsked()]
+        }
         // 60 more, past what one Publish takes.
         if (demo === 'backlog')
           for (const fact of backlogDrafts())
@@ -2385,6 +2410,8 @@ export function createMockApi() {
   let workspaceName = WORKSPACE_NAME
   // Once ?demo=families was opened, Test connection and a dbt connected read its shop's families.
   let familiesShop = false
+  /** The open gaps Context by time marks; ?demo=many adds 320 over its markets. */
+  let openGaps: AskedSeed[] = askedSeeds
 
   return { api, controls }
 }

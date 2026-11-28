@@ -116,6 +116,7 @@ export {
   MapIcon,
   MapPinIcon,
   Maximize2Icon,
+  MessageCircleQuestionMarkIcon,
   MessageSquareIcon,
   MessageSquarePlusIcon,
   MessageSquareTextIcon,

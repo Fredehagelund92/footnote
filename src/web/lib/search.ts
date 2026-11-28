@@ -53,7 +53,7 @@ export const shellSearch = lenient(
         .string()
         .check(
           z.regex(
-            /^(review|context|def|family|ask|try|write|topic|share|report|where|conflict)(\..+)?$/,
+            /^(review|context|def|family|ask|try|write|topic|share|report|where|conflict|always|asked)(\..+)?$/,
           ),
         ),
     ),

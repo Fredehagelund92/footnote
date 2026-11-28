@@ -354,6 +354,7 @@ describe('the API over HTTP', () => {
       '/evals/runs/{id}/approve',
       '/evals/runs/{id}/cancel',
       '/evals/runs/{id}/resume',
+      '/gaps/asked',
       '/gaps/reports',
       '/gaps/{id}',
       '/imports',

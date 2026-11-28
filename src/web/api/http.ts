@@ -188,6 +188,7 @@ export const wiredMethods = [
   'splitFamily',
   'joinFamily',
   'getKeptApart',
+  'getAskedMarks',
   'addValues',
   'saveTerm',
   'addSynonym',
@@ -1775,6 +1776,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const input = { key: kept.key }
       await write('definitions.joinFamily', input, (o) => client.definitions.joinFamily(input, o))
     },
+    getAskedMarks: () => read(() => client.gaps.asked()),
     getKeptApart: async () => {
       const [glossary, people] = await Promise.all([readGlossary(), readPeople()])
       return [

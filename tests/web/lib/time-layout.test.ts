@@ -1,26 +1,39 @@
 import { describe, expect, it } from 'vitest'
 import { withWhen, type Fact, type StoredFact } from '@/model/items'
 import { wordsIn } from '@/lib/list'
+import type { AskedMark } from '@contract/gaps'
 import {
+  askedPasses,
   axisOf,
+  bandOf,
+  bandPeak,
   barKey,
   barOf,
   countsOf,
   DAY,
   dimKey,
+  edgesOf,
+  fitPpd,
   groupKey,
   groupsOf,
+  isMarks,
   lanesOf,
+  markSetsOf,
   MIN_BAR,
+  moreKey,
   NONE,
+  offScreen,
+  overviewOf,
   passes,
   rowAt,
   spanOf,
+  timeAskedOf,
   timeItemsOf,
   timeLayout,
   timeStateOf,
   valuesOf,
   ZOOMS,
+  type Placed,
   type TimeItem,
 } from '@/lib/time-layout'
 
@@ -248,7 +261,13 @@ describe('the layout', () => {
   const groups = groupsOf(all, 'domain')
 
   it('stacks each group’s line and, when it is open, its lanes', () => {
-    const layout = timeLayout(groups, { span, ppd: ZOOMS.months, folded: new Set(), labelWidth })
+    const layout = timeLayout(groups, {
+      span,
+      ppd: ZOOMS.months,
+      folded: new Set(),
+      labelWidth,
+      alwaysRoom: 1000,
+    })
     expect(layout.rows.map((r) => r.kind)).toEqual([
       'group',
       'lane',
@@ -270,6 +289,7 @@ describe('the layout', () => {
       ppd: ZOOMS.months,
       folded: new Set(['marketing']),
       labelWidth,
+      alwaysRoom: 1000,
     })
     expect(layout.rows.map((r) => r.kind)).toEqual(['group', 'group', 'lane', 'lane', 'lane'])
     expect(layout.at.has(barKey('marketing', 'i0'))).toBe(false)
@@ -311,11 +331,174 @@ describe('the layout', () => {
       ppd: ZOOMS.quarters,
       folded: new Set(),
       labelWidth: (t) => t.length * 7,
+      alwaysRoom: 1000,
     })
     const took = performance.now() - started
     expect(layout.rows.filter((r) => r.kind === 'group')).toHaveLength(40)
     expect(layout.rows.length).toBeLessThan(5000)
     expect(took).toBeLessThan(500)
+  })
+})
+
+describe('the Always line', () => {
+  const span = { t0: utc('2024-01-01'), t1: utc('2028-01-01') }
+  const all = items([
+    fact({ id: 'a', title: 'Beta', valid: {} }),
+    fact({ id: 'b', title: 'Alpha', valid: {} }),
+    fact({ id: 'c', title: 'Gamma', status: 'Needs a recheck', valid: {} }),
+    fact({ id: 'd', valid: { from: '2026-02-01', until: '2026-03-01' } }),
+  ])
+
+  it('puts items with no dates on their group’s line, what needs a look first, then A to Z', () => {
+    const layout = timeLayout(groupsOf(all, 'domain'), {
+      span,
+      ppd: ZOOMS.months,
+      folded: new Set(),
+      labelWidth,
+      alwaysRoom: 1000,
+    })
+    expect(layout.rows.map((r) => r.kind)).toEqual(['group', 'always', 'lane'])
+    const line = layout.rows[1]!
+    expect(line.kind === 'always' && line.items.map((i) => i.id)).toEqual(['c', 'b', 'a'])
+    expect(layout.at.get(barKey('sales', 'c'))).toEqual({ row: 1, index: 0 })
+    expect(layout.at.has(moreKey('sales'))).toBe(false)
+  })
+
+  it('shows as many chips as fit, and N more for the rest', () => {
+    const layout = timeLayout(groupsOf(all, 'domain'), {
+      span,
+      ppd: ZOOMS.months,
+      folded: new Set(),
+      // Each chip 100 px: one chip and More fit in 200, not two.
+      labelWidth: () => 100,
+      alwaysRoom: 200,
+    })
+    const line = layout.rows[1]!
+    expect(line.kind === 'always' && line.fit).toBe(1)
+    expect(layout.at.get(moreKey('sales'))).toEqual({ row: 1, index: 1 })
+  })
+})
+
+describe('asked marks', () => {
+  const span = { t0: utc('2024-01-01'), t1: utc('2028-01-01') }
+  const mark = (id: string, day: string, patch: Partial<AskedMark> = {}): AskedMark => ({
+    id,
+    title: `Orders in Norway, ${day}`,
+    areaIds: ['sales'],
+    metrics: ['Orders'],
+    values: [{ dimension: 'Market', name: 'Norway' }],
+    day,
+    times: null,
+    atLeast: false,
+    canManage: false,
+    ...patch,
+  })
+  const asked = (marks: AskedMark[]) =>
+    timeAskedOf(marks, {
+      ownersOf: (d) => (d === 'sales' ? ['Maria Lund'] : []),
+      words: (m) => wordsIn(m.title),
+    })
+
+  it('go in the groups they name, never by kind, and Every value when they name none', () => {
+    const marks = asked([
+      mark('m1', '2026-11-01'),
+      mark('m2', '2026-11-02', { values: [], metrics: ['Returns'] }),
+    ])
+    const byMarket = groupsOf([], dimKey('Market'), undefined, marks)
+    expect(byMarket.map((g) => [g.key, g.asked.map((a) => a.id)])).toEqual([
+      [NONE, ['m2']],
+      ['Norway', ['m1']],
+    ])
+    expect(groupsOf([], 'owner', undefined, marks)[0]!.key).toBe('Maria Lund')
+    expect(groupsOf([], 'kind', undefined, marks)).toEqual([])
+  })
+
+  it('pass the filters an item would, and never one on state or kind', () => {
+    const [m] = asked([mark('m1', '2026-11-01')])
+    expect(askedPasses(m!, { metric: ['Orders'] }, [])).toBe(true)
+    expect(askedPasses(m!, { metric: ['Returns'] }, [])).toBe(false)
+    expect(askedPasses(m!, { [dimKey('Market')]: ['Norway'] }, ['orders'])).toBe(true)
+    expect(askedPasses(m!, { state: ['due'] }, [])).toBe(false)
+    expect(askedPasses(m!, { kind: ['event'] }, [])).toBe(false)
+  })
+
+  it('merge when nearer than 26 px at a zoom, and part again closer in', () => {
+    const marks = asked([mark('m1', '2026-11-01'), mark('m2', '2026-11-06')])
+    const far = markSetsOf(marks, span, ZOOMS.quarters, labelWidth)
+    expect(far.map((m) => m.marks.length)).toEqual([2])
+    const near = markSetsOf(marks, span, ZOOMS.months, labelWidth)
+    expect(near.map((m) => m.marks.length)).toEqual([1, 1])
+    // At Months a single mark has room for its words.
+    expect(near[0]!.labelled).toBe(true)
+    expect(far[0]!.labelled).toBe(false)
+  })
+
+  it('share lanes with the bars', () => {
+    const layout = timeLayout(
+      groupsOf(
+        items([fact({ id: 'a', valid: { from: '2026-02-01', until: '2026-02-10' } })]),
+        'domain',
+        undefined,
+        asked([mark('m1', '2026-11-01')]),
+      ),
+      { span, ppd: ZOOMS.months, folded: new Set(), labelWidth, alwaysRoom: 1000 },
+    )
+    const lane = layout.rows[1]!
+    expect(lane.kind === 'lane' && lane.bars.map((b) => isMarks(b))).toEqual([false, true])
+    expect(layout.at.get(barKey('sales', 'asked:m1'))).toEqual({ row: 1, index: 1 })
+  })
+
+  it('reach the span', () => {
+    const s = spanOf([], utc(today), asked([mark('m1', '2021-03-01')]))
+    expect(new Date(s.t0).getUTCFullYear()).toBe(2021)
+  })
+})
+
+describe('the scale', () => {
+  const span = { t0: utc('2026-01-01'), t1: utc('2027-01-01') }
+  const all = items([
+    fact({ id: 'a', valid: { from: '2026-01-05', until: '2026-01-07' } }),
+    fact({ id: 'b', valid: { from: '2026-01-06', ongoing: true } }),
+    fact({ id: 'c', valid: { from: '2026-03-02', until: '2026-03-03' } }),
+  ])
+
+  it('counts where items start and end by week, never an open end', () => {
+    const edges = edgesOf(all, span)
+    expect(edges.length).toBe(53)
+    // Week 0 holds a's start and end and b's start; b has no end.
+    expect([edges[0], edges[8], edges.reduce((a, b) => a + b, 0)]).toEqual([3, 2, 5])
+  })
+
+  it('draws a folded band in three greys, weeks together at a far zoom', () => {
+    const edges = edgesOf(all, span)
+    const near = bandOf(edges, ZOOMS.months, 0, 10_000, bandPeak([edges], ZOOMS.months))
+    // The busiest week is the darkest; one with two of its three a step lighter.
+    expect(near.map((r) => r.level)).toEqual([3, 3])
+    expect(bandOf(edges, ZOOMS.months, 0, 10_000, 10).map((r) => r.level)).toEqual([2, 1])
+    const far = bandOf(edges, ZOOMS.years, 0, 10_000, bandPeak([edges], ZOOMS.years))
+    // 6 px a step: two weeks a step at Years, so a and c stay apart.
+    expect(far).toHaveLength(2)
+    expect(far.every((r) => r.level >= 1 && r.level <= 3)).toBe(true)
+  })
+
+  it('smooths the overview over five weeks, in three greys of the busiest', () => {
+    const runs = overviewOf(edgesOf(all, span), 530)
+    expect(runs.length).toBeGreaterThan(0)
+    expect(Math.max(...runs.map((r) => r.level))).toBe(3)
+    expect(runs[0]!.x0).toBe(0)
+  })
+
+  it('fits the whole span on a screen', () => {
+    expect(fitPpd(span, 365)).toBe(1)
+  })
+
+  it('says a lane goes on past the screen when nothing covers that edge', () => {
+    const bar = (x0: number, ext: number) => ({ x0, w: ext - x0, ext }) as unknown as Placed
+    const lane = [bar(0, 100), bar(500, 600), bar(2000, 2100)]
+    expect(offScreen(lane, 300, 1000)).toEqual({ before: lane[0], after: lane[2] })
+    // A bar over the left edge holds its name there: no arrow that way.
+    expect(offScreen(lane, 520, 1000)).toEqual({ after: lane[2] })
+    expect(offScreen(lane, 0, 3000)).toEqual({})
   })
 })
 
