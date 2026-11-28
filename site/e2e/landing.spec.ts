@@ -7,7 +7,7 @@ import { releaseWords } from '../landing/release.ts'
   The landing page on the built site: the first screen's four questions by mouse, keyboard and
   typing, what a reader with reduced motion gets, the leaders ending on their marks, the week
   picked along the Orders line by keys and by a drag, the definitions window and the tour, the
-  release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
+  exchange with an agent and its marks by pointer and keyboard, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
   its own baselines (Playwright's default path ends in the platform's name). Where a platform has
   none yet the check says so and skips; `npm run test:smoke -- e2e/landing.spec.ts
   --update-snapshots` on that platform writes them, for review by eye in a pull request.
@@ -370,6 +370,98 @@ test.describe('the thread that becomes a note', () => {
   })
 })
 
+const exchange = (page: Page) => page.locator('#xw')
+
+/** How far the exchange's leader starts and ends from beside its two marks, in pixels. */
+async function leaderGaps(page: Page) {
+  return page.evaluate(() => {
+    const root = document.querySelector('#xw')!
+    const box = root.getBoundingClientRect()
+    const d = document.querySelector('#xw-lead')!.getAttribute('d')!
+    const [x0, y0] = /^M(-?\d+),(-?\d+)/.exec(d)!.slice(1).map(Number)
+    const x1 = Number(/H(-?\d+)$/.exec(d)![1])
+    const from = document.querySelector('#xw-from')!.getBoundingClientRect()
+    const to = document.querySelector('#xw-to')!.getBoundingClientRect()
+    return [
+      Math.abs(x0! - (from.right + 8 - box.left)),
+      Math.abs(y0! - (from.top + from.height / 2 - box.top)),
+      Math.abs(x1 - (to.left - 8 - box.left)),
+    ]
+  })
+}
+
+test.describe('the exchange with an agent', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('is there finished, with its leader from the mark on the answer to the note', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await open(page)
+    const xw = exchange(page)
+    await xw.scrollIntoViewIfNeeded()
+    await expect(xw.locator('.xw-you .t')).toHaveText(
+      'How did orders in Norway change in October 2026?',
+    )
+    for (const part of await xw.locator('[data-at]').all()) await expect(part).toBeVisible()
+    for (const gap of await leaderGaps(page)) expect(gap).toBeLessThanOrEqual(3)
+    // An agent gets who checked as a role: the person's name is only for people in the app.
+    await expect(xw.locator('.ans')).toContainText('The owner of Sales checked that on 3 Oct 2026.')
+    await expect(page.locator('#agents')).not.toContainText('Jon Abara')
+    await expect(page.locator('#agents')).not.toContainText('Notion')
+  })
+
+  test('marks the field each part of the answer comes from, by pointer and by keyboard', async ({
+    page,
+  }) => {
+    await open(page)
+    const xw = exchange(page)
+    const lit = xw.locator('.kv.sm [data-pair]')
+    await xw.getByText('It does not mean there are fewer customers.').hover()
+    await expect(xw).toHaveAttribute('data-on', 'not_to_conclude')
+    await expect(lit.filter({ hasText: 'not_to_conclude' })).not.toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+    await xw.locator('#xw-f-checked').hover()
+    await expect(xw).toHaveAttribute('data-on', 'checked')
+    await page.mouse.move(0, 0)
+    await expect(xw).not.toHaveAttribute('data-on')
+    const first = xw.locator('.pr').first()
+    await first.focus()
+    await expect(xw).toHaveAttribute('data-on', 'source')
+    await expect(first).toHaveAccessibleDescription(/^source/)
+    await page.keyboard.press('Tab')
+    await expect(xw).toHaveAttribute('data-on', 'checked')
+    await expectAxeClean(page)
+  })
+
+  test('stacks on a phone, with no leader and nothing wider than the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page)
+    await expect(exchange(page).locator('.xw-wire')).toBeHidden()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+})
+
+test('with motion, the exchange plays once, lands its marks and lights each part once', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page)
+  const xw = exchange(page)
+  await xw.scrollIntoViewIfNeeded()
+  await expect(xw).toHaveClass(/\blanded\b/, { timeout: 15_000 })
+  await expect(xw.locator('[data-at]:not(.on)')).toHaveCount(0)
+  await expect(xw.locator('.xw-you .t')).toHaveText(
+    'How did orders in Norway change in October 2026?',
+  )
+  for (const key of ['source', 'checked', 'not_to_conclude'])
+    await expect(xw).toHaveAttribute('data-on', key, { timeout: 5_000 })
+  await expect(xw).not.toHaveAttribute('data-on', { timeout: 5_000 })
+  for (const gap of await leaderGaps(page)) expect(gap).toBeLessThanOrEqual(3)
+})
+
 test('the build before the release carries only its words, not the release words', async ({
   page,
 }) => {
@@ -424,11 +516,18 @@ const shots = [
   }),
 ] as const
 
-/** The meaning section alone, as it opens. */
-const meaningShots = [
+/** A section alone, as it opens: the meaning section, and the exchange with an agent. */
+const sectionShots = [
   { name: 'meaning-1440-dark', viewport: { width: 1440, height: 900 }, theme: 'dark' },
   { name: 'meaning-768-light', viewport: { width: 768, height: 1024 }, theme: 'light' },
   { name: 'meaning-390-dark', viewport: { width: 390, height: 844 }, theme: 'dark' },
+  ...(['1440', '768', '390'] as const).flatMap((width) =>
+    themes.map((theme) => ({
+      name: `agents-${width}-${theme}`,
+      viewport: { width: Number(width), height: 900 },
+      theme,
+    })),
+  ),
 ] as const
 
 test.describe('screenshots', () => {
@@ -458,7 +557,7 @@ test.describe('screenshots', () => {
         })
       } else await expect(page).toHaveScreenshot(file, { caret: 'hide', maxDiffPixelRatio: 0.01 })
     })
-  for (const shot of meaningShots)
+  for (const shot of sectionShots)
     test(shot.name, async ({ page }, info) => {
       const file = `${shot.name}.png`
       const update = info.config.updateSnapshots
@@ -470,7 +569,7 @@ test.describe('screenshots', () => {
       await open(page, shot.theme)
       // The header stays at the top of the window, so it would cover the section's heading.
       await page.addStyleTag({ content: 'header.top { position: static }' })
-      await expect(page.locator('#meaning')).toHaveScreenshot(file, {
+      await expect(page.locator(`#${shot.name.split('-')[0]}`)).toHaveScreenshot(file, {
         caret: 'hide',
         maxDiffPixelRatio: 0.01,
       })

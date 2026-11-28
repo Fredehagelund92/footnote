@@ -3,10 +3,11 @@ import * as meaning from './meaning.ts'
 
 /*
   The landing page below its first screen (landing/pages/index.astro): the definitions window, the
-  tour of real screens, the week picked along the Orders line, the thread that becomes a note, what
-  arrives as it scrolls into view, and the light that follows the pointer over a window. With
-  reduced motion nothing arrives, walks or plays: everything is there, the tour and the doors wait
-  for a press, and the line waits for a drag or a key.
+  tour of real screens, the week picked along the Orders line, the thread that becomes a note, the
+  exchange between an agent and Footnote, what arrives as it scrolls into view, and the light that
+  follows the pointer over a window. With reduced motion nothing arrives, walks or plays:
+  everything is there, the tour and the doors wait for a press, the line waits for a drag or a key,
+  and the exchange's leader is drawn.
 */
 
 export function page() {
@@ -15,6 +16,7 @@ export function page() {
   scrub(moving)
   const tour = walk(moving)
   said(moving)
+  exchange(moving)
   arrive(moving, tour)
   if (moving) glow()
 }
@@ -261,32 +263,7 @@ function said(moving: boolean) {
   const draft = root.querySelector<HTMLElement>('.p-draft')!
   const timers = new Map<HTMLElement, number>()
   let played = false
-
-  /** Plays the parts in `scope` again from `from` ms: those before it at once. */
-  function play(scope: HTMLElement, from: number) {
-    const steps = [
-      ...[...scope.querySelectorAll<HTMLElement>('[data-at]')].map((el) => ({
-        el,
-        at: Number(el.dataset.at),
-        mark: 'on',
-      })),
-      ...[...scope.querySelectorAll<HTMLElement>('[data-press]')].map((el) => ({
-        el,
-        at: Number(el.dataset.press),
-        mark: 'pressed',
-      })),
-    ]
-    for (const { el, mark } of steps) {
-      clearTimeout(timers.get(el))
-      el.classList.remove(mark)
-    }
-    void scope.offsetWidth
-    for (const { el, at, mark } of steps)
-      timers.set(
-        el,
-        window.setTimeout(() => el.classList.add(mark), Math.max(0, at - from)),
-      )
-  }
+  const play = (scope: HTMLElement, from: number) => parts(scope, from, timers)
   function pick(tab: HTMLButtonElement, focus = false) {
     const changed = tab.getAttribute('aria-selected') !== 'true'
     for (const t of tabs) {
@@ -322,6 +299,148 @@ function said(moving: boolean) {
     { threshold: 0.3 },
   )
   seen.observe(flow)
+}
+
+/**
+ * Plays the parts in `scope` again from `from` ms, those before it at once: each part with a
+ * `data-at` arrives (`on`) and each with a `data-press` is pressed at that many ms.
+ */
+function parts(scope: HTMLElement, from: number, timers: Map<HTMLElement, number>) {
+  const steps = [
+    ...[...scope.querySelectorAll<HTMLElement>('[data-at]')].map((el) => ({
+      el,
+      at: Number(el.dataset.at),
+      mark: 'on',
+    })),
+    ...[...scope.querySelectorAll<HTMLElement>('[data-press]')].map((el) => ({
+      el,
+      at: Number(el.dataset.press),
+      mark: 'pressed',
+    })),
+  ]
+  for (const { el, mark } of steps) {
+    clearTimeout(timers.get(el))
+    el.classList.remove(mark)
+  }
+  void scope.offsetWidth
+  for (const { el, at, mark } of steps)
+    timers.set(
+      el,
+      window.setTimeout(() => el.classList.add(mark), Math.max(0, at - from)),
+    )
+}
+
+/**
+ * The exchange (#xw, landing/components/Agents.astro). With or without motion, the dotted leader
+ * runs from the answer's mark to the note's, and the wire's two tracks sit level with the call
+ * going out and the line coming back. Pointing at or focusing a sentence of the answer lights the
+ * field it comes from, and the other way round. With motion it plays once as it scrolls into view:
+ * the question types itself, the parts arrive at their `data-at`, the marks land with a ring of the
+ * wire's own dots, and the three sentences light once each, in turn.
+ */
+function exchange(moving: boolean) {
+  const root = document.querySelector<HTMLElement>('#xw')
+  if (!root) return
+  const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!
+  const chan = $('.xw-chan')
+  const from = $('#xw-from')
+  const to = $('#xw-to')
+  const wide = matchMedia('(min-width: 901px)')
+
+  /** A point on an element in the window, by its layout: a part still arriving is where it lands. */
+  function spot(el: HTMLElement, fx = 0.5, fy = 0.5) {
+    let x = 0
+    let y = 0
+    for (
+      let n: HTMLElement | null = el;
+      n && n !== root;
+      n = n.offsetParent as HTMLElement | null
+    ) {
+      x += n.offsetLeft
+      y += n.offsetTop
+    }
+    return { x: x + el.offsetWidth * fx, y: y + el.offsetHeight * fy }
+  }
+  function place() {
+    if (wide.matches) {
+      chan.style.setProperty('--y1', `${spot($('.xw-call')).y - chan.offsetTop}px`)
+      chan.style.setProperty('--y2', `${spot($('.xw-answer .badge')).y - chan.offsetTop}px`)
+    } else {
+      chan.style.removeProperty('--y1')
+      chan.style.removeProperty('--y2')
+    }
+    // Out of the answer's mark, into the wire, and up just left of the note, crossing no track.
+    const a = spot(from, 1)
+    const b = spot(to, 0)
+    const x = spot($('.item'), 0, 0).x - 12
+    const r = Math.round
+    $('#xw-lead').setAttribute('d', `M${r(a.x + 8)},${r(a.y)} H${r(x)} V${r(b.y)} H${r(b.x - 8)}`)
+  }
+  new ResizeObserver(place).observe(root)
+
+  let turns: number[] = []
+  const light = (key?: string) => {
+    turns.forEach(clearTimeout)
+    turns = []
+    if (key) root.dataset.on = key
+    else delete root.dataset.on
+  }
+  for (const part of root.querySelectorAll<HTMLElement>('[data-pair]')) {
+    part.addEventListener('pointerenter', () => light(part.dataset.pair))
+    part.addEventListener('pointerleave', () => light())
+    part.addEventListener('focus', () => light(part.dataset.pair))
+    part.addEventListener('blur', () => light())
+  }
+  if (!moving) return
+
+  const question = $('.xw-you .t')
+  const words = question.textContent ?? ''
+  /** The question, a letter at a time. */
+  function type(i = 0) {
+    question.textContent = words.slice(0, i)
+    if (i < words.length) window.setTimeout(() => type(i + 1), 20)
+  }
+  /** The marks land, and the dots of the wire light in a ring level with the note's. */
+  function land() {
+    place()
+    root!.classList.add('landed')
+    const y = spot(to).y - chan.offsetTop
+    for (const dot of ring(chan.clientWidth / 2, y, chan.clientWidth, chan.clientHeight)) {
+      const lit = document.createElement('i')
+      lit.className = 'xw-lit'
+      lit.setAttribute('aria-hidden', 'true')
+      lit.style.left = `${dot.x}px`
+      lit.style.top = `${dot.y}px`
+      lit.style.setProperty('--t', `${dot.delay}ms`)
+      lit.style.setProperty('--a', String(dot.strength))
+      chan.append(lit)
+      lit.addEventListener('animationend', () => lit.remove())
+    }
+  }
+  const seen = new IntersectionObserver(
+    (entries) => {
+      if (!entries[0]!.isIntersecting) return
+      seen.disconnect()
+      // A beat after the window itself has arrived.
+      const beat = 400
+      parts(root, -beat, new Map())
+      question.textContent = ''
+      window.setTimeout(type, beat + 300)
+      window.setTimeout(wide.matches ? land : () => root.classList.add('landed'), beat + 4700)
+      const keys = ['source', 'checked', 'not_to_conclude']
+      turns = [...keys, undefined].map((key, i) =>
+        window.setTimeout(
+          () => {
+            if (key) root.dataset.on = key
+            else delete root.dataset.on
+          },
+          beat + 5600 + i * 900,
+        ),
+      )
+    },
+    { threshold: 0.3 },
+  )
+  seen.observe(root)
 }
 
 /** What scrolls into view arrives once. The statement's words come up to full strength in reading order. */
