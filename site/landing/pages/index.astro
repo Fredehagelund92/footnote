@@ -8,6 +8,7 @@ import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff
 import { siteLinks } from '../../lib/site.ts'
 import { readSettings } from '../../lib/settings.ts'
 import SiteFooter from '../../shared/SiteFooter.astro'
+import Agents from '../components/Agents.astro'
 import AskWindow from '../components/AskWindow.astro'
 import Definitions from '../components/Definitions.astro'
 import Head from '../components/Head.astro'
@@ -306,57 +307,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             <h2 id="h-agents">Your agent asks Footnote before it answers</h2>
             <p>It connects over MCP, the way agents reach other tools, and signs in as you. One line in your AGENTS.md tells it to ask first. It gets the first line, then each note that applies, with its source.</p>
           </div>
-          <div class="agents-grid">
-            <div>
-              <div class="term glow rv" id="term">
-                <i class="gl" aria-hidden="true"></i>
-                <p class="q ln" style="--i:0">How did orders in Norway change in October 2026?</p>
-                <p class="ln" style="--i:1">called <b>get_context</b></p>
-                <p class="ln" style="--i:2"><span class="k">"status":</span> <span class="v">"matched"</span></p>
-                <p class="ln" style="--i:3"><span class="k">"say":</span> <span class="v">"<span class="st">Checked.</span> 5 context items apply to Orders in Norway in October 2026. Nothing else was looked up. 1 of them applies to only part of that question."</span></p>
-                <p class="ln" style="--i:4"><span class="k">"title":</span> <span class="v">"Online sales to Norway stopped on 4 August 2026"</span></p>
-                <p class="ln" style="--i:5;margin-bottom:20px"><span class="k">"not_to_conclude":</span> <span class="v">"Fewer orders in Norway after 4 August do not mean fewer customers."</span></p>
-                <p class="says ln" style="--i:8"><small>the agent then says</small>Orders in Norway fell because online sales there stopped on 4 August 2026 under a new customs rule. Jon Abara, who owns Sales, checked that on 3 Oct 2026. It does not mean there are fewer customers.</p>
-              </div>
-              <p class="cap">What Footnote sends the agent, shortened. The last lines are an example of what the agent then says.</p>
-            </div>
-            <div>
-              <h3>One line in your AGENTS.md</h3>
-              <p class="term one"><span class="c"># Footnote</span><br />Before you answer a question about a company metric, call get_context first and use what it returns.</p>
-              <h3 class="then">Seven tools</h3>
-              <ul class="rows">
-                <li><code>get_context</code><span>the notes that apply, answer line first</span></li>
-                <li><code>find_context</code><span>what's written about a few words</span></li>
-                <li><code>read_context</code><span>one note or definition in full</span></li>
-                <li><code>report</code><span>tell the owner it looks wrong, after you say yes</span></li>
-                <li><code>write_draft</code><span>write a draft with you, never sent</span></li>
-                <li><code>read_draft</code><span>read your draft back as you left it</span></li>
-                <li><code>send_draft</code><span>send your draft, after you say yes</span></li>
-              </ul>
-            </div>
-          </div>
-          <div class="reads-grid rv">
-            <div>
-              <h3>What reads it</h3>
-              <ul class="rows">
-                <li><b><svg aria-hidden="true"><use href="#l-claude"></use></svg>Claude Code</b><span class="tag"><i class="dot"></i>tried</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-cursor"></use></svg>Cursor</b><span class="tag"><i class="dot none"></i>install link, not tried</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-vscode"></use></svg>VS Code</b><span class="tag"><i class="dot none"></i>install link, not tried</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-openai"></use></svg>ChatGPT and Codex</b><span class="tag"><i class="dot none"></i>written steps, not tried</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-mcp"></use></svg>Any other MCP client</b><span class="tag"><i class="dot none"></i>over HTTP, not tried</span></li>
-              </ul>
-            </div>
-            <div>
-              <h3>What it reads</h3>
-              <ul class="rows">
-                <li><b><svg aria-hidden="true"><use href="#l-cube"></use></svg>Cube</b><span class="tag"><i class="dot"></i>works today</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-dbt"></use></svg>dbt MetricFlow</b><span class="tag"><i class="dot"></i>works today</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-markdown"></use></svg>Markdown in Git</b><span class="tag"><i class="dot part"></i>{words.markdownStatus}</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-drive"></use></svg>Google Drive</b><span class="tag"><i class="dot part"></i>built, not tried on a real account</span></li>
-                <li><b><svg aria-hidden="true"><use href="#l-notion"></use></svg>Notion</b><span class="tag"><i class="dot none"></i>designed, not built</span></li>
-              </ul>
-            </div>
-          </div>
+          <Agents />
           <p class="small">Footnote reads the names of your metrics and dimensions from Cube or dbt. A document from Google Drive or Git arrives as a suggestion, and its owner decides whether to publish it. <a href={docs('connectors')}>Connectors</a>, <a href={docs('connect-an-agent')}>Connect an agent</a></p>
         </div>
       </section>

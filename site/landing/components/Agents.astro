@@ -1,0 +1,103 @@
+---
+import { answer, caption, clients, exchange, item, sources, tools, toolsLine } from '../agents.ts'
+import { released, releaseWords } from '../release.ts'
+
+/* The exchange (landing/agents.ts): the person's agent on the left, the wire in the middle and
+   what Footnote sends back on the right, with the agent's answer under its question. Each sentence
+   of the answer is marked to the field it comes from. Everything is drawn finished, so the page
+   shows it whole without a script and with reduced motion. With motion, landing/page.ts plays it
+   once as it scrolls into view: each part arrives at its `data-at`, ms from the start. */
+
+const words = releaseWords(released)
+/** An address that may break after each slash, never inside a word. */
+const address = item.source.split('/')
+---
+
+<figure class="xw-fig rv" style="--d:120ms">
+  <div class="xw glow" id="xw" aria-label="An example exchange between an agent in Claude Code and Footnote" role="group">
+    <i class="gl" aria-hidden="true"></i>
+    <div class="xw-bar" aria-hidden="true">
+      <div><svg><use href="#l-claude"></use></svg><b>Your agent</b><span>in Claude Code</span></div>
+      <div class="mid"><span>over MCP, as you</span></div>
+      <div><svg><use href="#i-logo"></use></svg><b>Footnote</b><span>what it sends back</span></div>
+    </div>
+
+    <div class="xw-ask" data-title="Your agent, in Claude Code">
+      <p class="xw-file" data-at="0"><span class="mono">AGENTS.md</span>{exchange.agentsLine}</p>
+      <p class="xw-you" data-at="0"><span class="who">You</span><span class="t">{exchange.question}</span></p>
+      <p class="xw-call" data-at="1500"><i class="spin" aria-hidden="true"></i><span class="mono"><span class="pfx">footnote · </span><b>{exchange.tool}</b></span><span class="res mono" data-at="3700">{exchange.status}, {exchange.delivered} items</span></p>
+    </div>
+
+    <div class="xw-chan" aria-hidden="true">
+      <i class="track t1" data-at="1500"></i><i class="track t2" data-at="3500"></i>
+      <span class="pk pk1 mono" data-at="1700">{exchange.tool}</span>
+      <span class="pk pk2 mono" data-at="3500"><i class="ok"></i>{exchange.line}</span>
+      <p class="keeps">{exchange.keeps}</p>
+    </div>
+
+    <div class="xw-reply" data-title="Footnote, what it sends back">
+      <dl class="kv">
+        <div data-at="2400"><dt>asked</dt><dd>{exchange.asked}</dd></div>
+        <div data-at="2560"><dt>status</dt><dd><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{exchange.line}</span><span class="mono dim">{exchange.status}</span></dd></div>
+        <div data-at="2720"><dt>say</dt><dd>{exchange.say}</dd></div>
+      </dl>
+      <div class="item" data-at="2880">
+        <p class="ttl"><span class="ref" id="xw-to">1</span><b>{item.title}</b></p>
+        <p class="scope"><span class="chipx">{item.kind}</span>{item.scope.map((s) => <span class="chipx">{s}</span>)}</p>
+        <dl class="kv sm">
+          <div data-pair="source" id="xw-f-source"><dt>source</dt><dd>“{item.quote}” <span class="dim">{address.map((part, i) => <Fragment>{i > 0 && <Fragment>/<wbr /></Fragment>}{part}</Fragment>)}</span></dd></div>
+          <div data-pair="checked" id="xw-f-checked"><dt>checked</dt><dd>{item.role}, {item.on}</dd></div>
+          <div data-pair="not_to_conclude" id="xw-f-not_to_conclude"><dt>not_to_conclude</dt><dd>{item.dont}</dd></div>
+        </dl>
+      </div>
+      <p class="more" data-at="3040">{exchange.more}</p>
+    </div>
+
+    <div class="xw-answer" data-at="4100">
+      <p class="lbl"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{exchange.line}</span><span>Your agent answers</span></p>
+      <p class="ans">
+        {
+          answer.map((part, i) => (
+            <Fragment>
+              {i > 0 && ' '}
+              <span class="pr" data-pair={part.field} tabindex="0" aria-describedby={`xw-f-${part.field}`}>{part.text}</span>
+            </Fragment>
+          ))
+        }<span class="ref" id="xw-from" role="img" aria-label="Footnote 1">1</span>
+      </p>
+      <p class="src"><span class="ref" aria-hidden="true">1</span><span>{item.title}. {address.map((part, i) => <Fragment>{i > 0 && <Fragment>/<wbr /></Fragment>}{part}</Fragment>)}</span></p>
+    </div>
+
+    <svg class="xw-wire" data-at="4700" aria-hidden="true"><path class="leader" id="xw-lead"></path></svg>
+  </div>
+  <figcaption class="cap">{caption}</figcaption>
+</figure>
+
+<div class="xw-more rv">
+  <div>
+    <h3>Seven tools</h3>
+    <ul class="tg3">
+      {
+        tools.map((group) => (
+          <li>
+            <p>{group.what}</p>
+            <span>{group.names.map((name) => <code>{name}</code>)}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="small">{toolsLine}</p>
+  </div>
+  <div>
+    <h3>What reads it</h3>
+    <ul class="rows">
+      {clients.map((c) => <li><svg aria-hidden="true"><use href={`#${c.logo}`}></use></svg>{c.name}</li>)}
+    </ul>
+  </div>
+  <div>
+    <h3>What it reads</h3>
+    <ul class="rows">
+      {sources(words.markdownRead).map((s) => <li><svg aria-hidden="true"><use href={`#${s.logo}`}></use></svg>{s.name}</li>)}
+    </ul>
+  </div>
+</div>

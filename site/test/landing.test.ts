@@ -5,11 +5,14 @@ import { demoDefinitions } from '../../db/seed/fixtures/cube-model.ts'
 import { storyFacts } from '../../db/seed/fixtures/story-facts.ts'
 import { ANSWER_LINES } from '../../src/domain/answer-state.ts'
 import { toolNames } from '../../src/server/mcp/tools.ts'
-import { writeDraftOutput } from '../../src/server/mcp/schemas.ts'
-import { contextSaid, contextVoice } from '../../src/domain/say.ts'
+import { contextOutput, writeDraftOutput } from '../../src/server/mcp/schemas.ts'
+import { ownerRole } from '../../src/domain/served-review.ts'
+import { contextSaid, contextVoice, scopeWords } from '../../src/domain/say.ts'
+import * as agents from '../landing/agents.ts'
 import { answers, lines } from '../landing/demo.ts'
 import { metrics } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
+import { releaseWords } from '../landing/release.ts'
 import { agentDoor, caption, checked, draft, pasted, thread } from '../landing/said.ts'
 import { repoRoot } from '../lib/pages.ts'
 
@@ -23,6 +26,9 @@ import { repoRoot } from '../lib/pages.ts'
   Their quote, source, don't-conclude line and wording are not checked here.
   What the page shows was asked of a fresh install of the demo through get_context on 26 Nov 2026
   (landing/demo.ts).
+  The exchange with an agent (landing/agents.ts) shows a get_context reply, shortened, so it is
+  held to the agent contract: its say line and what was asked to get_context's own words, its
+  fields to the reply's, who checked as the role an agent gets, and the tools to the server's.
   The section on a thread that becomes a note (landing/said.ts) is a demonstration with an invented
   story, so it is held to the app's own words instead: the tool names and the write_draft status, and the sentence get_context says.
 */
@@ -184,5 +190,79 @@ describe('the thread that becomes a note', () => {
     const copied = thread.messages.filter((m) => m.copied)
     expect(copied).toHaveLength(1)
     expect(copied[0]!.text.startsWith(pasted)).toBe(true)
+  })
+})
+
+describe('the exchange with an agent', () => {
+  const names = {
+    terms: [
+      { key: 'orders', name: 'Orders' },
+      { key: 'norway', name: 'Norway' },
+    ],
+  }
+  const scope = {
+    metrics: ['orders'],
+    filters: { market: ['norway'] },
+    window: { start: '2026-10-01', end: '2026-11-01' },
+  }
+
+  it('says what get_context says for 5 items, 1 of them for only part of the question', () => {
+    const said = contextSaid(
+      names,
+      {
+        status: agents.exchange.status,
+        scope,
+        issues: [],
+        question: agents.exchange.question,
+        delivered: agents.exchange.delivered,
+        partial: agents.exchange.partial,
+        cut: 0,
+        withheld: [],
+        assumed: null,
+      },
+      contextVoice,
+    )
+    expect(agents.exchange.say).toBe(said.say)
+    expect(agents.exchange.say.startsWith(`${agents.exchange.line}.`)).toBe(true)
+    expect(agents.exchange.asked).toBe(scopeWords(names, scope))
+    expect(contextOutput.shape.status.options).toContain(agents.exchange.status)
+    expect(agents.exchange.more).toContain(String(agents.exchange.delivered - 1))
+  })
+
+  it('names who checked as the role an agent gets, never the person who checked', () => {
+    expect(agents.item.role).toBe(ownerRole('Sales'))
+    const words = JSON.stringify(agents)
+    for (const answer of answers)
+      for (const note of answer.notes)
+        for (const who of note.who) if (who.face) expect(words).not.toContain(who.name)
+    const role = agents.item.role
+    expect(agents.answer.find((part) => part.field === 'checked')!.text).toBe(
+      `${role[0]!.toUpperCase()}${role.slice(1)} checked that on ${agents.item.on}.`,
+    )
+  })
+
+  it("marks each sentence of the answer to a field of get_context's reply", () => {
+    const fields = Object.keys(contextOutput.shape.context.unwrap().element.shape)
+    // The writer's own don't-conclude line, which the schema leaves loose: contextEntry in
+    // src/server/mcp/service.ts adds it when the writer wrote one, as this note's did.
+    const service = read('src/server/mcp/service.ts')
+    const entry = service.slice(service.indexOf('export function contextEntry('))
+    expect(entry.slice(0, entry.indexOf('\n}\n'))).toContain('not_to_conclude:')
+    for (const part of agents.answer)
+      expect([...fields, 'not_to_conclude'], part.field).toContain(part.field)
+    expect(agents.item.dont).toBeTruthy()
+  })
+
+  it('lists the seven tools the server has, each once', () => {
+    const shown = agents.tools.flatMap((group) => [...group.names])
+    expect([...shown].sort()).toEqual([...toolNames].sort())
+  })
+
+  it('lists only what is built, and Markdown in Git only where the build reads it', () => {
+    const named = (released: boolean) =>
+      agents.sources(releaseWords(released).markdownRead).map((source) => source.name)
+    expect(named(false)).toEqual(['Cube', 'dbt MetricFlow', 'Markdown in Git', 'Google Drive'])
+    expect(named(true)).not.toContain('Markdown in Git')
+    expect(JSON.stringify(agents)).not.toContain('Notion')
   })
 })
