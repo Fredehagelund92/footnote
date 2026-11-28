@@ -333,7 +333,9 @@ test.describe('the thread that becomes a note', () => {
     const agent = said.getByRole('tab', { name: /Hand it to your agent/ })
     await expect(paste).toHaveAttribute('aria-selected', 'true')
     await expect(said.getByRole('tabpanel')).toHaveCount(1)
-    await expect(said.getByRole('tabpanel')).toContainText('The fields fill in from it, with no AI model.')
+    await expect(said.getByRole('tabpanel')).toContainText(
+      'The fields fill in from it, with no AI model.',
+    )
     await expect(said.getByRole('heading', { level: 3 })).toHaveText([
       '1A thread in your team chat',
       '2Your draft. Only you see it',
