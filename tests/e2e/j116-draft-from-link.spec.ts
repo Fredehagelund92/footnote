@@ -69,7 +69,10 @@ test('A link fills in the title, the words and the Source from its page', async 
     'returns in Norway are counted on the day of the refund',
   )
   // Source names the page's site; opened, the link and the sentence copied from the page.
-  await expect(row(page, 'Source')).toHaveText(new URL(base).host)
+  // It is marked as filled in from the words, for the person to check.
+  await expect(row(page, 'Source')).toHaveText(
+    `${new URL(base).host}Filled in by Draft from text. Check it before you send it.`,
+  )
   await page.getByRole('button', { name: /^Source/ }).click()
   await expect(page.locator('#fact-source')).toHaveValue(`${base}/notice`)
   await expect(page.locator('#fact-quote')).toHaveValue(

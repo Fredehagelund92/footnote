@@ -1503,8 +1503,15 @@ function Editor({
   )
   // Who wrote a field nobody has read yet, and the agent's words waiting at one being written in.
   const markOf = (field: SessionField) => {
-    const agent = session.agentIn(field) ?? (ruleWrote(field) ? RULE_NAME : undefined)
-    return agent ? agentMark(agent) : undefined
+    const agent = session.agentIn(field)
+    if (agent) return agentMark(agent)
+    // Filled in by rule, not written: the words are the person's own, read into the field.
+    if (ruleWrote(field))
+      return {
+        ...agentMark(RULE_NAME),
+        words: `Filled in by ${RULE_NAME}. Check it before you send it.`,
+      }
+    return undefined
   }
   const wordsOf: Record<SessionField, (f: Form) => React.ReactNode> = {
     title: (f) => f.title,
