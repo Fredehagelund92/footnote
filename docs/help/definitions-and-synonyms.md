@@ -36,6 +36,8 @@ Under that, **Also called** lists its other names in one line, then a metric's B
 - **Where it comes from**: its domain and tool, with Open in source, and the source's name for it.
 - **History**: every change, with Restore for a term.
 
+Its quick view, the panel that opens beside Context, Ask and the Inbox, shows the same in the panel's width, with Back to where you were. Under the rows, **Try it with a question** asks about it in Ask.
+
 ## Values of a dimension
 
 A dimension's page lists its values, such as the markets of Market. These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it.
@@ -62,10 +64,9 @@ In the tree, Up and Down (or J and K) move between lines, Right opens a level an
 A family is one entry for many near-identical metrics, such as a metric for each currency and channel. Its row is as tall as a metric's, marked by a stack of tiles in place of a metric's tile. Point at the stack to see how many variants it has and what tells them apart, such as Family of 250 metrics, by Currency and Channel.
 
 - Its variants are never rows of their own. A search for one finds its family, and says how many variants match. Its quick view then names the variant the search found.
-- Its row and quick view lead with what the family means. The quick view shows the values its variants hold, such as EUR and USD, marks the base variant, and says which variant is converted from which.
+- Its row, page and quick view lead with what the family means. In the quick view, the Variants row shows the values its variants hold, such as EUR and USD, marks the base and usual variants, and says which variant is converted from which.
 - A family no words speak for reads No meaning yet in its row. Its quick view, and its card in Ask, say that its variants say what it is in their own words, and show those words. Owners and admins get Write what it means on the card.
 - An owner of its domain, or an admin, can pick the usual variant, such as Revenue (EUR) web. Ask reads a question that names no currency or channel as that variant, and says so under the question. A question that names one is read as written.
-- Its quick view counts the context about the family apart from the context about one variant alone.
 - Its quick view and page say what the family means, and where those words come from, in this order:
   1. Words your tool writes for the family.
   2. Words an owner wrote for the family.
@@ -73,7 +74,7 @@ A family is one entry for many near-identical metrics, such as a metric for each
 - A variant converted from another, or whose words say it is worked out from one at a rate, has no say. In a family by Currency, nor has the one variant of those that still have a say whose words say it is converted and name its own currency, such as converted to USD at each month's rate; a bare rate or conversion rate does not count.
 - When only the variant the others are converted from is left, its words are the meaning.
 - Words that still name one variant's value, such as in euros, are never the family's: it reads No meaning yet.
-- An owner of its domain, or an admin, can choose Change (Change the words on its page): worked out from its variants, or written for the family. Written words can begin from what its variants say, each wording once. History keeps each choice.
+- An owner of its domain, or an admin, can choose **Change the words**: worked out from its variants, or written for the family. Written words can begin from what its variants say, each wording once. History keeps each choice.
 - Variants whose own words say something else than the meaning are named, and agents read their words too. A family with no meaning names none. Nor do words written for the family when its variants share no words: those words speak for every variant.
 - The Families view lists every family with how it was found, its variants and what tells them apart, what it means or No meaning yet, and the context about it that needs a recheck. A row opens the family's quick view.
 - Under Kept apart, it lists each family split back into its metrics, with who split it and the context still about it. An owner of its domain, or an admin, can choose Make them one family again. [Split a family](metric-variants.md#split-a-family-into-separate-metrics) says what a split does.

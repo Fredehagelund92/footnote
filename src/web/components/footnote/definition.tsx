@@ -24,7 +24,6 @@ import {
 } from '@/lib/definitions'
 import { openDock, useDock } from '@/lib/dock'
 import { useFacts, useMe } from '@/lib/workspace'
-import { PeekBand, PeekLabel } from '@/components/footnote/peek'
 import { useQuery } from '@tanstack/react-query'
 import { toApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
@@ -628,8 +627,6 @@ export const builtFromParts = {
   cn,
   TypeTile,
   ShowMoreButton,
-  PeekBand,
-  PeekLabel,
   ChevronDownIcon,
   ChevronRightIcon,
 }

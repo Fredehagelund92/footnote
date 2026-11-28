@@ -1,4 +1,4 @@
-import { expect, go, onMockOnly, test } from './go.ts'
+import { expect, go, onMockOnly, openRow, test } from './go.ts'
 
 // J64, glossary v2 in the app (language audit L6, C5 A): one name for one thing. A metric comes
 // from a tool and is "read" (never "synced"); a definition's other names are "Also called" (never
@@ -46,9 +46,11 @@ test('a metric peek says it is read from its tool, and lists other names under A
     .locator('tbody [data-row-open]')
     .filter({ hasText: /^Net revenue$/ })
     .click()
-  const comes = page.getByRole('region', { name: 'Where it comes from' })
-  await expect(comes).toContainText('read-only, read from')
-  await expect(comes).not.toContainText('synced')
+  const peek = page.getByRole('region', { name: 'Definition' })
+  await expect(peek).toContainText(/Read from \w+\. Change it there\./)
+  await openRow(page, 'Where it comes from', peek)
+  await expect(peek).toContainText(/read from \w+, and changed only there/)
+  await expect(peek).not.toContainText('synced')
   await expect(page.getByRole('region', { name: 'Also called' }).first()).toBeVisible()
   await expect(page.getByText('Another name', { exact: true })).toHaveCount(0)
 })

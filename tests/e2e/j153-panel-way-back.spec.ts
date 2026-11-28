@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, go, test } from './go.ts'
+import { expect, go, openRow, test } from './go.ts'
 
 // J153: the side panel has a way back. A definition pressed inside a context item takes the panel
 // to that definition and puts "Back to <the item>" at the top, one step per press; H does the same
@@ -76,7 +76,8 @@ test('each press goes back one place, through a definition to another item and o
   await go(page, `/context?dock=context.${ITEM}`)
   await pressWebshop(page)
   await expect(back(page, TITLE)).toBeVisible()
-  // The definition's list of items that link to it: another step.
+  // The definition's list of items that link to it, under Where it comes from: another step.
+  await openRow(page, 'Where it comes from', dock(page))
   await dock(page).getByRole('button', { name: TITLE, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`[?&]dock=context\\.${ITEM}`))
   await expect(back(page, 'Webshop')).toBeVisible()

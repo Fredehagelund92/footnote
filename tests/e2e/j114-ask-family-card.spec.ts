@@ -59,11 +59,9 @@ for (const { name, viewport } of [
         await expect(page).not.toHaveURL(/meaning=write/)
         const peek = page.getByRole('region', { name: 'Definition' })
         expect(await peek.evaluate((el) => el.contains(document.activeElement))).toBe(true)
-        // The quick view says the same as the card, with Change for its owner.
+        // The quick view says the same as the card, with Change the words for its owner.
         await expect(peek).toContainText('Its 2 variants say what it is in their own words:')
-        await expect(
-          peek.getByRole('button', { name: 'Change what Partner forecasts means' }),
-        ).toBeVisible()
+        await expect(peek.getByRole('button', { name: 'Change the words' })).toBeVisible()
         await page.goBack()
         await expect(page).not.toHaveURL(/meaning=write/)
         await expect(dialog).toHaveCount(0)

@@ -351,6 +351,12 @@ export const docControls: DocControl[] = [
     drawn: 'button',
   },
   {
+    phrase: 'Try it with a question',
+    page: 'definitions-and-synonyms',
+    at: '/definitions?dock=def.Net%20revenue',
+    drawn: 'button',
+  },
+  {
     phrase: 'Change the words',
     page: 'definitions-and-synonyms',
     at: '/definitions/Revenue?demo=families',

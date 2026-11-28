@@ -1,15 +1,12 @@
 import * as React from 'react'
 import type { FamilyParts } from '@/components/footnote/family-parts'
 import type { Definition, Family } from '@/lib/definitions'
-import { foundSaid } from '@domain/family-found'
 
-// A family's quick view, meaning first (FR-142, the captain's panel A): what the family means, with
-// each value it varies by as a slot, and where the words come from; the values its variants hold,
-// the base and the usual variant marked in them, and how one is converted from another; who owns
-// it; the context about the family and about one variant alone; then Details. Its variants are
-// listed on its own page only. Loaded when a family's quick view first opens: most definitions are
-// no family. A suggested family on the Names card opens the same panel (suggested-family-peek.tsx).
-// What they use of the app comes as their parts (family-parts.ts), so loading them splits nothing.
+// The parts of a family's quick view of its own (FR-142): its name with what it is, the variant a
+// search found it by, and under Variants the values its variants hold, the base and the usual
+// variant marked in them, and how one is converted from another (definition-panel.tsx). A
+// suggested family on the Names card draws with the same parts (suggested-family-peek.tsx). What
+// they use of the app comes as their parts (family-parts.ts), so loading them splits nothing.
 
 const Parts = React.createContext<FamilyParts | null>(null)
 
@@ -172,149 +169,8 @@ const axisValuesOf = (family: Family) =>
     ...new Set(family.variants.flatMap((v) => (v.values[i] ? [v.values[i]] : []))),
   ])
 
-/**
- * The words the variants that say something else differ by, from the first of them: "before
- * marketplace fees". Null when the difference is no clear few words.
- */
-function differingQuote(
-  family: Family,
-  name: string,
-  differingWords: FamilyParts['differingWords'],
-): string | null {
-  const meaning = family.meaning
-  const first = family.variants.find((v) => v.name === name)
-  if (!meaning?.words || !first?.description) return null
-  // The family's words with the variant's own values in the slots, against the variant's words.
-  const filled = meaning.words.replace(
-    /\{([^{}]+)\}/g,
-    (slot, axis: string) => first.values[family.by.indexOf(axis)] ?? slot,
-  )
-  const words = differingWords(first.description, filled)
-  const changed = words?.filter((w) => w.changed).map((w) => w.text)
-  return changed?.length ? changed.join(' … ') : null
-}
-
-/** Where the meaning's words come from, by its icon. */
-const sourceIcon = (P: FamilyParts) => ({
-  declared: P.LockIcon,
-  written: P.PencilIcon,
-  common: P.SparklesIcon,
-  none: P.CircleDotIcon,
-})
-
-/**
- * The meaning, the largest text in the panel, with its values as slots; one quiet line on where its
- * words come from, with Change for an owner; and one attention line when variants say otherwise.
- */
-function MeaningLead({
-  d,
-  family,
-  canChange,
-}: {
-  d: Definition
-  family: Family
-  canChange: boolean
-}) {
-  const P = useParts()
-  const [changing, setChanging] = React.useState(false)
-  const [writing, setWriting] = React.useState(false)
-  const change = React.useRef<HTMLButtonElement>(null)
-  // Write what it means, on Ask's card of a family with no meaning, opens the panel writing it.
-  const { query } = P.useRoute()
-  const asked = query.get('meaning') === 'write'
-  const meaning = family.meaning
-  const mayChange = !!meaning && canChange && meaning.source !== 'declared'
-  const [handled, setHandled] = React.useState(false)
-  if (asked !== handled && (!asked || meaning)) {
-    setHandled(asked)
-    if (asked && mayChange) {
-      setWriting(true)
-      setChanging(true)
-    }
-  }
-  React.useEffect(() => {
-    if (asked && meaning) void P.changeQuery({ meaning: undefined }, { replace: true })
-  }, [asked, meaning, P])
-  if (!meaning) return null
-  const source = P.meaningSource(family, meaning, d.tool ?? 'its tool')
-  const Icon =
-    meaning.source === 'common' && meaning.base ? P.CircleDotIcon : sourceIcon(P)[meaning.source]
-  const close = () => {
-    setChanging(false)
-    setWriting(false)
-  }
-  // A variant converted from another says how, which the values band shows: it says nothing else.
-  const converted = new Set((family.conversions ?? []).map((c) => c.to))
-  const others = meaning.differing.filter((name) => !converted.has(name))
-  const differing = others.length
-  const quote = differing ? differingQuote(family, others[0]!, P.differingWords) : null
-  const page = `/definitions/${encodeURIComponent(d.name)}`
-  return (
-    <>
-      {meaning.words ? (
-        <p className="mt-3 text-base leading-7 text-pretty">
-          <P.MeaningWords meaning={meaning} by={family.by} code="text-sm" />
-        </p>
-      ) : (
-        <P.VariantsOwnWords family={family} code="text-sm" className="mt-3 text-base leading-7" />
-      )}
-      {(source || mayChange) && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
-          <Icon aria-hidden className="mt-0.75 size-3.5 shrink-0" />
-          <span className="min-w-0">
-            {source}
-            {mayChange && (
-              <>
-                {source && ' '}
-                <P.Button
-                  ref={change}
-                  variant="link"
-                  className="h-auto p-0 text-xs"
-                  onClick={() => setChanging(true)}
-                  aria-label={`Change what ${d.name} means`}
-                >
-                  Change
-                </P.Button>
-              </>
-            )}
-          </span>
-        </p>
-      )}
-      {differing > 0 && (
-        <P.PeekAttention
-          icon={P.TriangleAlertIcon}
-          action={
-            <P.Button
-              variant="outline"
-              nativeButton={false}
-              render={<a href={P.href(page, { variants: 'other' })} />}
-            >
-              Compare
-            </P.Button>
-          }
-        >
-          {differing === 1 ? '1 variant says' : `${n(differing)} variants say`} something else
-          {quote ? `: “${quote}”.` : '.'}
-        </P.PeekAttention>
-      )}
-      {changing && (
-        <React.Suspense fallback={null}>
-          <P.MeaningDialog
-            name={d.name}
-            family={family}
-            parts={P.meaningParts}
-            writing={writing}
-            finalFocus={writing ? change : undefined}
-            onClose={close}
-          />
-        </React.Suspense>
-      )}
-    </>
-  )
-}
-
 /** The variant a search found the family by, named, with its own words when they differ. */
-function FoundBy({ family, name }: { family: Family; name: string }) {
+export function FoundBy({ family, name }: { family: Family; name: string }) {
   const P = useParts()
   const variant = family.variants.find((v) => v.name.toLowerCase() === name.toLowerCase())
   if (!variant) return null
@@ -431,8 +287,11 @@ function UsualDialog({
   )
 }
 
-/** The values band: what tells the variants apart, the conversions, and the usual variant. */
-function ValuesBand({
+/**
+ * A family's variants in its quick view, under Variants: what tells them apart, the conversions,
+ * the usual variant, which an owner picks, and the way to all of them on its page.
+ */
+export function VariesBy({
   d,
   family,
   canChange,
@@ -461,8 +320,7 @@ function ValuesBand({
   const page = `/definitions/${encodeURIComponent(d.name)}`
   const link = 'font-medium text-primary underline-offset-4 hover:underline'
   return (
-    <P.PeekBand label="Varies by">
-      <P.PeekLabel>Varies by</P.PeekLabel>
+    <section aria-label="Varies by">
       <ValueRows
         by={family.by}
         values={axisValuesOf(family)}
@@ -543,66 +401,7 @@ function ValuesBand({
         </a>
       </p>
       {picking && <UsualDialog name={d.name} family={family} onClose={() => setPicking(false)} />}
-    </P.PeekBand>
-  )
-}
-
-/** Context about the family, for all its variants, and about one variant alone. */
-function ContextBand({ d, family }: { d: Definition; family: Family }) {
-  const P = useParts()
-  const glossary = P.useGlossary()
-  const facts = P.useFacts()
-  const about = glossary.contextAbout(d, facts)
-  const variants = new Map(family.variants.map((v) => [v.name.toLowerCase(), v.name]))
-  const own = new Set(
-    [d.name, ...d.sourceNames, ...glossary.synonymsOf(d.name).map((s) => s.name)].map((x) =>
-      x.toLowerCase(),
-    ),
-  )
-  // An item is about the whole family when it names the family or one of its other names; else
-  // about the variants it names, alone. Its dimensions and values name neither.
-  const alone = new Map<string, number>()
-  let all = 0
-  for (const fact of about) {
-    const named = fact.where.flatMap((w) => variants.get(w.toLowerCase()) ?? [])
-    const forAll = fact.where.some((w) => own.has(w.toLowerCase())) || !named.length
-    if (forAll) all += 1
-    else for (const name of new Set(named)) alone.set(name, (alone.get(name) ?? 0) + 1)
-  }
-  const page = P.href(`/definitions/${encodeURIComponent(d.name)}`)
-  const link = 'font-medium text-primary underline-offset-4 hover:underline'
-  const items = (count: number) => `${n(count)} ${count === 1 ? 'item' : 'items'}`
-  const each = [...alone].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'en'))
-  return (
-    <P.PeekBand label="Context">
-      <P.PeekLabel>Context</P.PeekLabel>
-      <div className="flex flex-col gap-1.5 text-sm">
-        <p>
-          {all ? (
-            <a href={page} className={link}>
-              {items(all)}
-            </a>
-          ) : (
-            <span className="text-muted-foreground">No items yet</span>
-          )}{' '}
-          about {d.name}
-          {all > 0 && `, for all ${n(family.variants.length)} variants`}
-        </p>
-        {each.slice(0, 3).map(([name, count]) => (
-          <p key={name} className="text-muted-foreground">
-            <a href={page} className={link}>
-              {items(count)}
-            </a>{' '}
-            about {name} alone
-          </p>
-        ))}
-        {each.length > 3 && (
-          <p className="text-muted-foreground">
-            {n(each.length - 3)} more variants have items of their own.
-          </p>
-        )}
-      </div>
-    </P.PeekBand>
+    </section>
   )
 }
 
@@ -616,137 +415,5 @@ export function RefsSaid({ refs }: { refs: readonly string[] }) {
         <span className="text-muted-foreground"> and {n(refs.length - 1)} more</span>
       )}
     </span>
-  )
-}
-
-export default function FamilyPeek({
-  parts,
-  d,
-  family,
-}: {
-  parts: FamilyParts
-  d: Definition
-  family: Family
-}) {
-  return (
-    <FamilyPartsProvider parts={parts}>
-      <FamilyQuickView key={d.name} d={d} family={family} />
-    </FamilyPartsProvider>
-  )
-}
-
-function FamilyQuickView({ d, family }: { d: Definition; family: Family }) {
-  const P = useParts()
-  const me = P.useMe()
-  const domains = P.useDomains()
-  const related = P.useRelated(P.mentionId(d.type, d.name))
-  const { query } = P.useRoute()
-  const page = `/definitions/${encodeURIComponent(d.name)}`
-  const tool = d.tool ?? 'its tool'
-  const domain = d.domain ? domains[d.domain] : undefined
-  const owners = domain?.owners ?? []
-  // An owner of its domain or an admin changes what it means and picks its usual variant.
-  const canChange = me.admin || (!!d.domain && me.owns.includes(d.domain))
-  const found = foundSaid(family.found, tool)
-  const refs = family.variants.flatMap((v) => (v.ref ? [v.ref] : []))
-  const matched = query.get('variant')
-  return (
-    <P.DockFrame
-      title="Definition"
-      quietTitle
-      actions={
-        <P.PeekBar onExpand={() => P.navigate(page)}>
-          <P.DockStepper list="definitions" kind="def" id={d.name} />
-        </P.PeekBar>
-      }
-      footer={
-        <P.Button
-          nativeButton={false}
-          render={
-            <a
-              href={P.href('/context/new', {
-                metric: d.name,
-                domain: d.domain,
-                from: 'definition',
-              })}
-            />
-          }
-        >
-          <P.PlusIcon data-icon="inline-start" />
-          Write context
-        </P.Button>
-      }
-    >
-      <P.PeekBands>
-        <P.PeekBand first>
-          <FamilyHead name={d.name} family={family} count={family.variants.length} />
-          <MeaningLead d={d} family={family} canChange={canChange} />
-          {matched && <FoundBy family={family} name={matched} />}
-        </P.PeekBand>
-        <ValuesBand d={d} family={family} canChange={canChange} />
-        <P.PeekBand label="Where it comes from">
-          <P.PeekFacts>
-            <P.PeekFact icon={P.LockIcon}>
-              <b>{domain?.name ?? 'All domains'}</b> - read from {tool}, and changed there
-              {d.fileUrl && (
-                <>
-                  {' '}
-                  -{' '}
-                  <a
-                    href={d.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium whitespace-nowrap text-primary underline-offset-4 hover:underline"
-                  >
-                    Open in source
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </>
-              )}
-            </P.PeekFact>
-            {owners.length > 0 && (
-              <P.PeekFact icon={P.UserIcon}>
-                Owned by <BoldNames names={owners} />
-              </P.PeekFact>
-            )}
-          </P.PeekFacts>
-        </P.PeekBand>
-        <ContextBand d={d} family={family} />
-        {related.links.length > 0 && (
-          <P.PeekBand label="Related">
-            <P.PeekLabel>Related</P.PeekLabel>
-            <P.Related id={P.mentionId(d.type, d.name)} />
-          </P.PeekBand>
-        )}
-        <P.PeekBand flush>
-          <P.PeekDetails
-            rows={[
-              ['Type', 'Family of metrics'],
-              ...(found ? ([['Found', found]] as [string, React.ReactNode][]) : []),
-              ...(refs.length
-                ? ([[`${tool} names`, <RefsSaid key="v" refs={refs} />]] as [
-                    string,
-                    React.ReactNode,
-                  ][])
-                : []),
-              ...(d.changed
-                ? ([['Changed', `In ${tool} on ${d.changed}`]] as [string, string][])
-                : []),
-            ]}
-            links={[
-              <P.PeekLink
-                key="try"
-                icon={P.FlaskConicalIcon}
-                onClick={() =>
-                  P.openDock('ask', undefined, { q: `How did ${d.name} change last month?` })
-                }
-              >
-                Try it with a question
-              </P.PeekLink>,
-            ]}
-          />
-        </P.PeekBand>
-      </P.PeekBands>
-    </P.DockFrame>
   )
 }
