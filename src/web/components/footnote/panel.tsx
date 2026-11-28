@@ -50,10 +50,9 @@ export function Panel({
 }) {
   const heading = React.useRef<HTMLHeadingElement>(null)
   const floor = useToastFloor<HTMLDivElement>()
-  // Opened from a list row by the keyboard, or by a link in the panel before it, the panel takes
-  // focus on its title, as it does while its code loads.
+  // Opened from a list row by the keyboard, the panel takes focus on its title.
   React.useEffect(() => {
-    if (takeDockFocus(waiting)) heading.current?.focus({ preventScroll: true })
+    if (!waiting && takeDockFocus()) heading.current?.focus({ preventScroll: true })
   }, [waiting])
   return (
     <section
