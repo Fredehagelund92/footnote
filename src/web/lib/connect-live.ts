@@ -64,8 +64,9 @@ export function useLive() {
         answer.state === 'connected' || answer.state === 'declined'
           ? answer.state
           : phaseAt(elapsed)
+      // The list is read again before the line says so, so whatever reads it next already counts the agent.
       if (phase === 'connected')
-        void queryClient.invalidateQueries({ queryKey: agentConnectionsQuery().queryKey })
+        await queryClient.invalidateQueries({ queryKey: agentConnectionsQuery().queryKey })
       // The agent that signed in, or was declined, as it named itself.
       const agent = 'agent' in answer && answer.agent ? answer.agent : undefined
       setLive((l) => (l.phase === phase ? l : { ...l, phase, ...(agent ? { agent } : {}) }))
