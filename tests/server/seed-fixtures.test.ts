@@ -95,7 +95,7 @@ describe('item fixtures', () => {
   it('scopes two issues by values of a second dimension as well as their market', () => {
     const second = items
       .filter((item) => item.kind === 'issue')
-      .map((issue) => [
+      .map((issue): [string, string[]] => [
         issue.title,
         issue.scope.dimensionValues
           .filter((v) => v.dimension !== vocabulary.dimensions[0]!.id)
