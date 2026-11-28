@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, go, test } from './go.ts'
+import { expect, go, openRow, test } from './go.ts'
 
 // J153: the side panel has a way back. A definition pressed inside a context item takes the panel
 // to that definition and puts "Back to <the item>" at the top, one step per press; H does the same
@@ -11,10 +11,19 @@ const TITLE = 'Online sales to Norway stopped on 4 August 2026'
 
 const dock = (page: Page) => page.locator('[data-slot=dock]')
 const back = (page: Page, to: string) => dock(page).getByRole('button', { name: `Back to ${to}` })
-/** The item's words, with the definitions it names, are under Details. */
+/**
+ * The item's words, with the definitions it names, are under Details. It opens and stands still
+ * first: on a busy machine a press while it grows can land on a line sliding past, and do nothing.
+ */
 async function pressWebshop(page: Page) {
   const details = dock(page).getByRole('button', { name: /^Details/ })
   if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click()
+  const panel = page.locator(`[id="${await details.getAttribute('aria-controls')}"]`)
+  await expect
+    .poll(() =>
+      panel.evaluate((el) => !el.getAnimations().length && el.clientHeight === el.scrollHeight),
+    )
+    .toBe(true)
   await dock(page).getByRole('button', { name: 'Webshop' }).click()
 }
 const heading = (page: Page) => dock(page).getByRole('heading', { level: 2 }).first()
@@ -76,7 +85,8 @@ test('each press goes back one place, through a definition to another item and o
   await go(page, `/context?dock=context.${ITEM}`)
   await pressWebshop(page)
   await expect(back(page, TITLE)).toBeVisible()
-  // The definition's list of items that link to it: another step.
+  // The definition's list of items that link to it, under Where it comes from: another step.
+  await openRow(page, 'Where it comes from', dock(page))
   await dock(page).getByRole('button', { name: TITLE, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`[?&]dock=context\\.${ITEM}`))
   await expect(back(page, 'Webshop')).toBeVisible()

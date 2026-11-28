@@ -1,4 +1,4 @@
-import { card, expect, go, test, topicId } from './go.ts'
+import { card, expect, go, openRow, test, topicId } from './go.ts'
 
 // J65: a sentence states only what the screen knows. Three lines used to state a fact the page
 // had no way to know (the source of every draft, a date for the next check, the time of the last
@@ -24,8 +24,10 @@ test('a synced metric does not say when it was last read', async ({ page }) => {
     .locator('tbody [data-row-open]')
     .filter({ hasText: /^Net revenue$/ })
     .click()
-  const comes = page.getByRole('region', { name: 'Where it comes from' })
-  await expect(comes).toContainText('read-only, read from')
+  const dock = page.getByRole('region', { name: 'Definition' })
+  await openRow(page, 'Where it comes from', dock)
+  const comes = dock
+  await expect(comes).toContainText('read from')
   await expect(comes).not.toContainText('06:00')
   await expect(page.getByText(/read today at 06:00/)).toHaveCount(0)
 })

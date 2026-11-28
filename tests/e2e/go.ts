@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 export { expect }
 
@@ -254,10 +254,11 @@ export async function unfold(page: Page, section: string) {
 
 /**
  * Opens a closed row of a definition's page (Variants, How it is built, Where it comes from,
- * History) and waits for it to stand still, as `unfold` does. An open row stays open.
+ * History) and waits for it to stand still, as `unfold` does. An open row stays open. In its quick
+ * view, the same rows `within` the panel.
  */
-export async function openRow(page: Page, row: string) {
-  const fold = page.getByRole('main').getByRole('button', { name: row, exact: true })
+export async function openRow(page: Page, row: string, within: Locator = page.getByRole('main')) {
+  const fold = within.getByRole('button', { name: row, exact: true })
   if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click()
   await expect(fold).toHaveAttribute('aria-expanded', 'true')
   const panel = page.locator(`[id="${await fold.getAttribute('aria-controls')}"]`)

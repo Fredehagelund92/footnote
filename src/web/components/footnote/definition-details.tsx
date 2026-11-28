@@ -31,7 +31,7 @@ import { familyBy, useGlossary, type Definition, type Family } from '@/lib/defin
 import { openDock } from '@/lib/dock'
 import { mentionId, plainText } from '@/lib/mentions'
 import { useReadAhead } from '@/lib/read-ahead'
-import { navigate, useRoute } from '@/lib/router'
+import { changeQuery, href, navigate, useRoute } from '@/lib/router'
 import { cn } from '@/lib/utils'
 import { useDomains, useFacts, useMe } from '@/lib/workspace'
 import type { Fact } from '@/model/items'
@@ -41,8 +41,9 @@ import { foundSaid } from '@domain/family-found'
 // largest words on the page, with one quiet line under it on where the words come from and how
 // to change them; then Also called, its other names, in one line; a metric's Built from tree and
 // Used by, or a dimension's values; the context about it; and the rest as closed rows, each with
-// a line of what it holds: Variants, How it is built, Where it comes from and History. Only the
-// page shows it, so none of it is in the first load.
+// a line of what it holds: Variants, How it is built, Where it comes from and History. The page
+// and the quick view beside other pages (definition-panel.tsx) show it, so none of it is in the
+// first load.
 
 const n = (x: number) => x.toLocaleString('en-GB')
 
@@ -55,6 +56,8 @@ export function DefinitionDetails({
   built,
   relations,
   values,
+  panel = false,
+  found,
 }: {
   d: Definition
   /** A family's variants, for its Variants row. */
@@ -65,6 +68,10 @@ export function DefinitionDetails({
   relations?: React.ReactNode
   /** A dimension's values and the forms that add them, in place of the context about it. */
   values?: React.ReactNode
+  /** In the quick view: Ask's Write what it means opens it writing, and Compare leads to the page. */
+  panel?: boolean
+  /** The variant a search found a family by, under its sentence. */
+  found?: React.ReactNode
 }) {
   const me = useMe()
   const canEdit = me.admin || (!!d.domain && me.owns.includes(d.domain))
@@ -85,7 +92,7 @@ export function DefinitionDetails({
     <div className="flex flex-col gap-6">
       <ConflictNote d={d} />
       {family ? (
-        <FamilyMeaning d={d} family={family} />
+        <FamilyMeaning d={d} family={family} panel={panel} found={found} />
       ) : (
         <div className="flex flex-col items-start gap-2">
           {target && <OtherNameFor target={target} />}
@@ -147,7 +154,7 @@ export function DefinitionDetails({
                 ? family.variants.map((v) => v.values.join(' ') || v.name).join(', ')
                 : familyBy(family)
             }`}
-            defaultOpen={query.get('variants') === 'other'}
+            defaultOpen={!panel && query.get('variants') === 'other'}
           >
             {variants}
           </Row>
@@ -244,12 +251,44 @@ function Row({
 /**
  * A family's meaning as the page's sentence, each value it varies by read as the values it holds
  * ("in EUR or USD"), with where the words come from and Change the words for an owner of its
- * domain or an admin, and the variants that say something else.
+ * domain or an admin, and the variants that say something else. In the quick view, Ask's Write
+ * what it means (?meaning=write) opens it writing the family's own words, and Compare opens the
+ * page on the variants that say something else.
  */
-function FamilyMeaning({ d, family }: { d: Definition; family: Family }) {
+function FamilyMeaning({
+  d,
+  family,
+  panel,
+  found,
+}: {
+  d: Definition
+  family: Family
+  panel: boolean
+  found: React.ReactNode
+}) {
   const me = useMe()
   const [changing, setChanging] = React.useState(false)
+  const [writing, setWriting] = React.useState(false)
+  const change = React.useRef<HTMLButtonElement>(null)
   const meaning = family.meaning
+  // Words the tool writes for the family are changed there.
+  const canChange =
+    !!meaning &&
+    meaning.source !== 'declared' &&
+    (me.admin || (!!d.domain && me.owns.includes(d.domain)))
+  const { query } = useRoute()
+  const asked = panel && query.get('meaning') === 'write'
+  const [handled, setHandled] = React.useState(false)
+  if (asked !== handled && (!asked || meaning)) {
+    setHandled(asked)
+    if (asked && canChange) {
+      setWriting(true)
+      setChanging(true)
+    }
+  }
+  React.useEffect(() => {
+    if (asked && meaning) void changeQuery({ meaning: undefined }, { replace: true })
+  }, [asked, meaning])
   const tool = d.tool ?? 'its tool'
   const values = React.useCallback(
     (axis: string) => {
@@ -260,13 +299,13 @@ function FamilyMeaning({ d, family }: { d: Definition; family: Family }) {
   )
   if (!meaning)
     return (
-      <p className={sentence}>
-        Its {n(family.variants.length)} variants differ only {familyBy(family)}.
-      </p>
+      <div className="flex flex-col items-start gap-2">
+        <p className={sentence}>
+          Its {n(family.variants.length)} variants differ only {familyBy(family)}.
+        </p>
+        {found}
+      </div>
     )
-  // Words the tool writes for the family are changed there.
-  const canChange =
-    meaning.source !== 'declared' && (me.admin || (!!d.domain && me.owns.includes(d.domain)))
   // A variant converted from another says how, which its row shows: it says nothing else.
   const converted = new Set((family.conversions ?? []).map((c) => c.to))
   const differing = differingLine({
@@ -295,20 +334,52 @@ function FamilyMeaning({ d, family }: { d: Definition; family: Family }) {
           {meaning.source === 'declared' && <LockIcon aria-hidden className="size-3 shrink-0" />}
           {source}
           {canChange && (
-            <Button variant="link" className="h-auto p-0 text-xs" onClick={() => setChanging(true)}>
+            <Button
+              ref={change}
+              variant="link"
+              className="h-auto p-0 text-xs"
+              onClick={() => setChanging(true)}
+            >
               Change the words
             </Button>
           )}
         </p>
       )}
-      {differing && <PeekAttention icon={TriangleAlertIcon}>{differing}</PeekAttention>}
+      {found}
+      {differing && (
+        <PeekAttention
+          icon={TriangleAlertIcon}
+          action={
+            panel && (
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <a
+                    href={href(`/definitions/${encodeURIComponent(d.name)}`, { variants: 'other' })}
+                  />
+                }
+              >
+                Compare
+              </Button>
+            )
+          }
+        >
+          {differing}
+        </PeekAttention>
+      )}
       {changing && (
         <React.Suspense fallback={null}>
           <MeaningDialog
             name={d.name}
             family={family}
             parts={meaningParts}
-            onClose={() => setChanging(false)}
+            writing={writing}
+            finalFocus={writing ? change : undefined}
+            onClose={() => {
+              setChanging(false)
+              setWriting(false)
+            }}
           />
         </React.Suspense>
       )}

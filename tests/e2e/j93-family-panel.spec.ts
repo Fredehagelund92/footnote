@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
-import { expect, go, test } from './go.ts'
+import { expect, go, openRow, test } from './go.ts'
 
-// J93, a family's quick view, meaning first (FR-142, the captain's panel A, F3, F4): on the mock's
-// ?demo=families Revenue's quick view leads with what it means, then the values its variants hold,
-// with the usual variant marked, which an owner picks; who owns it; and the context about the
-// family apart from the context about one variant alone. A pair one rate converts marks its base
-// and says how the other is converted, in one line. A search that finds a family by a variant
+// J93, a family's quick view, meaning first (FR-142, the captain's panel A, F3, F4), as its page
+// (direction A): on the mock's ?demo=families Revenue's quick view leads with what it means, then
+// its other names and the context about it; its Variants row holds the values its variants hold,
+// with the usual variant marked, which an owner picks. A pair one rate converts reads its values
+// in the sentence, marks its base and says how the other is converted, in one line. A search that finds a family by a variant
 // names that variant in the quick view, and the Definitions row reads the family's meaning. On the
 // Names card a suggested family opens the same panel, with Keep them separate. The same at 1440
 // and 390 wide, where nothing scrolls sideways.
@@ -31,6 +31,12 @@ for (const { name, width, height } of widths) {
       await expect(dock).toContainText(
         'Money taken for paid orders in Currency via Channel, after discounts and before tax.',
       )
+      await expect(dock.getByRole('region', { name: 'Also called' })).toBeVisible()
+      await expect(dock).toContainText('Context about Revenue 6')
+      await expect(
+        dock.getByRole('button', { name: /^Revenue \(GBP\) store is before UK VAT/ }),
+      ).toBeVisible()
+      await openRow(page, 'Variants', dock)
       const values = dock.getByRole('region', { name: 'Varies by' })
       await expect(values).toContainText('EUR usual')
       await expect(values).toContainText('web usual')
@@ -39,11 +45,6 @@ for (const { name, width, height } of widths) {
       )
       await values.getByRole('button', { name: 'Show 42 more values of Currency' }).click()
       await expect(values).toContainText('KZT')
-      await expect(dock).toContainText('Owned by Jon Abara and Sofia Brandt')
-      const context = dock.getByRole('region', { name: 'Context' })
-      await expect(context).toContainText('2 items about Revenue, for all 250 variants')
-      await expect(context).toContainText('2 items about Revenue (GBP) store alone')
-      await expect(context).toContainText('2 items about Revenue (USD) app alone')
       expect(await sideways(page)).toBe(0)
 
       await values.getByRole('button', { name: 'Change the usual variant of Revenue' }).click()
@@ -64,8 +65,9 @@ for (const { name, width, height } of widths) {
       await go(page, '/definitions?demo=families&dock=def.Accrued%20share%20front%20loaded')
       const dock = page.getByRole('region', { name: 'Definition' })
       await expect(dock).toContainText(
-        "The share of a contract's value booked in its first three months, in Currency.",
+        "The share of a contract's value booked in its first three months, in EUR or USD.",
       )
+      await openRow(page, 'Variants', dock)
       const values = dock.getByRole('region', { name: 'Varies by' })
       await expect(values).toContainText('EUR base')
       await expect(values).toContainText(

@@ -100,9 +100,6 @@
     "src/web/components/editor/labels.ts": {
       "url": 1
     },
-    "src/web/components/footnote/definition-peek.tsx": {
-      "read-only": 1
-    },
     "src/web/components/footnote/definition.tsx": {
       "read-only": 2
     },

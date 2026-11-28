@@ -50,9 +50,13 @@ export function Panel({
 }) {
   const heading = React.useRef<HTMLHeadingElement>(null)
   const floor = useToastFloor<HTMLDivElement>()
-  // Opened from a list row by the keyboard, the panel takes focus on its title.
+  // Opened from a list row by the keyboard, or by a link in the panel before it, the panel takes
+  // focus on its title. While its code loads it takes the focus only when nothing has it (the link
+  // pressed is gone), so Escape and H work at once; a panel that waits again keeps its own.
   React.useEffect(() => {
-    if (!waiting && takeDockFocus()) heading.current?.focus({ preventScroll: true })
+    const lost = !document.activeElement || document.activeElement === document.body
+    if (waiting && !lost) return
+    if (takeDockFocus(waiting)) heading.current?.focus({ preventScroll: true })
   }, [waiting])
   return (
     <section

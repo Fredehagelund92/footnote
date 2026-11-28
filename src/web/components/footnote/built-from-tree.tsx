@@ -33,19 +33,6 @@ export function BuiltFromTree({
   )
 }
 
-/** The tree as a band of a metric's quick view: none when it is built from no metric. */
-export default function BuiltFromBand(props: Props) {
-  const { PeekBand, PeekLabel, useBuiltFrom } = props.parts
-  const metrics = useBuiltFrom(props.name)
-  if (!metrics) return null
-  return (
-    <PeekBand label="What it is built from">
-      <PeekLabel>Built from</PeekLabel>
-      <Tree key={props.name} metrics={metrics} {...props} />
-    </PeekBand>
-  )
-}
-
 const said = (n: number) => n.toLocaleString('en-GB')
 
 /** The keys a tree answers, as a list's: they never also reach the page or the panel. */

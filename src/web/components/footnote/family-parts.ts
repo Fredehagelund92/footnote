@@ -5,26 +5,16 @@ import { namesQuery, useWrite } from '@/api/queries'
 import {
   ArrowRightIcon,
   CircleDotIcon,
-  FlaskConicalIcon,
   LayersIcon,
   LockIcon,
-  PencilIcon,
-  PlusIcon,
   SearchIcon,
   SparklesIcon,
   TriangleAlertIcon,
   UserIcon,
 } from '@/components/icons'
-import { DockFrame, DockMissing, DockWaiting, PeekBar } from '@/components/dock'
+import { DockFrame, DockMissing, DockWaiting } from '@/components/dock'
 import { TypeTile } from '@/components/footnote/definition'
-import {
-  MeaningDialog,
-  MeaningWords,
-  VariantsOwnWords,
-  meaningParts,
-  meaningSource,
-} from '@/components/footnote/family-meaning'
-import { DockStepper } from '@/components/footnote/list'
+import { MeaningWords } from '@/components/footnote/family-meaning'
 import {
   PeekAttention,
   PeekBand,
@@ -33,10 +23,8 @@ import {
   PeekFact,
   PeekFacts,
   PeekLabel,
-  PeekLink,
   PeekTitle,
 } from '@/components/footnote/peek'
-import { Related } from '@/components/footnote/related'
 import { SourceText } from '@/components/footnote/source-text'
 import { Button } from '@/components/ui/button'
 import {
@@ -55,19 +43,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useRelated } from '@/hooks/use-related'
-import { differingWords } from '@/lib/differing-words'
-import { conversionLines, familyBy, useGlossary } from '@/lib/definitions'
-import { closeDock, openDock } from '@/lib/dock'
-import { mentionId } from '@/lib/mentions'
+import { conversionLines, familyBy } from '@/lib/definitions'
+import { closeDock } from '@/lib/dock'
 import { useReported } from '@/lib/reported'
-import { changeQuery, href, navigate, setQuery, useRoute } from '@/lib/router'
+import { href } from '@/lib/router'
 import { useOnline } from '@/lib/send'
 import { cn } from '@/lib/utils'
-import { useDomains, useFacts, useMe } from '@/lib/workspace'
+import { useDomains, useMe } from '@/lib/workspace'
 
-// What a family's quick view and a suggested family's panel use of the app (family-peek.tsx,
-// suggested-family-peek.tsx), handed to them as their parts. They load when one first opens; were
+// What a family's parts in a definition's quick view and a suggested family's panel use of the app
+// (family-peek.tsx, suggested-family-peek.tsx), handed to them as their parts. They load when one first opens; were
 // they to import these themselves, the bundler would split the code the first load shares with
 // them into more chunks the first load then fetches too. Everything here is on the first load.
 
@@ -79,11 +64,8 @@ export const familyParts = {
   useWrite,
   ArrowRightIcon,
   CircleDotIcon,
-  FlaskConicalIcon,
   LayersIcon,
   LockIcon,
-  PencilIcon,
-  PlusIcon,
   SearchIcon,
   SparklesIcon,
   TriangleAlertIcon,
@@ -91,14 +73,8 @@ export const familyParts = {
   DockFrame,
   DockMissing,
   DockWaiting,
-  PeekBar,
   TypeTile,
-  MeaningDialog,
   MeaningWords,
-  VariantsOwnWords,
-  meaningParts,
-  meaningSource,
-  DockStepper,
   PeekAttention,
   PeekBand,
   PeekBands,
@@ -106,9 +82,7 @@ export const familyParts = {
   PeekFact,
   PeekFacts,
   PeekLabel,
-  PeekLink,
   PeekTitle,
-  Related,
   SourceText,
   Button,
   Command,
@@ -123,24 +97,14 @@ export const familyParts = {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  useRelated,
-  differingWords,
   conversionLines,
   familyBy,
-  useGlossary,
   closeDock,
-  openDock,
-  mentionId,
   useReported,
   href,
-  navigate,
-  useRoute,
-  setQuery,
-  changeQuery,
   useOnline,
   cn,
   useDomains,
-  useFacts,
   useMe,
 }
 export type FamilyParts = typeof familyParts

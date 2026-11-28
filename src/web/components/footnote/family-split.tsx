@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { andList, eachOf, splitLabel } from '@domain/family-split'
 import { useWrite } from '@/api/queries'
+import { FamilyRelations } from '@/components/footnote/definition-relations'
 import { CopyIcon, ExternalLinkIcon, LockIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,9 +23,30 @@ import { servedToAgents } from '@/model/items'
 // Footnote found back into its metrics, after one dialog that says what happens to each thing
 // that depends on it, and Undo makes it one family again. A family its tool declares is changed
 // there: the page says where, with the file when its source links one. Anyone else is told who
-// decides. On the family's own page only, so none of it is in the first load.
+// decides. On the family's page and in its quick view, under How it is built, so none of it is in
+// the first load.
 
 const n = (x: number) => x.toLocaleString('en-GB')
+
+/**
+ * How a family was found and how its variants are worked out, with Split for an owner of its
+ * domain or an admin (D3), who decides for anyone else, and where a declared one is changed (D4).
+ */
+export function FamilyBuilt({ d }: { d: Definition }) {
+  const maySplit = useMaySplit(d)
+  const who = useWhoDecides(d)
+  return (
+    <div className="flex flex-col gap-4">
+      <FamilyRelations
+        family={d.family!}
+        tool={d.tool ?? 'its tool'}
+        action={maySplit && <SplitFamily d={d} />}
+        note={who}
+      />
+      {d.family!.declared && <FamilyDeclared d={d} />}
+    </div>
+  )
+}
 
 /** Whether the person may split the family: an owner of its domain or an admin, never declared. */
 export function useMaySplit(d: Definition): boolean {

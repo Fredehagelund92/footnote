@@ -3,7 +3,7 @@ import { expect, go, openRow, test } from './go.ts'
 
 // J90, what a family means (FR-142, M1): on the mock's ?demo=families, Revenue's quick view reads
 // the words most of its 250 variants share, each value as what it stands for, says where those
-// words come from and quotes what the three variants that say something else say. An owner writes
+// words come from and names the three variants that say something else. An owner writes
 // the family's own words, starting from what its variants say, then writes others, then has them
 // worked out again; each choice shows at once and History keeps it. A pair one rate converts, and
 // a pair whose USD words say they are the EUR ones at a rate, or only that they are converted to
@@ -33,14 +33,16 @@ for (const { name, width, height } of widths) {
       await expect(dock).toContainText(
         'Money taken for paid orders in Currency via Channel, after discounts and before tax.',
       )
+      await expect(dock).toContainText('Worked out from its variants.')
+      await openRow(page, 'Where it comes from', dock)
       await expect(dock).toContainText('Common words of 247 of 250 variants, chosen automatically')
-      // The words they say otherwise, quoted: the quick view compares them on the family's page.
+      // The variants that say otherwise, named: the quick view compares them on the family's page.
       await expect(dock.getByRole('note')).toContainText(
-        '3 variants say something else: “before marketplace fees”.',
+        'Revenue (INR) marketplace, Revenue (BRL) marketplace and Revenue (MXN) marketplace say something else.',
       )
       expect(await sideways(page)).toBe(0)
 
-      await dock.getByRole('button', { name: 'Change what Revenue means' }).click()
+      await dock.getByRole('button', { name: 'Change the words' }).click()
       const choose = page.getByRole('dialog', { name: 'What Revenue means' })
       await expect(choose.getByRole('radio')).toHaveCount(2)
       await expect(choose).toContainText('The common words of 247 of 250 variants.')
@@ -69,17 +71,18 @@ for (const { name, width, height } of widths) {
       )
       await expect(dock).toContainText('Written for the family by')
 
-      await dock.getByRole('button', { name: 'Change what Revenue means' }).click()
+      await dock.getByRole('button', { name: 'Change the words' }).click()
       await expect(words).toHaveValue(/Test orders left out\.$/)
       await words.fill('Money taken for orders.')
       await choose.getByRole('button', { name: 'Save' }).click()
       await expect(dock).toContainText('Money taken for orders.')
 
       // Worked out again: the common words come back.
-      await dock.getByRole('button', { name: 'Change what Revenue means' }).click()
+      await dock.getByRole('button', { name: 'Change the words' }).click()
       await choose.getByRole('radio', { name: /Worked out from its variants/ }).click()
       await choose.getByRole('button', { name: 'Save' }).click()
       await expect(choose).toHaveCount(0)
+      await expect(dock).toContainText('Worked out from its variants.')
       await expect(dock).toContainText('Common words of 247 of 250 variants, chosen automatically')
 
       // History keeps every choice, after its tool's reads.
@@ -99,10 +102,11 @@ for (const { name, width, height } of widths) {
       const dock = page.getByRole('region', { name: 'Definition' })
       // Its words' Markdown is drawn, never its marks: the name in backticks is code.
       await expect(dock).toContainText(
-        'Fees partners report on referred customers in Currency. Not our revenue: see commission_eur.',
+        'Fees partners report on referred customers in EUR or USD. Not our revenue: see commission_eur.',
       )
       await expect(dock.locator('p code')).toHaveText('commission_eur')
       await expect(dock).not.toContainText('`')
+      await openRow(page, 'Where it comes from', dock)
       await expect(dock).toContainText(
         'Words of Partner fees (EUR), the variant the others are converted from',
       )
@@ -118,8 +122,9 @@ for (const { name, width, height } of widths) {
       // A pair whose USD words say only that it is converted to USD reads the EUR words too (C3).
       await go(page, '/definitions?demo=families&dock=def.Partner%20payouts')
       await expect(dock).toContainText(
-        'Payouts we send partners in Currency, booked on the day they are sent.',
+        'Payouts we send partners in EUR or USD, booked on the day they are sent.',
       )
+      await openRow(page, 'Where it comes from', dock)
       await expect(dock).toContainText(
         'Words of Partner payouts (EUR), the variant the others are converted from',
       )
@@ -133,7 +138,7 @@ for (const { name, width, height } of widths) {
       await expect(dock.getByRole('note')).toHaveCount(0)
       await expect(dock).not.toContainText('something else')
       expect(await sideways(page)).toBe(0)
-      await dock.getByRole('button', { name: 'Change what Partner forecasts means' }).click()
+      await dock.getByRole('button', { name: 'Change the words' }).click()
       const choose = page.getByRole('dialog', { name: 'What Partner forecasts means' })
       await expect(choose).toContainText('Nothing yet: no words speak for all its variants.')
       await choose.getByRole('radio', { name: /Written for the family/ }).click()
@@ -179,7 +184,7 @@ for (const { name, width, height } of widths) {
     }) => {
       await go(page, '/definitions?demo=families&dock=def.Marketplace%20fees')
       const dock = page.getByRole('region', { name: 'Definition' })
-      await expect(dock).toContainText('Common words of 250 of 250 variants, chosen automatically')
+      await expect(dock).toContainText('Worked out from its variants.')
       await expect(dock).not.toContainText('something else')
       // The row reads the family's meaning as one line, where the Meaning column fits.
       if (width > 1000) {
