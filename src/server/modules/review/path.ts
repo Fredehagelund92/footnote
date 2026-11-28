@@ -9,6 +9,7 @@ import type {
 } from '../../../contract/review-path.ts'
 import type { VersionPair } from '../../../contract/context.ts'
 import { answer, topicWords, type Answer, type AnswerBundle } from '../../../domain/answer.ts'
+import { notToldOf } from '../../../domain/not-told.ts'
 import { CLAIMS_SHOWN, claimCheck } from '../../../domain/claim-check.ts'
 import { docDiff, docMarkdown, plainText, type DocSide } from '../../../domain/doc-diff.ts'
 import { publishable, type ItemVersion } from '../../../domain/item-version.ts'
@@ -68,11 +69,15 @@ import { missing } from '../../../contract/refusals.ts'
 type AnswerBrief = z.infer<typeof answerBriefSchema>
 type Head = { seq: string; label: string; overlay: string }
 
-const brief = (a: Answer): AnswerBrief => ({
-  state: a.state,
-  say: a.say,
-  items: a.items.map((item) => ({ id: item.id, title: item.title, kind: item.kind })),
-})
+const brief = (bundle: AnswerBundle, a: Answer, today: string): AnswerBrief => {
+  const notTold = notToldOf(bundle, a, today)
+  return {
+    state: a.state,
+    say: a.say,
+    items: a.items.map((item) => ({ id: item.id, title: item.title, kind: item.kind })),
+    ...(notTold ? { notTold } : {}),
+  }
+}
 
 /** The default reason of a publish, as the history keeps it. */
 const publishedReason = 'Published from the review.'
@@ -486,10 +491,9 @@ export function createReviewPath(
     const empty = { state: 'missing' as const, say: '', items: [] }
     const options = { today, voice: peopleVoice }
     // The same question on both sides, by the same names: a value its writer added is named so today.
-    const before = ask
-      ? brief(answer({ ...r.bundle, terms: r.candidate.terms }, ask, options))
-      : empty
-    const after = ask ? brief(answer(r.candidate, ask, options)) : empty
+    const now = { ...r.bundle, terms: r.candidate.terms }
+    const before = ask ? brief(now, answer(now, ask, options), today) : empty
+    const after = ask ? brief(r.candidate, answer(r.candidate, ask, options), today) : empty
     const live = new Map(r.candidate.items.map((i) => [i.id, i]))
     const whyNot = await publishRight(p)
     let reach: ReviewSheet['reach'] = null

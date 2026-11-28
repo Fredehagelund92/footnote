@@ -1,3 +1,4 @@
+import type { NotTold } from '@contract/answer'
 import { kindLabel, type Fact } from '@/model/items'
 import type { FieldSide, Review } from '@/model/review'
 import { spainDraft } from './drafts'
@@ -22,6 +23,52 @@ function sameText(title: string) {
 
 /** A review before its fields are added: the Fields table's two sides come from the demo world below. */
 type Fixture = Omit<Review, 'fields' | 'versions' | 'ready'>
+
+/**
+ * What the Spain question does not tell, as the service draws it (src/domain/not-told.ts): the
+ * items about Orders that apply on other dates or to another market. Publishing the draft adds
+ * Spain's own item, and pushes none of these out.
+ */
+const spainNotTold: NotTold = {
+  heading: 'Not told for these dates and this market',
+  count: 4,
+  rows: [
+    {
+      id: 'itm_norway_stop',
+      title: 'Online sales to Norway stopped on 4 August 2026',
+      kind: 'event',
+      from: '2026-08-04',
+      to: null,
+      why: 'about Norway, you asked Spain',
+    },
+    {
+      id: 'itm_spe2w9kh',
+      title: 'Payment provider switched in France on 12 May 2026',
+      kind: 'event',
+      from: '2026-05-12',
+      to: '2026-05-19',
+      why: 'ended 19 May 2026',
+    },
+    {
+      id: 'itm_r6lyl1pc',
+      title: 'Data for Orders before 19 January 2026 is not reliable',
+      kind: 'rule',
+      from: null,
+      to: '2026-01-19',
+      why: 'ended 19 Jan 2026',
+    },
+    {
+      id: 'itm_0tmqp7o1',
+      title: 'Orders lags by one day in the source tool',
+      kind: 'warning',
+      from: null,
+      to: null,
+      why: 'about Germany, you asked Spain',
+    },
+  ],
+  span: { from: '2026-01-19', to: '2026-10-31' },
+  asked: { from: '2026-10-01', to: '2026-10-31' },
+}
 
 const fixtures: Fixture[] = [
   // A Nothing written yet card's draft: reviewed, edited and published like any suggestion, never a blank page.
@@ -76,8 +123,13 @@ const fixtures: Fixture[] = [
       before: {
         state: 'missing',
         text: 'Nothing is written down for Orders in Spain, 1 to 31 Oct 2026.',
+        notTold: spainNotTold,
       },
-      after: { state: 'grounded', text: `${spainDraft.summary} ${spainDraft.body}` },
+      after: {
+        state: 'grounded',
+        text: `${spainDraft.summary} ${spainDraft.body}`,
+        notTold: spainNotTold,
+      },
       reach: 9,
     },
     source: { before: '', after: `${spainDraft.summary}\n\n${spainDraft.body}` },

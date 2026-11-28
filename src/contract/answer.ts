@@ -331,6 +331,30 @@ const definitionCardSchema = z.object({
 export type DefinitionCard = z.infer<typeof definitionCardSchema>
 
 /**
+ * What an answer did not tell (src/domain/not-told.ts): the published items about what was asked
+ * that did not apply or were held back, each with the days it applies on and its reason in a few
+ * words, for one small time strip under the answer. Drawn from the answer's own result, never
+ * given to a model. At most five rows; `count` is all of them.
+ */
+export const notToldSchema = z.object({
+  heading: z.string(),
+  count: z.number(),
+  rows: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      kind: z.string(),
+      from: z.nullable(z.string()),
+      to: z.nullable(z.string()),
+      why: z.string(),
+    }),
+  ),
+  span: z.object({ from: z.string(), to: z.string() }),
+  asked: z.nullable(z.object({ from: z.string(), to: z.string() })),
+})
+export type NotTold = z.infer<typeof notToldSchema>
+
+/**
  * A turn of Ask's loop once it is done (FR-719, FR-720): the model's words, or one question back
  * with the readings it sees as choices, or a fixed sentence when the turn stopped at a limit or
  * its model failed. Everything else is written by code from the reads: the sources (the context
@@ -370,6 +394,8 @@ export const loopTurnSchema = z.object({
   ),
   /** Context items about the same names that do not apply, under Not found: named, not used. */
   nearby: z.array(z.string()),
+  /** What the read about the subject did not tell, and why; left out when it told everything. */
+  notTold: z.optional(notToldSchema),
   /** Under Conflict, two of its sources that disagree, by id, as the reads mark them. */
   conflict: z.array(z.string()),
   /**

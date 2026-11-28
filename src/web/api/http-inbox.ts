@@ -880,7 +880,11 @@ export function reviewOf(
     diff.blocks.flatMap((b) =>
       b.kind === 'added' && b.field === 'sources' && 'url' in b ? [b.url] : [],
     )[0] ?? diff.values.find((v) => v.what === 'source' && v.after)?.after
-  const say = (a: ReviewSheet['tryIt']['before']) => ({ state: a.state, text: a.say })
+  const say = (a: ReviewSheet['tryIt']['before']) => ({
+    state: a.state,
+    text: a.say,
+    ...(a.notTold ? { notTold: a.notTold } : {}),
+  })
   const reach = sheet.reach?.questions ?? 0
   return {
     id: cardId,

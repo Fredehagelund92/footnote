@@ -20,6 +20,7 @@ import {
   type LoopRead,
   type LoopRun,
   type LoopTurn,
+  type NotTold,
 } from '../../../contract/answer.ts'
 import { aboutBusinessBlock } from '../../../domain/about-business.ts'
 import { ACTIONS_SHOWN, isActionId, type ActionOffer } from '../../../domain/actions.ts'
@@ -644,12 +645,14 @@ const withRef = (ref: string, result: unknown) =>
 
 /**
  * A result without what only the page shows: a family's definition as the page draws it
- * (`family`), whose words the model reads in the definition's own, and which names are plain
- * metric groups (`plainGroup`), which only picks their chip.
+ * (`family`), whose words the model reads in the definition's own, which names are plain metric
+ * groups (`plainGroup`), which only picks their chip, and what a look-up did not tell
+ * (`notTold`), which the page draws under the answer and the answer never rests on.
  */
 function forModel(result: object): object {
   if (!isObj(result)) return result
-  const out: Record<string, unknown> = { ...result }
+  const { notTold: _, ...rest } = result
+  const out: Record<string, unknown> = rest
   if (Array.isArray(result.definitions))
     out.definitions = result.definitions.map((d: unknown) => {
       if (!isObj(d)) return d
@@ -1352,6 +1355,13 @@ export const declinedTurn = (): LoopTurn => {
   }
 }
 
+/** A result without what a look-up did not tell, which only the page draws. */
+const withoutNotTold = (result: unknown) => {
+  if (!isObj(result) || !('notTold' in result)) return result
+  const { notTold: _, ...rest } = result
+  return rest
+}
+
 /** Whether a read's result names a noun by its id, anywhere in it. */
 const namesNoun = (result: unknown, id: string) =>
   JSON.stringify(result ?? null).includes(`"${id}"`)
@@ -1588,6 +1598,26 @@ function disagreeing(made: readonly MadeRead[], sources: readonly string[]): str
 }
 
 /**
+ * The read a turn's subject is taken from: the get_context read that found what the words cite,
+ * else the first (the last, when it is carried from earlier turns).
+ */
+function subjectRead(made: readonly MadeRead[], carried = false, cited: readonly string[] = []) {
+  const subjects = made.filter(
+    (m) =>
+      m.tool === 'get_context' &&
+      isObj(m.result) &&
+      !isError(m.result) &&
+      isObj(m.result.read) &&
+      Array.isArray(m.result.read.names) &&
+      typeof m.result.read.period === 'string',
+  )
+  return (
+    subjects.findLast((s) => foundIds(s).some((id) => cited.includes(id))) ??
+    (carried ? subjects.at(-1) : subjects[0])
+  )
+}
+
+/**
  * What the get_context read of the subject the answer used read: the names, as nouns too, the days
  * and how they were read, and what no item covers. The latest such read whose items the answer
  * cites; else the turn's first, or of the chat's earlier reads the latest, never the oldest;
@@ -1598,18 +1628,7 @@ function subjectOf(
   carried = false,
   cited: readonly string[] = [],
 ): LoopTurn['subject'] {
-  const subjects = made.filter(
-    (m) =>
-      m.tool === 'get_context' &&
-      isObj(m.result) &&
-      !isError(m.result) &&
-      isObj(m.result.read) &&
-      Array.isArray(m.result.read.names) &&
-      typeof m.result.read.period === 'string',
-  )
-  const m =
-    subjects.findLast((s) => foundIds(s).some((id) => cited.includes(id))) ??
-    (carried ? subjects.at(-1) : subjects[0])
+  const m = subjectRead(made, carried, cited)
   if (!m || !isObj(m.result) || !isObj(m.result.read)) return null
   const { names, about, period, assumedToday, datesRead, otherDays, usual } = m.result.read
   const ids = (v: unknown) =>
@@ -1690,7 +1709,6 @@ export function readLines(made: readonly MadeRead[]): string[] {
       case 'get_context': {
         const read = isObj(r.read) ? r.read : null
         const items = arr(r.items).length
-        const nearby = arr(r.nearby).length
         if (!read) {
           const why = unreadWhy(r)
           return [
@@ -1718,7 +1736,7 @@ export function readLines(made: readonly MadeRead[]): string[] {
             ` ${str(u.name)} was read as its usual variant, ${(Array.isArray(u.values) ? u.values.map(str) : []).join(', ')}, which its owners picked for a question that names none of its values.`,
         )
         return [
-          `Looked up ${names.length ? listWords(names) : `“${str(read.words)}”`}, ${str(read.period)}: ${counted(items, 'item applies', 'items apply')}${nearby ? `, ${counted(nearby, 'nearby item does', 'nearby items do')} not` : ''}${wider.length ? `; then, wider, ${wider.map(searchedLine).join('; ')}` : ''}.${synonyms.join('')}${part.join('')}${unread.join('')}${usual.join('')}`,
+          `Looked up ${names.length ? listWords(names) : `“${str(read.words)}”`}, ${str(read.period)}: ${counted(items, 'item applies', 'items apply')}${wider.length ? `; then, wider, ${wider.map(searchedLine).join('; ')}` : ''}.${synonyms.join('')}${part.join('')}${unread.join('')}${usual.join('')}`,
         ]
       }
       case 'read_context':
@@ -1825,8 +1843,9 @@ const numberedOf = (made: readonly MadeRead[], earlier: readonly MadeRead[]): Nu
 
 /** A read's result without what it found not published yet. */
 const withoutDrafts = (result: unknown) => {
-  if (!isObj(result) || !('drafts' in result)) return result
-  const { drafts: _, ...rest } = result
+  if (!isObj(result)) return result
+  // What a look-up did not tell is the page's alone, so no number of the words rests on it either.
+  const { drafts: _, notTold: _n, ...rest } = result
   return rest
 }
 
@@ -2153,7 +2172,16 @@ function evidenceOf(
     ? null
     : (subjectOf(about, fromEarlier, order) ??
       (made.length ? null : subjectOf(earlier, true, order)))
-  return { items, about, state, subject, fromEarlier, aside }
+  // What the subject's read did not tell, drawn under the answer: the page's, never the model's.
+  const read = subject
+    ? (subjectRead(about, fromEarlier, order) ??
+      (made.length ? undefined : subjectRead(earlier, true, order)))
+    : undefined
+  const notTold =
+    read && isObj(read.result) && isObj(read.result.notTold)
+      ? (read.result.notTold as NotTold)
+      : undefined
+  return { items, about, state, subject, notTold, fromEarlier, aside }
 }
 
 /**
@@ -2169,7 +2197,7 @@ function draftSentence(
 ): LoopRun[] | null {
   if (!sentence) return null
   const ctx = wordsContext(question, made, earlier)
-  const all = `${JSON.stringify([...made, ...earlier].map((m) => m.result))} ${question}`
+  const all = `${JSON.stringify([...made, ...earlier].map((m) => withoutNotTold(m.result)))} ${question}`
   const drawn = wordsOf(sentence, {
     ...ctx,
     digits: new Set(all.match(/\d+(?:\.\d+)?/g)?.map(String) ?? []),
@@ -2223,6 +2251,7 @@ export function turnOf(
   const fromHelp = help.length > 0
   const state = fromHelp ? null : evidence.state
   const subject = fromHelp ? null : evidence.subject
+  const notTold = fromHelp ? undefined : evidence.notTold
   const missing = state === 'missing'
   // Under Not found the words cite only what does not apply: nearby, not used, and no source.
   const stripped: LoopBlock[] = missing
@@ -2287,6 +2316,7 @@ export function turnOf(
     read: replyOnly ? [] : [...againLine(earlier), ...readLines(made)],
     subject: replyOnly ? null : subject,
     nearby: missing ? [...new Set([...words.cited, ...nearbyOf(about)])] : [],
+    ...(notTold && !replyOnly ? { notTold } : {}),
     conflict: state === 'conflict' ? disagreeing(about, sources) : [],
     definitions:
       replyOnly || fromHelp

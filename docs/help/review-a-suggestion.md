@@ -3,8 +3,8 @@ title: Review a suggestion
 line: The quick view, the review, Try it, and publishing, returning or closing.
 group: Write and review
 order: 4
-minutes: 5
-reviewed: 2026-11-26
+minutes: 6
+reviewed: 2026-11-28
 open:
   label: Open the Inbox
   href: /inbox
@@ -38,7 +38,7 @@ The words beside it say what follows. The other buttons say what they do, such a
 
 - The change, as agents will read it: the fields that change as a table, then the text with what was taken out and what was added. N and P step through the changes.
 - Preview: the item as its page will read once you publish it. The review keeps to the source or the preview as you go through the waiting suggestions.
-- Try it: what agents will say with the draft, and what they say now.
+- Try it: what agents will say with the draft, and what they say now. Under each answer, a closed line lists the items on the same subject it did not tell, and why, as in [Ask](ask-a-question.md). It shows what the change pushes out of an answer, and what it does not.
 - The Ready line, which never says more than was checked: new numbers in an edit read Ready, not compared with a source.
 - Comments on a line or a field: point at a line of the text or a row of the fields and choose the + beside it, or press C, or tap it on a phone. The comment hangs there.
 
