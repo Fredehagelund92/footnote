@@ -172,6 +172,8 @@ describe("Ask's loop answer, state by state", () => {
       /^Orders in PolandNo published context item covers it yet\. It is yours to write/,
     )
     expect(buttons(gap, /^Write context for Orders in Poland$/)).toHaveLength(1)
+    // An owner writes it: the button for who knows is for a reader who may only suggest.
+    expect(buttons(gap, /^I know what happened/)).toHaveLength(0)
     expect(text(el)).toMatch(/^.*0 of 21 published context items you can see apply/)
   })
 
@@ -241,8 +243,17 @@ describe("Ask's loop answer, state by state", () => {
         'Jon Abara and Sofia Brandt, the owners of Sales, can write it.',
       )
       expect(text(el.querySelector('[data-gap]')!)).toContain(
-        'Only what it is about is sent, never your words.',
+        'Tell the owner sends only what it is about, never your words.',
       )
+      // Who knows what happened writes it in the editor, which sends it to the owners as a
+      // suggestion: about the subject, and nothing is sent from here.
+      const knows = buttons(el.querySelector('[data-gap]')!, /^I know what happened to /)
+      expect(knows.map((b) => [text(b), b.getAttribute('aria-label')])).toEqual([
+        ['I know what happened', 'I know what happened to Orders in Poland'],
+      ])
+      const opens = new URL(knows[0]!.getAttribute('href')!, 'https://x.test')
+      expect(opens.pathname).toBe('/context/new')
+      expect(opens.searchParams.get('about')).toBe('Orders|Poland')
       await act(async () => {
         tell!.click()
         await Promise.resolve()
@@ -259,6 +270,7 @@ describe("Ask's loop answer, state by state", () => {
       expect([...el.querySelectorAll('button')].some((b) => text(b) === 'Tell the owner')).toBe(
         false,
       )
+      expect(buttons(el, /^I know what happened/)).toHaveLength(0)
     } finally {
       world.me = owner
     }
@@ -297,6 +309,8 @@ describe("Ask's loop answer, state by state", () => {
         'No published metric, other name or context item uses this word yet. Ravi Kapoor, an admin, can add it.',
       )
       expect(text(gap)).toContain('Only this word is sent, never your question.')
+      // A word names no subject to write about: nobody is asked what happened.
+      expect(buttons(gap, /^I know what happened/)).toHaveLength(0)
       const tell = buttons(gap, /^Tell an admin$/)
       expect(tell).toHaveLength(1)
       await act(async () => {

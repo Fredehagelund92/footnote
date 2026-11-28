@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createToolService, failure, type ToolResult } from '../../../src/server/mcp/service.ts'
 import { periodWords, windowWords } from '../../../src/domain/dates.ts'
-import { findSaid, notLookedUp, notProof, unreadSaid } from '../../../src/domain/say.ts'
+import { findSaid, knowsNext, notLookedUp, notProof, unreadSaid } from '../../../src/domain/say.ts'
 import { wordsToChange } from '../../../src/domain/words.ts'
 import { DEFAULT_PRODUCT_NAME } from '../../../src/domain/brand.ts'
 import { stateOfStatus, stateWords } from '../../../src/domain/answer-state.ts'
@@ -19,7 +19,7 @@ import { UTC_CALENDAR } from '../../../src/domain/dates.ts'
   result read as an absence. `say` speaks the glossary's words (src/domain/words.ts) and never
   names the product; `next` keeps the tool and field names the AI agent calls.
 */
-function setup(change: (data: ServingBundle) => void = () => {}) {
+function setup(change: (data: ServingBundle) => void = () => {}, suggests = false) {
   const data = bundle()
   change(data)
   const source: EditionSource = {
@@ -52,6 +52,9 @@ function setup(change: (data: ServingBundle) => void = () => {}) {
       },
       100000,
       () => {},
+      undefined,
+      UTC_CALENDAR,
+      suggests,
     )
 }
 /**
@@ -171,6 +174,23 @@ describe('get_context says, for each status', () => {
     expect(nextOf(reply)).toBe(
       `${notProof}, and it covers only this question, never the whole topic. Check the names and dates, or call find_context with the question's words. If nothing applies there either, say nothing is written down for exactly this question, and if the person agrees, call report with kind missing.`,
     )
+    expect(nextOf(reply)).not.toContain(knowsNext)
+  })
+
+  it('no_match for a caller who may suggest: ask once whether the person knows, and send only on a yes', async () => {
+    const reply = await setup(undefined, true)(
+      'get_context',
+      ask({ window: { from: '2026-07-01', to: '2026-07-31' } }),
+    )
+    expect(nextOf(reply)).toBe(
+      `${notProof}, and it covers only this question, never the whole topic. Check the names and dates, or call find_context with the question's words. If nothing applies there either, say nothing is written down for exactly this question, and if the person agrees, call report with kind missing. ${knowsNext}`,
+    )
+    expect(knowsNext).toBe(
+      'If the person may know what happened, ask them once for this topic, and if they do, offer to send their words to the owner as a suggestion with write_draft, calling send_draft only after they say yes.',
+    )
+    // Only a Not found asks: an answer that found something never does.
+    const found = await setup(undefined, true)('get_context', ask())
+    expect(nextOf(found)).not.toContain(knowsNext)
   })
 
   it('no_match for a dimension on its own: names it, never "for by market"', async () => {

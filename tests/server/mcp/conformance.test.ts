@@ -10,6 +10,7 @@ import {
   aboutBusinessBlock,
 } from '../../../src/domain/about-business.ts'
 import { PRODUCT_NAME_MAX } from '../../../src/domain/brand.ts'
+import { knowsNext } from '../../../src/domain/say.ts'
 import { productName } from '../../../src/server/brand.ts'
 import {
   instructionRules as rulesFor,
@@ -1358,6 +1359,26 @@ describe('the write_context prompt (M2)', () => {
     expect(client.getServerCapabilities()?.prompts).toBeUndefined()
     expect(client.getInstructions()).not.toContain(draftRule)
   })
+})
+
+it('asks the person who may know after a Not found, only where the agent may send a suggestion', async () => {
+  const nothing = {
+    name: 'get_context',
+    arguments: {
+      question: 'Orders in Norway in July 2026',
+      window: { from: '2026-07-01', to: '2026-07-31' },
+    },
+  }
+  const nextOf = async (person: boolean) => {
+    const client = await (await server(undefined, { person })).connect('auto')
+    return ((await client.callTool(nothing)).structuredContent as { next: string }).next
+  }
+  expect(await nextOf(true)).toMatch(
+    /call report with kind missing\. If the person may know what happened/,
+  )
+  expect((await nextOf(true)).endsWith(knowsNext)).toBe(true)
+  // A token that names no person has no write_draft, so it is never told to offer one.
+  expect(await nextOf(false)).not.toContain(knowsNext)
 })
 
 it('offers find_context with or without the reads beside the edition', async () => {

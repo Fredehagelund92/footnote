@@ -62,7 +62,7 @@ When the answer says how to do something, a button under it opens that screen, s
 
 ## When nothing is written
 
-A Not found answer means nothing is written about it yet, and a card under it says what is missing. If you do not own that domain, Tell the owner sends the owners what you asked about and the dates, never your words. It waits in their Inbox, where they can write it: [When nothing is written yet](when-nothing-is-written-yet.md).
+A Not found answer means nothing is written about it yet, and a card under it says what is missing. If you do not own that domain, Tell the owner sends the owners what you asked about and the dates, never your words. It waits in their Inbox, where they can write it: [When nothing is written yet](when-nothing-is-written-yet.md). If you know what happened, I know what happened opens a new context item about it, which you send to the owners as a suggestion. It waits for them, and no AI agent gets your words until an owner publishes them.
 
 When Ask finds no metric or context item that uses a word at all, Tell an admin sends the admins that word alone, never your question. If you are an admin or own a domain, Add the word to Definitions opens a new term with the word already in it.
 

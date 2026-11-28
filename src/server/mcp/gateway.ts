@@ -453,6 +453,7 @@ export function registerMcpRoutes(app: FastifyInstance, deps: McpDependencies, m
                   edition = seq
                 },
                 policy.calendar,
+                allowed.includes('write_draft') && allowed.includes('send_draft'),
               )
               if (byteSize(result) > maxBytes)
                 result = failure('The result cannot fit the client response limit.')
