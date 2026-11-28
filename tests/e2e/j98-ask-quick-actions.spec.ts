@@ -62,7 +62,10 @@ for (const { name, viewport } of [
         await expect(log.locator('[data-answer-words]')).not.toContainText('do:')
         await fitsThePage(page, row)
         await write.click()
-        await expect(page).toHaveURL(/\/context\/new\?dock=write$/)
+        // The dock opens beside the page on a computer; a phone has no dock, so no dock in the address.
+        await expect(page).toHaveURL(
+          name === '1440' ? /\/context\/new\?dock=write$/ : /\/context\/new$/,
+        )
         await expect(page.getByRole('heading', { name: 'New context', level: 1 })).toBeVisible()
       }
     })

@@ -835,7 +835,7 @@ test("a new owner's first item is never lost, and agents get only what was writt
   // Kept as a draft a moment after the typing stops, and the address names it.
   const status = page.locator('header [aria-live=polite]')
   await expect(status).toHaveText('Saved')
-  await expect(page).toHaveURL(/\/context\/new\?saved=/)
+  await expect(page).toHaveURL(/\/context\/new\?dock=write&saved=/)
   await shot('30-new-item-saved')
 
   // A reload opens the same draft, with every word.

@@ -54,7 +54,11 @@ export const pasted =
 
 /** The two ways in that exist today. */
 export const doors = [
-  { key: 'paste', name: 'Paste it into Footnote', how: 'Draft from text, in New context, fills it in' },
+  {
+    key: 'paste',
+    name: 'Paste it into Footnote',
+    how: 'Draft from text, in New context, fills it in',
+  },
   { key: 'agent', name: 'Hand it to your agent', how: 'It saves your draft with write_draft' },
 ] as const
 
