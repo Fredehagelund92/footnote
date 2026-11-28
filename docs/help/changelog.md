@@ -16,6 +16,14 @@ Write context under a Not found answer in Ask, and a Nothing written yet card in
 
 The arrow in writing help's box is called Say it, so Send is only the page's own button. Draft from text, in the editor's More menu, still fills the fields by rule, with no AI model.
 
+## Connect your own AI from Ask and Definitions
+
+2026-11-28
+
+Until you connect an agent, Ask and Definitions show a quiet Connect your AI line. Choose the AI you use, copy what it needs, and the line says when it has signed in. It is gone once you have connected one.
+
+Connect an agent now has a choice for each agent: Claude on the web or the desktop, Claude Code, Cursor, ChatGPT and Other agents. Claude and ChatGPT get their own steps for adding the address, and a coding agent still gets the prompt. See [Connect an agent](connect-an-agent.md).
+
 ## Plainer names for three things
 
 2026-11-28

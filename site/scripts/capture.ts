@@ -153,10 +153,10 @@ const docsShots: Shot[] = [
   {
     name: 'agents',
     path: '/settings/agents',
-    ready: (p) => p.getByRole('button', { name: 'Copy prompt' }).waitFor(),
-    // The prompt and the line that waits for the agent, above the quick ways in.
+    ready: (p) => p.getByRole('radiogroup', { name: 'Your AI' }).waitFor(),
+    // The choice of agent, Claude's steps and the line that waits for the agent, above the technical terms.
     clip: async (p) =>
-      until(p, await underHeader(p), 'text="Or start from your agent"', 'start', 12),
+      until(p, await underHeader(p), 'p:has-text("In technical terms")', 'start', 12),
   },
   {
     name: 'approve',

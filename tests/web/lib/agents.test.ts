@@ -3,18 +3,18 @@ import {
   ADDRESS,
   agentInSentence,
   agentName,
-  ASK_FIRST_LINE,
   CLAUDE_CODE_COMMAND,
   claudeAppLink,
   cursorLink,
   finishPrompt,
   GUIDES,
-  liveCopy,
   PROMPT,
   PROMPT_PARTS,
   vscodeLink,
   writePrompt,
 } from '@/lib/agents'
+import { ASK_FIRST_LINE } from '@/lib/agent-prompt'
+import { liveCopy } from '@/lib/connect'
 
 // The prompt is what the page shows, word for word; the quick links carry the same address.
 
@@ -76,7 +76,7 @@ describe('the live line before a wait begins', () => {
   it('says how many agents are connected, so it never contradicts the list under it', () => {
     expect(idle(1)).toEqual({
       title: '1 agent is connected',
-      body: 'To connect another, paste the prompt. This page says Connected when it signs in.',
+      body: 'To connect another, follow its steps. This page says Connected when it signs in.',
     })
     expect(idle(2).title).toBe('2 agents are connected')
   })

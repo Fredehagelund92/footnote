@@ -60,7 +60,9 @@ const read = (page: Page) =>
           .match(
             /^(color\(.+?\)|rgba?\(.+?\)|oklab\(.+?\)|oklch\(.+?\)|#\w+)\s+0px 0px 0px (\d+)px(\s+inset)?$/,
           )
-        if (m && Number(m[2]) >= 1) out.push(`ring ${m[2]}px ${m[1]}${m[3] ?? ''}`)
+        // A see-through ring draws nothing: a field inside a ringed box shows the box's ring.
+        const clear = !!m && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(m[1]!)
+        if (m && Number(m[2]) >= 1 && !clear) out.push(`ring ${m[2]}px ${m[1]}${m[3] ?? ''}`)
       }
       return out
     }

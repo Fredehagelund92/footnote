@@ -6,7 +6,7 @@ import { expect, go, test } from './go.ts'
 // or its visible text (a heading may carry a count after its words); a failure names the page that promises it.
 // A control only writing help draws is looked for once an admin has turned it on.
 
-for (const { phrase, page: doc, at, drawn, open, writingHelp } of docControls)
+for (const { phrase, page: doc, at, drawn, open, choose, writingHelp } of docControls)
   test(`${doc}.md: **${phrase}** is on ${at}`, async ({ page }) => {
     if (writingHelp) {
       await go(page, '/settings/advanced/writing-help')
@@ -14,6 +14,7 @@ for (const { phrase, page: doc, at, drawn, open, writingHelp } of docControls)
     }
     await go(page, at)
     if (open) await page.getByRole('button', { name: new RegExp(`^${open}\\b`) }).click()
+    if (choose) await page.getByRole('radio', { name: choose, exact: true }).click()
     const scope = page.locator('body')
     const exact = { name: phrase, exact: true }
     const found =

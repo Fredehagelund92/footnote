@@ -150,6 +150,12 @@ const AskComposer = React.lazy(() =>
   import('@/pages/ask-composer').then((m) => ({ default: m.AskComposer })),
 )
 
+// Connect your AI comes after everything else in an empty chat, so it can arrive late without
+// moving anything: its code stays off the first load.
+const ConnectBar = React.lazy(() =>
+  import('@/components/footnote/connect-bar').then((m) => ({ default: m.ConnectBar })),
+)
+
 /** The box as it looks before its editor has loaded, so nothing shifts when it arrives. */
 function ComposerPlaceholder({ placeholder }: { placeholder: string }) {
   return (
@@ -568,10 +574,20 @@ export function AskChat({
       : 'Ask what is written about a number, or why it moved'
 
   // What agents asked this week; a new workspace, with nothing asked yet, gets its starters instead.
-  const start = draft ? null : fresh || (week && !week.rows.length) ? (
-    <Suggestions grid items={starters.slice(0, 4)} onPick={(q) => void add(q)} />
-  ) : (
-    <AskedThisWeek onPick={(q) => void add(q)} />
+  // Under them, on the Ask page itself, the way to ask the same from the person's own AI.
+  const start = draft ? null : (
+    <div className="flex flex-col gap-5">
+      {fresh || (week && !week.rows.length) ? (
+        <Suggestions grid items={starters.slice(0, 4)} onPick={(q) => void add(q)} />
+      ) : (
+        <AskedThisWeek onPick={(q) => void add(q)} />
+      )}
+      {!compact && (
+        <React.Suspense fallback={null}>
+          <ConnectBar className="rounded-surface border px-3 py-2" />
+        </React.Suspense>
+      )}
+    </div>
   )
 
   return (
