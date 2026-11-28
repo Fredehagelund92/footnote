@@ -66,6 +66,13 @@ export const peopleVoice: Voice = {
 
 /** The absence rule every result that finds nothing gives the AI agent (FR-318). */
 export const notProof = 'That does not prove there is no caveat'
+/**
+ * A Not found's step for a person who may know what happened, given only to a caller who may
+ * suggest: their words go to the owner as a suggestion, asked once for a topic and sent only on
+ * their yes, so no agent gets them before the owner publishes.
+ */
+export const knowsNext =
+  'If the person may know what happened, ask them once for this topic, and if they do, offer to send their words to the owner as a suggestion with write_draft, calling send_draft only after they say yes.'
 /** How far a result went: only what the question asked was looked up. */
 const onlyThat = 'Nothing else was looked up.'
 /** What a result that read nothing tells the person (`need_more_detail`, `check_failed`). */
@@ -622,6 +629,8 @@ export type ContextSay = {
   about?: boolean
   /** Values a filter named on a dimension that has none in the vocabulary (`UnkeptValues`). */
   unkept?: readonly UnkeptValues[]
+  /** The caller may send a suggestion (write_draft and send_draft): a Not found asks who knows. */
+  suggests?: boolean
 }
 
 /**
@@ -679,6 +688,7 @@ export function contextSaid(bundle: Names, c: ContextSay, voice: Voice): Said {
     say.push(`Nothing is written down for ${scope}.`, onlyThat)
     next.push(
       `${notProof}, and it covers only this question, never the whole topic. Check the names and dates, or call ${voice.find} with the question's words. If nothing applies there either, say nothing is written down for exactly this question, and ${voice.report}.`,
+      ...(c.suggests ? [knowsNext] : []),
     )
   } else if (c.delivered === 0) {
     say.push(

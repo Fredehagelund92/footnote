@@ -12,6 +12,8 @@ open:
 
 When agents keep asking about something and find nothing written down, the answer says Not found instead of guessing. The question then comes back to the owners as a card in their Inbox, under Nothing written yet, so the next answer can be Checked.
 
+An agent that may send suggestions also asks the person, once for a topic, whether they know what happened, and only with their yes sends their words to the owners as a suggestion.
+
 ![A card in the Inbox under Nothing written yet: Orders in Spain, October 2026, in Sales. Agents asked about it 9 times this week. Side by side, Agents say today shows Not found, and After you publish shows Checked with the draft's words. At the foot are Not something we write down and Check the first version.](../images/docs/inbox-nothing-written-light.webp)
 
 ## What raises a card

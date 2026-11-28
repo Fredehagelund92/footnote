@@ -1202,6 +1202,9 @@ function GapCard({
   const quoted = listed(words.map((w) => `“${w}”`))
   const said = about.length ? subjectWords(about, nouns) : quoted
   const mayWrite = about.length ? owns : ACTIONS.add_definition.may(me, { id: 'add_definition' })
+  // A reader who may not publish it may still suggest it: their words wait for the owner.
+  const suggests =
+    !mayWrite && !!about.length && ACTIONS.write_context.may(me, { id: 'write_context' })
   const tell = () => {
     setSending(true)
     const sent = about.length
@@ -1298,10 +1301,25 @@ function GapCard({
                 <P.BellIcon data-icon="inline-start" />
                 {about.length ? 'Tell the owner' : 'Tell an admin'}
               </P.Button>
+              {/* Who knows what happened writes it in the editor, which sends it as a suggestion. */}
+              {suggests && (
+                <P.Button
+                  variant="outline"
+                  nativeButton={false}
+                  aria-label={`I know what happened to ${said}`}
+                  render={
+                    <a href={P.href('/context/new', writeSearch(loop, about, nouns, question))} />
+                  }
+                >
+                  <P.PencilIcon data-icon="inline-start" />I know what happened
+                </P.Button>
+              )}
               <span className="text-xs text-muted-foreground">
-                {about.length
-                  ? 'Only what it is about is sent, never your words.'
-                  : `Only ${it} ${words.length > 1 ? 'are' : 'is'} sent, never your question.`}
+                {suggests
+                  ? 'Tell the owner sends only what it is about, never your words.'
+                  : about.length
+                    ? 'Only what it is about is sent, never your words.'
+                    : `Only ${it} ${words.length > 1 ? 'are' : 'is'} sent, never your question.`}
               </span>
             </>
           )}

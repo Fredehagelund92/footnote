@@ -1263,6 +1263,8 @@ export function createToolService(
     onEdition: (seq: string) => void = () => {},
     /** The workspace's calendar (R8): dates are read on it, and today is its zone's. */
     calendar: Calendar = UTC_CALENDAR,
+    /** The caller may write and send a draft, so a Not found asks the person who may know. */
+    suggests = false,
   ): Promise<ToolResult> {
     const started = performance.now()
     const date = now(),
@@ -1521,6 +1523,7 @@ export function createToolService(
                 values,
                 readAs,
                 ...(scope.unkept ? { unkept: scope.unkept } : {}),
+                suggests,
               },
               contextVoice,
             ),
