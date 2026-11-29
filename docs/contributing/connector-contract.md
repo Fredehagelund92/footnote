@@ -456,7 +456,6 @@ export default defineRuntime<Config>({
   async check(ctx): Promise<CheckReport>, // ordered steps; changes nothing
   async discover(ctx): Promise<Scope[]>, // views, folders or spaces, each with a suggested domain
   async *read(ctx): AsyncIterable<Message>, // one read; a full one when ctx.cursor is null
-  migrateConfig(fromVersion, config), // settings of an older major, brought up to date
 })
 
 type Message =
@@ -618,7 +617,7 @@ capabilities a manifest declares:
   major one may break. Footnote runs the current and the previous major for at least 12 months or two
   releases, whichever is longer, and warns on a source's page when its connector uses a major that
   will stop being supported (CON-109). Experimental parts are open to built-in connectors only.
-- **Connector version**, a semver stored on each read. A major version ships `migrateConfig`.
+- **Connector version**, a semver stored on each read.
 - **Mark version.** When a connector changes how it computes marks (a compiler upgrade, for
   example), the first read after it stores the new marks without flagging items, records that it
   did, and tells the owners once (CON-116). Each definitions read stores the mark version it ran
