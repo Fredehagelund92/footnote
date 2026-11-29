@@ -50,13 +50,7 @@ import {
 import { NotFound } from '@/components/footnote/not-found'
 import { ThemeMenu } from '@/components/theme-menu'
 import { wordOf } from '@/lib/docs-includes'
-import {
-  movedTo,
-  type DocBlock,
-  type DocInline,
-  type DocPicture,
-  type DocTarget,
-} from '@domain/docs'
+import { type DocBlock, type DocInline, type DocPicture, type DocTarget } from '@domain/docs'
 
 // The documentation site. Its pages are the Markdown files in docs/help, read at build time
 // (lib/docs.ts), so the app's Docs area and the static docs site (npm run docs:build) show the same
@@ -904,13 +898,7 @@ function SearchDialog({
 const noChange = () => () => undefined
 
 /** The documentation, at the page `slug` names: the landing page without one. */
-export function DocsSite({ slug: opened, query, go }: DocsPlace) {
-  // A page that moved opens where it is now, and its old address gives way to the new one.
-  const moved = movedTo(opened)
-  const slug = moved ?? opened
-  React.useEffect(() => {
-    if (moved) window.location.replace(`${docHref(moved)}${window.location.hash}`)
-  }, [moved])
+export function DocsSite({ slug, query, go }: DocsPlace) {
   // Help's "Search the documentation" arrives with its term: the search opens with it, once the
   // page is in the browser, so the static site's drawn page and the browser's agree. After that it
   // is open while the person keeps it open.

@@ -26,19 +26,6 @@ export type DocGroup = (typeof docGroups)[number]
 /** The slug of the What's new page, which lists changes rather than explaining one thing. */
 export const CHANGELOG = 'changelog'
 
-/** The pages that moved, by the slug they had: a link to the old one opens the page where it is now. */
-const movedPages: Readonly<Record<string, string>> = {
-  'get-started': 'set-up-your-workspace',
-  'settle-a-conflict': 'decide-a-conflict',
-}
-
-/** Where a page that moved is now, or undefined for a slug that never moved. */
-export const movedTo = (slug: string | undefined): string | undefined =>
-  slug !== undefined && Object.hasOwn(movedPages, slug) ? movedPages[slug] : undefined
-
-/** Every slug a page had before it moved. */
-export const movedSlugs = Object.keys(movedPages)
-
 /**
  * The app's own lists a page can show where it names them, in the words the app uses (an include,
  * written `<!-- include answer-lines -->` and closed with `<!-- /include -->`). What stands between
