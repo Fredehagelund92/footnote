@@ -18,7 +18,9 @@ Observability shows what agents asked about and what they got, by topic, so you 
 
 Admins see every domain. An owner sees the domains they own, and anyone else does not see Observability. Open **Observability** at the foot of the sidebar.
 
-Context by time also marks what agents asked that nothing is written for, for everyone who can open Context: a dashed circle on the last day they asked, with the topic, such as Orders in Spain, October 2026. It never shows the question or who asked. An owner of the topic's domain or an admin sees every such topic, and a count under 5 reads Fewer than 5. Anyone else sees a topic only once agents asked about it at least 5 times in a week.
+Context by time also marks what agents asked that nothing is written for, for everyone who can open Context: a dashed circle on the last day they asked, with the topic, such as Orders in Spain, October 2026.
+
+It never shows the question or who asked. An owner of the topic's domain or an admin sees every such topic, and a count under 5 reads Fewer than 5. Anyone else sees a topic only once agents asked about it at least 5 times in a week.
 
 ## Overview: what agents asked
 

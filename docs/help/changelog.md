@@ -18,7 +18,9 @@ A line above the title says what it filled in, with Undo, and each field it fill
 
 Items with no dates stand on an Always line at the top of each group, which stays still while time scrolls past. Press N more to see the whole line in the side panel. The foot of the view says what each fill and mark means.
 
-A folded group shows a quiet grey band of where its items start and end, and how many need a recheck beside its name. A strip over the view shows every year at once and the stretch on screen: drag it, or press where you want to go. Fit shows every year on one screen, Cmd and the scroll wheel zoom where the pointer is, and arrows at the end of a row take you to the next item past the edge. A filter or search that leaves 400 items or fewer opens every group.
+A folded group shows a quiet grey band of where its items start and end, and how many need a recheck beside its name. A strip over the view shows every year at once and the stretch on screen: drag it, or press where you want to go.
+
+Fit shows every year on one screen, Cmd and the scroll wheel zoom where the pointer is, and arrows at the end of a row take you to the next item past the edge. A filter or search that leaves 400 items or fewer opens every group.
 
 A dashed circle marks a day agents asked about something nothing is written for. It shows the topic and the day, never the question or who asked, and opens in the side panel with Write context. See [See what agents asked](see-what-agents-asked.md#who-sees-it).
 
