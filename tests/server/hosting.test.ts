@@ -46,6 +46,8 @@ describe('what the service sends of them', () => {
     // An address can carry a key too: in its user, its password or its query.
     ANTHROPIC_BASE_URL: `https://team:${SECRET}@gateway.example/v1?key=${SECRET}#${SECRET}`,
     OPENAI_BASE_URL: `http://${SECRET}@127.0.0.1:11434/v1`,
+    FOOTNOTE_OIDC_ISSUER: `https://${SECRET}:${SECRET}@idp.example/realm?key=${SECRET}`,
+    MCP_AUTH_JWKS_URL: `https://auth.example/jwks.json?token=${SECRET}#${SECRET}`,
     MODELS: 'live',
     FOOTNOTE_MODEL: 'anthropic:claude-sonnet-5-5',
     PORT: '8080',
@@ -64,6 +66,8 @@ describe('what the service sends of them', () => {
       })
     expect(row('ANTHROPIC_BASE_URL')?.value).toBe('https://gateway.example/v1')
     expect(row('OPENAI_BASE_URL')?.value).toBe('http://127.0.0.1:11434/v1')
+    expect(row('FOOTNOTE_OIDC_ISSUER')?.value).toBe('https://idp.example/realm')
+    expect(row('MCP_AUTH_JWKS_URL')?.value).toBe('https://auth.example/jwks.json')
   })
 
   it('says each value in use, and whether it was set or is the default', () => {

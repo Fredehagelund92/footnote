@@ -31,7 +31,8 @@ function address(value: string | undefined): string | null {
   url.password = ''
   url.search = ''
   url.hash = ''
-  return url.href
+  const bare = url.pathname === '/' && !value.split(/[?#]/)[0]!.endsWith('/')
+  return bare ? url.href.slice(0, -1) : url.href
 }
 
 const builtin = (config: Config) =>
@@ -46,10 +47,11 @@ const readers: Record<Shown, Reader> = {
   LOG_LEVEL: (e) => e.LOG_LEVEL,
   FOOTNOTE_AUTH: (_, c) => c.auth,
   FOOTNOTE_DEV_PEOPLE_FILE: (e) => e.FOOTNOTE_DEV_PEOPLE_FILE ?? null,
-  FOOTNOTE_OIDC_ISSUER: (e) => e.FOOTNOTE_OIDC_ISSUER ?? null,
+  FOOTNOTE_OIDC_ISSUER: (e) => address(e.FOOTNOTE_OIDC_ISSUER),
   FOOTNOTE_OIDC_CLIENT_ID: (e) => e.FOOTNOTE_OIDC_CLIENT_ID ?? null,
   FOOTNOTE_OIDC_CLIENT_SECRET_FILE: (e) => e.FOOTNOTE_OIDC_CLIENT_SECRET_FILE ?? null,
-  FOOTNOTE_OIDC_REDIRECT_URL: (e, c) => e.FOOTNOTE_OIDC_REDIRECT_URL ?? c.oidc?.redirectUrl ?? null,
+  FOOTNOTE_OIDC_REDIRECT_URL: (e, c) =>
+    address(e.FOOTNOTE_OIDC_REDIRECT_URL ?? c.oidc?.redirectUrl),
   FOOTNOTE_OIDC_SCOPES: (e) => e.FOOTNOTE_OIDC_SCOPES,
   FOOTNOTE_OIDC_GROUPS_CLAIM: (e) => e.FOOTNOTE_OIDC_GROUPS_CLAIM,
   FOOTNOTE_OIDC_ADMIN_GROUPS: (e) => e.FOOTNOTE_OIDC_ADMIN_GROUPS ?? null,
@@ -59,11 +61,11 @@ const readers: Record<Shown, Reader> = {
   FOOTNOTE_SESSION_MAX_DAYS: (e) => String(e.FOOTNOTE_SESSION_MAX_DAYS),
   FOOTNOTE_WEB_ORIGINS: (e) => list(e.FOOTNOTE_WEB_ORIGINS),
   FOOTNOTE_TRUSTED_PROXIES: (e) => list(e.FOOTNOTE_TRUSTED_PROXIES),
-  MCP_RESOURCE_URL: (e) => e.MCP_RESOURCE_URL,
+  MCP_RESOURCE_URL: (e) => address(e.MCP_RESOURCE_URL),
   FOOTNOTE_LOGIN_SERVER: (e) => e.FOOTNOTE_LOGIN_SERVER,
-  FOOTNOTE_OAUTH_ISSUER: (e, c) => e.FOOTNOTE_OAUTH_ISSUER ?? builtin(c)?.issuer ?? null,
+  FOOTNOTE_OAUTH_ISSUER: (e, c) => address(e.FOOTNOTE_OAUTH_ISSUER ?? builtin(c)?.issuer),
   FOOTNOTE_OAUTH_CONSENT_URL: (e, c) =>
-    e.FOOTNOTE_OAUTH_CONSENT_URL ?? builtin(c)?.consentUrl ?? null,
+    address(e.FOOTNOTE_OAUTH_CONSENT_URL ?? builtin(c)?.consentUrl),
   FOOTNOTE_OAUTH_SIGNING_KEY_FILE: (e) => e.FOOTNOTE_OAUTH_SIGNING_KEY_FILE,
   FOOTNOTE_OAUTH_PREVIOUS_KEY_FILES: (e) => e.FOOTNOTE_OAUTH_PREVIOUS_KEY_FILES ?? null,
   FOOTNOTE_OAUTH_DYNAMIC_REGISTRATION: (e, c) =>
@@ -72,8 +74,8 @@ const readers: Record<Shown, Reader> = {
   FOOTNOTE_OAUTH_REFRESH_IDLE_HOURS: (e) => String(e.FOOTNOTE_OAUTH_REFRESH_IDLE_HOURS),
   FOOTNOTE_OAUTH_CONNECTION_DAYS: (e) => String(e.FOOTNOTE_OAUTH_CONNECTION_DAYS),
   MCP_DEV_KEY_FILE: (e) => e.MCP_DEV_KEY_FILE,
-  MCP_AUTH_ISSUER: (e, c) => e.MCP_AUTH_ISSUER ?? external(c)?.issuer ?? null,
-  MCP_AUTH_JWKS_URL: (e, c) => e.MCP_AUTH_JWKS_URL ?? external(c)?.jwksUrl ?? null,
+  MCP_AUTH_ISSUER: (e, c) => address(e.MCP_AUTH_ISSUER ?? external(c)?.issuer),
+  MCP_AUTH_JWKS_URL: (e, c) => address(e.MCP_AUTH_JWKS_URL ?? external(c)?.jwksUrl),
   FOOTNOTE_MCP_APPS: (e) => e.FOOTNOTE_MCP_APPS,
   MODELS: (e) => e.MODELS,
   ANTHROPIC_BASE_URL: (_, c) => address(c.modelEnv.ANTHROPIC_BASE_URL),
