@@ -96,7 +96,8 @@ export function useArrivalRow({
 /**
  * One keymap for every list, on the page rather than on the list: J and K work from page load,
  * whatever has the focus, and Esc reaches the list from anywhere. J and K move the cursor; the
- * arrows, Home and End do too while the focus is in the list or nowhere. Enter on the row on show
+ * arrows, Home and End do too while the focus is in the list or nowhere (a run of cards, `across`,
+ * takes all four arrows instead, and no Home or End). Enter on the row on show
  * opens it, so a click and then Enter opens a card at once. Picking rows (X, Shift and an arrow)
  * is the selection's, in hooks/use-selection.ts, on the list itself, and runs first.
  *
@@ -130,6 +131,12 @@ export type ListKeys = {
   reveal?: (id: string, then: (row: HTMLElement) => void) => void
   /** The keys are the list's only while the focus is in it. */
   within?: boolean
+  /**
+   * The list is a run of cards, one on show and no rows to hold the focus (the Inbox's go-through):
+   * all four arrows step it, from nowhere or from a plain button or link on the card, never from
+   * a field or a widget that keeps the arrows for itself.
+   */
+  across?: boolean
 }
 
 /**
@@ -147,6 +154,10 @@ type Keymap = {
 /** The lists on screen, the one drawn last first. */
 const keymaps: Keymap[] = []
 let drawnLists = 0
+
+/** Widgets that keep the arrows for their own choices, a radio group or a tab list. */
+const OWN_ARROWS =
+  '[role=radiogroup], [role=tablist], [role=slider], [role=spinbutton], [role=toolbar], [role=menubar], [role=tree], [role=treegrid], [role=grid]'
 
 function listKey(m: Keymap, e: KeyboardEvent) {
   const k = m.keys.current
@@ -191,8 +202,12 @@ function listKey(m: Keymap, e: KeyboardEvent) {
     return true
   }
   const arrows = inList || (nowhere && !!list)
-  if (e.key === 'j' || (e.key === 'ArrowDown' && arrows)) return go(at + 1, 1)
-  if (e.key === 'k' || (e.key === 'ArrowUp' && arrows)) return go(at - 1, -1)
+  const across =
+    !!k.across && (nowhere || (!!t.closest('button, a[href]') && !t.closest(OWN_ARROWS)))
+  if (e.key === 'j' || (e.key === 'ArrowDown' && (arrows || across))) return go(at + 1, 1)
+  if (e.key === 'k' || (e.key === 'ArrowUp' && (arrows || across))) return go(at - 1, -1)
+  if (e.key === 'ArrowRight' && across) return go(at + 1, 1)
+  if (e.key === 'ArrowLeft' && across) return go(at - 1, -1)
   if (e.key === 'Home' && arrows) return go(0, 1)
   if (e.key === 'End' && arrows) return go(ids.length - 1, -1)
   if (

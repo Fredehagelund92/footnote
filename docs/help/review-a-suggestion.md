@@ -36,7 +36,7 @@ The words beside it say what follows. The other buttons say what they do, such a
 
 With a long Inbox, press **Go through** beside the search field, or W. The Inbox opens what the list shows under Needs me one card at a time, with your place, such as 5 of 20. Decide, and the next card opens.
 
-Press J to go on without deciding: that card stays in Needs me as it was. At the end the Inbox says how many cards are done and how many still need you, and you can go through those again. Esc goes back to the list.
+Press J, or the Down or Right arrow, to go on without deciding: that card stays in Needs me as it was. K, or the Up or Left arrow, goes back a card. At the end the Inbox says how many cards are done and how many still need you, and you can go through those again. Esc goes back to the list.
 
 ## The review
 
