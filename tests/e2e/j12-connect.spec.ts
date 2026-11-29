@@ -21,6 +21,7 @@ test('copy the prompt, wait, and the agent joins the list', async ({ page }) => 
   await agentSignsIn(page)
   await page.clock.runFor(9_000)
   await expect(live).toContainText('Connected: Claude Code, Jon Abara')
+  await expect(live).toContainText('Demo: a pretend agent signed in.')
   const list = page.getByRole('list', { name: 'Connected agents' })
   await expect(list.getByRole('listitem').first()).toContainText('Claude CodeNew')
   await expect(page.getByText('5 agents people have connected.')).toBeVisible()
@@ -109,6 +110,7 @@ test('the dialog shows the same body, and a connect there reaches Settings', asy
   await agentSignsIn(page)
   await page.clock.runFor(9_000)
   await expect(dialog.getByText('Connected: Claude Code, Jon Abara')).toBeVisible()
+  await expect(dialog.getByText('Demo: a pretend agent signed in.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Done' }).click()
   await go(page, '/settings/agents')
   await expect(
@@ -142,6 +144,7 @@ test('someone with no agent connects one from the Connect your AI line on Ask', 
   await agentSignsIn(page)
   await page.clock.runFor(9_000)
   await expect(bar).toContainText('Connected: Claude Code, Tomas Eriksen')
+  await expect(bar).toContainText('Demo: a pretend agent signed in.')
   // Connected, the line is gone from the next page.
   await go(page, '/definitions')
   await expect(page.getByPlaceholder('Search definitions')).toBeVisible()
