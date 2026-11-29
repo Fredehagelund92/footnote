@@ -72,7 +72,7 @@ function RunBar({ at, total, label }: { at: number; total: number; label: string
       <span className="shrink-0 text-foreground tabular-nums">
         <span className="font-medium">{at}</span> of {total}
       </span>
-      <span aria-hidden className="h-1 w-full max-w-56 min-w-12 bg-muted">
+      <span aria-hidden className="h-1 w-full max-w-56 bg-muted">
         <span
           className="block h-full bg-foreground transition-[width] duration-(--dur-2)"
           style={{ width: `${(at / Math.max(total, 1)) * 100}%` }}
@@ -93,7 +93,7 @@ function RunLeave({ parts, onLeave }: { parts: RunParts; onLeave: () => void }) 
           <Button
             variant="outline"
             aria-label="Back to the list"
-            className="mr-2 @max-md:size-7 @max-md:px-0"
+            className="mr-2"
             onClick={onLeave}
           />
         }
@@ -213,7 +213,7 @@ function RunEnd({
         <h3 className="text-2xl font-semibold text-balance">{heading}</h3>
         {/* Counts of cards, never a zero. */}
         {total > 0 && (
-          <dl className="flex gap-10">
+          <dl className="flex gap-8">
             {done > 0 && (
               <div className="flex flex-col-reverse gap-1">
                 <dt className="text-sm text-muted-foreground">done</dt>
