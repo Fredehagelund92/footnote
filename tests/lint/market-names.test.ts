@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint, Linter } from 'eslint'
 import tseslint from 'typescript-eslint'
 import { describe, expect, it } from 'vitest'
-import marketNames, { stillNamesMarket } from '../../eslint.market-names.js'
+import marketNames from '../../eslint.market-names.js'
 
 /**
  * dimensions/market-names (eslint.market-names.js): market is a dimension like any other, so no
@@ -63,12 +62,5 @@ describe('dimensions/market-names', () => {
       filePath: join(root, 'src/web/api/mock/example.ts'),
     })
     expect(demo?.messages).toEqual([])
-  })
-
-  it('lists only files that still name market', () => {
-    const clean = stillNamesMarket.filter(
-      (file) => said(readFileSync(join(root, file), 'utf8')).length === 0,
-    )
-    expect(clean, 'take these off stillNamesMarket').toEqual([])
   })
 })

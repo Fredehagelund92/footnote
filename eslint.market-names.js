@@ -43,17 +43,4 @@ const marketNames = {
 */
 export const marketDemoWorld = ['src/web/api/mock/**']
 
-/*
-  What still names market under src, and why; each goes with its own change. Take a file off when
-  it no longer names market; add none.
-*/
-export const stillNamesMarket = [
-  // Reads the market:Norway mentions saved chats hold, from before Ask's @ offered every value.
-  'src/web/lib/mentions.ts',
-  // Reads the answers a browser kept before their values were named values, as markets.
-  'src/web/api/http-ask.ts',
-  // Reads a link's ?market= from before about= took values of any dimension, as about=.
-  'src/web/lib/search.ts',
-]
-
 export default { rules: { 'market-names': marketNames } }

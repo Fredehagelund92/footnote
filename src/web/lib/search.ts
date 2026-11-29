@@ -116,7 +116,11 @@ export const contextSearch = lenient(
   }),
 )
 
-const editorSearch = lenient(
+/**
+ * A new context item starts from a draft, a gap or what it is about; setup leads back to the
+ * Inbox.
+ */
+export const contextEditorSearch = lenient(
   z.object({
     draft: text,
     gap: text,
@@ -133,18 +137,6 @@ const editorSearch = lenient(
     from: oneOf(['ask', 'inbox', 'definition']),
   }),
 )
-
-/**
- * A new context item starts from a draft, a gap or what it is about; setup leads back to the
- * Inbox. A link from before `about` took a value of any dimension named one as `?market=`: it
- * reads as the first name it is about.
- */
-export function contextEditorSearch(raw: Record<string, unknown>) {
-  const search = editorSearch(raw)
-  const { market: old } = raw
-  if (typeof old !== 'string' || !old) return search
-  return { ...search, about: [old, search.about].filter(Boolean).join('|'), market: undefined }
-}
 
 /** The Definitions list as it is shown: its view (?show=families, where a split lands), filters, search words, sort and group. */
 export const definitionsSearch = lenient(

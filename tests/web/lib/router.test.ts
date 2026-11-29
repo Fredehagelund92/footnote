@@ -52,17 +52,11 @@ describe('search params', () => {
     expect(contextSearch({ view: 'board' })).toEqual({ view: undefined })
   })
 
-  it("read a new context item's values from about, and an old link's market as about", () => {
+  it("read a new context item's values from about", () => {
     expect(contextEditorSearch({ metric: 'Orders', about: 'Email' })).toEqual({
       metric: 'Orders',
       about: 'Email',
     })
-    expect(contextEditorSearch({ metric: 'Orders', market: 'Norway' })).toEqual({
-      metric: 'Orders',
-      about: 'Norway',
-      market: undefined,
-    })
-    expect(contextEditorSearch({ market: 'Norway', about: 'Tents' }).about).toBe('Norway|Tents')
   })
 
   it("never touch another place's params", () => {
