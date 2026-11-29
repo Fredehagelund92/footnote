@@ -32,6 +32,12 @@ The button at the foot opens the full screen and says what you decide there:
 
 The words beside it say what follows. The other buttons say what they do, such as Edit or Archive.
 
+## One card at a time
+
+With a long Inbox, press **Go through** beside the search field, or W. The Inbox opens what the list shows under Needs me one card at a time, with your place, such as 5 of 20. Decide, and the next card opens.
+
+Press J to go on without deciding: that card stays in Needs me as it was. At the end the Inbox says how many cards are done and how many still need you, and you can go through those again. Esc goes back to the list.
+
 ## The review
 
 ![The review of Ines Duarte's suggestion to raise the test-account count from 312 to 340. Fields shows the source as it is now beside the suggested one, with the change marked. Beside it, Try it and decide shows what agents will say, with Send back with a note and Publish.](../images/docs/review-light.webp)

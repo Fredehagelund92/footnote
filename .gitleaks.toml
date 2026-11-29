@@ -42,7 +42,6 @@ paths = ['''^src/web/api/api-version\.json$''']
 regexes = ['''^[0-9a-f]{16}$''']
 
 [[allowlists]]
-description = "Not a secret: the Shift+Escape key name, which the filter clearing code and its e2e spec name"
-condition = "AND"
-paths = ['''^src/web/lib/clear-filters\.ts$''', '''^tests/e2e/j165-shift-escape-clears-filters\.spec\.ts$''']
+description = "Not a secret: the key name Shift+Escape (the clear-filters code and its e2e specs), which the generic-api-key rule mistakes for a key"
+targetRules = ["generic-api-key"]
 regexes = ['''^Shift\+Escape$''']
