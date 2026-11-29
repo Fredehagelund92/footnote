@@ -61,7 +61,8 @@ const overlappingInHeader = (page: Page) =>
 async function writeWithHelp(page: Page) {
   await go(page, '/settings/advanced/writing-help')
   const toggle = page.getByRole('switch', { name: 'Let people write with writing help' })
-  await toggle.click()
+  // On in the demo as it opens: only flip it where it starts off.
+  if (!(await toggle.isChecked())) await toggle.click()
   await expect(toggle).toBeChecked()
   await go(page, '/context/new')
   await expect(sheet(page, 'Writing help')).toHaveCount(0)

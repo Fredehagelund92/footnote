@@ -10,7 +10,9 @@ for (const { phrase, page: doc, at, drawn, open, choose, writingHelp } of docCon
   test(`${doc}.md: **${phrase}** is on ${at}`, async ({ page }) => {
     if (writingHelp) {
       await go(page, '/settings/advanced/writing-help')
-      await page.getByRole('switch', { name: 'Let people write with writing help' }).click()
+      const on = page.getByRole('switch', { name: 'Let people write with writing help' })
+      // On in the demo as it opens: only flip it where it starts off.
+      if (!(await on.isChecked())) await on.click()
     }
     await go(page, at)
     if (open) await page.getByRole('button', { name: new RegExp(`^${open}\\b`) }).click()

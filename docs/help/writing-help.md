@@ -14,7 +14,7 @@ Paste a message, a link or a few words, and writing help writes the context item
 
 ## Before you start
 
-Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help. It needs an AI model, the one set for Ask. With none connected, the panel is Draft from text instead: see [With no AI model](#with-no-ai-model).
+Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help; the demo has it on already. It needs an AI model, the one set for Ask. With none connected, the panel is Draft from text instead: see [With no AI model](#with-no-ai-model).
 
 It is on a computer or tablet, not on a phone. [Write context](write-context.md) says how a draft is sent or published.
 
