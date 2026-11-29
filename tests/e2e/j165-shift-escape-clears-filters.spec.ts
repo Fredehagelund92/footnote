@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, go, test } from './go.ts'
+import { expect, go, test, topicId } from './go.ts'
 
 // J165: Shift and Esc clear a page's filters and search, on every page that has them, from the page
 // and from its own search field. A bare Esc keeps its meaning and never clears a filter. The key does
@@ -31,8 +31,8 @@ test('On Overview, Shift and Esc clear every chip and the days, and a bare Esc n
   const clearAll = page.getByRole('button', { name: 'Clear all' })
   await expect(clearAll).toHaveAttribute('aria-keyshortcuts', 'Shift+Escape')
   await clearAll.hover()
-  await expect(page.getByRole('tooltip')).toContainText('Clear every filter')
-  await expect(page.getByRole('tooltip')).toContainText('⇧Esc')
+  await expect(page.locator('[data-slot=tooltip-content]')).toContainText('Clear every filter')
+  await expect(page.locator('[data-slot=tooltip-content]')).toContainText('⇧Esc')
   await page.mouse.move(0, 0)
 
   // A bare Esc from the page keeps the filters.
@@ -50,9 +50,11 @@ test('On Overview, Shift and Esc clear every chip and the days, and a bare Esc n
   await expect(page.getByRole('combobox', { name: /^Filter by/ })).toHaveCount(0)
 
   // With a topic open in the side panel, Shift and Esc clear nothing.
-  const row = page.locator('main [data-row-open]').first()
-  await row.click()
-  await expect.poll(() => dock(page)).toMatch(/^topic\./)
+  await go(
+    page,
+    `/observability?range=30&answer=missing&d.market=norway&dock=topic.${topicId('orders-spain')}`,
+  )
+  await expect(page.locator('[data-slot=dock]')).toBeVisible()
   await page.keyboard.press('Shift+Escape')
   await expect(market).toBeVisible()
   await page.keyboard.press('Escape')
@@ -133,7 +135,9 @@ test('On Context, Shift and Esc clear the search and filters, from the page and 
   const clearAll = page.getByRole('button', { name: 'Clear all' })
   await expect(clearAll).toHaveAttribute('aria-keyshortcuts', 'Shift+Escape')
   await clearAll.hover()
-  await expect(page.getByRole('tooltip')).toContainText('Clear the filters and the search')
+  await expect(page.locator('[data-slot=tooltip-content]')).toContainText(
+    'Clear the filters and the search',
+  )
   await clearAll.click()
   await expect(chip).toHaveCount(0)
 

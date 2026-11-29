@@ -30,7 +30,8 @@ export function clearsFilters(e: KeyboardEvent) {
   if (e.defaultPrevented || e.repeat) return false
   const t = e.target
   if (isTyping(t) && !(t instanceof Element && t.closest('[data-filter-field]'))) return false
-  return !document.querySelector(OPEN)
+  // The side panel's still picture as it leaves (components/dock-leaving.tsx) is inert: it is not open.
+  return ![...document.querySelectorAll(OPEN)].some((el) => !el.closest('[inert]'))
 }
 
 /** Gives the page Shift and Esc to clear its filters while `on`, that is while something narrows it. */

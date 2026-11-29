@@ -116,6 +116,14 @@ describe('Shift and Esc clear the filters', () => {
     expect(clear).not.toHaveBeenCalled()
   })
 
+  it('clears while the side panel’s still picture leaves, as it is no longer open', () => {
+    const clear = draw()
+    const picture = open({ inert: '', 'aria-hidden': 'true' })
+    picture.append(open({ 'data-slot': 'dock' }))
+    press(shiftEsc)
+    expect(clear).toHaveBeenCalledOnce()
+  })
+
   it('does nothing inside a menu or dialog that has the focus', () => {
     const clear = draw()
     const menu = open({ role: 'menu' })
