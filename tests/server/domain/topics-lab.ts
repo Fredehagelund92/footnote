@@ -462,8 +462,7 @@ export const phrasings: Phrasing[] = [
   {
     kind: 'no scope',
     question: 'Tell me about our best market',
-    // "market" asks for no split here (by, per, each, which...), so nothing is read.
-    topic: null,
+    topic: '|||2026-10|dim:market',
     state: 'missing',
   },
   {

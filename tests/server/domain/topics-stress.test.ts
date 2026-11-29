@@ -232,6 +232,16 @@ describe('a dimension named without a value counts only as a split (F3)', () => 
     expect(splitsOf(question, everyday)).toEqual([])
   })
 
+  it.each([
+    ['What is the plan?', ['dim:plan']],
+    ['What does status mean?', ['dim:status']],
+  ])(
+    'a name with nothing else to read is what the question is about: %s',
+    (question, dimensions) => {
+      expect(splitsOf(question, everyday)).toEqual(dimensions)
+    },
+  )
+
   it('keeps values and a split apart: a value is read wherever it is, a split only as one', () => {
     const { scope } = scopeOf(
       { question: 'Revenue on the Pro plan by source in October 2026' },
@@ -265,6 +275,7 @@ describe('a dimension named without a value counts only as a split (F3)', () => 
     ['Orders in each market, by platform', ['dim:market', 'dim:platform']],
     ['Net revenue by market, channel and platform', ['dim:channel', 'dim:market', 'dim:platform']],
     ['Orders for our best market', []],
+    ['Tell me about our best market', ['dim:market']],
     ['How do product returns compare?', []],
   ])('the Larchwood names: %s', (question, dimensions) => {
     expect(splitsOf(question, larchwood)).toEqual(dimensions)

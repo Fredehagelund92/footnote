@@ -566,9 +566,10 @@ const listBetween = /^ ?,? ?(?:(?:and|or|&) )?(?:(?:by|per) )?(?:the )?$/u
 /**
  * The dimensions a question names without a value that it asks to split by (the topics stress
  * test, F3): a name right after a word that asks for a split, or in a list right after one ("by
- * market and channel"). Anywhere else the name is an ordinary word ("what is the plan for
- * revenue", "the status of the report") and names no dimension: nothing here knows which names
- * are everyday words, so no dimension's name is trusted alone, whatever the workspace calls it.
+ * market and channel"). Beside a metric or a value, the name anywhere else is an ordinary word
+ * ("what is the plan for revenue", "the status of the report") and names no dimension: nothing
+ * here knows which names are everyday words, so no dimension's name is trusted alone, whatever the
+ * workspace calls it.
  */
 function splitsAsked(text: string, named: readonly (DateSpan & { keys: string[] })[]) {
   const asked = new Set<string>()
@@ -589,8 +590,9 @@ function splitsAsked(text: string, named: readonly (DateSpan & { keys: string[] 
 /**
  * The names and the period of a question, read once for every reader: get_context, find_context,
  * report and Ask. The dates are read in the words the names did not take
- * (`readDates`). A dimension named without a value counts only where the words ask to split by
- * it (`splitsAsked`).
+ * (`readDates`). Beside a metric or a value, a dimension named without one counts only where the
+ * words ask to split by it (`splitsAsked`); named with nothing else, it is what the question is
+ * about ("what is market?"), wherever it stands.
  */
 function readWords(
   question: string,
@@ -603,9 +605,12 @@ function readWords(
   domains: readonly string[] = [],
 ) {
   const found = termsInText(question, terms, use, given, loose, { domains })
-  const splits = splitsAsked(found.text, found.named)
-  for (const [dimension, values] of Object.entries(found.filters))
-    if (!values.length && !splits.has(dimension)) delete found.filters[dimension]
+  const values = Object.values(found.filters).some((chosen) => chosen.length)
+  if (given.length || found.metrics.length || values) {
+    const splits = splitsAsked(found.text, found.named)
+    for (const [dimension, chosen] of Object.entries(found.filters))
+      if (!chosen.length && !splits.has(dimension)) delete found.filters[dimension]
+  }
   let dates: ReturnType<typeof readDates>
   try {
     dates = readDates(found.text, today, {
