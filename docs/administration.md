@@ -38,7 +38,9 @@ A change applies at once, and the history log keeps it with who made it.
 
 ## See what the host set
 
-**Settings**, **Hosting** shows an Admin what the person who hosts the app set where it runs, read only: every setting of [Service settings](configuration.md), in its groups, with its value, whether it was set in a file or variable or is the default, and when a change applies (after a restart, or when the web app is built again). A key, a token or a database address shows only Set or Not set. `FOOTNOTE_MODEL`, its judge and `CUBE_VIEWS_FILE` only start a value: the row says so, and an Admin's change of that value wins.
+**Settings**, **Hosting** shows an Admin what the person who hosts the app set where it runs, read only: every setting of [Service settings](configuration.md), in its groups, with its value, whether it was set in a file or variable or is the default, and when a change applies (after a restart, or when the web app is built again).
+
+A key, a token or a database address shows only Set or Not set. `FOOTNOTE_MODEL`, its judge and `CUBE_VIEWS_FILE` only start a value: the row says so, and an Admin's change of that value wins.
 
 Nothing on Hosting changes in the app. To change a value, the host changes it where the app runs and restarts it. The API reads the same list with `GET /hosting`, for admins only.
 

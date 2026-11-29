@@ -63,7 +63,7 @@ function Where({ where }: { where: SettingWhere }) {
     case 'file':
       return (
         <>
-          {where.lock !== false && <LockIcon aria-hidden className="mt-px size-3 shrink-0" />}
+          {where.lock !== false && <LockIcon aria-hidden className="mt-0.5 size-3 shrink-0" />}
           <span>
             {where.from === 'environment'
               ? 'Set in a file or variable. '
@@ -85,7 +85,7 @@ function Where({ where }: { where: SettingWhere }) {
     case 'host':
       return (
         <>
-          <CircleAlertIcon aria-hidden className="mt-px size-3 shrink-0 text-caution" />
+          <CircleAlertIcon aria-hidden className="mt-0.5 size-3 shrink-0 text-caution" />
           <span>
             {where.need} Ask the person who hosts this app.
             {where.href && (
