@@ -780,6 +780,16 @@ describe('gaps over the API', () => {
       expect((await marksOf(name)).marks.some((m) => m.id === id)).toBe(false)
   })
 
+  it('marks a gap for a reader when two small parts of a week together reach the minimum', async () => {
+    const { id } = await shownGap()
+    await client.query(
+      "update gap_weekly_counts set reports = 3, human_reports = 0, no_item_calls = 3 where gap_id=$1 and week = date_trunc('week', now() at time zone 'UTC')::date",
+      [id],
+    )
+    const mark = (await marksOf('stranger')).marks.find((m) => m.id === id)
+    expect(mark).toMatchObject({ times: 5, atLeast: true, canManage: false })
+  })
+
   it('marks only open gaps', async () => {
     const { id } = await smallGap()
     await move('owner', id, 'set_aside')

@@ -164,7 +164,6 @@ function askedMarksOf(rows: readonly GapRow[], bundle: ServingBundle | null, min
     const shownTo = lastWeek
       ? new Date(Date.parse(`${lastWeek}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10)
       : row.lastSeen
-    if (calls === 0) return []
     const scope = topicScope({
       metrics: row.metricKeys,
       values: row.valueKeys,
@@ -378,6 +377,8 @@ export function createGapsService(tx: Queryable) {
       const rows = await tx.query<GapRow>(
         `${visibleGaps} and v.status = 'open'
             and cardinality(v.metric_keys) + cardinality(v.value_keys) + cardinality(v.dimension_keys) > 0
+            and exists (select 1 from gap_weekly_counts w
+                         where w.gap_id = v.id and w.reports - w.human_reports + w.no_item_calls > 0)
           order by v.last_seen desc, v.id limit ${ASKED_MARKS}`,
       )
       const [setting] = await tx.query<{ minimum: number }>(`select ${minimumCount} as minimum`)
