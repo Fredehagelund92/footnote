@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { buildApp } from '../../../src/server/app.ts'
 import { systemClock } from '../../../src/server/clock.ts'
 import { scriptedLoopChoice } from '../../../src/server/modules/answer/index.ts'
+import { loadConfig } from '../../../src/server/config/env.ts'
 import { createLogger } from '../../../src/server/observability/logger.ts'
 import { footnoteApiMethods, type FootnoteApi } from '@/api/client'
 import { createHttpApi, wiredMethods } from '@/api/http'
@@ -40,6 +41,8 @@ const app = buildApp({
   jobs: { ...idleJobs(), runNow: () => Promise.resolve({ outcome: 'queued', id: 'conformance' }) },
   logger: createLogger({ level: 'silent' }),
   clock: systemClock(TODAY),
+  // Settings, Hosting: what the service reads from the environment the test runs in.
+  hosting: loadConfig({ DATABASE_URL: url }).hosting,
   devPeople: devPeople(),
   // The agents the demo week's people connected sign in with the service's own login server.
   login: await demoLoginServer('http://localhost:3000', 'http://localhost:5173'),

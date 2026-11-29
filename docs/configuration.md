@@ -10,6 +10,11 @@ The service reads its settings from the environment, once, when it starts. If on
 
 `.env.example` lists every setting. Copy it to `.env.local`, which `npm run dev:server` loads. Settings an admin changes while the service runs, such as limits, are in [Administer the service](administration.md#change-a-setting).
 
+An Admin sees what you set in the app, read only, in **Settings**, **Hosting**: each setting on this page in the same groups, its value, whether you set it or it is the default, and when a change applies. A key, a token or a database address shows only whether it is set, never its value.
+
+- The commands that prepare the database read `DATABASE_URL_MIGRATE`, `DATABASE_URL_BOOTSTRAP`, `DATABASE_URL_SEED` and `SEED_DEMO`. The running service does not, so Hosting leaves them out.
+- `FOOTNOTE_SUPPORT_EMAIL` shows the address the web app was built with.
+
 ## The service
 
 | Setting     | Default       | What it does                                                               |

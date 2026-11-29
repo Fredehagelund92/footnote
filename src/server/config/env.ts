@@ -2,13 +2,14 @@ import { isIP } from 'node:net'
 import * as z from 'zod'
 import { DEFAULT_WEB_ORIGINS } from '../../contract/limits.ts'
 import { productNameProblem } from '../../domain/brand.ts'
-import { settingSchemas } from '../../contract/admin.ts'
+import { settingSchemas, type HostingValue } from '../../contract/admin.ts'
 import {
   modelProviders,
   providerEnvNames,
   type ModelRef,
   type StartModels,
 } from '../modules/models/index.ts'
+import { hostingValues } from './hosting.ts'
 
 /**
  * The service's configuration, read once from the environment at start-up. Anything invalid
@@ -339,6 +340,11 @@ const envSchema = z
 
 export type LogLevel = (typeof logLevels)[number]
 
+/** The environment as the service read it: each variable parsed, with its default. */
+export type Env = z.infer<typeof envSchema>
+/** Every variable the schema above reads; the model providers' keys and addresses are the registry's. */
+export const configVariables = Object.keys(envSchema.shape)
+
 const proxyNames = new Set(['loopback', 'linklocal', 'uniquelocal'])
 
 /** An address, a range with its prefix length, or one of the names Fastify's trustProxy knows. */
@@ -414,6 +420,8 @@ export interface Config {
   webReadLoopback: boolean
   /** FOOTNOTE_PROFILE_LABEL: the name the header and the sign-in page show; unset shows none. */
   profileLabel: string | undefined
+  /** What Settings, Hosting shows an Admin: each listed variable's value, never a secret's. */
+  hosting: readonly HostingValue[]
 }
 
 /** A model its provider does not list; a provider the registry lacks is refused at start-up. */
@@ -454,7 +462,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
   const env = result.data
   const auth = env.FOOTNOTE_AUTH ?? (env.NODE_ENV === 'production' ? 'oidc' : 'dev')
   const loginServer = loginServerConfig(env)
-  return {
+  const config: Omit<Config, 'hosting'> = {
     nodeEnv: env.NODE_ENV,
     host: env.HOST,
     port: env.PORT,
@@ -501,6 +509,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     webReadLoopback: env.FOOTNOTE_WEB_READ_LOOPBACK === 'on',
     profileLabel: env.FOOTNOTE_PROFILE_LABEL,
   }
+  return { ...config, hosting: hostingValues(present, env, config) }
 }
 
 /** How long a browser session lasts: unused, and at most (FOOTNOTE_SESSION_IDLE_HOURS, FOOTNOTE_SESSION_MAX_DAYS). */

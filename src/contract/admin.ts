@@ -248,6 +248,21 @@ export const modelCheckSchema = z.object({
 export type ModelCheckRow = z.infer<typeof modelCheckSchema>
 
 /**
+ * One value the person who hosts the app set where it runs, for Settings, Hosting
+ * (domain/hosting.ts): only the variables listed there, each as text. A secret's value is never
+ * sent: `value` is null, and `source` says whether it is set.
+ */
+export const hostingValueSchema = z.object({
+  key: z.string(),
+  /** The value in use, as text; null for a secret, and for a variable that is unset with no default. */
+  value: z.nullable(z.string()),
+  secret: z.boolean(),
+  /** `environment`: set in a file or variable where the app runs. `default`: not set there. */
+  source: z.enum(['environment', 'default']),
+})
+export type HostingValue = z.infer<typeof hostingValueSchema>
+
+/**
  * What everyone in the workspace reads of it (FR-818): its name, empty until an admin names it,
  * and whether writing help is there to ask: an admin turned it on and an AI model is connected.
  */

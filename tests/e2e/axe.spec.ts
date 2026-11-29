@@ -125,6 +125,7 @@ const places = [
   '/settings/integrations/cube/connect',
   '/settings/integrations/dbt-metricflow/connect?step=2',
   '/settings/integrations/cube-cloud/connect?step=2',
+  '/settings/hosting',
   '/settings/advanced',
   '/help',
   '/nowhere',

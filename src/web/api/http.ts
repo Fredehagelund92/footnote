@@ -40,6 +40,7 @@ import { freeAreaId } from '@domain/names-place'
 import { parseCardKey, type CardAction } from '@domain/inbox'
 import { plainOf } from '@/components/templates/comment-box/utils'
 import { reportedOn, reportOutcomeWords } from '@/model/ask'
+import { SUPPORT_EMAIL } from '@/lib/help-content'
 import type { FactAction } from '@/lib/bulk'
 import { parseMentionId } from '@/lib/mentions'
 import { daysOfDates } from '@/lib/dates'
@@ -260,6 +261,7 @@ export const wiredMethods = [
   'endAgentPolicy',
   'checkConnect',
   'advancedPage',
+  'hostingPage',
   'setAutomaticRuns',
   'setLinkReading',
   'setChatSharing',
@@ -2422,6 +2424,16 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         writingHelp: words.writingHelpOf(settings),
       }
     },
+    // Settings, Hosting: the service's values, and the one the web app took when it was built.
+    hostingPage: async () => [
+      ...(await read(() => client.hosting.list())),
+      {
+        key: 'FOOTNOTE_SUPPORT_EMAIL',
+        value: SUPPORT_EMAIL,
+        secret: false,
+        source: SUPPORT_EMAIL ? 'environment' : 'default',
+      },
+    ],
     setWritingHelp: async ({ on, version }) => {
       const input = {
         key: 'writing_help.on',

@@ -150,6 +150,7 @@ import {
   type SignIn,
 } from '../modules/auth/index.ts'
 import { alreadySetUp } from '../../contract/auth.ts'
+import type { HostingValue } from '../../contract/admin.ts'
 import { createAlertsService } from '../modules/alerts/index.ts'
 import {
   createCatalogueService,
@@ -223,6 +224,8 @@ export interface ApiServices {
   readPage?: PageReader
   /** FOOTNOTE_PROFILE_LABEL: the name the header and the sign-in page show; none by default. */
   profileLabel?: string | null
+  /** What Settings, Hosting shows an Admin (config/hosting.ts); none by default. */
+  hosting?: readonly HostingValue[]
 }
 type RequestContext = { request: FastifyRequest; reply: FastifyReply }
 /** For work in a transaction of its own, which keeps nothing outside the database. */
@@ -359,6 +362,7 @@ export function createRouter({
   writingHelpModel,
   modelChecks,
   profileLabel = null,
+  hosting = [],
 }: ApiServices) {
   const limitGapReports = createLimiter(() => clock.now())
   // The editions the answer engine reads, kept until they change: one for every person.
@@ -1603,6 +1607,10 @@ export function createRouter({
           }
         })
       }),
+    },
+    hosting: {
+      // Read once at start, from the variables domain/hosting.ts lists: a secret only as set or not.
+      list: authorized.hosting.list.handler(() => [...hosting]),
     },
     tools: {
       set: authorized.tools.set.handler(({ context, input }) => setTool(context.tx, input)),

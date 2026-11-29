@@ -187,12 +187,13 @@ Unused primitives in the mockup (about seven) are not imported.
 
 ### Settings, integrations and agents
 
-| Part             | File                                                                    | Job                                                              |
-| ---------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Settings pages   | `pages/settings.tsx`, `pages/people.tsx`, `lib/people.ts`               | General, Domains and owners, People, Agents and access, Advanced |
-| Connect an agent | `components/connect-agent.tsx`, `data/agents.ts`, `lib/connect.ts`      | The prompt, the live line, one cell per agent                    |
-| Agent transcript | `components/agent-preview.tsx`                                          | How the same answers look inside a person's own agent            |
-| Integrations     | `pages/integrations.tsx`, `data/integrations.ts`, `lib/integrations.ts` | Rows, cells, one page per integration, the five-step connect     |
+| Part             | File                                                                           | Job                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Settings pages   | `pages/settings.tsx`, `pages/people.tsx`, `pages/hosting.tsx`, `lib/people.ts` | General, Domains and owners, People, Agents and access, Hosting, Advanced                                                        |
+| Setting row      | `components/footnote/setting-row.tsx`, `domain/hosting.ts`                     | One settings row that says where its value is set: set here, set in a file, started from a file and changed here, needs the host |
+| Connect an agent | `components/connect-agent.tsx`, `data/agents.ts`, `lib/connect.ts`             | The prompt, the live line, one cell per agent                                                                                    |
+| Agent transcript | `components/agent-preview.tsx`                                                 | How the same answers look inside a person's own agent                                                                            |
+| Integrations     | `pages/integrations.tsx`, `data/integrations.ts`, `lib/integrations.ts`        | Rows, cells, one page per integration, the five-step connect                                                                     |
 
 ### Observability
 

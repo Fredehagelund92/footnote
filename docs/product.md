@@ -131,19 +131,20 @@ Conflicts is a filter of the list, not a list of its own: All or Conflicts above
 
 ### Settings
 
-Inside Settings, the app sidebar gives way to the settings menu, with Back to app on top. Six sections in three groups: Workspace (General, Domains and owners, People), Connections (Agents and access, Integrations), System (Advanced). Someone who isn't an admin has only Agents and access, where they see and disconnect the agents they connected; an owner also has Domains and owners and People. Settings itself opens for everyone, on their own section; any other section says who to ask and leads to theirs. An owner reads the domains but only an admin adds one.
+Inside Settings, the app sidebar gives way to the settings menu, with Back to app on top. Seven sections in three groups: Workspace (General, Domains and owners, People), Connections (Agents and access, Integrations), System (Hosting, Advanced). Someone who isn't an admin has only Agents and access, where they see and disconnect the agents they connected; an owner also has Domains and owners and People. Settings itself opens for everyone, on their own section; any other section says who to ask and leads to theirs. An owner reads the domains but only an admin adds one.
 
-| Screen                               | Address                                      |
-| ------------------------------------ | -------------------------------------------- |
-| General (About our business)         | `/settings/general`                          |
-| Domains and owners                   | `/settings/domains`                          |
-| A domain as its own document         | `/settings/domains/<domain>`                 |
-| People                               | `/settings/people`                           |
-| Agents and access                    | `/settings/agents`                           |
-| Integrations                         | `/settings/integrations`                     |
-| One integration                      | `/settings/integrations/<id>`                |
-| Connect an integration, five steps   | `/settings/integrations/<id>/connect?step=1` |
-| Advanced (limits, editions, Deleted) | `/settings/advanced`                         |
+| Screen                                 | Address                                      |
+| -------------------------------------- | -------------------------------------------- |
+| General (About our business)           | `/settings/general`                          |
+| Domains and owners                     | `/settings/domains`                          |
+| A domain as its own document           | `/settings/domains/<domain>`                 |
+| People                                 | `/settings/people`                           |
+| Agents and access                      | `/settings/agents`                           |
+| Integrations                           | `/settings/integrations`                     |
+| One integration                        | `/settings/integrations/<id>`                |
+| Connect an integration, five steps     | `/settings/integrations/<id>/connect?step=1` |
+| Hosting (what the host set, read only) | `/settings/hosting`                          |
+| Advanced (limits, editions, Deleted)   | `/settings/advanced`                         |
 
 ### Observability (admins and domain owners)
 

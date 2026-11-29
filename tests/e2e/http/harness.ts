@@ -1,5 +1,6 @@
 import pg from 'pg'
 import { buildApp } from '../../../src/server/app.ts'
+import { loadConfig } from '../../../src/server/config/env.ts'
 import { systemClock } from '../../../src/server/clock.ts'
 import { calendarDateTypes, databaseFromPool } from '../../../src/server/db/database.ts'
 import { identifier, localRoles } from '../../../src/server/db/roles.ts'
@@ -106,6 +107,8 @@ export async function freshService(
     jobs: idleJobs(),
     logger: createLogger({ level: 'silent' }),
     clock: systemClock(TODAY),
+    // Settings, Hosting: what the service reads from the environment the journey runs in.
+    hosting: loadConfig({ DATABASE_URL: url.href }).hosting,
     devPeople: devPeople(),
     origins: [webOrigin],
     workspaceSources: createWorkspaceSources({

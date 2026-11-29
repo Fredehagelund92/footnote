@@ -175,6 +175,7 @@ export const policies = {
   'settings.set': 'admin',
   'about.draft': 'admin',
   'models.checks': 'admin',
+  'hosting.list': 'admin',
   'tools.set': 'admin',
   'clients.list': 'admin',
   'clients.save': 'admin',
