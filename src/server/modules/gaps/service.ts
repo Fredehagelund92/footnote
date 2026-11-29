@@ -150,7 +150,7 @@ function askedMarksOf(rows: readonly GapRow[], bundle: ServingBundle | null, min
   if (!bundle) return { minimumCount: minimum, marks: [] }
   const names = new Map(bundle.terms.map((t) => [t.key, t.name]))
   const name = (key: string) => names.get(key) ?? key.slice(key.indexOf(':') + 1)
-  const marks = rows.map((row) => {
+  const marks = rows.flatMap((row) => {
     const gap = toGap(row)
     let calls = 0
     let atLeast = false
@@ -164,27 +164,30 @@ function askedMarksOf(rows: readonly GapRow[], bundle: ServingBundle | null, min
     const shownTo = lastWeek
       ? new Date(Date.parse(`${lastWeek}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10)
       : row.lastSeen
+    if (calls === 0) return []
     const scope = topicScope({
       metrics: row.metricKeys,
       values: row.valueKeys,
       dimensions: row.dimensionKeys,
       month: row.month,
     })
-    return {
-      id: row.id,
-      title: `${topicWords(bundle, scope)}, ${monthWords(row.month)}`,
-      areaIds: row.areaIds.length ? row.areaIds : row.areaId ? [row.areaId] : [],
-      metrics: row.metricKeys.map(name),
-      values: row.valueKeys.map((key) => ({
-        dimension: name(dimensionOfValue(key)),
-        name: name(key),
-      })),
-      day: row.canManage || row.lastSeen < shownTo ? row.lastSeen : shownTo,
-      // A reader sees a gap only through weeks that reach the minimum, so it was asked at least so often.
-      times: row.canManage ? visibleCount(calls, minimum) : Math.max(calls, minimum),
-      atLeast: !row.canManage && (atLeast || calls < minimum),
-      canManage: row.canManage,
-    }
+    return [
+      {
+        id: row.id,
+        title: `${topicWords(bundle, scope)}, ${monthWords(row.month)}`,
+        areaIds: row.areaIds.length ? row.areaIds : row.areaId ? [row.areaId] : [],
+        metrics: row.metricKeys.map(name),
+        values: row.valueKeys.map((key) => ({
+          dimension: name(dimensionOfValue(key)),
+          name: name(key),
+        })),
+        day: row.canManage || row.lastSeen < shownTo ? row.lastSeen : shownTo,
+        // A reader sees a gap only through weeks that reach the minimum, so it was asked at least so often.
+        times: row.canManage ? visibleCount(calls, minimum) : Math.max(calls, minimum),
+        atLeast: !row.canManage && (atLeast || calls < minimum),
+        canManage: row.canManage,
+      },
+    ]
   })
   return { minimumCount: minimum, marks }
 }

@@ -764,6 +764,22 @@ describe('gaps over the API', () => {
     expect(mark).toMatchObject({ times: 5, atLeast: false, canManage: false })
   })
 
+  it('leaves out a gap only people reported, as no agent asked', async () => {
+    const t = await topic({ metric: 'metric:orders' })
+    const id = (
+      await client.query<{ id: string }>(
+        "select cl_gap_touch($1,'missing',2::smallint,now(),null,1,'Needs a market comparison.','person') as id",
+        [t],
+      )
+    ).rows[0]!.id
+    await client.query(
+      "update gap_weekly_counts set human_reports = 1 where gap_id=$1 and week = date_trunc('week', now() at time zone 'UTC')::date",
+      [id],
+    )
+    for (const name of ['owner', 'admin', 'stranger'])
+      expect((await marksOf(name)).marks.some((m) => m.id === id)).toBe(false)
+  })
+
   it('marks only open gaps', async () => {
     const { id } = await smallGap()
     await move('owner', id, 'set_aside')
