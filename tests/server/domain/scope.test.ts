@@ -66,13 +66,13 @@ describe('scope extraction', () => {
   })
   it.each([
     ['Orders by market in August 2026', '2026-08-01', '2026-09-01'],
-    ['Orders market last 7 days', '2026-07-30', '2026-08-06'],
-    ['Orders market in Q3 2026', '2026-07-01', '2026-10-01'],
-    ['Orders market for August 2026', '2026-08-01', '2026-09-01'],
-    ['Orders market 2026-08-04', '2026-08-04', '2026-08-05'],
-    ['Orders market from 2026-08-04 to 2026-08-10', '2026-08-04', '2026-08-11'],
-    ['Orders market last quarter', '2026-04-01', '2026-07-01'],
-    ['Orders market this year', '2026-01-01', '2026-08-06'],
+    ['Orders per market last 7 days', '2026-07-30', '2026-08-06'],
+    ['Orders per market in Q3 2026', '2026-07-01', '2026-10-01'],
+    ['Orders per market for August 2026', '2026-08-01', '2026-09-01'],
+    ['Orders per market 2026-08-04', '2026-08-04', '2026-08-05'],
+    ['Orders per market from 2026-08-04 to 2026-08-10', '2026-08-04', '2026-08-11'],
+    ['Orders per market last quarter', '2026-04-01', '2026-07-01'],
+    ['Orders per market this year', '2026-01-01', '2026-08-06'],
   ])('does not read a date phrase as a dimension value: %s', (text, start, end) => {
     // The question names the market without a value: every market is in (FR-302).
     expect(extractScope(text, terms, '2026-08-05')).toMatchObject({

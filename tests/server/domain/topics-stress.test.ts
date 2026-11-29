@@ -9,8 +9,10 @@ import { larchwoodMetricArea, larchwoodTerms } from './topics-lab.ts'
 /*
   The topics stress test (29 November 2026) as regression tests: its scenarios, each call read by
   get_context's own reader (`scopeOf`) and kept as the gateway keeps it (`topicFor`, with the
-  Partly read bit). A topic is the exact scope, so what matters is which calls share a key.
-  INVENTED DATA ONLY: the Larchwood names of the topics lab.
+  Partly read bit). A topic is the exact scope, so what matters is which calls share a key. Then
+  the by-word rule (F3) on invented companies whose dimensions have names of several shapes:
+  Footnote cannot know which dimensions a company has, so no name is special.
+  INVENTED DATA ONLY: the Larchwood names of the topics lab, and three companies made up here.
 */
 
 const TODAY = '2026-11-27'
@@ -131,5 +133,140 @@ describe('the stress test scenarios (F1, Partly read)', () => {
     expect(tally([['Units per order in Canada in February 2026', 6]])).toEqual({
       'area_sales|metric:units_per_order|val:market/canada|2026-02': 6,
     })
+  })
+})
+
+const term = (
+  key: string,
+  kind: Term['kind'],
+  name: string,
+  aliases: string[] = [],
+  parentKey: string | null = null,
+): Term => ({ key, kind, name, aliases, parentKey, areaId: null, definitionRefs: [] })
+/** An invented company: its metrics, and its dimensions with their values. */
+function company(
+  metrics: [key: string, name: string, aliases?: string[]][],
+  dimensions: [key: string, name: string, values: string[], aliases?: string[]][],
+) {
+  return bundleOf(
+    [
+      ...metrics.map(([key, name, aliases]) => term(`metric:${key}`, 'metric', name, aliases)),
+      ...dimensions.flatMap(([key, name, values, aliases]) => [
+        term(`dim:${key}`, 'dimension', name, aliases),
+        ...values.map((value) =>
+          term(
+            `val:${key}/${value.toLowerCase().replace(/ /g, '_')}`,
+            'dimension_value',
+            value,
+            [],
+            `dim:${key}`,
+          ),
+        ),
+      ]),
+    ],
+    ['Care'],
+  )
+}
+/** Six dimensions named by everyday words; "Team" is a value of Plan too, as it may be. */
+const everyday = company(
+  [
+    ['revenue', 'Revenue'],
+    ['tickets', 'Tickets'],
+    ['visits', 'Visits'],
+  ],
+  [
+    ['plan', 'Plan', ['Free', 'Pro']],
+    ['type', 'Type', ['Returning']],
+    ['source', 'Source', ['Web', 'Referral']],
+    ['status', 'Status', ['Closed', 'Pending']],
+    ['level', 'Level', ['Basic', 'Advanced']],
+    ['team', 'Team', ['Support', 'Success']],
+  ],
+)
+/** Three dimensions, one of two words with a shorter other name. */
+const grocer = company(
+  [
+    ['sales', 'Sales', ['Turnover']],
+    ['footfall', 'Footfall'],
+  ],
+  [
+    ['store', 'Store', ['Oslo Central', 'Bergen Harbour']],
+    ['brand', 'Brand', ['Alder', 'Birch']],
+    ['customer_tier', 'Customer tier', ['Gold', 'Silver'], ['Tier']],
+  ],
+)
+/** No dimension at all. */
+const saas = company([['mrr', 'MRR', ['Monthly recurring revenue']]], [])
+
+/** The dimensions a question asks to split by: those its scope names with no value. */
+function splitsOf(question: string, bundle: ServingBundle) {
+  const { scope } = scopeOf({ question }, bundle, TODAY)
+  if (scope.status !== 'resolved') return null
+  return Object.entries(scope.scope.filters)
+    .filter(([, values]) => !values.length)
+    .map(([dimension]) => dimension)
+}
+
+describe('a dimension named without a value counts only as a split (F3)', () => {
+  it.each([
+    ['Revenue by plan in October 2026', ['dim:plan']],
+    ['Tickets by status and team in October 2026', ['dim:status', 'dim:team']],
+    ['Tickets per level, source or team', ['dim:level', 'dim:source', 'dim:team']],
+    ['Revenue for each plan in October 2026', ['dim:plan']],
+    ['Visits across every source', ['dim:source']],
+    ['Which source brought the most visits in October 2026?', ['dim:source']],
+    ['Tickets split by status, broken down by team', ['dim:status', 'dim:team']],
+    ['Revenue grouped by the plan', ['dim:plan']],
+  ])('everyday names, asked as a split: %s', (question, dimensions) => {
+    expect(splitsOf(question, everyday)).toEqual(dimensions)
+  })
+
+  it.each([
+    'What is the plan for revenue next quarter?',
+    'What is the status of the revenue report?',
+    'Where does the visits number come from, what source?',
+    'At what level are tickets this month?',
+    'Revenue status for October 2026',
+    'What type of visits do we get?',
+  ])('everyday names, used as everyday words: %s', (question) => {
+    expect(splitsOf(question, everyday)).toEqual([])
+  })
+
+  it('keeps values and a split apart: a value is read wherever it is, a split only as one', () => {
+    const { scope } = scopeOf(
+      { question: 'Revenue on the Pro plan by source in October 2026' },
+      everyday,
+      TODAY,
+    )
+    expect(scope.status === 'resolved' && scope.scope.filters).toEqual({
+      'dim:plan': ['val:plan/pro'],
+      'dim:source': [],
+    })
+  })
+
+  it.each([
+    ['Sales by brand and customer tier in October 2026', ['dim:brand', 'dim:customer_tier']],
+    ['Sales by tier in October 2026', ['dim:customer_tier']],
+    ['Footfall by store, brand and tier', ['dim:brand', 'dim:customer_tier', 'dim:store']],
+    ['Store sales in October 2026', []],
+    ['Sales to our top tier customers', []],
+  ])('names of other shapes: %s', (question, dimensions) => {
+    expect(splitsOf(question, grocer)).toEqual(dimensions)
+  })
+
+  it('reads a company with no dimension at all as before', () => {
+    expect(splitsOf('MRR by plan in October 2026', saas)).toEqual([])
+    expect(splitsOf('Monthly recurring revenue in October 2026', saas)).toEqual([])
+  })
+
+  it.each([
+    ['Orders by market and channel in August 2026', ['dim:channel', 'dim:market']],
+    ['Which market had the most orders in August 2026?', ['dim:market']],
+    ['Orders in each market, by platform', ['dim:market', 'dim:platform']],
+    ['Net revenue by market, channel and platform', ['dim:channel', 'dim:market', 'dim:platform']],
+    ['Orders for our best market', []],
+    ['How do product returns compare?', []],
+  ])('the Larchwood names: %s', (question, dimensions) => {
+    expect(splitsOf(question, larchwood)).toEqual(dimensions)
   })
 })

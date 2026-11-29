@@ -556,9 +556,41 @@ export function termsInText(
 }
 
 /**
+ * The words right before a dimension's name that ask for it split: by, per, across, each, every
+ * and which, with "the" or not ("split by", "broken down by" and "grouped by" end in "by").
+ */
+const splitBefore = /(?:^|[^\p{L}\p{N}])(?:by|per|across|each|every|which) (?:the )?$/u
+/** What may stand between two names of one list: "by store, brand and tier", "per plan or team". */
+const listBetween = /^ ?,? ?(?:(?:and|or|&) )?(?:(?:by|per) )?(?:the )?$/u
+
+/**
+ * The dimensions a question names without a value that it asks to split by (the topics stress
+ * test, F3): a name right after a word that asks for a split, or in a list right after one ("by
+ * market and channel"). Anywhere else the name is an ordinary word ("what is the plan for
+ * revenue", "the status of the report") and names no dimension: nothing here knows which names
+ * are everyday words, so no dimension's name is trusted alone, whatever the workspace calls it.
+ */
+function splitsAsked(text: string, named: readonly (DateSpan & { keys: string[] })[]) {
+  const asked = new Set<string>()
+  let last: DateSpan | null = null
+  for (const name of named) {
+    const [key] = name.keys
+    const dimension = name.keys.length === 1 && key!.startsWith('dim:')
+    const split: boolean =
+      dimension &&
+      (splitBefore.test(text.slice(0, name.start)) ||
+        (last !== null && listBetween.test(text.slice(last.end, name.start))))
+    if (split) asked.add(key!)
+    last = split ? name : null
+  }
+  return asked
+}
+
+/**
  * The names and the period of a question, read once for every reader: get_context, find_context,
  * report and Ask. The dates are read in the words the names did not take
- * (`readDates`).
+ * (`readDates`). A dimension named without a value counts only where the words ask to split by
+ * it (`splitsAsked`).
  */
 function readWords(
   question: string,
@@ -571,6 +603,9 @@ function readWords(
   domains: readonly string[] = [],
 ) {
   const found = termsInText(question, terms, use, given, loose, { domains })
+  const splits = splitsAsked(found.text, found.named)
+  for (const [dimension, values] of Object.entries(found.filters))
+    if (!values.length && !splits.has(dimension)) delete found.filters[dimension]
   let dates: ReturnType<typeof readDates>
   try {
     dates = readDates(found.text, today, {

@@ -195,7 +195,7 @@ describe('get_context says, for each status', () => {
 
   it('no_match for a dimension on its own: names it, never "for by market"', async () => {
     const reply = await setup()('get_context', {
-      question: 'what market',
+      question: 'which market',
       window: { from: '2026-07-01', to: '2026-07-31' },
     })
     expect(reply.structuredContent.status).toBe('no_match')
