@@ -4,7 +4,7 @@ line: The Inbox card a question with no answer raises, and how to write the cont
 group: Write and review
 order: 6
 minutes: 4
-reviewed: 2026-11-28
+reviewed: 2026-11-29
 open:
   label: Open the Inbox
   href: /inbox
@@ -35,18 +35,18 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 
 ## Answer it
 
-| The card               | Press                              | What happens                                                                                           |
-| ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Has no draft           | **Write context**                  | The editor opens on the topic. When you publish, the card closes, and agents get the item from then on |
-| You don't know         | **Ask someone who knows**          | A link to one question is copied, for you to paste to the person who knows                             |
-| Has a draft            | Check the first version, or Review | The review opens on the draft. Compare each detail with its source, then publish it                    |
-| Is not for the context | **Not something we write down**    | The card closes, and agents keep saying honestly that nothing is written down                          |
+| The card               | Press                                    | What happens                                                                                           |
+| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Has no draft           | **Write context**                        | The editor opens on the topic. When you publish, the card closes, and agents get the item from then on |
+| You don't know         | **More**, then **Ask someone who knows** | A link to one question is copied, for you to paste to the person who knows                             |
+| Has a draft            | Check the first version, or Review       | The review opens on the draft. Compare each detail with its source, then publish it                    |
+| Is not for the context | **Not something we write down**          | The card closes, and agents keep saying honestly that nothing is written down                          |
 
 Write the item as [Write context](write-context.md) says, and [review a draft](review-a-suggestion.md) as any suggestion.
 
 ## Ask someone who knows
 
-Often the person who knows what happened is not you. Press **Ask someone who knows** and paste the link wherever your company talks. Nothing is sent for you: the card only says the day you copied the link, never who opened it.
+Often the person who knows what happened is not you. Open **More** on the card, press **Ask someone who knows** and paste the link wherever your company talks. Nothing is sent for you: the card only says the day you copied the link, never who opened it.
 
 The link opens one page with one question. It shows the topic and its dates, never the words anyone asked. The person writes what happened in a sentence or two, changes the dates if needed, and adds a link to where it is written if they have one. What they send is a suggestion under their name, and it waits for you like any other.
 

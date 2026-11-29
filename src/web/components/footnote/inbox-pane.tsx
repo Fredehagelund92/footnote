@@ -1,5 +1,6 @@
 import * as React from 'react'
 import {
+  ArchiveIcon,
   AtSignIcon,
   BellIcon,
   CalendarClockIcon,
@@ -7,15 +8,24 @@ import {
   CircleXIcon,
   ClockIcon,
   CornerUpLeftIcon,
+  EllipsisIcon,
   FilePenLineIcon,
   FlagIcon,
   GitPullRequestArrowIcon,
+  LinkIcon,
   TagIcon,
   TriangleAlertIcon,
 } from '@/components/icons'
 import { and, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'
 import { FreshDot, StatusIcon, TimeGlyph } from '@/components/footnote/columns'
@@ -30,6 +40,7 @@ import { ownersOf } from '@/model/people'
 import { plainText } from '@/lib/mentions'
 import { parseWhen, timeLong } from '@/lib/timeframe'
 import { ANSWER_SIDES, type Answers, type PaneState } from '@/model/inbox-pane'
+import { ASK_SOMEONE, MORE_LINES } from '@/model/inbox'
 
 // The Inbox pane's own parts, shared with the review's quick view in the dock: a head that says
 // what the card is (its state as a chip, the domain, a 24 px title, the point in one sentence, then
@@ -114,29 +125,36 @@ export function PaneHead({
 /**
  * The foot of a card: the words that say what follows, then the secondary decisions, then the
  * primary. It stays a 48 px bar while it fits; in a narrow pane the words take their own line and
- * the buttons share the next.
+ * the buttons share the next. Three decisions and more leave the line no room beside them, so the
+ * words take a row of their own, unless the bar says (`fit`) that it holds three controls at most:
+ * the words then stay beside them while the row has room for both, and take their own line when it
+ * has not.
  */
 export function PaneFoot({
   follows,
+  fit,
   children,
 }: {
   follows?: React.ReactNode
+  fit?: boolean
   children: React.ReactNode
 }) {
-  // Three decisions and more leave the line no room beside them: it takes a row of its own.
-  const crowded = React.Children.toArray(children).length > 2
+  const crowded = !fit && React.Children.toArray(children).length > 2
   return (
     <div
+      data-slot="pane-foot"
       className={cn(
         'flex min-h-bar flex-wrap items-center gap-x-3 gap-y-2 px-4 py-1.5 @max-md:py-3 @md:pl-7 @max-md:[&>button]:min-w-fit @max-md:[&>button]:flex-1',
-        crowded && 'justify-end py-3',
+        (crowded || fit) && 'justify-end',
+        crowded && 'py-3',
       )}
     >
       {follows ? (
         <p
           title={typeof follows === 'string' ? follows : undefined}
           className={cn(
-            'min-w-0 flex-1 truncate text-sm text-muted-foreground @max-md:basis-full @max-md:whitespace-normal',
+            'min-w-0 truncate text-sm text-muted-foreground @max-md:basis-full @max-md:whitespace-normal',
+            fit ? 'grow' : 'flex-1',
             crowded && 'basis-full whitespace-normal',
           )}
         >
@@ -145,8 +163,68 @@ export function PaneFoot({
       ) : (
         <span className="flex-1 @max-md:hidden" />
       )}
-      {children}
+      {fit ? (
+        // One group, so the wrap is between the words and all the controls, never inside them.
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 @max-md:basis-full @max-md:[&>button]:min-w-fit @max-md:[&>button]:flex-1">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
+  )
+}
+
+/** The icon each decision in a More menu carries. */
+const moreIcons: Record<string, typeof LinkIcon> = { [ASK_SOMEONE]: LinkIcon, Archive: ArchiveIcon }
+
+/**
+ * The decisions a foot has no room for, behind one button. Each says in a line under its name what
+ * it does; a decision that takes the item out of use is last, below a line. It is the foot's
+ * third control at most, so a bar never shows more than three.
+ */
+export function MoreActions({
+  labels,
+  onPick,
+  disabled,
+}: {
+  labels: string[]
+  onPick: (label: string) => void
+  /** The decisions that need the connection, while it is gone. */
+  disabled?: (label: string) => boolean
+}) {
+  return (
+    // Not a direct child of the foot, so a phone's rule that stretches its buttons leaves it alone.
+    <span className="contents">
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon-lg" aria-label="More" />}>
+          <EllipsisIcon aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" side="top" className="w-72">
+          {labels.map((label) => {
+            const Icon = moreIcons[label]
+            return (
+              <React.Fragment key={label}>
+                {label === 'Archive' && labels.length > 1 && <DropdownMenuSeparator />}
+                <DropdownMenuItem
+                  disabled={disabled?.(label)}
+                  onClick={() => onPick(label)}
+                  className="items-start gap-2 py-1.5"
+                >
+                  {Icon && <Icon aria-hidden className="mt-0.5 text-muted-foreground" />}
+                  <span className="flex min-w-0 flex-col">
+                    <span>{label}</span>
+                    {MORE_LINES[label] && (
+                      <span className="text-xs text-muted-foreground">{MORE_LINES[label]}</span>
+                    )}
+                  </span>
+                </DropdownMenuItem>
+              </React.Fragment>
+            )
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
   )
 }
 
