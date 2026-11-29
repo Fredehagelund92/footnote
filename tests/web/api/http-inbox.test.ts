@@ -90,6 +90,7 @@ const feed = (cards: Card[], patch: Partial<Feed> = {}): Feed => ({
   groups: [],
   cards,
   waiting: [],
+  later: [],
   ...patch,
 })
 const domains: Domains = Object.fromEntries(
@@ -253,6 +254,26 @@ describe('the Inbox', () => {
     })
     expect(inbox.opened).toEqual({ p9: true })
     expect(inbox.reviewed).toEqual({ p9: true })
+    // In Later too it goes by its draft, and a suggestion by its own id; a mention keeps its name.
+    const later = (card: string, back = false) => ({
+      card,
+      until: '2026-11-30T00:00:00.000Z',
+      back,
+    })
+    expect(
+      inboxOf(
+        feed([gap, suggestion({ id: 'proposal:p2', proposalId: 'p2' })], {
+          later: [later('gap:g1'), later('proposal:p2', true), later('mention:review:p2')],
+        }),
+        'Jon Abara',
+        domains,
+        now,
+      ).later,
+    ).toEqual({
+      p9: { until: '2026-11-30T00:00:00.000Z', back: false },
+      p2: { until: '2026-11-30T00:00:00.000Z', back: true },
+      'mention:review:p2': { until: '2026-11-30T00:00:00.000Z', back: false },
+    })
     // With no draft yet, the card keeps the service's name and writes context from the editor.
     const [blank] = inboxOf(feed([{ ...gap, draft: null }]), 'Jon Abara', domains, now).cards
     expect(blank).toMatchObject({ id: 'gap:g1', primary: 'Write context' })

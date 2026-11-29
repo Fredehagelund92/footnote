@@ -149,6 +149,10 @@ grant execute on function cl_audience_allows(text[]), cl_item_open(text), cl_ver
 grant insert on decision_undos to :api;
 grant insert, update (read_at) on card_reads to :api;
 grant insert, delete on card_states to :api;
+-- Later (FR-623): a person puts their own cards away until a day, changes the day and brings them
+-- back; only they see their rows. Agents never read it: nothing here is granted to the serving or
+-- the analytics role.
+grant insert, update (until, put_at), delete on card_later to :api;
 grant insert, update (done_at) on setup_marks to :api;
 -- Comments, reactions and mentions (FR-817): people write their own, edit and delete their own, react
 -- once with each of five, mark the mentions of them seen and keep when they last opened a thread;

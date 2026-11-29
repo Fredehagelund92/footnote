@@ -1,8 +1,9 @@
 /**
  * The Inbox of Footnote v1 on the API (docs/product.md, section 5): one read that joins what needs the
  * person, grouped by need (`inbox.feed`), which cards they opened
- * (`cards.markRead`), the one decision a card offers (`cards.decide`), and the setup checklist of a
- * new workspace (`setup.state`). Every count from agents is a count only, and a count under the
+ * (`cards.markRead`), the one decision a card offers (`cards.decide`), the cards they put in Later
+ * until a day (`cards.later`, `cards.bringBack`), and the setup checklist of a new workspace
+ * (`setup.state`). Every count from agents is a count only, and a count under the
  * minimum reads as hidden (FR-614).
  */
 import * as z from 'zod/mini'
@@ -227,6 +228,14 @@ export const waitingSchema = z.object({
   ),
 })
 
+/** A card the person put in Later, and when it comes back (FR-623). */
+export const laterSchema = z.object({
+  card: z.string(),
+  until: z.string(),
+  back: z.boolean(),
+})
+export type Later = z.infer<typeof laterSchema>
+
 export const feedInputSchema = z.object({
   /** Needs me (the default), or All: also what waits on others and what is done. */
   tab: z.optional(z.enum(['needs', 'all'])),
@@ -254,6 +263,12 @@ export const feedSchema = z.object({
   groups: z.array(z.object({ group: z.enum(cardGroups), count: z.number() })),
   cards: z.array(cardSchema),
   waiting: z.array(waitingSchema),
+  /**
+   * Later (FR-623): the cards of this read that the person put away, each with when it comes back,
+   * soonest first. Only for them: another owner of the same card never sees it. `back` once that
+   * time came: the card is back until the person opens or decides it. A decided card is never here.
+   */
+  later: z.array(laterSchema),
 })
 export type Feed = z.infer<typeof feedSchema>
 
@@ -261,6 +276,28 @@ export const cardIdSchema = z.string().check(z.regex(/^[a-z]+:[A-Za-z0-9_.:-]{1,
 export const markCardsReadSchema = z.strictObject({
   cards: z.array(cardIdSchema).check(z.minLength(1), z.maxLength(100)),
 })
+
+/**
+ * Puts cards in Later until a time (FR-623), for the person only: a card already there takes the new
+ * time. The time is a moment, so the app names the start of the day the person picked, in their own
+ * time zone. It is after now and at most LATER_MOST_DAYS ahead.
+ */
+export const putLaterSchema = z.strictObject({
+  cards: z.array(cardIdSchema).check(z.minLength(1), z.maxLength(100)),
+  until: z.iso.datetime({ offset: true }),
+})
+/** Brings cards back from Later now (FR-623). */
+export const bringBackSchema = z.strictObject({
+  cards: z.array(cardIdSchema).check(z.minLength(1), z.maxLength(100)),
+})
+/**
+ * The cards a Later write changed, each with when it was due back before (`was`), so the app takes
+ * the write back exactly: null for a card that was not in Later.
+ */
+export const laterResultSchema = z.object({
+  cards: z.array(z.object({ card: cardIdSchema, was: z.nullable(z.string()) })),
+})
+export type LaterResult = z.infer<typeof laterResultSchema>
 
 export const decideCardSchema = z.strictObject({
   card: cardIdSchema,

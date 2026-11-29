@@ -700,6 +700,9 @@ export const invalidations: {
   decideNames: (input) =>
     input.domain && 'name' in input.domain ? [...inbox, ...workspace] : inbox,
   completeCard: () => inbox,
+  // Later is the person's own: only their Inbox changes.
+  putLater: () => inbox,
+  bringBack: () => inbox,
   publishReview: () => decision,
   publishReviews: () => decision,
   archiveReview: () => decision,

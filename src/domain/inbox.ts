@@ -66,6 +66,20 @@ export const cardKey = {
  */
 export const DRAFT_OLD_DAYS = 30
 
+/**
+ * Later (FR-623): the furthest ahead a person puts a card away, a year. A card is a decision someone
+ * owes, so Later always brings it back; it never keeps it away for good.
+ */
+export const LATER_MOST_DAYS = 366
+
+/** Why a card cannot go in Later until this moment, in words, or null when it can. */
+export function laterRefusal(until: Date, now: Date): string | null {
+  if (Number.isNaN(until.getTime()) || until <= now) return 'Pick a day after today.'
+  if (until.getTime() - now.getTime() > LATER_MOST_DAYS * 86_400_000)
+    return 'Pick a day within a year. Later always brings a card back.'
+  return null
+}
+
 type CardKind =
   | 'proposal'
   | 'gap'

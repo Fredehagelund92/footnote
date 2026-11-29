@@ -40,6 +40,7 @@ import {
 import { libraryIndexSchema } from './schemas.ts'
 
 import {
+  bringBackSchema,
   cardIdSchema,
   decideCardResultSchema,
   decideCardSchema,
@@ -47,7 +48,9 @@ import {
   decideNamesSchema,
   feedInputSchema,
   feedSchema,
+  laterResultSchema,
   markCardsReadSchema,
+  putLaterSchema,
   setupSchema,
   namesSchema,
 } from './inbox.ts'
@@ -1900,6 +1903,26 @@ export const contract = {
       })
       .input(decideCardSchema)
       .output(decideCardResultSchema),
+    later: read
+      .route({
+        method: 'POST',
+        path: '/inbox/cards/later',
+        tags: ['inbox'],
+        summary:
+          'Puts cards in Later until a time, for the person only (FR-623): nobody else sees it, a gap stays open and nothing is decided. Each card says when it was due back before, so the app takes it back exactly',
+      })
+      .input(putLaterSchema)
+      .output(laterResultSchema),
+    bringBack: read
+      .route({
+        method: 'POST',
+        path: '/inbox/cards/later/back',
+        tags: ['inbox'],
+        summary:
+          'Brings cards back from Later now (FR-623). Each card says when it was due back, so the app puts it away again exactly',
+      })
+      .input(bringBackSchema)
+      .output(laterResultSchema),
   },
   questions: {
     copy: review

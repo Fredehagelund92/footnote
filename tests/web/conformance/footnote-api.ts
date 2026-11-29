@@ -1772,6 +1772,34 @@ export function describeFootnoteApi(
       },
     )
 
+    it.skipIf(lacks('signIn', 'inboxPage', 'putLater', 'bringBack', 'undo'))(
+      'puts a card in Later until a day, deciding nothing, and Undo and Bring back take it back',
+      async () => {
+        const card = await cardOf('check')
+        const until = new Date(Date.now() + 3 * 86_400_000).toISOString()
+        const put = await api().putLater({ cards: [card.id], until })
+        const page = await api().inboxPage()
+        expect(page.later[card.id]).toEqual({ until, back: false })
+        // The card still waits where it was: Later is the person's own time, never a decision.
+        expect(page.cards.map((c) => c.id)).toContain(card.id)
+        expect(page.done[card.id]).toBeUndefined()
+        await api().undo({ token: put.undo.token })
+        expect((await api().inboxPage()).later[card.id]).toBeUndefined()
+        // Bring back now, and its Undo puts the card away again until the same day.
+        await api().putLater({ cards: [card.id], until })
+        const back = await api().bringBack({ cards: [card.id] })
+        expect((await api().inboxPage()).later[card.id]).toBeUndefined()
+        await api().undo({ token: back.undo.token })
+        expect((await api().inboxPage()).later[card.id]).toEqual({ until, back: false })
+        await api().bringBack({ cards: [card.id] })
+        const past = new Date(Date.now() - 86_400_000).toISOString()
+        await expect(api().putLater({ cards: [card.id], until: past })).rejects.toMatchObject({
+          kind: 'invalid',
+          message: 'Pick a day after today.',
+        })
+      },
+    )
+
     it.skipIf(lacks('signIn', 'inboxPage', 'markReviewed'))(
       'keeps a suggestion the person read as read, so it can be published with others',
       async () => {

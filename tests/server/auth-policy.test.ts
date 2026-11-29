@@ -216,6 +216,9 @@ const readOperations = [
   'inbox.decideNames',
   'cards.markRead',
   'cards.decide',
+  // Later: a person's own cards, only for them.
+  'cards.later',
+  'cards.bringBack',
   // Ask someone who knows: owners copy a card's link; anyone signed in reads and answers it.
   'questions.copy',
   'questions.read',

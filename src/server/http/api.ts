@@ -1412,6 +1412,16 @@ export function createRouter({
           context.cards.decide(input),
         ),
       ),
+      later: authorized.cards.later.handler(({ context, input }) =>
+        retryWrite(context.tx, idempotencyKey(context), 'cards.later', input, () =>
+          context.cards.later(input),
+        ),
+      ),
+      bringBack: authorized.cards.bringBack.handler(({ context, input }) =>
+        retryWrite(context.tx, idempotencyKey(context), 'cards.bringBack', input, () =>
+          context.cards.bringBack(input.cards),
+        ),
+      ),
     },
     questions: {
       copy: authorized.questions.copy.handler(({ context, input }) =>

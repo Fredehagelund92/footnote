@@ -431,8 +431,11 @@ edition. A decision is never
 deleted: `decisions.round` counts how often its maker undid the same decision on the version
 before, so they may decide it again (`decisions_once_item`).
 
-The Inbox's cards are read from today's records; three tables keep the rest. `card_reads` keeps
-which cards a person opened, only for that person. `card_states` keeps a card closed for every
+The Inbox's cards are read from today's records; four tables keep the rest. `card_reads` keeps
+which cards a person opened, only for that person. `card_later` keeps the cards a person put in
+Later and when each comes back, only for that person too (FR-623): the card stays where it is for
+everyone else and a gap stays open. No job brings a card back: the Inbox read compares the time with
+now, and once it came, opening the card takes its row away. `card_states` keeps a card closed for every
 owner of its domain, such as a report that is not a problem: an owner or an administrator closes
 it as themselves, and only they open it again, inside the undo window. A report is anonymous, so
 its card is named by text (`feedback:<id>`) and nothing joins a person to the report.

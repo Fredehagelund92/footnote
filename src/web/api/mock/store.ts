@@ -41,6 +41,11 @@ export type State = {
   deleted: Record<string, boolean>
   /** Changes made to many items at once, newest first. */
   log: LogEntry[]
+  /**
+   * Cards the signed-in person put in Later, by card, with the moment each comes back (FR-623):
+   * only theirs, so a sign-in starts with none.
+   */
+  later: Record<string, string>
 }
 
 export type Action =
@@ -52,6 +57,8 @@ export type Action =
   | { type: 'reopen'; card: string; restore?: { id: string; edit?: Partial<Fact> } }
   | { type: 'opened'; card: string }
   | { type: 'reviewed'; card: string }
+  /** Later: each card put away until its moment, or brought back (null). */
+  | { type: 'later'; set: Record<string, string | null> }
   | { type: 'send'; sent: Sent }
   | { type: 'withdraw'; id: string }
   | { type: 'published'; id: string }
@@ -89,6 +96,7 @@ export const start: State = {
   viewed: {},
   deleted: {},
   log: [],
+  later: {},
 }
 
 export function reduce(s: State, a: Action): State {
@@ -166,6 +174,14 @@ export function reduce(s: State, a: Action): State {
     }
     case 'opened':
       return s.opened[a.card] ? s : { ...s, opened: { ...s.opened, [a.card]: true } }
+    case 'later': {
+      const later = { ...s.later }
+      for (const [card, until] of Object.entries(a.set)) {
+        if (until) later[card] = until
+        else delete later[card]
+      }
+      return { ...s, later }
+    }
     case 'reviewed':
       return s.reviewed[a.card]
         ? s

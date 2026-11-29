@@ -359,6 +359,8 @@ describe('the API over HTTP', () => {
       '/gaps/{id}',
       '/imports',
       '/inbox/cards/decide',
+      '/inbox/cards/later',
+      '/inbox/cards/later/back',
       '/inbox/cards/read',
       '/inbox/feed',
       '/inbox/names',

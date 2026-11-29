@@ -1521,6 +1521,30 @@
           "path": "/inbox/cards/decide"
         }
       }
+    },
+    "later": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/inbox/cards/later"
+        }
+      }
+    },
+    "bringBack": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/inbox/cards/later/back"
+        }
+      }
     }
   },
   "questions": {

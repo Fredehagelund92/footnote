@@ -1,5 +1,5 @@
 import { ORPCError } from '@orpc/client'
-import type { Card, Feed, Setup } from '../../../contract/inbox.ts'
+import type { Card, Feed, Later, LaterResult, Setup } from '../../../contract/inbox.ts'
 import type { ReportOutcome } from '../../../contract/reports.ts'
 import {
   alertCardDays,
@@ -21,6 +21,7 @@ import {
   cardKey,
   DRAFT_OLD_DAYS,
   groupCounts,
+  laterRefusal,
   parseCardKey,
   setupSteps,
   type CardAction,
@@ -67,12 +68,21 @@ import { missing } from '../../../contract/refusals.ts'
 
   Counts from agents are counts only, with no words and no person (FR-602), and a count under the
   minimum is hidden (FR-614).
+
+  Later (FR-623): a person puts a card away until a time, for themselves only. It decides nothing
+  and changes nothing for anyone else. The read says when each card comes back, and once that time
+  came the card is back until the person opens it, which takes its row away. A decided card is
+  never in Later, by whoever decided it. No job runs.
 */
 
 /** The most words a Nothing written yet card about words Ask could not find names in its title. */
 const WORDS_SHOWN = 3
 
 type Head = { seq: string; label: string; overlay: string }
+
+/** A time as the Later read and writes give it, to the millisecond, so a write is taken back exactly. */
+const laterAt = (column: string) =>
+  `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
 
 /** How long a done card stays under Done. */
 const doneDays = 14
@@ -162,6 +172,16 @@ export function createInboxFeedService(
       [cards],
     )
     return new Set(rows.map((r) => r.card))
+  }
+
+  /** The person's own cards in Later, of those given, soonest back first. */
+  async function later(cards: readonly string[]): Promise<Later[]> {
+    return tx.query<Later>(
+      `select card, ${laterAt('until')} as until, until <= $2::timestamptz as back
+         from card_later where person_id=cl_person() and card=any($1::text[])
+        order by until, card`,
+      [cards, clock.now().toISOString()],
+    )
   }
 
   async function suggestions(areas: readonly string[]): Promise<Card[]> {
@@ -934,6 +954,7 @@ export function createInboxFeedService(
         groups: groupCounts(counted, waits.filter((w) => !w.closed).length),
         cards: sorted,
         waiting: waits,
+        later: await later(sorted.filter((c) => !c.done).map((c) => c.id)),
       }
     },
 
@@ -965,7 +986,43 @@ export function createInboxFeedService(
           )
         marked.push(card)
       }
+      // A card back from Later is the person's again once they open it.
+      await tx.query(
+        'delete from card_later where person_id=cl_person() and card=any($1::text[]) and until<=$2::timestamptz',
+        [marked, clock.now().toISOString()],
+      )
       return { cards: marked }
+    },
+
+    /**
+     * Puts cards in Later until a time, for the person only (FR-623); a card there already takes
+     * the new time. Answers when each was due back before, so the app takes the write back exactly.
+     */
+    async later(input: { cards: readonly string[]; until: string }): Promise<LaterResult> {
+      const now = clock.now()
+      const until = new Date(input.until)
+      const refused = laterRefusal(until, now)
+      if (refused) throw new ORPCError('UNPROCESSABLE_CONTENT', { message: refused })
+      const cards = [...new Set(input.cards)].filter((card) => parseCardKey(card))
+      const rows = await tx.query<{ card: string; was: string | null }>(
+        `with was as (select card, until from card_later where person_id=cl_person() and card=any($1::text[]))
+         insert into card_later (person_id,card,until,put_at)
+         select cl_person(), card, $2::timestamptz, $3::timestamptz from unnest($1::text[]) card
+         on conflict (person_id,card) do update set until=excluded.until, put_at=excluded.put_at
+         returning card, (select ${laterAt('w.until')} from was w where w.card=card_later.card) as was`,
+        [cards, until.toISOString(), now.toISOString()],
+      )
+      return { cards: rows }
+    },
+
+    /** Brings cards back from Later now (FR-623), answering when each was due back. */
+    async bringBack(cards: readonly string[]): Promise<LaterResult> {
+      const rows = await tx.query<{ card: string; was: string }>(
+        `delete from card_later where person_id=cl_person() and card=any($1::text[])
+         returning card, ${laterAt('until')} as was`,
+        [[...new Set(cards)]],
+      )
+      return { cards: rows }
     },
 
     /** A card's one decision (FR-616, FR-618, CON-211, FR-218), with a token that undoes it (FR-227). */
