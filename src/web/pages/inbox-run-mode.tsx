@@ -209,7 +209,7 @@ function RunEnd({
       leading={<RunLeave parts={parts} onLeave={onLeave} />}
       bodyClassName="dock-swap"
     >
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10 @md:px-7 @md:py-12">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10 @md:px-7">
         <h3 className="text-2xl font-semibold text-balance">{heading}</h3>
         {/* Counts of cards, never a zero. */}
         {total > 0 && (
