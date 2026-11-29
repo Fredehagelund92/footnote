@@ -12,6 +12,12 @@ Each card in the Inbox is one line: its icon, its title, its domain when the lis
 
 After you decide a card, the next one that opens is the next in the list you see. When you searched, it stays among the results.
 
+## Shift and Esc clear the filters
+
+2026-11-29
+
+On a page with filters or a search, Shift and Esc clear them all at once: Observability's Overview, Context, Definitions, the Inbox, Ask's chats, Help, People, Integrations and the domains in Settings. It works from the page and from the page's own search box. Esc alone still closes the smallest thing first and never clears a filter. The Clear buttons show the key in their tooltip, and ? lists it.
+
 ## Draft from text, beside the editor, with no AI model
 
 2026-11-28

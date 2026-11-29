@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PlusIcon } from '@/components/icons'
 import { toast } from '@/lib/toast'
 import { PersonAvatar } from '@/components/footnote/bits'
@@ -84,6 +85,7 @@ function Domains() {
   const facts = useFacts()
   const defs = useDefinitions()
   const [q, setQ] = React.useState('')
+  useClearFilters(!!q, () => setQ(''))
   const grid = React.useRef<HTMLDivElement>(null)
   // Sorted by name; the sandbox, which never reaches agents, comes last.
   const ids = [...domainIds]
@@ -125,6 +127,7 @@ function Domains() {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search domains"
               aria-label="Search domains"
+              {...FILTER_FIELD}
               className="w-56 max-w-full"
             />
           )

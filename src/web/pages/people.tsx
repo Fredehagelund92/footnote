@@ -2,6 +2,7 @@ import * as React from 'react'
 import { MailIcon, SearchIcon, UserPlusIcon } from '@/components/icons'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
+import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PersonAvatar } from '@/components/footnote/bits'
 import { Frame, FrameSection } from '@/components/footnote/frame'
 import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
@@ -599,6 +600,7 @@ export function People() {
   const invites = useInvites()
   const { fresh } = useSession()
   const [q, setQ] = React.useState('')
+  useClearFilters(!!q, () => setQ(''))
   const [inviting, setInviting] = React.useState(false)
   const parties: Party[] = [
     ...people.map((p) => ({ kind: 'member' as const, ...p })),
@@ -692,6 +694,7 @@ export function People() {
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search people"
               aria-label="Search people"
+              {...FILTER_FIELD}
               className="max-w-xs pl-8"
             />
           </div>

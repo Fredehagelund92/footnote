@@ -3,6 +3,7 @@ import { andList } from '@domain/family-split'
 import { useWrite } from '@/api/queries'
 import { TypeTile } from '@/components/footnote/definition'
 import { TableBodySkeleton } from '@/components/footnote/list-skeleton'
+import { ClearButton } from '@/components/footnote/clear-button'
 import { Th } from '@/components/footnote/list'
 import { SourceText } from '@/components/footnote/source-text'
 import { TriangleAlertIcon } from '@/components/icons'
@@ -74,9 +75,9 @@ export function DefinitionFamilies({
                     A family is one entry for metrics that differ only by a value, such as one per
                     currency.
                   </p>
-                  <Button variant="outline" className="mt-3" onClick={onClear}>
+                  <ClearButton variant="outline" className="mt-3" onClick={onClear}>
                     Clear search and filters
-                  </Button>
+                  </ClearButton>
                 </td>
               </tr>
             )}

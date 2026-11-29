@@ -168,6 +168,7 @@ export const SHORTCUTS: { group: string; rows: Keys[] }[] = [
       { keys: ['↵'], label: 'Open' },
       { keys: ['X'], or: ['⇧', '↓'], label: 'Select, or select a run as Shift and a click does' },
       { keys: ['/'], or: ['F'], label: 'Search the list; on Overview, add a filter' },
+      { keys: ['⇧', 'Esc'], label: 'Clear the search and filters' },
     ],
   },
   {

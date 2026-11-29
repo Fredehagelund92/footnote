@@ -30,6 +30,7 @@ import {
 import { toast } from '@/lib/toast'
 import { clockTime } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PersonAvatar, WithAction } from '@/components/footnote/bits'
 import { listOf } from '@/model/people'
 import { Mark } from '@/components/footnote/mark'
@@ -843,6 +844,7 @@ function IntegrationsBody({ view }: { view: IntegrationsView }) {
   const { query } = useRoute()
   const state = query.get('state')
   const [text, setText] = React.useState('')
+  useClearFilters(!!text, () => setText(''))
   const q = text.trim().toLowerCase()
   const matches = (c: Connector) => `${c.label} ${c.name} ${c.blurb}`.toLowerCase().includes(q)
   const sources = [...view.sources].sort(catalogOrder)
@@ -900,6 +902,7 @@ function IntegrationsBody({ view }: { view: IntegrationsView }) {
             onChange={(e) => setText(e.target.value)}
             placeholder="Search integrations"
             aria-label="Search integrations"
+            {...FILTER_FIELD}
             className="pl-8 text-sm"
           />
         </div>

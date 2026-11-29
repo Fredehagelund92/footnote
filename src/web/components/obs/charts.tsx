@@ -530,7 +530,8 @@ export function StackedBars({
       e.preventDefault()
       if (cursor?.part && onDrill) drill(cursor.part)
       else keyStep({ from: now, to: now })
-    } else if (e.key === 'Escape' && span) {
+    } else if (e.key === 'Escape' && !e.shiftKey && span) {
+      // Shift and Escape is the filter bar's: it clears the days with every other filter.
       e.preventDefault()
       e.stopPropagation()
       choose(null, 'done')

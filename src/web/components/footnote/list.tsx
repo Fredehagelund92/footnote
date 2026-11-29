@@ -15,12 +15,14 @@ import {
 } from '@/components/icons'
 import { toast } from '@/lib/toast'
 import { openFromRow, type DockKind } from '@/lib/dock'
+import { FILTER_FIELD } from '@/lib/clear-filters'
 import { useListOrder, words } from '@/lib/list'
 import type { Press } from '@/lib/list-motion'
 import { navigate } from '@/lib/router'
 import { flips, startOf, wayOf, type Dir, type SortKey, type Sorting } from '@/lib/sort'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { ClearButton } from '@/components/footnote/clear-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -98,8 +100,9 @@ export function SearchField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          // Escape clears the field, then leaves it; Down goes to the first row.
-          if (e.key === 'Escape') {
+          // Escape clears the field, then leaves it; Down goes to the first row. Shift and Escape
+          // is the page's: it clears the filters too.
+          if (e.key === 'Escape' && !e.shiftKey) {
             e.stopPropagation()
             if (value) onChange('')
             else e.currentTarget.blur()
@@ -114,6 +117,7 @@ export function SearchField({
         }}
         placeholder={placeholder}
         aria-label={placeholder}
+        {...FILTER_FIELD}
         className="pr-8 pl-8 text-sm md:text-sm @max-2xl/main:h-11 @max-2xl/main:text-base pointer-coarse:h-11"
       />
       <Kbd className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 max-md:hidden">
@@ -204,9 +208,14 @@ export function FilterRow({
     <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-1.5 md:px-6">
       {children}
       {count > 1 && (
-        <Button variant="ghost" className="text-muted-foreground" onClick={onClear}>
+        <ClearButton
+          variant="ghost"
+          className="text-muted-foreground"
+          tip="Clear the filters and the search"
+          onClick={onClear}
+        >
           Clear all
-        </Button>
+        </ClearButton>
       )}
     </div>
   )

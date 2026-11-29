@@ -18,10 +18,12 @@ import { api } from '@/api'
 import { ASK_ANCHOR, ASK_ROOM_GAP_PX } from '@/lib/ask-motion'
 import { toApiError } from '@/api/errors'
 import { cn } from '@/lib/utils'
+import { CLEAR_KEYS, FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { DockFrame } from '@/components/dock'
 import { AnswerBody, DraftBanner, Question } from '@/components/footnote/answer'
 import { ResizableAside } from '@/components/resizable-aside'
 import { SiteHeader } from '@/components/site-header'
+import { ClearButton } from '@/components/footnote/clear-button'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -1047,6 +1049,7 @@ function ThreadList({
   const { fresh } = useSession()
   const threadActions = useThreadActions()
   const [search, setSearch] = React.useState('')
+  useClearFilters(!!search, () => setSearch(''))
   // The person's shared links by chat (FR-721): a chat here says until when, and one whose chat
   // is not in this browser (deleted here, or shared from another) is listed on its own to stop.
   const shares = useQuery(chatSharesQuery()).data
@@ -1133,9 +1136,12 @@ function ThreadList({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && search && (e.stopPropagation(), setSearch(''))}
+            onKeyDown={(e) =>
+              e.key === 'Escape' && !e.shiftKey && search && (e.stopPropagation(), setSearch(''))
+            }
             placeholder="Search chats"
             aria-label="Search chats"
+            {...FILTER_FIELD}
             data-search-chats
             className="pr-8 pl-8 text-sm"
           />
@@ -1143,6 +1149,7 @@ function ThreadList({
             <button
               type="button"
               aria-label="Clear the search"
+              aria-keyshortcuts={CLEAR_KEYS}
               onClick={() => setSearch('')}
               className="absolute top-1/2 right-1 grid size-6 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
@@ -1163,13 +1170,13 @@ function ThreadList({
         ) : shown.length === 0 ? (
           <div className="px-2.5 pt-5 text-sm">
             <p className="break-words text-muted-foreground">No chats match “{search.trim()}”.</p>
-            <Button
+            <ClearButton
               variant="link"
               className="mt-1 h-auto p-0 text-sm"
               onClick={() => setSearch('')}
             >
               Clear the search
-            </Button>
+            </ClearButton>
           </div>
         ) : (
           DAYS.map((day) => {

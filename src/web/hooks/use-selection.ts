@@ -84,7 +84,8 @@ export function useSelection(
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || e.defaultPrevented) return
       const t = e.target as Node
-      if (e.key === 'Escape' && count) {
+      // Shift and Escape is the page's: it clears the filters (lib/clear-filters.ts).
+      if (e.key === 'Escape' && !e.shiftKey && count) {
         e.preventDefault()
         clear()
       }

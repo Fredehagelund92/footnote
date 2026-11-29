@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { open } from '@/lib/events'
 import { pageKey } from '@/lib/keys'
+import { CLEAR_KEYS, FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { DOCS_HOME, docHref } from '@/lib/docs'
 import {
   ANSWER_LINES,
@@ -61,6 +62,7 @@ function Ext({ href, children }: { href: string; children: React.ReactNode }) {
 
 function HelpSearch({ q, onChange }: { q: string; onChange: (q: string) => void }) {
   const input = React.useRef<HTMLInputElement>(null)
+  useClearFilters(!!q, () => onChange(''))
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || !pageKey(e)) return
@@ -81,15 +83,19 @@ function HelpSearch({ q, onChange }: { q: string; onChange: (q: string) => void 
         type="search"
         value={q}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && q && (e.stopPropagation(), onChange(''))}
+        onKeyDown={(e) =>
+          e.key === 'Escape' && !e.shiftKey && q && (e.stopPropagation(), onChange(''))
+        }
         placeholder="Search help"
         aria-label="Search help"
+        {...FILTER_FIELD}
         className="pr-16 pl-9 text-sm [&::-webkit-search-cancel-button]:hidden"
       />
       {q ? (
         <button
           type="button"
           aria-label="Clear the search"
+          aria-keyshortcuts={CLEAR_KEYS}
           onClick={() => onChange('')}
           className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
