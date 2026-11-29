@@ -140,10 +140,10 @@ const FOLLOW_SLACK = 24
 const LIFT_MIN = 640
 
 /** What the empty Ask says of who answers: one line in the Ask column. */
-const answeredBySaid: Record<ReturnType<typeof useSession>['answeredBy'], string> = {
+const answeredBySaid: Record<ReturnType<typeof useSession>['answeredBy'], string | null> = {
   model: 'Answers come from what your team wrote and an owner checked.',
   reader: 'No AI model is connected, so answers list what your team wrote and an owner checked.',
-  preview: 'A design preview: answers are made in this browser, with no service and no AI model.',
+  preview: null,
 }
 
 const AskComposer = React.lazy(() =>
@@ -623,9 +623,11 @@ export function AskChat({
                   <h2 className="text-2xl font-medium tracking-tight text-balance">
                     What do you want to know about your metrics?
                   </h2>
-                  <p className="mt-2 text-sm text-balance text-muted-foreground">
-                    {answeredBySaid[answeredBy]}
-                  </p>
+                  {answeredBySaid[answeredBy] && (
+                    <p className="mt-2 text-sm text-balance text-muted-foreground">
+                      {answeredBySaid[answeredBy]}
+                    </p>
+                  )}
                   {/* Whoever hosts the app connects a model where it runs. On a trial that is the
                       admin reading this, so a line of its own leads to how; the line above stays
                       one line. */}

@@ -16,7 +16,7 @@ import sharp from 'sharp'
   with motion reduced; its tour shows three of the docs' beside them. The README's is one wide
   picture in light, as GitHub shows a README on white. The docs' are wide, in light and dark, each
   cropped to the part of the screen its page is about. The web build's demo is the invented
-  company's, and no picture may show the line that says the build is a design preview.
+  company's.
 */
 
 const base = process.env.BASE ?? 'http://localhost:5517'
@@ -228,8 +228,6 @@ async function takeDocsPictures() {
       await shot.prepare?.(page)
       await page.mouse.move(0, 799)
       await page.waitForTimeout(1200)
-      if (await page.getByText('A design preview').filter({ visible: true }).count())
-        throw new Error(`${shot.path} shows that the build is a design preview`)
       const png = await page.screenshot({ clip: await shot.clip(page) })
       const name = `${shot.name}-${colorScheme}.webp`
       await sharp(png)

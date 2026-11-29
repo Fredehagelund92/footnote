@@ -239,9 +239,9 @@ function ReadLine({
 const chosenWords = (chosen: ChosenPeriodInput | undefined, days: string) =>
   typeof chosen === 'string' && chosen !== 'any date' ? `${chosen} (${days})` : days
 
-/** The days on the read line, as a chip. */
+/** The days on the read line, as a chip: as tall as the noun chips beside it (24px at the least). */
 const periodChip =
-  'inline-flex items-center rounded-sm bg-muted px-1.5 py-px font-medium text-foreground'
+  'inline-flex min-h-6 items-center rounded-sm bg-muted px-1.5 py-px font-medium text-foreground'
 
 /**
  * The period a question was asked again at, under it until its answer says how it was read
