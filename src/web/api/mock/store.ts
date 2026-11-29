@@ -1,6 +1,7 @@
 import type { Fact, LogEntry, Sent } from '@/model/items'
 import type { Outcome } from '@/model/inbox'
 import { setupSteps } from '@/lib/setup'
+import { demoLanding } from '@/lib/demo-profiles'
 import { cards } from './data/inbox'
 import { reviews } from './data/review'
 import { ABOUT_BUSINESS_STARTER } from '@domain/about-business'
@@ -80,8 +81,15 @@ export type Action =
   | { type: 'setupStep'; step: string }
   | { type: 'about'; text: string }
 
+/**
+ * Who the mock opens as: the admin the hosted demo opens as, who has no agent of their own, so the
+ * Connect your AI line shows on first load. The journeys open as Jon (`VITE_MOCK_START_AS`), who
+ * has one.
+ */
+const opensAs = import.meta.env.VITE_MOCK_START_AS || demoLanding.name
+
 export const start: State = {
-  user: 'Jon Abara',
+  user: opensAs,
   install: 'normal',
   fresh: false,
   setup: {},
