@@ -22,6 +22,7 @@ import {
   assumedDate,
   asksDefinition,
   extractScope,
+  leftOver,
   readQuestion,
   type ResolvedScope,
   type ScopeIssue,
@@ -1635,7 +1636,10 @@ export function createToolService(
             'max_bytes',
             'The required report cannot fit this size limit. Increase max_bytes.',
           )
-        const topic = resolution.scope ? topicFor(resolution.scope, bundle.metricArea) : null
+        // Words left over make the call Partly read: a topic of its own, by count, never the words.
+        const topic = resolution.scope
+          ? topicFor(resolution.scope, bundle.metricArea, leftOver(scope) > 0)
+          : null
         remember(delivery, topic?.area ?? null)
         record({
           kind: 'delivery',

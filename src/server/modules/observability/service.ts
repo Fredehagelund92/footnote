@@ -175,6 +175,8 @@ type TopicRow = {
   values: string[]
   dimensions: string[]
   month: string
+  /** Its question had words left over (FR-604): counted as Partly read, never as this topic. */
+  partly: boolean
   state: string
   calls: number
 }
@@ -185,9 +187,20 @@ const topicName = (
   names: Map<string, string>,
 ) => topicWords(topic, (key) => names.get(key) ?? fallbackName(key))
 
-/** A topic's scope without its month: the months of one subject read as one row (FR-606). */
-const subjectOf = (t: Pick<TopicRow, 'area' | 'metrics' | 'values' | 'dimensions'>) =>
-  [t.area ?? '', t.metrics.join(','), t.values.join(','), t.dimensions.join(',')].join('|')
+/**
+ * A topic's scope without its month: the months of one subject read as one row (FR-606). A partly
+ * read topic is a subject of its own, so it never joins the clean one it resembles.
+ */
+const subjectOf = (
+  t: Pick<TopicRow, 'area' | 'metrics' | 'values' | 'dimensions'> & { partly?: boolean },
+) =>
+  [
+    t.area ?? '',
+    t.metrics.join(','),
+    t.values.join(','),
+    t.dimensions.join(','),
+    ...(t.partly ? ['partly'] : []),
+  ].join('|')
 
 /** What a view counts: its days, one domain or every one the reader sees, one kind of agent or all. */
 type ViewInput = { range: number; areaId?: string; agent?: AppFamily }
@@ -252,14 +265,14 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
     return tx.query<TopicRow>(
       `select t.id::text, t.area_id as area, t.metric_keys as metrics, t.value_keys as values,
               t.dimension_keys as dimensions, to_char(t.month, 'YYYY-MM') as month,
-              d.answer_state as state, count(*)::int as calls
+              t.partly_read as partly, d.answer_state as state, count(*)::int as calls
          from deliveries d join topics t on t.id = d.topic_id
         where d.caller = 'agent' and d.answer_state in ('grounded','partial','conflict','stale','missing')
           and d.delivered_hour >= $1::date and d.delivered_hour < $2::date
           and ($3::text is null or d.app_family = $3)
           and (case when $4::text[] is null then $5 else t.area_id = any($4) end)
-        group by 1, 2, 3, 4, 5, 6, 7
-        order by 1, 7`,
+        group by 1, 2, 3, 4, 5, 6, 7, 8
+        order by 1, 8`,
       [from, to, agent ?? null, areas, admin],
     )
   }
@@ -490,7 +503,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
                 (select count(*)::int from deliveries d join topics x on x.id = d.topic_id
                   where x.area_id is not distinct from t.area_id and x.metric_keys = t.metric_keys
                     and x.value_keys = t.value_keys and x.dimension_keys = t.dimension_keys
-                    and d.caller = 'agent' and d.answer_state = 'missing'
+                    and not x.partly_read and d.caller = 'agent' and d.answer_state = 'missing'
                     and d.delivered_hour >= $3::date and d.delivered_hour < $4::date) as missing,
                 coalesce(p.state, 'none') as state, p.proposal
            from gaps g join topics t on t.id = g.topic_id
@@ -833,6 +846,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
         notFound: [],
         notFoundTopics: [],
         couldNotRead: null,
+        partlyRead: { total: 0, atLeast: 0 },
         publishes: [],
         agents: [],
       }
@@ -866,19 +880,25 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
       }))
       const weekView = input.range === 7 ? view : topicView(weekCounted, least)
       const missingOf = new Map<string, number>()
+      // A partly read topic is no subject that found nothing: it may have asked about another.
       for (const t of weekCounted)
-        missingOf.set(t.subject, (missingOf.get(t.subject) ?? 0) + t.counts.missing)
+        if (!week.get(t.id)!.partly)
+          missingOf.set(t.subject, (missingOf.get(t.subject) ?? 0) + t.counts.missing)
       const notFound = weekView.subjects.filter((s) => (missingOf.get(s.key) ?? 0) >= least)
 
       const topicOf = await describer(r, [...week.keys()])
       const weekShownOf = new Map(weekView.topics.map((t) => [t.id, t]))
       const weekSubjects = new Map(weekView.subjects.map((g) => [g.key, g] as const))
-      const listed = listedOf(r, topicOf)
+      const every = listedOf(r, topicOf)
+      const count = counter(disclosedOf(r, every))
+      // Partly read topics are one line, by their shown counts alone, and never a row (FR-604).
+      const partly = every.filter((t) => r.now.get(t.topic.id)!.partly)
+      const listed = every.filter((t) => !r.now.get(t.topic.id)!.partly)
+      const partlyRead = count.asked(partly.map((t) => t.filter))
       const kept = input.filters?.length
         ? listed.filter((t) => passes(t.filter, input.filters!))
         : listed
       const keptSubjects = new Set(kept.map((t) => t.filter.subject))
-      const count = counter(disclosedOf(r, listed))
 
       // Calls that could not be read have no topic, so no domain: an administrator's whole view only.
       let couldNotRead: number | null = null
@@ -952,6 +972,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
           s.topics.map((id) => topicOf(week.get(id)!, weekShownOf.get(id)!, weekSubjects)),
         ),
         couldNotRead,
+        partlyRead: { total: partlyRead.total, atLeast: partlyRead.atLeast },
         publishes,
         agents,
       }
@@ -1111,9 +1132,10 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
         [end],
       )
       return {
-        subjects: subjects.map((s) => {
-          const { metrics, values, dimensions } = parts.get(s.key)!
-          return { ...s, metrics, values, dimensions }
+        // A partly read subject is said as no topic: it may have asked about something else.
+        subjects: subjects.flatMap((s) => {
+          const { metrics, values, dimensions, partly } = parts.get(s.key)!
+          return partly ? [] : [{ ...s, metrics, values, dimensions }]
         }),
         domains: readerDomains(views),
         minimum: least,

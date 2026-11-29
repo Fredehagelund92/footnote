@@ -45,6 +45,7 @@ describe('a topic (FR-604)', () => {
       values: ['val:market/norway'],
       dimensions: [],
       month: '2026-08-01',
+      partly: false,
     })
     expect(
       topicFor(
@@ -55,6 +56,14 @@ describe('a topic (FR-604)', () => {
       key: 'finance|metric:orders||2026-08|dim:market,dim:product',
       dimensions: ['dim:market', 'dim:product'],
     })
+  })
+
+  it('is a topic of its own when words were left over, marked last in its key', () => {
+    const scope = { metrics: ['metric:orders'], filters: { 'dim:product': [] }, window }
+    const clean = topicFor(scope, { 'metric:orders': 'finance' })
+    const partly = topicFor(scope, { 'metric:orders': 'finance' }, true)
+    expect(partly).toEqual({ ...clean, key: `${clean.key}|partly`, partly: true })
+    expect(partly.key).toBe('finance|metric:orders||2026-08|dim:product|partly')
   })
 
   it('takes the one area its metrics belong to, as an assistant rating does (FR-712)', () => {

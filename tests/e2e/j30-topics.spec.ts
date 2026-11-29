@@ -2,7 +2,7 @@ import { expect, go, inMockUntil, onMockOnly, test } from './go.ts'
 
 // J30: topics as the real key has them. A topic is an exact scope with its month; grouping only joins
 // rows for reading; a month under 5 is never given away; a gap counts across a month edge; calls
-// that could not be read are counted, never their words.
+// that could not be read, or were read only in part, are counted, never their words.
 
 test('Overview groups topics by metric and values, opens to the months, and never gives a small month away', async ({
   page,
@@ -45,6 +45,11 @@ test('Overview groups topics by metric and values, opens to the months, and neve
   await expect(page.getByRole('row').filter({ hasText: 'Could not be read' })).toContainText(
     '9 calls',
   )
+  // Calls with words left over are one line of their own, never a row of the topic they resemble
+  // (the service's in tests/integration/partly-read.test.ts).
+  await onMockOnly('partly read calls, which the demo week does not seed', () =>
+    expect(page.getByRole('row').filter({ hasText: 'Partly read' })).toContainText('9 calls'),
+  )
 })
 
 test('Overview shows each exact topic, or a domain at a time, and filters by month', async ({
@@ -79,6 +84,7 @@ test('a gap counts across a month edge: Overview, Alerts and the Inbox', async (
   await expect(germany).toContainText('Counted across two months')
   // Calls that could not be read have no topic, so only the whole list says them.
   await expect(page.getByRole('row').filter({ hasText: 'Could not be read' })).toHaveCount(0)
+  await expect(page.getByRole('row').filter({ hasText: 'Partly read' })).toHaveCount(0)
   await go(page, '/observability')
   await expect(page.getByRole('row').filter({ hasText: 'Could not be read' })).toContainText(
     '9 calls',

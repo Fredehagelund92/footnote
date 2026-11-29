@@ -98,6 +98,12 @@ export type UnknownValueWord = {
  */
 export type NamesRead = { loose?: LooseName[]; unread?: UnreadWord[]; values?: UnknownValueWord[] }
 /**
+ * How many words of a question were left over: read as no name Footnote knows, said to the agent as
+ * unread or as a value it does not have. A topic with any is Partly read (FR-604); only the count
+ * is ever kept, never the words (FR-602).
+ */
+export const leftOver = (read: NamesRead) => (read.unread?.length ?? 0) + (read.values?.length ?? 0)
+/**
  * Values a typed filter named on a dimension that has no values in the vocabulary. No item can be
  * about one of its values then, so the filter is read for every value, as the dimension named
  * without one, and the reply says so (`unkeptSay`): never a refusal with nothing to choose from.

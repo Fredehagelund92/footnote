@@ -31,7 +31,16 @@ const columns = {
     'answer_state',
     'app_family',
   ],
-  topics: ['id', 'key', 'area_id', 'metric_keys', 'value_keys', 'month', 'dimension_keys'],
+  topics: [
+    'id',
+    'key',
+    'area_id',
+    'metric_keys',
+    'value_keys',
+    'month',
+    'dimension_keys',
+    'partly_read',
+  ],
   gaps: [
     'id',
     'ref',

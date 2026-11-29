@@ -20,6 +20,11 @@ export type GapTopic = {
   /** Dimensions the question named without a value (FR-604). */
   dimensions: string[]
   month: string
+  /**
+   * The question had words left over that named nothing Footnote knows (FR-604): a topic of its
+   * own, never the clean topic it resembles, and counted as Partly read, never by its words.
+   */
+  partly: boolean
 }
 
 /**
@@ -34,10 +39,14 @@ export function areaOfMetrics(
   return areas.size === 1 ? [...areas][0]! : null
 }
 
-/** The topic of a resolved scope. Built from the scope alone, never from question text. */
+/**
+ * The topic of a resolved scope. Built from the scope alone, never from question text: `partly`
+ * says only that some words were left over (`leftOver`), never which.
+ */
 export function topicFor(
   scope: { metrics: string[]; filters: Record<string, string[]>; window: { start: string } },
   metricArea: Record<string, string>,
+  partly = false,
 ): GapTopic {
   const metrics = [...scope.metrics].sort()
   const values = [...new Set(Object.values(scope.filters).flat())].sort()
@@ -48,19 +57,21 @@ export function topicFor(
   const area = areaOfMetrics(metrics, metricArea)
   const month = scope.window.start.slice(0, 7) + '-01'
   return {
-    // The dimensions segment is added only when there are any.
+    // The dimensions segment is added only when there are any, and the partly read mark last.
     key: [
       area ?? '',
       metrics.join(','),
       values.join(','),
       month.slice(0, 7),
       ...(dimensions.length ? [dimensions.join(',')] : []),
+      ...(partly ? ['partly'] : []),
     ].join('|'),
     area,
     metrics,
     values,
     dimensions,
     month,
+    partly,
   }
 }
 

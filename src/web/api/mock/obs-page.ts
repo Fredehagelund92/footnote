@@ -84,6 +84,7 @@ function empty(state: ObsState, range: Range, last: number): ObsData {
     domains: [],
     notFound: { subjects: [], topics: [] },
     couldNotRead: null,
+    partlyRead: { total: 0, atLeast: 0 },
     publishes: [],
     agents: [],
     feedback: null,
@@ -281,6 +282,14 @@ export function obsPage(fixture: Fixture, view: View, reader: Reader): ObsData {
       reader.admin && !domain
         ? visibleCount(engine.couldNotRead({ range, agent, scale }), min)
         : null,
+    // Topics of their own in the domains the reader sees, as the topics list is: one count.
+    partlyRead: {
+      total: visibleCount(
+        engine.partlyRead({ range, agent, scale }, reader.admin ? null : reader.owns),
+        min,
+      ),
+      atLeast: 0,
+    },
     publishes: engine.publishesIn({ range, domain }),
     agents: reader.admin
       ? agentCounts.map((a, i) => ({ name: a.name, count: agentShown[i] ?? null }))

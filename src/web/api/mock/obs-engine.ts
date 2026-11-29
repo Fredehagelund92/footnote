@@ -129,6 +129,8 @@ export type ObsData = {
   agents: AgentWeek[]
   /** Calls this week that could not be read: no topic, so in no domain. */
   couldNotRead: number
+  /** Calls this week whose question had words left over, by domain: topics of their own. */
+  partlyRead: Partial<Record<DomainId, number>>
   /** The values of the Market dimension: a topic's place is a market or something else. */
   markets: string[]
   reports: Report[]
@@ -224,6 +226,7 @@ export function observability(data: ObsData) {
     topics: TOPICS,
     agents: AGENTS,
     couldNotRead: COULD_NOT_READ,
+    partlyRead: PARTLY_READ,
     markets,
     speedDays: SPEED_DAYS,
     speedWeeks: SPEED_WEEKS,
@@ -452,6 +455,14 @@ export function observability(data: ObsData) {
     return Math.round((COULD_NOT_READ * total(numbersOf(v).counts)) / WEEK_TOTAL)
   }
 
+  /** Calls in a range whose question had words left over, in the domains given (every one: null). */
+  function partlyRead(v: View, domains: readonly DomainId[] | null) {
+    const week = Object.entries(PARTLY_READ)
+      .filter(([d]) => !domains || domains.includes(d))
+      .reduce((n, [, calls]) => n + (calls ?? 0), 0)
+    return Math.round((week * total(numbersOf({ ...v, domain: undefined }).counts)) / WEEK_TOTAL)
+  }
+
   /** The days or weeks the speed chart draws for a range, with their labels. */
   function speedOf(range: number) {
     const reply = SPEED_RANGES[range] ?? { median: null, p95: null }
@@ -486,6 +497,7 @@ export function observability(data: ObsData) {
     topicMonths,
     notFoundGroups,
     couldNotRead,
+    partlyRead,
     speedOf,
   }
 }

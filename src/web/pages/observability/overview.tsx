@@ -310,8 +310,10 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
     return () => window.removeEventListener('keydown', onPageKey)
   }, [])
   const topics = group === 'none' ? rows.length : obs.rollUp(rows).length
-  // Calls that could not be read have no topic, so they show only when nothing narrows the list.
+  // Calls that could not be read have no topic, and partly read ones are kept out of the topics,
+  // so both show only when nothing narrows the list.
   const unread = !narrow ? obs.data.couldNotRead : 0
+  const partly = !narrow ? obs.data.partlyRead : { total: 0, atLeast: 0 }
 
   const { fields, facets } = useFacets(obs, domainList, me.admin, on, chosen, view.owned)
   const words = (key: FilterKey, v: string) => valueWords(key, v, domains)
@@ -542,6 +544,7 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
             view={view}
             peeked={peeked}
             unread={unread}
+            partly={partly}
             list={topicRows}
             empty={
               <>

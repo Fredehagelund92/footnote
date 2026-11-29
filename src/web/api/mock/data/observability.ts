@@ -173,6 +173,12 @@ const TOPICS: Topic[] = [
  */
 const COULD_NOT_READ = 9
 
+/**
+ * Calls this week whose question had words left over, by domain: a market the definitions do not
+ * have, a typo. Each is a topic of its own, counted on one line, never as a row and never the words.
+ */
+const PARTLY_READ: Partial<Record<DomainId, number>> = { sales: 7, marketing: 2 }
+
 /** Kinds of agent, never a person: the name an agent gives itself is mapped to a fixed list. */
 const AGENTS: AgentWeek[] = [
   { name: 'Claude Code', week: 58 },
@@ -419,6 +425,7 @@ export function obsData(state: ObsState): ObsData {
     topics: TOPICS,
     agents: AGENTS,
     couldNotRead: COULD_NOT_READ,
+    partlyRead: PARTLY_READ,
     markets,
     reports: REPORTS,
     ratings: ratingsOf(),

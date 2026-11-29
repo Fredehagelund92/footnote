@@ -276,6 +276,7 @@ const emptyView = {
   domains: [],
   narrowed: null,
   couldNotRead: null,
+  partlyRead: { total: 0, atLeast: 0 },
   publishes: [],
   agents: [],
 } as unknown as ObsAgents

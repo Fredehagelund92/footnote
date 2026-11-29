@@ -207,6 +207,11 @@ export const obsAgentsSchema = z.object({
   notFoundTopics: z.array(obsTopicSchema),
   /** Calls that could not be read: no metric and no value, so no topic and no domain. */
   couldNotRead: shown,
+  /**
+   * Calls whose question had words left over, read as nothing in the definitions (FR-604): the
+   * topics of their own they have, added up from shown counts alone, never a row of the topics.
+   */
+  partlyRead: shownSum,
   publishes: z.array(
     z.object({
       at: z.string(),

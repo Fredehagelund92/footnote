@@ -43,6 +43,7 @@ export function TopicTable({
   view,
   peeked,
   unread,
+  partly,
   list,
   empty,
 }: {
@@ -55,6 +56,8 @@ export function TopicTable({
   peeked?: string
   /** Calls that could not be read in this range, to say under the topics. */
   unread: Count
+  /** Calls whose question had words left over, topics of their own, to say under the topics. */
+  partly: { total: Count; atLeast: number }
   /** Holds the rows, for the page's list keys (lib/list.ts). */
   list?: React.Ref<HTMLTableSectionElement>
   empty?: React.ReactNode
@@ -170,23 +173,50 @@ export function TopicTable({
             </React.Fragment>
           )
         })}
+        {partly.total !== 0 && (
+          <CallsLine
+            cols={cols}
+            name="Partly read"
+            calls={groupCount({ visible: partly.total, shown: partly.atLeast })}
+          >
+            Some words named nothing in the definitions, so these are kept out of the topics.
+            Counted, never the words.
+          </CallsLine>
+        )}
         {unread !== 0 && (
-          <tr className="h-9 border-t bg-muted/30 text-sm">
-            <td colSpan={cols} className="px-4 py-2 md:px-5">
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <CircleHelpIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="font-medium">Could not be read</span>
-                <span className="tabular-nums">{shownCount(unread)} calls</span>
-                <span className="text-xs text-muted-foreground">
-                  Named no metric and no value from the definitions, so they have no topic. Counted,
-                  never the words.
-                </span>
-              </span>
-            </td>
-          </tr>
+          <CallsLine cols={cols} name="Could not be read" calls={shownCount(unread)}>
+            Named no metric and no value from the definitions, so they have no topic. Counted, never
+            the words.
+          </CallsLine>
         )}
       </tbody>
     </table>
+  )
+}
+
+/** A line under the topics for calls that are in none of them: how many, and why, never the words. */
+function CallsLine({
+  cols,
+  name,
+  calls,
+  children,
+}: {
+  cols: number
+  name: string
+  calls: string
+  children: React.ReactNode
+}) {
+  return (
+    <tr className="h-9 border-t bg-muted/30 text-sm">
+      <td colSpan={cols} className="px-4 py-2 md:px-5">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <CircleHelpIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="font-medium">{name}</span>
+          <span className="tabular-nums">{calls} calls</span>
+          <span className="text-xs text-muted-foreground">{children}</span>
+        </span>
+      </td>
+    </tr>
   )
 }
 
