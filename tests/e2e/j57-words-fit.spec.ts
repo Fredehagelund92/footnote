@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test'
 import { expect, go, test } from './go.ts'
 
-// J57: a word is cut only when the room is gone. An Inbox title that fits in two lines is not cut
-// to one, and a Context row's scope chips keep their words (a market or a domain is data) while
-// the room allows: when the column is tight the metric chip gives way first.
+// J57: a word is cut only when the room is gone. On a phone an Inbox title that fits in two lines
+// is not cut to one; on a wide list a card is one line, and a title cut there says all of itself
+// when its row is reached. A Context row's scope chips keep their words (a market or a domain is
+// data) while the room allows: when the column is tight the metric chip gives way first.
 
 /**
  * What is cut inside `scope` while room was left: a text that an ellipsis shortens on one line,
@@ -31,10 +32,15 @@ for (const viewport of [
   test.describe(`at ${viewport.width} px`, () => {
     test.use({ viewport })
 
-    test('no Inbox title or sentence is cut while two lines would hold it', async ({ page }) => {
+    test('an Inbox title cut on its one line says all of itself', async ({ page }) => {
       await go(page, '/inbox')
-      await expect(page.locator('[data-row-open]').first()).toBeVisible()
-      expect(await cutWords(page, '[data-row-open]')).toEqual([])
+      const rows = page.locator('[data-row-open]')
+      await expect(rows.first()).toBeVisible()
+      const cut = await cutWords(page, '[data-row-open]')
+      expect(cut.length).toBeGreaterThan(0)
+      // Under the pointer, the tooltip holds the whole title.
+      await rows.getByText(cut[0]!, { exact: true }).first().hover()
+      await expect(page.locator('[data-slot=tooltip-content]')).toContainText(cut[0]!)
     })
 
     test('no scope chip of a market, a domain or a dimension is cut', async ({ page }) => {
@@ -52,3 +58,13 @@ for (const viewport of [
     })
   })
 }
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('no Inbox title is cut while two lines would hold it', async ({ page }) => {
+    await go(page, '/inbox')
+    await expect(page.locator('[data-row-open]').first()).toBeVisible()
+    expect(await cutWords(page, '[data-row-open]')).toEqual([])
+  })
+})

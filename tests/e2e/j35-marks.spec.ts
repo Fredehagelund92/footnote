@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test'
-import { card, expect, go, onMockOnly, test } from './go.ts'
+import { card, expect, go, onMockOnly, showEveryCard, test } from './go.ts'
 
 // J35, marked text: colour that means something, and only that (components/footnote/mark.tsx). The
 // Inbox marks what a suggestion needs on its row, once; a review's clash says what to do; a
@@ -18,7 +18,7 @@ test('the Inbox marks what a suggestion needs, once on its row, and only on the 
 }) => {
   await go(page, '/inbox')
   const rows = page.locator('li[data-row]')
-  await expect(rows.first()).toBeVisible()
+  await showEveryCard(page)
   const clash = page.locator(`[data-row="${card('sug-sofia-clash')}"]`)
   await expect(clash.locator('mark[data-mark=needs]')).toHaveText(
     /^About the same thing as \d+ published items?$/,

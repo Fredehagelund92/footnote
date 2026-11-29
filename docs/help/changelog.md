@@ -1,8 +1,16 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-11-28
+reviewed: 2026-11-29
 ---
+
+## The Inbox fits more cards on a screen
+
+2026-11-29
+
+Each card in the Inbox is one line: its icon, its title, its domain when the list is wide enough, and when it came in. On a phone, or in a narrow list, who sent it shows on a second line. A group shows its first six cards, then Show more. J and K go past the six without it.
+
+After you decide a card, the next one that opens is the next in the list you see. When you searched, it stays among the results.
 
 ## Draft from text, beside the editor, with no AI model
 

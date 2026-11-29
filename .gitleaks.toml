@@ -40,3 +40,9 @@ description = "Not a secret: the generated digest of the OpenAPI document (scrip
 condition = "AND"
 paths = ['''^src/web/api/api-version\.json$''']
 regexes = ['''^[0-9a-f]{16}$''']
+
+[[allowlists]]
+description = "Not a secret: the Shift+Escape key name, which the filter clearing code and its e2e spec name"
+condition = "AND"
+paths = ['''^src/web/lib/clear-filters\.ts$''', '''^tests/e2e/j165-shift-escape-clears-filters\.spec\.ts$''']
+regexes = ['''^Shift\+Escape$''']
