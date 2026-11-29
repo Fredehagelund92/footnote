@@ -104,7 +104,6 @@ describe('the Inbox', () => {
       id: 'p1',
       type: 'suggestion',
       domain: 'area_sales',
-      for: 'Jon Abara',
       when: 'Today, 09:12',
       title: 'Units sold excludes test accounts',
       line: 'A change from Ines Duarte.',
@@ -113,6 +112,8 @@ describe('the Inbox', () => {
       suggestion: { from: 'Ines Duarte', factId: 'itm_units01' },
     })
     expect(cards[0]?.suggestion?.agent).toBeUndefined()
+    // A domain's card names no one: the read gave it to every owner of the domain and every admin.
+    expect(cards[0]).not.toHaveProperty('for')
   })
 
   it("reads the person's own drafts card: how many, and why they wait (FR-230)", () => {

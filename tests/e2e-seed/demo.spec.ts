@@ -60,7 +60,9 @@ test('a new install of the demo: sign in, and every main screen draws on its dat
   await drawn(page, 'Inbox')
   // The demo's present (db/seed/story.ts): what agents asked this week, the suggestions waiting
   // for the owner of Sales and the conflict, not the setup checklist of a new install.
-  await expect(page.getByText(/This week agents asked \d+ times/)).toBeVisible()
+  await expect(
+    page.getByText(/Across the workspace, agents asked \d+ times this week/),
+  ).toBeVisible()
   const inbox = page.getByRole('main')
   await expect(inbox.getByText('Units sold excludes test accounts').first()).toBeVisible()
   await expect(inbox.getByText(/Orders in United Kingdom, October 2026: conflict/)).toBeVisible()

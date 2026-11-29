@@ -166,7 +166,7 @@ function gapLine(times: number | null, told: number): string {
 
 function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => string): InboxCard {
   // Names can belong to no domain; every other card belongs to one.
-  const base = { id: idOf(card), domain: card.areaId ?? '', for: me, when: whenWords(card.at, now) }
+  const base = { id: idOf(card), domain: card.areaId ?? '', when: whenWords(card.at, now) }
   switch (card.group) {
     case 'names':
       return {
@@ -191,6 +191,7 @@ function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => s
       return {
         ...base,
         type: 'drafts',
+        for: me,
         ...draftsWords(counts),
         detail: '',
         primary: 'Publish all',

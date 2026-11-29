@@ -51,12 +51,13 @@ test('after a decision the next card is one the search shows', async ({ page }) 
   await onMockOnly('search words', async () => {
     await go(page, '/inbox')
     await page.getByRole('textbox', { name: 'Search the Inbox' }).fill('check date')
-    await expect(page.locator(rows)).toHaveCount(2)
-    await page.locator(`[data-row-open="${card('check-returns')}"]`).click()
+    // Jon is an admin: the checks of every domain are his, Marketing's too.
+    await expect(page.locator(rows)).toHaveCount(3)
+    await page.locator(`[data-row-open="${card('check-italy')}"]`).click()
     await page.locator('button[data-primary]').click()
-    // Not the mention at the top of Needs me, which the search leaves out.
+    // Nothing below it: the first above, not the mention at the top of Needs me, which the search leaves out.
     await expect(page).toHaveURL(new RegExp(`card=${card('look-sales')}`))
-    await expect(page.locator(rows)).toHaveCount(1)
+    await expect(page.locator(rows)).toHaveCount(2)
   })
 })
 

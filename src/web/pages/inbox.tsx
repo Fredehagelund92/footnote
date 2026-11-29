@@ -1415,34 +1415,36 @@ function DraftsDetail({ card, nav, next }: { card: InboxCard; nav: PaneNav; next
 
 /**
  * What agents asked this week, in counts only: the quiet sign that it is working. The week is the
- * last 7 full days, so on the day an agent first asks, the line says it asked today.
+ * last 7 full days, so on the day an agent first asks, the line says it asked today. It counts the
+ * whole workspace, whoever reads it, and says so.
  */
 function WeekLine() {
   const { week } = useInbox()
   if (week.asked === 0)
     return week.askedToday ? (
-      <>Agents asked today, for the first time this week.</>
+      <>Across the workspace, agents asked today, for the first time this week.</>
     ) : (
-      <>Agents asked nothing this week.</>
+      <>Across the workspace, agents asked nothing this week.</>
     )
   // As Ask's Asked this week says it: a floor when the total would give a small count away.
   if (week.asked === null)
     return week.askedAtLeast >= 5 ? (
-      <>This week agents asked {week.askedAtLeast}+ times.</>
+      <>Across the workspace, agents asked {week.askedAtLeast}+ times this week.</>
     ) : (
-      <>This week agents asked fewer than 5 times.</>
+      <>Across the workspace, agents asked fewer than 5 times this week.</>
     )
   if (week.found === null || week.nothing === null)
-    return <>This week agents asked {week.asked} times.</>
+    return <>Across the workspace, agents asked {week.asked} times this week.</>
   const most = week.mostAbout ? `, most about ${week.mostAbout}` : ''
   return (
     <>
       <span className="max-sm:hidden">
-        This week agents asked {week.asked} times. {week.found} found something written down;{' '}
-        {week.nothing} found nothing written down{most}.
+        Across the workspace, agents asked {week.asked} times this week. {week.found} found
+        something written down; {week.nothing} found nothing written down{most}.
       </span>
       <span className="sm:hidden">
-        Agents asked {week.asked} times this week; {week.nothing} found nothing written down.
+        Across the workspace, agents asked {week.asked} times this week; {week.nothing} found
+        nothing written down.
       </span>
     </>
   )

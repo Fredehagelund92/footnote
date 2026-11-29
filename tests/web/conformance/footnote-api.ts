@@ -1758,10 +1758,14 @@ export function describeFootnoteApi(
         const live = await signedIn()
         const [inbox, page] = [await live.getInbox(), await live.inboxPage()]
         expect(inbox.cards.map((c) => c.id)).toEqual(page.cards.map((c) => c.id))
-        const mine = inbox.cards.filter((c) => c.for === person)
         const reviews = await live.getReviews()
         expect(new Set(reviews.map((r) => r.id)).size).toBe(reviews.length)
-        for (const card of mine.filter((c) => c.type === 'suggestion'))
+        // An admin's Inbox holds every domain's suggestions, their own too; one they sent may
+        // open as theirs, waiting on its owner (J62), so it is left out here.
+        const others = inbox.cards.filter(
+          (c) => c.type === 'suggestion' && c.suggestion?.from !== person,
+        )
+        for (const card of others)
           expect(
             reviews.map((r) => r.id),
             card.id,
@@ -1785,7 +1789,7 @@ export function describeFootnoteApi(
     async function cardOf(type: CardType): Promise<InboxCard> {
       await api().signIn({ name: person })
       const inbox = await api().inboxPage()
-      const card = inbox.cards.find((c) => c.type === type && c.for === person && !inbox.done[c.id])
+      const card = inbox.cards.find((c) => c.type === type && !inbox.done[c.id])
       expect(card, `a ${type} card for ${person}`).toBeDefined()
       return card!
     }
@@ -1857,7 +1861,7 @@ export function describeFootnoteApi(
           (r) =>
             !r.clash &&
             r.mode !== 'retire' &&
-            inbox.cards.some((c) => c.id === r.id && c.for === person && !inbox.done[c.id]),
+            inbox.cards.some((c) => c.id === r.id && !inbox.done[c.id]),
         )
         expect(plain, `a suggestion for ${person} with no clash`).toBeDefined()
         const { undo } = await api().publishReview({ id: plain!.id })
@@ -1923,7 +1927,7 @@ export function describeFootnoteApi(
         (x) =>
           (mode === 'retire' ? x.mode === 'retire' : x.mode !== 'retire' && !x.drafted) &&
           !x.clash &&
-          inbox.cards.some((c) => c.id === x.id && c.for === person && !inbox.done[c.id]),
+          inbox.cards.some((c) => c.id === x.id && !inbox.done[c.id]),
       )
       expect(r, `a waiting ${mode} for ${person}`).toBeDefined()
       return r!
@@ -2155,9 +2159,7 @@ export function describeFootnoteApi(
         const inbox = await api().inboxPage()
         const plain = (await api().getReviews())
           .filter(
-            (r) =>
-              readiness(r).bulk &&
-              inbox.cards.some((c) => c.id === r.id && c.for === person && !inbox.done[c.id]),
+            (r) => readiness(r).bulk && inbox.cards.some((c) => c.id === r.id && !inbox.done[c.id]),
           )
           .slice(0, 2)
         expect(plain, `two plain changes for ${person}`).toHaveLength(2)
@@ -2177,9 +2179,7 @@ export function describeFootnoteApi(
         await api().signIn({ name: person })
         const inbox = await api().inboxPage()
         const retire = (await api().getReviews()).find(
-          (r) =>
-            r.mode === 'retire' &&
-            inbox.cards.some((c) => c.id === r.id && c.for === person && !inbox.done[c.id]),
+          (r) => r.mode === 'retire' && inbox.cards.some((c) => c.id === r.id && !inbox.done[c.id]),
         )
         expect(retire, `a suggestion to archive for ${person}`).toBeDefined()
         const { undo } = await api().archiveReview({ id: retire!.id })
@@ -2200,9 +2200,7 @@ export function describeFootnoteApi(
       await api().signIn({ name: person })
       const inbox = await api().inboxPage()
       const r = (await api().getReviews()).find(
-        (x) =>
-          x.mode === 'edit' &&
-          inbox.cards.some((c) => c.id === x.id && c.for === person && !inbox.done[c.id]),
+        (x) => x.mode === 'edit' && inbox.cards.some((c) => c.id === x.id && !inbox.done[c.id]),
       )
       expect(r, `a change waiting for ${person}`).toBeDefined()
       return {
@@ -2282,7 +2280,7 @@ export function describeFootnoteApi(
         (r) =>
           r.mode === 'retire' &&
           r.retire?.withdrawn &&
-          inbox.cards.some((c) => c.id === r.id && c.for === person && !inbox.done[c.id]),
+          inbox.cards.some((c) => c.id === r.id && !inbox.done[c.id]),
       )
     }
 
@@ -2316,7 +2314,7 @@ export function describeFootnoteApi(
           (r) =>
             r.mode !== 'retire' &&
             !r.drafted &&
-            inbox.cards.some((c) => c.id === r.id && c.for === person && !inbox.done[c.id]),
+            inbox.cards.some((c) => c.id === r.id && !inbox.done[c.id]),
         )
         expect(plain, `a suggestion for ${person}`).toBeDefined()
         await expect(api().closeReview({ id: plain!.id })).rejects.toMatchObject({

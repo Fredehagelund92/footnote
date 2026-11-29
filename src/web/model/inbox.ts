@@ -175,8 +175,12 @@ export type InboxCard = {
   id: string
   type: CardType
   domain: DomainId
-  /** Whose Inbox it lands in. */
-  for: string
+  /**
+   * Whose Inbox it lands in, for a card made for one person: their drafts, or the names they may
+   * publish. A domain's card has none: it lands with the domain's owners and every admin, as the
+   * Inbox read gives it, so co-owners share one list.
+   */
+  for?: string
   when: string
   title: string
   line: string

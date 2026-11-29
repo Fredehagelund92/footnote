@@ -142,10 +142,9 @@ export function reduce(s: State, a: Action): State {
         }
       return {
         ...fresh,
+        // A decision is the card's, not one person's: every card the demo has is done.
         done: Object.fromEntries(
-          cards
-            .filter((c) => c.for === s.user)
-            .map((c) => [c.id, { label: doneLabel(c.type), at: 'Today' }]),
+          cards.map((c) => [c.id, { label: doneLabel(c.type), at: 'Today' }]),
         ),
       }
     }
