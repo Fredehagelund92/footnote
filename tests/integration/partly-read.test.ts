@@ -4,6 +4,7 @@ import type { ObsAgents } from '../../src/contract/observability.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { systemClock } from '../../src/server/clock.ts'
 import type { DevPerson } from '../../src/server/modules/auth/index.ts'
+import { topicsOfWeek } from '../../src/server/modules/answer/service.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, servingEdition } from './fixtures.ts'
@@ -23,8 +24,9 @@ const devPeople: DevPerson[] = ['owner', 'admin'].map((name) => ({
   name,
   roles: [],
 }))
+const database = apiDatabase(url)
 const app = buildApp({
-  database: apiDatabase(url),
+  database,
   jobs: idleJobs(),
   logger: createLogger({ level: 'silent' }),
   devPeople,
@@ -92,6 +94,10 @@ beforeAll(async () => {
   await calls('clean', 6, edition)
   await calls('partly', 7, edition)
   await calls('elsewhere', 5, edition)
+  await client.query(
+    "insert into gaps (topic_id, type, opened_by_case) values ($1, 'missing', 3)",
+    [topics.partly],
+  )
   await app.ready()
 })
 afterAll(async () => {
@@ -116,5 +122,18 @@ describe('Partly read on Overview (obs.agents)', () => {
     const owner = await view('owner')
     expect(owner.topics.map((t) => t.id)).toEqual([topics.clean])
     expect(owner.partlyRead).toEqual({ total: 7, atLeast: 7 })
+  })
+})
+
+describe('Partly read never joins the clean topic it resembles', () => {
+  it("does not add to a draft's reach: the week's topics leave partly read ones out", async () => {
+    const week = await database.transaction(null, (tx) => topicsOfWeek(tx, today))
+    expect(week.topics.map((t) => t.id)).toEqual([topics.clean])
+    expect(week.topics[0]!.calls).toBe(6)
+  })
+
+  it("does not show a partly read topic's gap as the card of the clean topic row", async () => {
+    const admin = await view('admin')
+    expect(admin.topics.find((t) => t.id === topics.clean)!.gap).toBeNull()
   })
 })

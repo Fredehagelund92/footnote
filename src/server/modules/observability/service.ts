@@ -302,6 +302,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
            select x.id from gaps x join topics xt on xt.id = x.topic_id
             where xt.area_id is not distinct from t.area_id and xt.metric_keys = t.metric_keys
               and xt.value_keys = t.value_keys and xt.dimension_keys = t.dimension_keys
+              and not xt.partly_read
               and x.type = 'missing' and x.status = 'open'
             order by x.status_since desc, x.created_at desc limit 1) g on true
          left join lateral (

@@ -124,7 +124,7 @@ export async function minimumCount(tx: Queryable): Promise<number> {
  * The topics agents asked about in the week of `today` (Monday to Sunday, UTC), with how often:
  * agent calls only, as the topic counts keep them, with no words and no person (FR-602).
  */
-async function topicsOfWeek(
+export async function topicsOfWeek(
   tx: Queryable,
   today: string,
 ): Promise<{ week: string; topics: TopicCount[] }> {
@@ -137,7 +137,7 @@ async function topicsOfWeek(
             t.dimension_keys as dimensions, t.month::text as month, w.calls,
             w.no_item_calls as "noItem"
        from v_topic_weeks w join topics t on t.id = w.topic_id
-      where w.week = $1::date and w.calls > 0
+      where w.week = $1::date and w.calls > 0 and not t.partly_read
       order by t.id`,
     [week!.week],
   )
