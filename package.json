@@ -154,7 +154,8 @@
     "held-out": "node scripts/held-out.ts",
     "footnote": "node --env-file-if-exists=.env.local src/cli/main.ts",
     "api:generate": "node scripts/generate-api.ts",
-    "cn:generate": "node scripts/generate-cn-tables.ts"
+    "cn:generate": "node scripts/generate-cn-tables.ts",
+    "apps:generate": "node scripts/generate-mcp-apps.ts"
   },
   "allowScripts": {
     "es5-ext@0.10.64": true,

@@ -78,6 +78,7 @@ export async function createMcpDependencies(config: Config, logger: Logger, logi
     ),
     resource: config.mcpResourceUrl,
     authorizationServers: servers,
+    apps: config.mcpApps,
     close: () => pool.end(),
   }
 }

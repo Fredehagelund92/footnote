@@ -10,6 +10,8 @@ src/web/lib/cn-tables.gen.ts
 # Generated from src/contract by `npm run api:generate`
 docs/api/openapi.json
 src/web/api/contract.json
+# Generated from src/web/mcp-apps by `npm run apps:generate`
+src/server/mcp/draft-card.html
 tests/lint/fixtures
 docs/requirements.md
 .claude/settings.local.json
