@@ -86,7 +86,7 @@ export type Action =
  * Connect your AI line shows on first load. The journeys open as Jon (`VITE_MOCK_START_AS`), who
  * has one.
  */
-const opensAs = import.meta.env.VITE_MOCK_START_AS || demoLanding.name
+const opensAs = (import.meta.env.VITE_MOCK_START_AS as string | undefined) || demoLanding.name
 
 export const start: State = {
   user: opensAs,
