@@ -3,7 +3,7 @@ title: Run the demo on Vercel and Neon
 line: The web app as static files, the service as one function, and PostgreSQL 18 on Neon.
 group: Run the service
 order: 12
-reviewed: 2026-11-05
+reviewed: 2026-11-29
 ---
 
 Run the demo as a Vercel project with its database on Neon. To run it for your own team, see [Where to run Footnote](where-to-run.md) instead.
@@ -15,7 +15,7 @@ Run the demo as a Vercel project with its database on Neon. To run it for your o
 | Part                | Where                | What it is                                                                    |
 | ------------------- | -------------------- | ----------------------------------------------------------------------------- |
 | The web app         | Vercel's CDN         | The same build the web image serves                                           |
-| The service         | One Vercel function  | The same service, answering `/api/v1` and `/health`                           |
+| The service         | One Vercel function  | The same service, answering `/api/v1`, `/health` and the agents' doorway      |
 | The database        | Neon, PostgreSQL 18  | Reached through Neon's connection pooler, as `context_layer_api`              |
 | The demo, as a file | Your computer, or CI | The demo seeded on a PostgreSQL you are a superuser of, then restored on Neon |
 
@@ -24,10 +24,36 @@ The web app and the function share one address, so the session cookie works as i
 ## What the function leaves out
 
 - **Scheduled jobs.** An instance is frozen between requests, so jobs never run. A demo reset from its snapshot does not need them.
-- **The MCP server and the login server for agents.** Only `/api/v1` and `/health` reach the function. Connect an agent says so, and links to [Try the demo](try-the-demo.md) to run Footnote on your own computer and [Run in production](run-in-production.md) to set the address. The Connect your AI line on Ask and Definitions does not show there.
 - **The Cube compiler.** Integrations cannot read or check a Cube model. With `CUBE_MODEL_DIR` unset, it serves the demo's definitions.
 
 Inbox items still arrive with the change that makes them.
+
+## Agents
+
+The function serves the MCP server at `/mcp` and the login server agents sign in with, at `/oauth` and `/.well-known`, once the project has a signing key. Then Connect an agent offers the address, and says Connected once a person approves an agent in the browser.
+
+1. Make the key once, on your computer:
+
+   ```sh
+   openssl genpkey -algorithm ed25519 -out footnote-oauth-key.pem
+   ```
+
+2. Add the file's whole text, from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----`, as the project's sensitive setting `FOOTNOTE_OAUTH_SIGNING_KEY`. Then delete the file.
+3. Deploy again.
+
+Every instance signs with that one key, so a token one instance signed works on all of them. Without it, the function serves neither server, and Connect an agent says this workspace has no address for agents.
+
+A new key ends every connection: each agent signs in again.
+
+Each call an agent makes is logged in a table split by month, and the scheduled job that adds next month's part never runs here. A new snapshot each month adds them, or run this as `context_layer_api` on the direct address:
+
+```sh
+psql '<context_layer_api, on the direct address>' -c "select cl_ensure_delivery_partitions(2), cl_ensure_request_partitions(2)"
+```
+
+### Vercel Authentication stops agents
+
+An agent signs in with requests of its own, which carry no Vercel login. Vercel Authentication answers them with its own sign-in page, so the agent never reaches Footnote. For agents to connect, the address they use must be outside Vercel Authentication.
 
 ## Build
 
@@ -98,19 +124,20 @@ The demo's story is told relative to the day it was seeded, and its partitions r
 
 Set these as the project's environment variables in Vercel. A key or password goes in only there.
 
-| Setting                        | Value                                                                                                                |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                 | `context_layer_api` on Neon's **pooled** address, with `?sslmode=require`                                            |
-| `DATABASE_URL_SERVE`           | `context_layer_serve` with its own password                                                                          |
-| `FOOTNOTE_WEB_ORIGINS`         | The deployment's address, such as `https://footnote-demo.vercel.app`. A preview address needs its own value          |
-| `MCP_RESOURCE_URL`             | `https://<the same address>/mcp`. No MCP server runs, but company sign-in's default return address is on this origin |
-| `NODE_ENV` and `FOOTNOTE_AUTH` | `development` and `demo` for the people picker. Or production with [company sign-in](company-sign-in.md)             |
-| `MODELS`                       | `live` for Ask's own words from a real model. Start-up refuses until each role's provider has its key                |
-| `VERCEL_AI_GATEWAY_API_KEY`    | The key of the AI Gateway, with a budget on that key. Ask still answers without the model when the budget is spent   |
-| `FOOTNOTE_FIXED_TODAY`         | The day the snapshot was taken, so the demo's today stays its own. Refused in production                             |
-| `LOG_LEVEL`                    | `info` unless set                                                                                                    |
+| Setting                        | Value                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                 | `context_layer_api` on Neon's **pooled** address, with `?sslmode=require`                                          |
+| `DATABASE_URL_SERVE`           | `context_layer_serve` with its own password, on the pooled address                                                 |
+| `FOOTNOTE_WEB_ORIGINS`         | The deployment's address, such as `https://footnote-demo.vercel.app`. A preview address needs its own value        |
+| `MCP_RESOURCE_URL`             | `https://<the same address>/mcp`, the address agents connect to                                                    |
+| `FOOTNOTE_OAUTH_SIGNING_KEY`   | The login server's key, for [agents](#agents). Without it, agents cannot connect                                   |
+| `NODE_ENV` and `FOOTNOTE_AUTH` | `development` and `demo` for the people picker. Or production with [company sign-in](company-sign-in.md)           |
+| `MODELS`                       | `live` for Ask's own words from a real model. Start-up refuses until each role's provider has its key              |
+| `VERCEL_AI_GATEWAY_API_KEY`    | The key of the AI Gateway, with a budget on that key. Ask still answers without the model when the budget is spent |
+| `FOOTNOTE_FIXED_TODAY`         | The day the snapshot was taken, so the demo's today stays its own. Refused in production                           |
+| `LOG_LEVEL`                    | `info` unless set                                                                                                  |
 
-The function sets `FOOTNOTE_TRUSTED_PROXIES=vercel` and `FOOTNOTE_LOGIN_SERVER=off` unless you do.
+The function sets `FOOTNOTE_TRUSTED_PROXIES=vercel` unless you do, and keeps its own files in `/tmp`.
 
 A pull request gets no preview ([Only a release builds](#only-a-release-builds)). A preview you deploy yourself needs its own `FOOTNOTE_WEB_ORIGINS`, because a change from any other address is refused.
 
@@ -124,7 +151,9 @@ Every request reaches the function through Vercel's edge. `FOOTNOTE_TRUSTED_PROX
 
 ## Connections to the database
 
-Each instance keeps at most five connections, on Neon's pooled address. Vercel closes idle ones before it freezes an instance, so a frozen instance holds none.
+Each instance keeps at most five connections for the app and five for agents, on Neon's pooled address. Vercel closes idle ones before it freezes an instance, so a frozen instance holds none.
+
+Neon's compute sleeps after five minutes with no queries. A new connection waits up to 15 seconds for it to wake, so the first visitor after a quiet spell waits a moment rather than gets an error.
 
 ## Check a deployment
 
@@ -133,5 +162,15 @@ curl https://<address>/health/ready
 ```
 
 It answers `"database":"ok"` once the function reaches Neon. A `503` with "The service could not start" means a setting is wrong, and the function's log names it.
+
+With the signing key set, check the doorway for agents:
+
+```sh
+curl https://<address>/.well-known/oauth-authorization-server
+curl -i -X POST https://<address>/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+```
+
+The first names the address as its `issuer`. The second answers `401` with a `WWW-Authenticate` line that points at `/.well-known/oauth-protected-resource/mcp`.
 
 To see Ask's words arrive a sentence at a time, sign in as a person and ask a question about a metric.

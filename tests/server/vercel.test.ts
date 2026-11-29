@@ -1,9 +1,18 @@
+import { generateKeyPairSync } from 'node:crypto'
+import { stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type pg from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { footnoteVersion } from '../../src/server/version.ts'
-import { createVercelHandler, POOL_MAX, type VercelRuntime } from '../../src/server/vercel.ts'
+import {
+  CONNECT_TIMEOUT_MS,
+  createVercelHandler,
+  POOL_MAX,
+  type VercelRuntime,
+} from '../../src/server/vercel.ts'
 
 /**
  * The Vercel function's handler (src/server/vercel.ts) on a local HTTP server, as Vercel's runtime
@@ -13,10 +22,13 @@ import { createVercelHandler, POOL_MAX, type VercelRuntime } from '../../src/ser
 
 const unreachable = 'postgres://127.0.0.1:1/context_layer_none'
 
-let server: Server | undefined
+const signingKey = () =>
+  generateKeyPairSync('ed25519').privateKey.export({ format: 'pem', type: 'pkcs8' })
+
+let servers: Server[] = []
 afterEach(async () => {
-  await new Promise((resolve) => server?.close(resolve) ?? resolve(undefined))
-  server = undefined
+  await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))))
+  servers = []
   vi.restoreAllMocks()
 })
 
@@ -30,9 +42,14 @@ async function serve(environment: Record<string, string | undefined>) {
   // The handler reads the environment at each start, so a test can change it between requests.
   environment.LOG_LEVEL ??= 'silent'
   const handler = createVercelHandler(environment, runtime)
-  server = createServer((request, response) => void handler(request, response))
-  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
+  const server = createServer((request, response) => void handler(request, response))
+  servers.push(server)
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  // The login server answers on its issuer's host only, which the MCP address names, and its
+  // consent page is on the web app's address: one address, as on Vercel.
+  environment.MCP_RESOURCE_URL ??= `${base}/mcp`
+  environment.FOOTNOTE_WEB_ORIGINS ??= base
   return { base, waited, pools }
 }
 
@@ -51,10 +68,64 @@ describe('the Vercel function', () => {
     expect(pools[0]!.options.max).toBe(POOL_MAX)
   })
 
-  it('serves no MCP server and no login server for agents', async () => {
-    const { base } = await serve({ DATABASE_URL: unreachable })
+  it('serves no MCP server and no login server for agents without the signing key', async () => {
+    const { base, pools } = await serve({ DATABASE_URL: unreachable })
     expect((await fetch(`${base}/mcp`, { method: 'POST' })).status).toBe(404)
     expect((await fetch(`${base}/.well-known/oauth-authorization-server`)).status).toBe(404)
+    expect(pools).toHaveLength(1)
+  })
+
+  it('opens the agent doorway with the signing key, both pools small and patient', async () => {
+    const { base, pools } = await serve({
+      DATABASE_URL: unreachable,
+      FOOTNOTE_OAUTH_SIGNING_KEY: signingKey(),
+    })
+    const metadata = await fetch(`${base}/.well-known/oauth-authorization-server`)
+    expect(metadata.status).toBe(200)
+    expect(await metadata.json()).toMatchObject({
+      issuer: base,
+      authorization_endpoint: `${base}/oauth/authorize`,
+      token_endpoint: `${base}/oauth/token`,
+    })
+    const resource = await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)
+    expect(await resource.json()).toMatchObject({
+      resource: `${base}/mcp`,
+      authorization_servers: [base],
+    })
+    // An agent without a token is told where to sign in.
+    const refused = await fetch(`${base}/mcp`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
+    })
+    expect(refused.status).toBe(401)
+    expect(refused.headers.get('www-authenticate')).toContain(
+      `${base}/.well-known/oauth-protected-resource/mcp`,
+    )
+    // The application's pool and the MCP server's serving pool.
+    expect(pools).toHaveLength(2)
+    for (const pool of pools) {
+      expect(pool.options.max).toBe(POOL_MAX)
+      expect(pool.options.connectionTimeoutMillis).toBe(CONNECT_TIMEOUT_MS)
+    }
+    // The key is written where only this instance's owner can read it.
+    const file = await stat(join(tmpdir(), 'footnote-oauth-key.pem'))
+    expect(file.mode & 0o777).toBe(0o600)
+  })
+
+  it('signs with the one key on every instance', async () => {
+    const key = signingKey()
+    const keys = await Promise.all(
+      [1, 2].map(async () => {
+        const { base } = await serve({ DATABASE_URL: unreachable, FOOTNOTE_OAUTH_SIGNING_KEY: key })
+        return (await (await fetch(`${base}/oauth/jwks`)).json()) as { keys: { kid: string }[] }
+      }),
+    )
+    expect(keys[0]!.keys).toHaveLength(1)
+    expect(keys[1]!.keys[0]!.kid).toBe(keys[0]!.keys[0]!.kid)
   })
 
   it('relays the outbox after a change through the API, and not after a read', async () => {

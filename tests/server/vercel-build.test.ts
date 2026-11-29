@@ -18,13 +18,16 @@ interface VercelJson {
 }
 
 describe('vercel.json', () => {
-  it('sends the API and health to the function, and every other page to the web app', async () => {
+  it('sends the API, health and the agent doorway to the function, every other page to the web app', async () => {
     const config = JSON.parse(await read('vercel.json')) as VercelJson
     expect(config.rewrites).toEqual([
       { source: '/api/v1/(.*)', destination: '/api/footnote' },
       { source: '/health', destination: '/api/footnote' },
       { source: '/health/(.*)', destination: '/api/footnote' },
-      { source: '/((?!api/).*)', destination: '/index.html' },
+      { source: '/mcp', destination: '/api/footnote' },
+      { source: '/oauth/(.*)', destination: '/api/footnote' },
+      { source: '/.well-known/(.*)', destination: '/api/footnote' },
+      { source: '/((?!api/|mcp|oauth/|\\.well-known/).*)', destination: '/index.html' },
     ])
   })
 
@@ -45,7 +48,7 @@ describe('vercel.json', () => {
     image.delete('Content-Security-Policy')
     expect(web).toEqual(image)
     // The service sets its own headers on what it answers (src/server/app.ts).
-    expect(config.headers[0]!.source).toBe('/((?!api/|health).*)')
+    expect(config.headers[0]!.source).toBe('/((?!api/|health|mcp|oauth/|\\.well-known/).*)')
   })
 
   it("refuses a build whose page needs another script hash than vercel.json's", () => {

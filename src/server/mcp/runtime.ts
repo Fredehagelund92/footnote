@@ -2,7 +2,7 @@ import { createRemoteJWKSet } from 'jose'
 import pg from 'pg'
 import type { Logger } from 'pino'
 import type { Config } from '../config/env.ts'
-import { calendarDateTypes } from '../db/database.ts'
+import { calendarDateTypes, connectTimeoutMs, type PoolOptions } from '../db/database.ts'
 import { createEditionSource } from '../modules/editions/index.ts'
 import {
   createAccessKeyVerifier,
@@ -29,17 +29,24 @@ import { createAnonymousStore } from './store.ts'
  * access key an administrator made is checked with the database at every request, and so is what
  * an administrator lets each agent do (FR-420).
  */
-export async function createMcpDependencies(config: Config, logger: Logger, login?: LoginServer) {
+export async function createMcpDependencies(
+  config: Config,
+  logger: Logger,
+  login?: LoginServer,
+  options: PoolOptions = {},
+) {
   const pool = new pg.Pool({
     connectionString: config.databaseServeUrl,
     application_name: 'footnote-serve',
-    connectionTimeoutMillis: 2000,
+    connectionTimeoutMillis: options.connectTimeoutMs ?? connectTimeoutMs,
     statement_timeout: 5000,
     types: calendarDateTypes,
+    ...(options.max === undefined ? {} : { max: options.max }),
   })
   pool.on('error', () =>
     logger.error({ reason: 'connection_failed' }, 'serving database connection failed'),
   )
+  options.attach?.(pool)
   const verifiers = new Map<string, TokenVerifier>()
   // Production has no dev key: a dev token there names an issuer nobody configured.
   if (config.nodeEnv !== 'production') {
