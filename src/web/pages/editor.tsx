@@ -1881,6 +1881,7 @@ function Editor({
         )}
         {versionOf('title', 'mb-4')}
         <AgentWroteLine
+          did={session.agentIn('title') || session.agentIn('text') ? 'wrote' : 'filled in'}
           agent={
             session.agentIn('title') ??
             session.agentIn('text') ??

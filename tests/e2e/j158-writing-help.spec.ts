@@ -139,7 +139,7 @@ test('With no model, the dock is Draft from text: an empty draft fills in by rul
   await expect(title(page)).toHaveValue(/Norway/)
   const strip = page.getByRole('region', { name: 'What Draft from text changed' })
   await expect(strip).toContainText(/^Draft from text filled in \d+ fields from your message/)
-  await expect(page.getByText('Draft from text wrote the title and the text.')).toBeVisible()
+  await expect(page.getByText('Draft from text filled in the title and the text.')).toBeVisible()
   await expect(ruleDock(page).getByRole('list', { name: 'Fields it changed' })).toContainText(
     'Title',
   )
@@ -168,7 +168,7 @@ test('With no model connected, the switch changes nothing: the dock is Draft fro
 }) => {
   test.skip(
     mode !== 'http',
-    'the mock plays writing help with no model, so it is never without one',
+    'only the service is without a model with the switch turned on; the mock needs ?model=none, covered above',
   )
   await turnOn(page)
   await page.getByRole('link', { name: 'Context', exact: true }).click()

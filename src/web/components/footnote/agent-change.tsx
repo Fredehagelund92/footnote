@@ -190,13 +190,21 @@ export function AgentVersion({
 }
 
 /** "Claude wrote the title and the text. Check them before you send it." */
-export function AgentWroteLine({ agent, parts }: { agent: string; parts: string[] }) {
+export function AgentWroteLine({
+  agent,
+  parts,
+  did = 'wrote',
+}: {
+  agent: string
+  parts: string[]
+  did?: string
+}) {
   if (!parts.length) return null
   const them = parts.length > 1 ? 'them' : 'it'
   return (
     <p className="mb-4 flex items-start gap-1.5 text-xs text-muted-foreground">
       <SparklesIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
-      {agent} wrote {parts.join(' and ')}. Check {them} before you send it.
+      {agent} {did} {parts.join(' and ')}. Check {them} before you send it.
     </p>
   )
 }

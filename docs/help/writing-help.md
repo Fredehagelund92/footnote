@@ -64,7 +64,7 @@ Undo takes back everything one turn wrote. Choose it again to take back the turn
 
 Where no AI model is connected, the panel beside the editor is **Draft from text**, and the button in the editor's header has that name too. One line at the top says what it does: it fills in fields from your words, and it can't talk the draft through. An admin also gets How to connect a model, a link to the guide.
 
-Paste a message or a link, or say what happened, in its box. The fields of an empty draft fill in by rule: the title, the text, the kind, when and where it applies, read from your words. A field that has something in it already stays as it is.
+Paste a message or a link, or say what happened, in its box. The fields of an empty draft fill in by rule: the title, the text, the kind, when and where it applies, read from your words. A field you have already filled in stays as it is, except the kind, which follows your words, and the domain, which changes when your words fill in Applies to.
 
 A link is read from its page, which becomes the source; a page it cannot open says why, and nothing changes.
 
