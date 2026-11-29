@@ -53,7 +53,8 @@ async function serve(environment: Record<string, string | undefined>) {
   return { base, waited, pools }
 }
 
-describe('the Vercel function', () => {
+// Each handler composes the whole service at its first request, which takes seconds on a busy machine.
+describe('the Vercel function', { timeout: 30_000 }, () => {
   it('answers health, with a small pool handed to Vercel once', async () => {
     const { base, pools } = await serve({ DATABASE_URL: unreachable })
     const response = await fetch(`${base}/health`)

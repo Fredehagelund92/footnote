@@ -53,7 +53,18 @@ psql '<context_layer_api, on the direct address>' -c "select cl_ensure_delivery_
 
 ### Vercel Authentication stops agents
 
-An agent signs in with requests of its own, which carry no Vercel login. Vercel Authentication answers them with its own sign-in page, so the agent never reaches Footnote. For agents to connect, the address they use must be outside Vercel Authentication.
+An agent signs in with requests of its own, which carry no Vercel login. Vercel Authentication answers them with its own sign-in page, so the agent never reaches Footnote. There are two ways through:
+
+- **Claude Code, with the bypass secret.** In the project's settings, under Deployment Protection, create a Protection Bypass for Automation secret. Add the server with it, and every request Claude Code makes gets through, signing in included:
+
+  ```sh
+  claude mcp add --transport http footnote https://<address>/mcp \
+    --header "x-vercel-protection-bypass: <secret>"
+  ```
+
+  The person who approves the agent in the browser is signed in to Vercel already. Anyone with the secret gets past Vercel's login, so share it as you would a password. The Claude and ChatGPT apps cannot send a header, so they cannot connect this way.
+
+- **A public address.** Set Vercel Authentication to protect previews only. Every agent can then connect, and so can anyone with the address, who can then pick any person, an admin included.
 
 ## Build
 
