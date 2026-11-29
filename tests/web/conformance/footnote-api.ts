@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { settingKeys } from '@contract/admin'
+import { hostingVariables } from '@domain/hosting'
 import { ABOUT_BUSINESS_MAX } from '@domain/about-business'
 import { agentToolNames, personTools } from '@domain/agents'
 import { toolsOn } from '@/lib/connect'
@@ -1670,6 +1671,29 @@ export function describeFootnoteApi(
           expect(h.what).not.toBe('')
         }
         for (const e of page.editions) expect(e.label).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/)
+      },
+    )
+
+    it.skipIf(lacks('signIn', 'hostingPage'))(
+      'reads Settings, Hosting: each listed variable once, a secret only as set or not, for an admin alone',
+      async () => {
+        const values = await (await signedIn()).hostingPage()
+        const keys = values.map((v) => v.key)
+        expect([...keys].sort()).toEqual(hostingVariables.map((v) => v.key).sort())
+        for (const v of values) {
+          const listed = hostingVariables.find((h) => h.key === v.key)!
+          expect(v.secret, v.key).toBe(!!listed.secret)
+          if (v.secret) expect(v.value, v.key).toBeNull()
+          expect(['environment', 'default'], v.key).toContain(v.source)
+        }
+        // The service always has its database: set, and never shown.
+        expect(values.find((v) => v.key === 'DATABASE_URL')).toMatchObject({
+          value: null,
+          secret: true,
+          source: 'environment',
+        })
+        await api().signIn({ name: bystander })
+        await expect(api().hostingPage()).rejects.toMatchObject({ kind: 'forbidden' })
       },
     )
 

@@ -55,6 +55,7 @@ import {
   type Pins,
   type Sharing,
 } from './advanced'
+import { hostingOf } from './hosting'
 import { MOCK_FIELD_MS, mockTurn } from './writing-help'
 import { ownerRole } from '@domain/served-review'
 import {
@@ -2041,6 +2042,12 @@ export function createMockApi() {
             'not-found',
             "We couldn't find this access key. It may be revoked already.",
           )
+      }),
+    // What the person who hosts the app set, as the service answers it: an admin's alone.
+    hostingPage: () =>
+      read('hostingPage', '', () => {
+        if (!obsReader().admin) throw new ApiError('forbidden', 'Only an admin sees Hosting.')
+        return hostingOf(scenario.address(), noModel)
       }),
     advancedPage: () =>
       read('advancedPage', '', () =>

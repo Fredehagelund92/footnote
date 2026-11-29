@@ -81,6 +81,8 @@ const adminOperations = [
   // Write a first version for me: About our business is an administrator's setting.
   'about.draft',
   'models.checks',
+  // Hosting: what the host set where it runs, read only; secrets only as set or not set.
+  'hosting.list',
   'tools.set',
   'clients.list',
   'clients.save',

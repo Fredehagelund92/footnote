@@ -5,6 +5,7 @@ export const settingsSectionIds = [
   'people',
   'agents',
   'integrations',
+  'hosting',
   'advanced',
 ] as const
 

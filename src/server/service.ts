@@ -309,6 +309,7 @@ async function compose(
     metricsToken: config.metricsToken,
     ...(checks ? { modelChecks: checks } : {}),
     profileLabel: config.profileLabel,
+    hosting: config.hosting,
     readPage: pageReaderOf(config),
     login,
   })

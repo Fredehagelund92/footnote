@@ -62,11 +62,12 @@ import {
 import { SLUG } from '@/lib/brand'
 import { People } from '@/pages/people'
 import { Agents } from '@/pages/settings-agents'
+import { Hosting } from '@/pages/hosting'
 import { landingOf, mayOpenSettings } from '@/lib/settings-access'
 import { useRoute } from '@/lib/router'
 
-// Settings: six sections under the settings navigation (General, Domains and owners, People,
-// Agents and access, Integrations, Advanced). Someone who isn't an admin has their agents, and an owner
+// Settings: seven sections under the settings navigation (General, Domains and owners, People,
+// Agents and access, Integrations, Hosting, Advanced). Someone who isn't an admin has their agents, and an owner
 // also the domains and the people list. No tabs anywhere.
 
 /* ---------- Domains and owners ---------- */
@@ -485,6 +486,10 @@ function AdvancedSections({ page }: { page: AdvancedPage }) {
             an Admin, or, with no person, an update of the app or a script run on the database.
             Whether a real model is called at all, and its key, are set by the person who hosts this
             app, where it runs, not here.{' '}
+            <a href="/settings/hosting" className={link}>
+              Hosting
+            </a>{' '}
+            shows what they set.{' '}
             <PublicGuideLink slug="model-providers">How to connect a model</PublicGuideLink>
           </p>
         </div>
@@ -1002,6 +1007,7 @@ const TITLES: Record<string, string> = {
   domains: 'Domains and owners',
   agents: 'Agents and access',
   integrations: 'Integrations',
+  hosting: 'Hosting',
   advanced: 'Advanced',
 }
 
@@ -1114,6 +1120,7 @@ export function SettingsPage({
         {current === 'domains' && <Domains />}
         {current === 'people' && <People />}
         {current === 'agents' && <Agents />}
+        {current === 'hosting' && <Hosting />}
         {current === 'advanced' && <Advanced />}
       </FramePage>
     </Page>

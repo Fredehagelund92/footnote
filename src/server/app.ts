@@ -5,6 +5,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify'
 import { API_PREFIX } from '../contract/index.ts'
+import type { HostingValue } from '../contract/admin.ts'
 import { systemClock, type Clock } from './clock.ts'
 import type { Database } from './db/database.ts'
 import { registerApiRoutes } from './http/api.ts'
@@ -100,6 +101,8 @@ export interface AppDependencies {
   modelChecks?: ModelChecks
   /** FOOTNOTE_PROFILE_LABEL: the name the header and the sign-in page show. None by default. */
   profileLabel?: string | undefined
+  /** What Settings, Hosting shows an Admin: the configuration's values, never a secret's. None by default. */
+  hosting?: readonly HostingValue[]
 }
 
 /**
@@ -139,6 +142,7 @@ export function buildApp({
   writingHelpModel,
   modelChecks,
   profileLabel,
+  hosting,
 }: AppDependencies): FastifyInstance {
   const app = Fastify({
     loggerInstance: logger,
@@ -222,6 +226,7 @@ export function buildApp({
     ...(writingHelpModel ? { writingHelpModel } : {}),
     ...(modelChecks ? { modelChecks } : {}),
     profileLabel: profileLabel ?? null,
+    ...(hosting ? { hosting } : {}),
   })
 
   app.addHook('onClose', async () => {

@@ -313,6 +313,7 @@ import {
   editionExportSchema,
   itemImportReportSchema,
   itemImportSchema,
+  hostingValueSchema,
   jsonSchemaDocument,
   modelCheckSchema,
   saveClientSchema,
@@ -426,6 +427,7 @@ export type {
 export type {
   AuditEntry,
   ClientPolicy,
+  HostingValue,
   ItemImportReport,
   ModelCheckRow,
   Setting,
@@ -2236,6 +2238,17 @@ export const contract = {
           "What the model check found for each role's model: tools, no tools when told, and a JSON schema",
       })
       .output(z.array(modelCheckSchema)),
+  },
+  hosting: {
+    list: admin
+      .route({
+        method: 'GET',
+        path: '/hosting',
+        tags: ['admin'],
+        summary:
+          'What the person who hosts the app set where it runs, read only: each listed variable as text and whether it is set; a secret only whether it is set, never its value',
+      })
+      .output(z.array(hostingValueSchema)),
   },
   tools: {
     set: admin

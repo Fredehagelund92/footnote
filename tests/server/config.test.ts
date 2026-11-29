@@ -46,6 +46,7 @@ describe('loadConfig', () => {
       domainOverridesFile: undefined,
       cubeCompile: {},
       webReadLoopback: false,
+      hosting: expect.any(Array) as unknown,
     })
   })
 

@@ -77,6 +77,7 @@ export const queryKeys = {
   savedViews: ['getSavedViews'] as const,
   settings: ['getSettings'] as const,
   advancedPage: ['advancedPage'] as const,
+  hostingPage: ['hostingPage'] as const,
   integrationsPage: ['integrationsPage'] as const,
   integrationPage: (id: string) => ['integrationPage', id] as const,
   integrationPages: ['integrationPage'] as const,
@@ -282,6 +283,10 @@ export const settingsQuery = () =>
 /** Settings, Advanced's own read. */
 export const advancedPageQuery = () =>
   queryOptions({ queryKey: queryKeys.advancedPage, queryFn: () => api.advancedPage() })
+
+/** Settings, Hosting's own read: what the person who hosts the app set, read once at start. */
+export const hostingPageQuery = () =>
+  queryOptions({ queryKey: queryKeys.hostingPage, queryFn: () => api.hostingPage() })
 
 /**
  * While a tool waits for its read (queued, or being read), its row and its page ask again every

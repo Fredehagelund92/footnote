@@ -256,9 +256,9 @@ export function supportAt(email: string | null) {
   }
 }
 
-/** FOOTNOTE_SUPPORT_EMAIL, read when the app is built. */
-const configured = (import.meta as { env?: { FOOTNOTE_SUPPORT_EMAIL?: string } }).env
-  ?.FOOTNOTE_SUPPORT_EMAIL
-export const { supportByMail, supportTarget, supportHref, reportHref } = supportAt(
-  configured?.trim() || null,
-)
+/** FOOTNOTE_SUPPORT_EMAIL, read when the app is built; null when it was not set. */
+export const SUPPORT_EMAIL =
+  (
+    import.meta as { env?: { FOOTNOTE_SUPPORT_EMAIL?: string } }
+  ).env?.FOOTNOTE_SUPPORT_EMAIL?.trim() || null
+export const { supportByMail, supportTarget, supportHref, reportHref } = supportAt(SUPPORT_EMAIL)

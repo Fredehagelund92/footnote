@@ -155,6 +155,7 @@ export {
   ScanSearchIcon,
   SearchIcon,
   SendIcon,
+  ServerIcon,
   SettingsIcon,
   ShapesIcon,
   ShareIcon,

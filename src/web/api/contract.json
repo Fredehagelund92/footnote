@@ -1925,6 +1925,20 @@
       }
     }
   },
+  "hosting": {
+    "list": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "admin"
+        },
+        "route": {
+          "method": "GET",
+          "path": "/hosting"
+        }
+      }
+    }
+  },
   "tools": {
     "set": {
       "~orpc": {

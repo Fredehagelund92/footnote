@@ -3,6 +3,7 @@ import {
   BotIcon,
   LayersIcon,
   PlugIcon,
+  ServerIcon,
   SlidersHorizontalIcon,
   UsersIcon,
   WrenchIcon,
@@ -22,7 +23,7 @@ import { BACK_TO_APP } from '@/lib/brand'
 import { useMe } from '@/lib/workspace'
 
 // Inside Settings the app sidebar gives way to the settings navigation, as Linear's does: a way
-// back to Footnote on top, then six sections in three groups. No tabs anywhere in Settings.
+// back to Footnote on top, then seven sections in three groups. No tabs anywhere in Settings.
 
 type SectionId = (typeof settingsSectionIds)[number]
 
@@ -44,7 +45,10 @@ export const settingsSections = [
   },
   {
     group: 'System',
-    items: [{ id: 'advanced' satisfies SectionId, title: 'Advanced', icon: WrenchIcon }],
+    items: [
+      { id: 'hosting' satisfies SectionId, title: 'Hosting', icon: ServerIcon },
+      { id: 'advanced' satisfies SectionId, title: 'Advanced', icon: WrenchIcon },
+    ],
   },
 ] as const
 

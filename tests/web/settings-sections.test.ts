@@ -22,6 +22,7 @@ describe('who may open a Settings address', () => {
   it('opens every address to an admin', () => {
     for (const path of [
       '/settings/advanced',
+      '/settings/hosting',
       '/settings/integrations/cube',
       '/settings/domains/new',
     ])
@@ -39,6 +40,7 @@ describe('who may open a Settings address', () => {
     for (const path of [
       '/settings/general',
       '/settings/advanced',
+      '/settings/hosting',
       '/settings/integrations/cube?state=suggestions',
       '/settings/domains/new?setup=1',
     ])
@@ -48,7 +50,12 @@ describe('who may open a Settings address', () => {
   it('opens only Agents and access to a member', () => {
     expect(mayOpenSettings('/settings/agents', member)).toBe(true)
     expect(mayOpenSettings('/settings', member)).toBe(true)
-    for (const path of ['/settings/domains', '/settings/people', '/settings/integrations'])
+    for (const path of [
+      '/settings/domains',
+      '/settings/people',
+      '/settings/integrations',
+      '/settings/hosting',
+    ])
       expect(mayOpenSettings(path, member)).toBe(false)
   })
 

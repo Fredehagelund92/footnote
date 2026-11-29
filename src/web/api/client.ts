@@ -11,6 +11,7 @@
  * token, and `undo` puts back exactly what it changed. Both bindings throw `ApiError` (errors.ts).
  */
 import type { JSONContent } from '@tiptap/core'
+import type { HostingValue } from '@contract/admin'
 import type { ConnectRequest } from '@contract/connections'
 import type { AskedMarks } from '@contract/gaps'
 import type { AnswerQuestion, Question, QuestionLink } from '@contract/questions'
@@ -288,6 +289,8 @@ export type Settings = {
 }
 
 export type { Relation } from '@/model/review'
+
+export type { HostingValue }
 
 /** Settings, Advanced: what an admin reads there, for the day someone needs it. */
 export type Advanced = {
@@ -887,6 +890,12 @@ export interface FootnoteApi {
   renameAccessKey: (input: { id: string; name: string }) => Promise<void>
   /** Settings, Advanced's own read. */
   advancedPage: () => Promise<Advanced>
+  /**
+   * Settings, Hosting's own read: what the person who hosts the app set where it runs, read
+   * only, each listed variable's value and whether it is set; a secret only whether it is set.
+   * Admins only.
+   */
+  hostingPage: () => Promise<HostingValue[]>
   /** Turns answer tests that run on their own on or off, at the version read. */
   setAutomaticRuns: (input: { on: boolean; version: number }) => Promise<void>
   /** Turns reading the links people paste on or off, at the version read. Admins only. */
@@ -1195,6 +1204,7 @@ export const footnoteApiMethods = [
   'createAccessKey',
   'renameAccessKey',
   'advancedPage',
+  'hostingPage',
   'setAutomaticRuns',
   'setLinkReading',
   'setChatSharing',
@@ -1293,6 +1303,7 @@ export const readMethods = [
   'getSharedChat',
   'getSettings',
   'advancedPage',
+  'hostingPage',
   'integrationsPage',
   'integrationPage',
   'connectForm',
@@ -1331,6 +1342,7 @@ export const pageReads = [
   'observabilityPage',
   'obsValues',
   'advancedPage',
+  'hostingPage',
   'integrationsPage',
   'integrationPage',
   'connectForm',
