@@ -352,6 +352,13 @@ export async function loadDemo(
 ): Promise<DemoCounts> {
   const items = await bulkSeed(client, library.items, library.extras)
   await seedDemo(client)
+  // Writing help is on in the demo, so a visitor sees its dock without touching Settings; a new
+  // install has it off until an admin turns it on.
+  await client.query(
+    `insert into settings_versions (key, version, value, reason)
+     select 'writing_help.on', max(version) + 1, 'true'::jsonb, 'demo: writing help is on'
+       from settings_versions where key = 'writing_help.on'`,
+  )
   const [counts] = (
     await client.query<Omit<DemoCounts, 'items'>>(
       `select (select count(*)::int from golden_questions) as questions,

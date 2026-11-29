@@ -3,7 +3,8 @@ import { expect, go, mode, signInAs, test } from './go.ts'
 
 /*
   J158, Writing help (Route 3, slice S3; arrival, slice A1; no model, slice A2): Footnote's own
-  help with one draft, in the dock beside the editor, open as a new item opens. Off as installed:
+  help with one draft, in the dock beside the editor, open as a new item opens. On in the demo, so a
+  visitor finds its box with no trip to Settings; off as installed, where an admin has turned it off:
   the dock says so in one line, with the switch for an admin, and Draft from text, in More, fills
   the fields by rule. With no model connected, the dock is Draft from text: one line of what it does
   and cannot, with the guide for an admin, and its box fills an empty draft in by rule, marked, with
@@ -32,18 +33,31 @@ const toggle = (page: Page) => page.getByRole('button', { name: 'Writing help', 
 const done = (page: Page) =>
   expect(dock(page).getByRole('status')).toHaveText('Writing help is done.')
 
-/** An admin turns writing help on in Settings, Advanced, and goes back to Context. */
+/**
+ * An admin turns writing help on in Settings, Advanced, and goes back to Context. The demo opens
+ * with it on, so this only flips the switch where it is off (the service starts off).
+ */
 async function turnOn(page: Page) {
   await go(page, '/settings/advanced/writing-help')
   const on = page.getByRole('switch', { name: 'Let people write with writing help' })
   // The address opens the section with the keyboard on its switch.
   await expect(on).toBeFocused()
   await expect(page.getByText(/^On a computer or tablet\. When it is on, a draft/)).toBeVisible()
-  await on.click()
+  if (!(await on.isChecked())) await on.click()
   await expect(on).toBeChecked()
   await expect(
     page.getByText('On. People can write a draft with writing help, beside the editor.'),
   ).toBeVisible()
+  await page.getByRole('link', { name: 'Back to app' }).click()
+}
+
+/** An admin turns writing help off in Settings, Advanced, as it is where it was never turned on. */
+async function turnOff(page: Page) {
+  await go(page, '/settings/advanced/writing-help')
+  const on = page.getByRole('switch', { name: 'Let people write with writing help' })
+  await expect(on).toBeFocused()
+  await on.click()
+  await expect(on).not.toBeChecked()
   await page.getByRole('link', { name: 'Back to app' }).click()
 }
 
@@ -71,10 +85,17 @@ const ruleLine =
 const noModel = (route: string) =>
   mode === 'http' ? route : `${route}${route.includes('?') ? '&' : '?'}model=none`
 
-test('Writing help is off as installed: the dock says so, and the fields fill in by rule from More', async ({
+test('Writing help is on in the demo, and off as installed: where an admin turned it off, the dock says so, and the fields fill in by rule from More', async ({
   page,
 }) => {
   test.skip(mode === 'http', 'the service has no model, so its dock is Draft from text: below')
+  // The demo opens with it on: the dock has its box, and no line sends anyone to Settings.
+  await go(page, '/context/new')
+  await expect(dock(page)).toBeVisible()
+  await expect(box(page)).toBeVisible()
+  await expect(page.getByText('Turn it on in Settings')).toHaveCount(0)
+  await expect(page.getByText('How to connect a model')).toHaveCount(0)
+  await turnOff(page)
   await go(page, '/context/new')
   // The dock opens beside the new item, says in one line that it is off, and has no box.
   await expect(page).toHaveURL(/[?&]dock=write/)
@@ -106,6 +127,7 @@ test('Someone who is not an admin is told who can connect a model', async ({ pag
 
 test('Someone who is not an admin is told who can turn writing help on', async ({ page }) => {
   test.skip(mode === 'http', 'the service has no model, so its dock is Draft from text: above')
+  await turnOff(page)
   await signInAs(page, 'Ines Duarte')
   await go(page, '/context/new')
   await expect(dock(page)).toContainText(

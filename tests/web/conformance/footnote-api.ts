@@ -738,7 +738,10 @@ export function describeFootnoteApi(
         const live = await signedIn()
         const { fact } = await newItem(live, '', '06')
         const blank = { ...fact, status: 'Draft' as const, summary: '', body: undefined }
-        // Off as installed: not there to ask, and no draft starts in it.
+        // Off as installed (the mock's demo starts on, so the admin turns it off first): not there
+        // to ask, and no draft starts in it.
+        const first = (await live.advancedPage()).writingHelp!
+        if (first.on) await live.setWritingHelp({ on: false, version: first.version })
         const installed = (await live.advancedPage()).writingHelp!
         expect(installed.on).toBe(false)
         expect((await live.getWorkspace()).writingHelp).toBe(false)

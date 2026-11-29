@@ -60,7 +60,7 @@ Writing help is a panel beside the editor, on a computer or tablet: a person say
 
 | Setting               | What it does                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------- |
-| `writing_help.on`     | Off as installed. Settings, Advanced, Writing help turns it on                     |
+| `writing_help.on`     | Off as installed, and on in the demo. Settings, Advanced, Writing help changes it  |
 | `limits.writing_help` | Turns one person may take in 24 hours (40), and characters in one message (12,000) |
 
 Turn it on only once your company approves the model provider for draft text. On, three things go to the model set for Ask (`models.assistant`), for that turn:

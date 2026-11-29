@@ -28,7 +28,14 @@ const blank: Fact = {
 async function on(api: FootnoteApi) {
   await api.signIn({ name: 'Jon Abara' })
   const { writingHelp } = await api.advancedPage()
-  await api.setWritingHelp({ on: true, version: writingHelp!.version })
+  // On in the demo as it opens; the switch is only flipped where a test turned it off.
+  if (!writingHelp!.on) await api.setWritingHelp({ on: true, version: writingHelp!.version })
+}
+
+async function off(api: FootnoteApi) {
+  await api.signIn({ name: 'Jon Abara' })
+  const { writingHelp } = await api.advancedPage()
+  await api.setWritingHelp({ on: false, version: writingHelp!.version })
 }
 
 /** A turn played through: the mock's pauses between fields are its own, not the test's to wait for. */
@@ -149,9 +156,11 @@ describe('writing help on the mock', () => {
 
   it('is refused while it is off, over the most characters, and on a draft that is not there', async () => {
     const { api } = createMockApi()
-    await api.signIn({ name: 'Jon Abara' })
-    const off = await api.startWritingHelp({ fact: blank, isNew: true }).catch((e: unknown) => e)
-    expect(off).toMatchObject({ message: 'An admin has turned off writing help.' })
+    await off(api)
+    const refused = await api
+      .startWritingHelp({ fact: blank, isNew: true })
+      .catch((e: unknown) => e)
+    expect(refused).toMatchObject({ message: 'An admin has turned off writing help.' })
     await on(api)
     const { id } = await api.startWritingHelp({ fact: blank, isNew: true })
     const long = await api

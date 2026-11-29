@@ -55,7 +55,7 @@ function settingsOf(
     sharing.changed
       ? ['ask.share_chats', sharing.on, sharing.changed]
       : ['ask.share_chats', sharing.on],
-    // Writing help: off as installed, until an admin turns it on in the demo.
+    // Writing help: on in the demo, until an admin turns it off there (off as installed).
     helping.changed
       ? ['writing_help.on', helping.on, helping.changed]
       : ['writing_help.on', helping.on],
@@ -141,7 +141,7 @@ export function advancedOf(
   left: Advanced['left'] = [],
   links: Links = { on: true, version: 1, hosts: [], hostsVersion: 1 },
   sharing: Sharing = { on: true, version: 1 },
-  helping: Helping = { on: false, version: 1 },
+  helping: Helping = { on: true, version: 1 },
 ): Advanced {
   return {
     left,

@@ -14,6 +14,12 @@ it('prepares a database again, as the owner, after the demo and its story were l
 
   const loaded = await seedDemoIfEmpty({ seedUrl: url, cubeModelDir: demoModelDir })
   expect(loaded).toMatchObject({ story: { calls: expect.any(Number) as number } })
+  // Writing help is on in the demo, and a start again changes nothing.
+  const helpOn = () =>
+    client.query<{ value: unknown }>(
+      "select value from settings_current where key = 'writing_help.on'",
+    )
+  expect((await helpOn()).rows[0]!.value).toBe(true)
 
   await expect(migrateDatabase({ migrateUrl: owner.href })).resolves.toMatchObject({ applied: 0 })
   expect(await seedDemoIfEmpty({ seedUrl: url, cubeModelDir: demoModelDir })).toBe('not-empty')

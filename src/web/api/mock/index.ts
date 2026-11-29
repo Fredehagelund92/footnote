@@ -146,8 +146,8 @@ export function createMockApi() {
   let links: Links = { on: true, version: 1, hosts: [], hostsVersion: 1 }
   /** Sharing Ask chats as links in this visit: on as installed. */
   let sharing: Sharing = { on: true, version: 1 }
-  /** Writing help in this visit: off as installed, until an admin turns it on. */
-  let helping: Helping = { on: false, version: 1 }
+  /** Writing help in this visit: on in the demo, until an admin turns it off. */
+  let helping: Helping = { on: true, version: 1 }
   /** The turns of writing help each person took in this visit, by name. */
   const helpTurns = new Map<string, number>()
   /** An Observability page as the person signed in may read it, for a view. */
