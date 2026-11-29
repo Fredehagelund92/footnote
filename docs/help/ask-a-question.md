@@ -3,7 +3,7 @@ title: Ask a question
 line: Ask about a number, read how the answer was made, ask again at other dates, and tell the owner what is missing.
 group: Ask
 order: 1
-minutes: 8
+minutes: 9
 reviewed: 2026-11-28
 open:
   label: Open Ask
@@ -33,6 +33,9 @@ The answer starts with its [answer line](answer-lines.md): Checked, Partial, Not
 - **Read as**, under your question, shows what Ask read it as: the metric, the values and the dates. When the question named no dates, they read Today · assumed. **Change** puts the question back in the box, to change before you ask again.
 - A number after a sentence is the context item it comes from. Point at it to see who checked it and when, and open it from there.
 - Under the answer, its sources show by title, the first three and a count for the rest. Point at one to see which sentences it backs, and press it to open it. An item that is archived, may be out of date or needs a recheck shows on its own line under them, so you never miss it.
+- Under the answer, a closed line counts the published items on the same subject that it did not tell: "Not told for these dates and this market: 3". Open it to see up to five of them on a small strip of time, with your dates as a band.
+  - Each row has a bar where the item applies, and why it was not told, such as "ended" with its day, or "about France, you asked Norway".
+  - Press a row to open the item. Only items you may read are listed.
 - When you ask what something is, the answer is its definition card: the words of the tool that defines it, who owns it, and the context items about it, which open in the card. With none yet about a metric, its owners and admins get Write context, which starts an item about it. In other answers a definition shows as a quote, with the tool that defines it.
 - When Ask stops at its time or step limit, the answer says Stopped and shows what is written, as agents get it. Ask again tries once more. When Ask read a metric or a value in your question, Search for these words opens Search on them.
 

@@ -1,3 +1,4 @@
+import type { NotTold } from '@contract/answer'
 import type { AnswerState } from './ask'
 import type { Validity } from './validity'
 import type { SavedResult } from './saved-questions'
@@ -142,7 +143,8 @@ export type Block =
       span?: { from: number; was: number; now: number; month: string }
     }
 
-export type Answer = { state: AnswerState; text: string }
+/** What agents say: the answer line and the words, and what it did not tell, and why. */
+export type Answer = { state: AnswerState; text: string; notTold?: NotTold }
 
 /**
  * One side of a suggestion's fields, as the Fields table compares them: the version agents get

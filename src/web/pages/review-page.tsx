@@ -19,6 +19,7 @@ import {
 import { toast } from '@/lib/toast'
 import { and, cn, ended, midSentence } from '@/lib/utils'
 import { Statement } from '@/components/footnote/conflict-pair'
+import { NotToldLine } from '@/components/footnote/not-told'
 import { comparePair, sharedWords, type Compared } from '@/lib/differing-words'
 import { SIDE_BY_SIDE } from '@/lib/conflict'
 import { ownersOf } from '@/model/people'
@@ -1091,6 +1092,7 @@ function TryItPanel({ r }: { r: Review }) {
             ? 'What agents will say after you publish, from this draft.'
             : 'What agents say today, from the checked context.'}
         </p>
+        {a.notTold && <NotToldLine notTold={a.notTold} />}
       </div>
       {same && <p className="text-xs text-muted-foreground">Same answer before and after.</p>}
       <p className="text-sm text-muted-foreground">

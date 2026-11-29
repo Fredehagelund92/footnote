@@ -27,6 +27,7 @@ import {
   type LoopParts,
   type Nouns,
 } from '@/components/footnote/loop-nouns'
+import { NotToldLine } from '@/components/footnote/not-told'
 import { SourcePassages, SourceText } from '@/components/footnote/source-text'
 import { WriteWithButton } from '@/components/footnote/write-with-agent'
 import { writePrompt } from '@/lib/agents'
@@ -39,8 +40,8 @@ import type { Fact } from '@/model/items'
   An answer of Ask's loop, as direction C draws it (FR-349, FR-718 to FR-720): the state and its
   fixed sentence on one line, the answer in one to three sentences with its nouns as chips, then
   the evidence code wrote from the reads in a fixed order (what disagrees, what was used, folded
-  to one line, the closest written, who owns it), the next step, and one footer line that opens
-  What Ask read.
+  to one line, the closest written, who owns it), the next step, one footer line that opens
+  What Ask read, and one that opens what was not told, and why.
   An overview is its groups. Everything but the model's own sentences is the service's, from the
   reads; this only draws it, and nothing here knows a dimension, a domain or a person by name.
 */
@@ -2704,8 +2705,13 @@ function Finished({
                   question={answer.question}
                   items={used.filter((i) => !shownUsed.includes(i))}
                 />
-                {(footer.length > 0 || loop.read.length > 0) && (
-                  <WhatAskRead loop={loop} footer={footer} />
+                {(footer.length > 0 || loop.read.length > 0 || loop.notTold) && (
+                  <div className="flex flex-col gap-1">
+                    {(footer.length > 0 || loop.read.length > 0) && (
+                      <WhatAskRead loop={loop} footer={footer} />
+                    )}
+                    {loop.notTold && <NotToldLine notTold={loop.notTold} />}
+                  </div>
                 )}
               </>
             )}

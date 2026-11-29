@@ -1,5 +1,5 @@
 import { tool, type Tool } from 'ai'
-import { familyShownSchema, type FamilyShown } from '../../../contract/answer.ts'
+import { familyShownSchema, notToldSchema, type FamilyShown } from '../../../contract/answer.ts'
 import type { Catalogue } from '../../../contract/index.ts'
 import * as z from 'zod'
 import type { Answer } from '../../../domain/answer.ts'
@@ -23,6 +23,7 @@ import { readQuery, rankItems, type SearchItem } from '../../../domain/context-s
 import { instructionWords } from '../../../domain/instruction-words.ts'
 import { kindFilters } from '../../../domain/mcp-text.ts'
 import { namesCard, type NamesCardInput } from '../../../domain/names-card.ts'
+import { notToldOf } from '../../../domain/not-told.ts'
 import { actionIds, type ActionId } from '../../../domain/actions.ts'
 import { usualVariant, workedOut } from '../../../domain/family-meaning.ts'
 import { meaningLine } from '../../../domain/family-meaning-line.ts'
@@ -1009,6 +1010,11 @@ const getOutput = z.object({
       about: z.array(z.string()),
     }),
   ),
+  /**
+   * What the read did not tell, and why (src/domain/not-told.ts), for the page only: the loop
+   * leaves it out of what the model is given. Left out when it told everything.
+   */
+  notTold: z.optional(notToldSchema),
   notCovered: z.array(z.string()),
   /** The same, by id, as `names` gives them. */
   uncovered: z.array(z.string()),
@@ -1385,6 +1391,8 @@ function getContext(
         ]
       : []
   })
+  // What was not told, for the page's strip under the answer: never the model's (loop.ts forModel).
+  const notTold = notToldOf(view.bundle, counted, today, (id) => view.readable.has(id))
   const widerItems = wider ? itemsOf(wider).map(({ disagreesWith: _d, ...i }) => i) : []
   const scope = counted.scope
   const metricAreas = (scope?.metrics ?? []).map((k) => view.bundle.metricArea[k] ?? null)
@@ -1509,6 +1517,7 @@ function getContext(
       people: ownerPeople(owners),
     }),
     ids: [...items, ...widerItems, ...nearby, ...rest].map((i) => i.id),
+    ...(notTold ? { notTold } : {}),
   }
 }
 

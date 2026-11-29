@@ -1238,6 +1238,34 @@ describe("Ask's loop answer, state by state", () => {
   })
 })
 
+describe('what an answer did not tell', () => {
+  it('is one closed line under the footer that opens to its items, each with why, and opens one on a press', () => {
+    const turn = example('loop-checked')
+    const notTold = turn.notTold!
+    const el = render(turn)
+    const line = buttons(el, /^Not told for these dates and this market: \d+/)
+    expect(line).toHaveLength(1)
+    expect(line[0]!.getAttribute('aria-expanded')).toBe('false')
+    expect(text(el)).toContain(`${notTold.heading}: ${notTold.count}`)
+    act(() => (line[0] as HTMLElement).click())
+    const rows = [...el.querySelectorAll('li > button')]
+    expect(rows).toHaveLength(Math.min(5, notTold.rows.length))
+    expect(rows.length).toBeLessThanOrEqual(5)
+    const first = notTold.rows[0]!
+    expect(text(rows[0]!)).toBe(`${first.title} ${first.why}`)
+    // Never the words that call an item wrong: an ended one says when it ended.
+    expect(text(el)).not.toMatch(/out of date/i)
+    vi.mocked(openDock).mockClear()
+    act(() => (rows[0] as HTMLElement).click())
+    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('context', first.id)
+  })
+
+  it('is not there when the answer told everything', () => {
+    const { notTold: _, ...turn } = example('loop-checked')
+    expect(buttons(render(turn), /^Not told/)).toHaveLength(0)
+  })
+})
+
 describe('while the loop reads', () => {
   it('shows each read as a step, the done ones with what they found and their chips, the current one moving', () => {
     motion(true)
@@ -1467,6 +1495,22 @@ describe('the nouns of an answer on any workspace', () => {
     owners: [],
     conflict: [],
     state: 'grounded',
+    notTold: {
+      heading: 'Not told for these dates and this team',
+      count: 1,
+      rows: [
+        {
+          id: 'itm_support1',
+          title: 'Support moved to a new queue',
+          kind: 'event',
+          from: '2026-03-01',
+          to: null,
+          why: 'about Support, you asked Billing',
+        },
+      ],
+      span: { from: '2026-03-01', to: '2026-10-23' },
+      asked: null,
+    },
   }
 
   it("draws each value in its own dimension's hue and icon, a chip the first time only", () => {
@@ -1483,6 +1527,8 @@ describe('the nouns of an answer on any workspace', () => {
     expect(billing[0]!.querySelector('svg')?.getAttribute('class')).toMatch(/tag/)
     expect(text(el)).toContain('; again Billing.')
     expect(text(el)).not.toMatch(/market/i)
+    // What was not told names the dimension the question did: the page knows none.
+    expect(text(el)).toContain('Not told for these dates and this team: 1')
     // A mark right after a chip reads as the name's own ("Sprint 41;"), with no gap before it.
     expect(sprint.className).toMatch(/\bpr-0\.5\b/)
     expect(billing[0]!.className).not.toMatch(/\bpr-0\.5\b/)

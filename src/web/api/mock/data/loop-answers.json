@@ -229,7 +229,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Orders and Spain, 1-31 Oct 2026: 0 items apply, 9 nearby items do not.",
+      "Looked up Orders and Spain, 1-31 Oct 2026: 0 items apply.",
       "Searched “How did orders in Spain change in October 2026?” (read as Orders and Spain), any date: 0 found."
     ],
     "subject": {
@@ -570,7 +570,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Orders and Norway, 23 Oct 2026: 3 items apply, 6 nearby items do not.",
+      "Looked up Orders and Norway, 23 Oct 2026: 3 items apply.",
       "Searched “Do Norway orders include gift-card money?” (read as Orders and Norway), any date: 0 found."
     ],
     "subject": {
@@ -1192,7 +1192,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Orders and Norway, 1-31 Oct 2026: 3 items apply, 6 nearby items do not.",
+      "Looked up Orders and Norway, 1-31 Oct 2026: 3 items apply.",
       "Searched “How did orders in Norway change in October 2026?” (read as Orders and Norway), any date: 0 found."
     ],
     "subject": {
@@ -1456,7 +1456,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Orders and Norway, 1-31 Aug 2026: 3 items apply, 6 nearby items do not.",
+      "Looked up Orders and Norway, 1-31 Aug 2026: 3 items apply.",
       "Searched “Why did orders in Norway drop in August?” (read as Orders and Norway), any date: 0 found."
     ],
     "subject": {
@@ -1723,7 +1723,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Discount cost and Norway, 10 May to 23 Oct 2026: 1 item applies, 1 nearby item does not.",
+      "Looked up Discount cost and Norway, 10 May to 23 Oct 2026: 1 item applies.",
       "Searched “Did discount cost in Norway fall after 9 May?” (read as Discount cost and Norway), any date: 0 found."
     ],
     "subject": {
@@ -1921,7 +1921,7 @@
       "stale": null
     },
     "read": [
-      "Looked up Orders and United Kingdom, 23 Oct 2026: 0 items apply, 9 nearby items do not.",
+      "Looked up Orders and United Kingdom, 23 Oct 2026: 0 items apply.",
       "Searched “Do United Kingdom orders include store credit or not?” (read as Orders and United Kingdom), any date: 0 found."
     ],
     "subject": {

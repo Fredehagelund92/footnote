@@ -9,6 +9,8 @@ import {
   type ScriptedStep,
 } from '../../../src/server/modules/answer/index.ts'
 import { askWorld } from './ask-world.ts'
+import { facts } from '@/api/mock/data/world'
+import { serverItemId } from '../http/demo-week.ts'
 
 /*
   The shapes of Ask's loop answers on the demo week (FR-349, FR-718 to FR-720), through the real
@@ -20,6 +22,8 @@ import { askWorld } from './ask-world.ts'
   turns are written there as the mock's examples (src/web/api/mock/data/loop-examples.json).
 */
 
+/** The mock's id of each item the demo week holds, by the service's. */
+const publishedIds = new Map(facts.map((f) => [serverItemId(f.id), f.id]))
 const JON = 'Jon Abara'
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -685,6 +689,11 @@ describe("Ask's loop answers, as the page draws them", () => {
         },
       ]),
     )
-    writeFileSync(out, `${JSON.stringify(examples, null, 2)}\n`)
+    // A published item goes by its mock id too, so a row or a source opens the mock's item.
+    const json = JSON.stringify(examples, null, 2).replace(
+      /\bitm_[a-z0-9]+\b/g,
+      (id) => publishedIds.get(id) ?? id,
+    )
+    writeFileSync(out, `${json}\n`)
   })
 })

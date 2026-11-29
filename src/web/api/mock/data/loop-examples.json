@@ -11,9 +11,7 @@
         "notSeen": null,
         "stale": null
       },
-      "read": [
-        "Looked up Orders and Germany, 1-23 Oct 2026: 1 item applies, 8 nearby items do not."
-      ],
+      "read": ["Looked up Orders and Germany, 1-23 Oct 2026: 1 item applies."],
       "subject": {
         "names": ["Orders", "Germany"],
         "about": ["metric:orders", "value:market/germany"],
@@ -25,6 +23,60 @@
         "unwritten": []
       },
       "nearby": [],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 8,
+        "rows": [
+          {
+            "id": "itm_norway_stop",
+            "title": "Online sales to Norway stopped on 4 August 2026",
+            "kind": "event",
+            "from": "2026-08-04",
+            "to": null,
+            "why": "about Norway, you asked Germany"
+          },
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Germany"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Germany"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_2a1wp53q",
+            "title": "What to rule out before explaining a jump in Orders",
+            "kind": "guide",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about France, you asked Germany"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-10-01",
+          "to": "2026-10-23"
+        }
+      },
       "conflict": [],
       "definitions": [],
       "choices": [],
@@ -179,7 +231,7 @@
         "stale": null
       },
       "read": [
-        "Looked up Orders and Poland, 23 Oct 2026: 0 items apply, 9 nearby items do not; then, wider, “orders in Poland” (read as Orders), 23 Oct 2026, without the values: 7 found."
+        "Looked up Orders and Poland, 23 Oct 2026: 0 items apply; then, wider, “orders in Poland” (read as Orders), 23 Oct 2026, without the values: 7 found."
       ],
       "subject": {
         "names": ["Orders", "Poland"],
@@ -192,16 +244,70 @@
         "unwritten": []
       },
       "nearby": [
-        "itm_norwaystop",
-        "itm_franceswitch21",
-        "itm_franceswitch12",
+        "itm_norway_stop",
+        "itm_france_switch_21",
+        "itm_france_switch_12",
         "itm_spe2w9kh",
         "itm_0tmqp7o1",
         "itm_2a1wp53q",
-        "itm_giftcardonly",
-        "itm_giftstorecredit",
+        "itm_gift_card_only",
+        "itm_gift_store_credit",
         "itm_r6lyl1pc"
       ],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 9,
+        "rows": [
+          {
+            "id": "itm_norway_stop",
+            "title": "Online sales to Norway stopped on 4 August 2026",
+            "kind": "event",
+            "from": "2026-08-04",
+            "to": null,
+            "why": "about Norway, you asked Poland"
+          },
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Poland"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Poland"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Poland"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-10-23",
+          "to": "2026-10-23"
+        }
+      },
       "conflict": [],
       "definitions": [],
       "choices": [],
@@ -324,7 +430,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -335,7 +441,7 @@
           "n": null
         },
         {
-          "id": "itm_franceswitch21",
+          "id": "itm_france_switch_21",
           "title": "Payment provider switched in France on 21 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -346,7 +452,7 @@
           "n": null
         },
         {
-          "id": "itm_franceswitch12",
+          "id": "itm_france_switch_12",
           "title": "Payment provider switched in France on 12 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -390,7 +496,7 @@
           "n": null
         },
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -401,7 +507,7 @@
           "n": null
         },
         {
-          "id": "itm_giftstorecredit",
+          "id": "itm_gift_store_credit",
           "title": "Norway orders count store credit",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -444,14 +550,14 @@
           }
         ],
         "items": [
-          "itm_norwaystop",
-          "itm_franceswitch21",
-          "itm_franceswitch12",
+          "itm_norway_stop",
+          "itm_france_switch_21",
+          "itm_france_switch_12",
           "itm_spe2w9kh",
           "itm_0tmqp7o1",
           "itm_2a1wp53q",
-          "itm_giftcardonly",
-          "itm_giftstorecredit",
+          "itm_gift_card_only",
+          "itm_gift_store_credit",
           "itm_r6lyl1pc"
         ]
       },
@@ -473,7 +579,7 @@
     "turn": {
       "kind": "answer",
       "text": "Two items disagree. One in Sales says it includes VAT [1]; one in Paid media says it excludes VAT.[2]",
-      "sources": ["itm_spainvatin", "itm_spainvatout"],
+      "sources": ["itm_spain_vat_in", "itm_spain_vat_out"],
       "state": "conflict",
       "footer": {
         "denominator": "2 of 21 published context items you can see apply.",
@@ -492,7 +598,7 @@
         "unwritten": []
       },
       "nearby": [],
-      "conflict": ["itm_spainvatin", "itm_spainvatout"],
+      "conflict": ["itm_spain_vat_in", "itm_spain_vat_out"],
       "definitions": [],
       "choices": [],
       "reads": [
@@ -543,7 +649,7 @@
           ]
         }
       ],
-      "said": "Two items disagree. One in [@domain:area_sales] says it includes VAT [itm_spainvatin]; one in [@domain:area_paid_media] says it excludes VAT.[itm_spainvatout]",
+      "said": "Two items disagree. One in [@domain:area_sales] says it includes VAT [itm_spain_vat_in]; one in [@domain:area_paid_media] says it excludes VAT.[itm_spain_vat_out]",
       "nouns": [
         {
           "id": "metric:net_revenue",
@@ -599,7 +705,7 @@
       ],
       "items": [
         {
-          "id": "itm_spainvatin",
+          "id": "itm_spain_vat_in",
           "title": "Net revenue in Spain includes VAT",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -610,7 +716,7 @@
           "n": 1
         },
         {
-          "id": "itm_spainvatout",
+          "id": "itm_spain_vat_out",
           "title": "Net revenue in Spain excludes VAT",
           "kind": "rule",
           "domain": "domain:area_paid_media",
@@ -798,7 +904,12 @@
     "turn": {
       "kind": "answer",
       "text": "Sales has 4 of 13 published context items in Sales you can see.\n\n- Online sales to Norway stopped on 4 August 2026 [1]\n- Payment provider switched in France on 12 May 2026 [2]\n- Payment provider switched in France on 12 May 2026 [3]\n- Payment provider switched in France on 21 May 2026 [4]",
-      "sources": ["itm_norwaystop", "itm_franceswitch12", "itm_spe2w9kh", "itm_franceswitch21"],
+      "sources": [
+        "itm_norway_stop",
+        "itm_france_switch_12",
+        "itm_spe2w9kh",
+        "itm_france_switch_21"
+      ],
       "state": null,
       "footer": {
         "denominator": "Counted 4 of 13 published context items in Sales you can see.",
@@ -860,11 +971,16 @@
         },
         {
           "t": "list",
-          "rows": ["itm_norwaystop", "itm_franceswitch12", "itm_spe2w9kh", "itm_franceswitch21"],
+          "rows": [
+            "itm_norway_stop",
+            "itm_france_switch_12",
+            "itm_spe2w9kh",
+            "itm_france_switch_21"
+          ],
           "more": 0
         }
       ],
-      "said": "[@domain:area_sales] has 4 of 13 published context items in Sales you can see.\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norwaystop]\n- Payment provider switched in France on 12 May 2026 [itm_franceswitch12]\n- Payment provider switched in France on 12 May 2026 [itm_spe2w9kh]\n- Payment provider switched in France on 21 May 2026 [itm_franceswitch21]",
+      "said": "[@domain:area_sales] has 4 of 13 published context items in Sales you can see.\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norway_stop]\n- Payment provider switched in France on 12 May 2026 [itm_france_switch_12]\n- Payment provider switched in France on 12 May 2026 [itm_spe2w9kh]\n- Payment provider switched in France on 21 May 2026 [itm_france_switch_21]",
       "nouns": [
         {
           "id": "metric:orders",
@@ -905,7 +1021,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -916,7 +1032,7 @@
           "n": 1
         },
         {
-          "id": "itm_franceswitch12",
+          "id": "itm_france_switch_12",
           "title": "Payment provider switched in France on 12 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -938,7 +1054,7 @@
           "n": 3
         },
         {
-          "id": "itm_franceswitch21",
+          "id": "itm_france_switch_21",
           "title": "Payment provider switched in France on 21 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -960,14 +1076,14 @@
     "turn": {
       "kind": "answer",
       "text": "3 items apply to Orders in Norway, and two of them disagree:\n\n- Online sales to Norway stopped on 4 August 2026 [1]\n- Norway orders are card and cash payments only [2]\n- Norway orders count store credit [3]",
-      "sources": ["itm_norwaystop", "itm_giftcardonly", "itm_giftstorecredit"],
+      "sources": ["itm_norway_stop", "itm_gift_card_only", "itm_gift_store_credit"],
       "state": "conflict",
       "footer": {
         "denominator": "3 of 21 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
-      "read": ["Looked up Orders and Norway, 23 Oct 2026: 3 items apply, 6 nearby items do not."],
+      "read": ["Looked up Orders and Norway, 23 Oct 2026: 3 items apply."],
       "subject": {
         "names": ["Orders", "Norway"],
         "about": ["metric:orders", "value:market/norway"],
@@ -979,7 +1095,61 @@
         "unwritten": []
       },
       "nearby": [],
-      "conflict": ["itm_giftcardonly", "itm_giftstorecredit"],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 6,
+        "rows": [
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Norway"
+          },
+          {
+            "id": "itm_2a1wp53q",
+            "title": "What to rule out before explaining a jump in Orders",
+            "kind": "guide",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about France, you asked Norway"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-10-23",
+          "to": "2026-10-23"
+        }
+      },
+      "conflict": ["itm_gift_card_only", "itm_gift_store_credit"],
       "definitions": [],
       "choices": [],
       "reads": [
@@ -1058,7 +1228,7 @@
           ]
         }
       ],
-      "said": "3 items apply to [@metric:orders] in [@value:market/norway], and two of them disagree:\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norwaystop]\n- Norway orders are card and cash payments only [itm_giftcardonly]\n- Norway orders count store credit [itm_giftstorecredit]",
+      "said": "3 items apply to [@metric:orders] in [@value:market/norway], and two of them disagree:\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norway_stop]\n- Norway orders are card and cash payments only [itm_gift_card_only]\n- Norway orders count store credit [itm_gift_store_credit]",
       "nouns": [
         {
           "id": "metric:orders",
@@ -1129,7 +1299,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -1140,7 +1310,7 @@
           "n": 1
         },
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -1151,7 +1321,7 @@
           "n": 2
         },
         {
-          "id": "itm_giftstorecredit",
+          "id": "itm_gift_store_credit",
           "title": "Norway orders count store credit",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -1187,7 +1357,7 @@
         "itm_ra39ow6c",
         "itm_pfet8zj3",
         "itm_s90n5xps",
-        "itm_norwaystop",
+        "itm_norway_stop",
         "itm_2a1wp53q",
         "itm_spe2w9kh",
         "itm_r6lyl1pc"
@@ -1379,7 +1549,7 @@
           "n": 5
         },
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "",
           "domain": "domain:area_sales",
@@ -1597,7 +1767,7 @@
               },
               {
                 "title": "Online sales to Norway stopped on 4 August 2026",
-                "item": "itm_norwaystop",
+                "item": "itm_norway_stop",
                 "about": ["metric:orders", "value:market/norway"],
                 "domain": "domain:area_sales",
                 "status": "suggests a change",
@@ -1915,17 +2085,17 @@
         "itm_ra39ow6c",
         "itm_kcy22j54",
         "itm_r6lyl1pc",
-        "itm_spainvatin",
-        "itm_giftcardonly",
-        "itm_giftstorecredit",
-        "itm_norwaystop",
+        "itm_spain_vat_in",
+        "itm_gift_card_only",
+        "itm_gift_store_credit",
+        "itm_norway_stop",
         "itm_0tmqp7o1",
-        "itm_franceswitch12",
+        "itm_france_switch_12",
         "itm_spe2w9kh",
-        "itm_franceswitch21",
+        "itm_france_switch_21",
         "itm_s90n5xps",
         "itm_2a1wp53q",
-        "itm_lagtwodays",
+        "itm_lag_two_days",
         "itm_kh4llvi9"
       ],
       "state": null,
@@ -2086,7 +2256,7 @@
           "n": 3
         },
         {
-          "id": "itm_spainvatin",
+          "id": "itm_spain_vat_in",
           "title": "Net revenue in Spain includes VAT",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -2097,7 +2267,7 @@
           "n": 4
         },
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -2108,7 +2278,7 @@
           "n": 5
         },
         {
-          "id": "itm_giftstorecredit",
+          "id": "itm_gift_store_credit",
           "title": "Norway orders count store credit",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -2119,7 +2289,7 @@
           "n": 6
         },
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -2141,7 +2311,7 @@
           "n": 8
         },
         {
-          "id": "itm_franceswitch12",
+          "id": "itm_france_switch_12",
           "title": "Payment provider switched in France on 12 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -2163,7 +2333,7 @@
           "n": 10
         },
         {
-          "id": "itm_franceswitch21",
+          "id": "itm_france_switch_21",
           "title": "Payment provider switched in France on 21 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -2196,7 +2366,7 @@
           "n": 13
         },
         {
-          "id": "itm_lagtwodays",
+          "id": "itm_lag_two_days",
           "title": "Orders lag by two days in the source tool",
           "kind": "warning",
           "domain": "domain:area_sales",
@@ -2289,7 +2459,7 @@
               },
               {
                 "title": "Net revenue in Spain includes VAT",
-                "item": "itm_spainvatin",
+                "item": "itm_spain_vat_in",
                 "about": ["metric:net_revenue", "value:market/spain"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2298,7 +2468,7 @@
               },
               {
                 "title": "Norway orders are card and cash payments only",
-                "item": "itm_giftcardonly",
+                "item": "itm_gift_card_only",
                 "about": ["metric:orders", "value:market/norway"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2307,7 +2477,7 @@
               },
               {
                 "title": "Norway orders count store credit",
-                "item": "itm_giftstorecredit",
+                "item": "itm_gift_store_credit",
                 "about": ["metric:orders", "value:market/norway"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2316,7 +2486,7 @@
               },
               {
                 "title": "Online sales to Norway stopped on 4 August 2026",
-                "item": "itm_norwaystop",
+                "item": "itm_norway_stop",
                 "about": ["metric:orders", "value:market/norway"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2334,7 +2504,7 @@
               },
               {
                 "title": "Payment provider switched in France on 12 May 2026",
-                "item": "itm_franceswitch12",
+                "item": "itm_france_switch_12",
                 "about": ["metric:orders", "value:market/france"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2352,7 +2522,7 @@
               },
               {
                 "title": "Payment provider switched in France on 21 May 2026",
-                "item": "itm_franceswitch21",
+                "item": "itm_france_switch_21",
                 "about": ["metric:orders", "value:market/france"],
                 "domain": "domain:area_sales",
                 "status": "live",
@@ -2387,7 +2557,7 @@
             "rows": [
               {
                 "title": "Orders lag by two days in the source tool",
-                "item": "itm_lagtwodays",
+                "item": "itm_lag_two_days",
                 "about": ["metric:orders", "value:market/germany"],
                 "domain": "domain:area_sales",
                 "status": "archived",
@@ -2538,14 +2708,14 @@
     "turn": {
       "kind": "answer",
       "text": "Two rules for Orders in Norway disagree in November 2025: one counts card and cash payments only [1], the other counts store credit too.[2]",
-      "sources": ["itm_giftcardonly", "itm_giftstorecredit"],
+      "sources": ["itm_gift_card_only", "itm_gift_store_credit"],
       "state": "conflict",
       "footer": {
         "denominator": "2 of 21 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
-      "read": ["Looked up Orders and Norway, 1-30 Nov 2025: 2 items apply, 7 nearby items do not."],
+      "read": ["Looked up Orders and Norway, 1-30 Nov 2025: 2 items apply."],
       "subject": {
         "names": ["Orders", "Norway"],
         "about": ["metric:orders", "value:market/norway"],
@@ -2557,7 +2727,61 @@
         "unwritten": []
       },
       "nearby": [],
-      "conflict": ["itm_giftcardonly", "itm_giftstorecredit"],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 7,
+        "rows": [
+          {
+            "id": "itm_norway_stop",
+            "title": "Online sales to Norway stopped on 4 August 2026",
+            "kind": "event",
+            "from": "2026-08-04",
+            "to": null,
+            "why": "started 4 Aug 2026"
+          },
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "started 21 May 2026"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "started 12 May 2026"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "started 12 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Norway"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2025-11-01",
+          "to": "2025-11-30"
+        }
+      },
+      "conflict": ["itm_gift_card_only", "itm_gift_store_credit"],
       "definitions": [],
       "choices": [],
       "reads": [
@@ -2608,7 +2832,7 @@
           ]
         }
       ],
-      "said": "Two rules for [@metric:orders] in [@value:market/norway] disagree in November 2025: one counts card and cash payments only [itm_giftcardonly], the other counts store credit too.[itm_giftstorecredit]",
+      "said": "Two rules for [@metric:orders] in [@value:market/norway] disagree in November 2025: one counts card and cash payments only [itm_gift_card_only], the other counts store credit too.[itm_gift_store_credit]",
       "nouns": [
         {
           "id": "metric:orders",
@@ -2679,7 +2903,7 @@
       ],
       "items": [
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -2690,7 +2914,7 @@
           "n": 1
         },
         {
-          "id": "itm_giftstorecredit",
+          "id": "itm_gift_store_credit",
           "title": "Norway orders count store credit",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -2720,16 +2944,14 @@
     "turn": {
       "kind": "answer",
       "text": "Online sales to Norway stopped on 4 August 2026 under the customs rule.[1]",
-      "sources": ["itm_norwaystop"],
+      "sources": ["itm_norway_stop"],
       "state": "conflict",
       "footer": {
         "denominator": "3 of 21 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
-      "read": [
-        "Looked up Orders and Norway, 4 Aug to 23 Oct 2026: 3 items apply, 6 nearby items do not."
-      ],
+      "read": ["Looked up Orders and Norway, 4 Aug to 23 Oct 2026: 3 items apply."],
       "subject": {
         "names": ["Orders", "Norway"],
         "about": ["metric:orders", "value:market/norway"],
@@ -2741,6 +2963,60 @@
         "unwritten": []
       },
       "nearby": [],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 6,
+        "rows": [
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Norway"
+          },
+          {
+            "id": "itm_2a1wp53q",
+            "title": "What to rule out before explaining a jump in Orders",
+            "kind": "guide",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about France, you asked Norway"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-08-04",
+          "to": "2026-10-23"
+        }
+      },
       "conflict": [],
       "definitions": [],
       "choices": [],
@@ -2768,7 +3044,7 @@
           ]
         }
       ],
-      "said": "Online sales to Norway stopped on 4 August 2026 under the customs rule.[itm_norwaystop]",
+      "said": "Online sales to Norway stopped on 4 August 2026 under the customs rule.[itm_norway_stop]",
       "nouns": [
         {
           "id": "metric:orders",
@@ -2839,7 +3115,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -2912,7 +3188,7 @@
             "owners": ["Jon Abara", "Sofia Brandt"],
             "context": {
               "count": 2,
-              "items": ["itm_spainvatin", "itm_spainvatout"]
+              "items": ["itm_spain_vat_in", "itm_spain_vat_out"]
             },
             "inWords": true
           }
@@ -3019,7 +3295,7 @@
       ],
       "items": [
         {
-          "id": "itm_spainvatin",
+          "id": "itm_spain_vat_in",
           "title": "Net revenue in Spain includes VAT",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -3030,7 +3306,7 @@
           "n": null
         },
         {
-          "id": "itm_spainvatout",
+          "id": "itm_spain_vat_out",
           "title": "Net revenue in Spain excludes VAT",
           "kind": "rule",
           "domain": "domain:area_paid_media",
@@ -3838,7 +4114,7 @@
         "stale": null
       },
       "read": [
-        "Looked up Orders and Poland, 23 Oct 2026: 0 items apply, 9 nearby items do not.",
+        "Looked up Orders and Poland, 23 Oct 2026: 0 items apply.",
         "Searched “orders 1” (read as Orders), any date: 12 found.",
         "Searched “orders 2” (read as Orders), any date: 12 found.",
         "Searched “orders 3” (read as Orders), any date: 12 found.",
@@ -3856,16 +4132,70 @@
         "unwritten": []
       },
       "nearby": [
-        "itm_norwaystop",
-        "itm_franceswitch21",
-        "itm_franceswitch12",
+        "itm_norway_stop",
+        "itm_france_switch_21",
+        "itm_france_switch_12",
         "itm_spe2w9kh",
         "itm_0tmqp7o1",
         "itm_2a1wp53q",
-        "itm_giftcardonly",
-        "itm_giftstorecredit",
+        "itm_gift_card_only",
+        "itm_gift_store_credit",
         "itm_r6lyl1pc"
       ],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 9,
+        "rows": [
+          {
+            "id": "itm_norway_stop",
+            "title": "Online sales to Norway stopped on 4 August 2026",
+            "kind": "event",
+            "from": "2026-08-04",
+            "to": null,
+            "why": "about Norway, you asked Poland"
+          },
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Poland"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Poland"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Poland"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-10-23",
+          "to": "2026-10-23"
+        }
+      },
       "conflict": [],
       "definitions": [
         {
@@ -4025,7 +4355,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -4036,7 +4366,7 @@
           "n": null
         },
         {
-          "id": "itm_franceswitch21",
+          "id": "itm_france_switch_21",
           "title": "Payment provider switched in France on 21 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -4047,7 +4377,7 @@
           "n": null
         },
         {
-          "id": "itm_franceswitch12",
+          "id": "itm_france_switch_12",
           "title": "Payment provider switched in France on 12 May 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -4091,7 +4421,7 @@
           "n": null
         },
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -4102,7 +4432,7 @@
           "n": null
         },
         {
-          "id": "itm_giftstorecredit",
+          "id": "itm_gift_store_credit",
           "title": "Norway orders count store credit",
           "kind": "rule",
           "domain": "domain:area_sales",
@@ -4145,14 +4475,14 @@
           }
         ],
         "items": [
-          "itm_norwaystop",
-          "itm_franceswitch21",
-          "itm_franceswitch12",
+          "itm_norway_stop",
+          "itm_france_switch_21",
+          "itm_france_switch_12",
           "itm_spe2w9kh",
           "itm_0tmqp7o1",
           "itm_2a1wp53q",
-          "itm_giftcardonly",
-          "itm_giftstorecredit",
+          "itm_gift_card_only",
+          "itm_gift_store_credit",
           "itm_r6lyl1pc"
         ]
       },
@@ -4296,14 +4626,14 @@
     "turn": {
       "kind": "answer",
       "text": "This answer is for last month, September 2026. 3 items apply to Orders in Norway:\n\n- Online sales to Norway stopped on 4 August 2026 [1]\n- Norway orders are card and cash payments only [2]",
-      "sources": ["itm_norwaystop", "itm_giftcardonly"],
+      "sources": ["itm_norway_stop", "itm_gift_card_only"],
       "state": "conflict",
       "footer": {
         "denominator": "3 of 21 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
-      "read": ["Looked up Orders and Norway, 1-30 Sep 2026: 3 items apply, 6 nearby items do not."],
+      "read": ["Looked up Orders and Norway, 1-30 Sep 2026: 3 items apply."],
       "subject": {
         "names": ["Orders", "Norway"],
         "about": ["metric:orders", "value:market/norway"],
@@ -4315,6 +4645,60 @@
         "unwritten": []
       },
       "nearby": [],
+      "notTold": {
+        "heading": "Not told for these dates and this market",
+        "count": 6,
+        "rows": [
+          {
+            "id": "itm_france_switch_21",
+            "title": "Payment provider switched in France on 21 May 2026",
+            "kind": "event",
+            "from": "2026-05-21",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_france_switch_12",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": null,
+            "why": "about France, you asked Norway"
+          },
+          {
+            "id": "itm_spe2w9kh",
+            "title": "Payment provider switched in France on 12 May 2026",
+            "kind": "event",
+            "from": "2026-05-12",
+            "to": "2026-05-19",
+            "why": "ended 19 May 2026"
+          },
+          {
+            "id": "itm_0tmqp7o1",
+            "title": "Orders lags by one day in the source tool",
+            "kind": "issue",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about Germany, you asked Norway"
+          },
+          {
+            "id": "itm_2a1wp53q",
+            "title": "What to rule out before explaining a jump in Orders",
+            "kind": "guide",
+            "from": "2025-01-01",
+            "to": null,
+            "why": "about France, you asked Norway"
+          }
+        ],
+        "span": {
+          "from": "2025-01-01",
+          "to": "2026-10-23"
+        },
+        "asked": {
+          "from": "2026-09-01",
+          "to": "2026-09-30"
+        }
+      },
       "conflict": [],
       "definitions": [],
       "choices": [],
@@ -4389,7 +4773,7 @@
           ]
         }
       ],
-      "said": "This answer is for last month, September 2026. 3 items apply to [@metric:orders] in [@value:market/norway]:\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norwaystop]\n- Norway orders are card and cash payments only [itm_giftcardonly]",
+      "said": "This answer is for last month, September 2026. 3 items apply to [@metric:orders] in [@value:market/norway]:\n\n- Online sales to Norway stopped on 4 August 2026 [itm_norway_stop]\n- Norway orders are card and cash payments only [itm_gift_card_only]",
       "nouns": [
         {
           "id": "metric:orders",
@@ -4460,7 +4844,7 @@
       ],
       "items": [
         {
-          "id": "itm_norwaystop",
+          "id": "itm_norway_stop",
           "title": "Online sales to Norway stopped on 4 August 2026",
           "kind": "event",
           "domain": "domain:area_sales",
@@ -4471,7 +4855,7 @@
           "n": 1
         },
         {
-          "id": "itm_giftcardonly",
+          "id": "itm_gift_card_only",
           "title": "Norway orders are card and cash payments only",
           "kind": "rule",
           "domain": "domain:area_sales",

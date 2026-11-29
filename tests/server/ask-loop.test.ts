@@ -403,7 +403,7 @@ describe('what code writes from the reads', () => {
   it('writes what was read and the footer from the reads, never from the words', () => {
     const made = [get('missing', [], ['itm_germany01']), find([], 0)]
     expect(readLines(made)).toEqual([
-      'Looked up Orders and Poland, any date: 0 items apply, 1 nearby item does not.',
+      'Looked up Orders and Poland, any date: 0 items apply.',
       'Searched “payment provider”, any date: 0 found.',
     ])
     const t = turnOf('Nothing.', made, [])
@@ -1150,6 +1150,43 @@ function pacedAnswer(pieces: readonly string[], written: string[]) {
 }
 
 describe("Ask's loop on a scripted model", () => {
+  it('draws what a look-up did not tell under the answer, and never gives it to the model', async () => {
+    const notTold = {
+      heading: 'Not told for these dates and this market',
+      count: 1,
+      rows: [
+        {
+          id: 'itm_france001',
+          title: 'Payment provider switched in France',
+          kind: 'event',
+          from: '2026-05-12',
+          to: '2026-05-18',
+          why: 'ended 18 May 2026',
+        },
+      ],
+      span: { from: '2026-05-12', to: '2026-10-31' },
+      asked: { from: '2026-10-01', to: '2026-10-31' },
+    }
+    const given: unknown[] = []
+    const { turn } = await turnWith(
+      ({ results }) => {
+        given.push(...results.map((r) => r.value))
+        return results.length
+          ? { text: 'Germany lags [itm_germany01].' }
+          : { calls: [{ toolName: 'get_context', input: { about: 'orders in Poland' } }] }
+      },
+      {
+        results: (name) =>
+          name === 'get_context'
+            ? { ...(get('grounded', [item('itm_germany01')]).result as object), notTold }
+            : undefined,
+      },
+    )
+    expect(turn.notTold).toEqual(notTold)
+    expect(given).toHaveLength(1)
+    expect(JSON.stringify(given)).not.toMatch(/notTold|ended 18 May/)
+  })
+
   it('reads, then answers, saying what each read does as it starts', async () => {
     const { turn, events } = await turnWith(({ results }) =>
       results.length

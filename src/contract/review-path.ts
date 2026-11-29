@@ -14,7 +14,7 @@ import { changeKinds, docFields } from '../domain/doc-diff.ts'
 import { marks } from '../domain/markdown-blocks.ts'
 import { itemKinds } from '../domain/item.ts'
 import { clashRelations, readinessStates } from '../domain/readiness.ts'
-import { reachSchema } from './answer.ts'
+import { notToldSchema, reachSchema } from './answer.ts'
 import { REVIEW_SHEETS_MAX } from './limits.ts'
 import { commentInputBodySchema } from './comments.ts'
 import { editionSchema, reviewProposalSchema } from './review.ts'
@@ -168,11 +168,16 @@ export const readinessSchema = z.object({
   text: z.string(),
 })
 
-/** What agents say for the suggestion's own question: the answer line, the sentence and its items. */
+/**
+ * What agents say for the suggestion's own question: the answer line, the sentence, its items and
+ * what it did not tell.
+ */
 export const answerBriefSchema = z.object({
   state: z.enum(answerStates),
   say: z.string(),
   items: z.array(z.object({ id: z.string(), title: z.string(), kind: z.enum(itemKinds) })),
+  /** What it did not tell, and why; left out when it told everything. */
+  notTold: z.optional(notToldSchema),
 })
 
 /** A live item agents would get in the same answer as the suggestion (FR-225), and the owner's answer. */
