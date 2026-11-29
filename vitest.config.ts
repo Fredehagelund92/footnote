@@ -13,6 +13,7 @@ export default defineConfig({
         test: {
           name: 'web',
           environment: 'node',
+          env: { VITE_MOCK_START_AS: 'Jon Abara' },
           include: ['tests/web/**/*.test.ts'],
           exclude: [...configDefaults.exclude, 'tests/web/integration/**'],
         },

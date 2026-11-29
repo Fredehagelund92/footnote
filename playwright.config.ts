@@ -38,7 +38,7 @@ export default defineConfig({
   // waits on the dev server under parallel load. Types are checked by the check job, so the build
   // here is vite alone.
   webServer: {
-    command: `vite build && npm run preview -- --port ${port}`,
+    command: `VITE_MOCK_START_AS='Jon Abara' vite build && npm run preview -- --port ${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !ci,
     timeout: 120_000,
