@@ -142,35 +142,37 @@ function RunNext({
   return (
     <aside
       aria-label="Next up"
-      className="hidden w-70 shrink-0 flex-col border-l bg-band @4xl/main:flex"
+      className="hidden w-70 shrink-0 border-l bg-band @3xl/main:table-cell"
     >
-      <h2 className="flex h-bar shrink-0 items-center border-b px-4 text-sm text-muted-foreground">
-        Next up
-      </h2>
-      {rows.length ? (
-        <ul className="flex flex-col divide-y border-b">
-          {rows.map((row) => {
-            const Icon = rowIcon(row)
-            return (
-              <li key={rowId(row)}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(rowId(row))}
-                  className="flex w-full items-start gap-3 px-4 py-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                >
-                  <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <span className="line-clamp-2 min-w-0">{rowTitle(row)}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="px-4 py-3 text-sm text-muted-foreground">This is the last card.</p>
-      )}
-      <p className="mt-auto border-t px-4 py-3 text-sm text-muted-foreground tabular-nums">
-        {left} left to go through
-      </p>
+      <div className="flex h-full flex-col">
+        <h2 className="flex h-bar shrink-0 items-center border-b px-4 text-sm text-muted-foreground">
+          Next up
+        </h2>
+        {rows.length ? (
+          <ul className="flex flex-col divide-y border-b">
+            {rows.map((row) => {
+              const Icon = rowIcon(row)
+              return (
+                <li key={rowId(row)}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(rowId(row))}
+                    className="flex w-full items-start gap-3 px-4 py-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                  >
+                    <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    <span className="line-clamp-2 min-w-0">{rowTitle(row)}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="px-4 py-3 text-sm text-muted-foreground">This is the last card.</p>
+        )}
+        <p className="mt-auto border-t px-4 py-3 text-sm text-muted-foreground tabular-nums">
+          {left} left to go through
+        </p>
+      </div>
     </aside>
   )
 }
