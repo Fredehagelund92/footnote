@@ -71,8 +71,8 @@ import { missing } from '../../../contract/refusals.ts'
 
   Later (FR-623): a person puts a card away until a time, for themselves only. It decides nothing
   and changes nothing for anyone else. The read says when each card comes back, and once that time
-  came the card is back until the person opens it, which takes its row away. A decided card is
-  never in Later, by whoever decided it. No job runs.
+  came the card is back until the person opens it, which takes its row away; so does deciding it. A
+  decided card is never in Later, by whoever decided it. No job runs.
 */
 
 /** The most words a Nothing written yet card about words Ask could not find names in its title. */

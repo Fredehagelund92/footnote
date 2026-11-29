@@ -1710,6 +1710,7 @@ export function createMockApi() {
     markReviewed: ({ id }) => now(() => dispatch({ type: 'reviewed', card: id })),
     decideCard: ({ card, outcome, patch }) =>
       now(() => {
+        if (card in state.later) dispatch({ type: 'later', set: { [card]: null } })
         // An asked mark of Context by time set aside: it goes, until Undo.
         const gap = openGaps.find((m) => `gap:${m.id}` === card)
         if (gap) {
@@ -1730,6 +1731,7 @@ export function createMockApi() {
       }),
     completeCard: ({ card, outcome }) =>
       now(() => {
+        if (card in state.later) dispatch({ type: 'later', set: { [card]: null } })
         const before = state
         dispatch({ type: 'complete', card, outcome })
         return revertTo(before, { cards: [card] })
