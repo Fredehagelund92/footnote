@@ -9,7 +9,9 @@ import { card, expect, go, moveTo, onMockOnly, signInAs, signOut, test } from '.
 
 /** Presses Ask someone who knows on the open card, and reads the link it copied. */
 async function copyLink(page: Page) {
-  await page.getByRole('button', { name: 'Ask someone who knows' }).click()
+  // The link waits in the foot's More menu, with a line that says nothing is sent.
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^Ask someone who knows/ }).click()
   // The journey's app is open at localhost, and a link to this computer opens nowhere else: the
   // toast says so in place of where to paste it.
   await expect(
@@ -35,7 +37,7 @@ test('a Nothing written yet card passes its question on, and the answer goes to 
   await onMockOnly('a Nothing written yet card without a draft', async () => {
     await go(page, '/inbox?card=gap-germany')
     const pane = page.getByRole('region', { name: /Orders in Germany/ })
-    await expect(pane.getByRole('button', { name: 'Ask someone who knows' })).toBeVisible()
+    await expect(pane.getByRole('button', { name: 'More', exact: true })).toBeVisible()
     const path = await copyLink(page)
     await expect(pane.getByText(/^Link copied on \d+ \w+\. No answer yet\.$/)).toBeVisible()
 

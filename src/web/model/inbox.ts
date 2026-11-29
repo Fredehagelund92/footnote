@@ -118,6 +118,25 @@ export const UPDATE_IT = 'Update it'
 /** The third action of a Nothing written yet and a Needs a recheck card: it copies the card's link. */
 export const ASK_SOMEONE = 'Ask someone who knows'
 
+/** The line under a decision in a card's More menu: what it does, in a few words. */
+export const MORE_LINES: Record<string, string> = {
+  [ASK_SOMEONE]: 'Copies a link. Nothing is sent for you.',
+  Archive: 'Agents stop getting it. You can undo it.',
+}
+
+/**
+ * A card's foot holds three controls at most, one of them filled: the first secondary decision
+ * stays beside the primary, and the rest go in a More menu (which is the third control), with the
+ * one that takes an item out of use, Archive, last.
+ */
+export function splitSecondary(labels: string[]): { next?: string; more: string[] } {
+  const [next, ...rest] = labels
+  return {
+    next,
+    more: [...rest.filter((l) => l !== 'Archive'), ...rest.filter((l) => l === 'Archive')],
+  }
+}
+
 /**
  * What the toast says once that link is copied, from the address the app is open at (`origin`):
  * where to paste it, or, for a link to this computer itself, that it opens nowhere else.

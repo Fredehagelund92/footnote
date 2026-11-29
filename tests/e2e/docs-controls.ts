@@ -5,8 +5,8 @@
   needs a row here before the docs test passes.
 */
 
-/** How the control is drawn on its screen: a button, a link, a menu or list option, or the words of a row. */
-export type Drawn = 'button' | 'link' | 'option' | 'text'
+/** How the control is drawn on its screen: a button, a link, a menu item, a list option, or the words of a row. */
+export type Drawn = 'button' | 'link' | 'menuitem' | 'option' | 'text'
 
 export type DocControl = {
   /** The bold words, as the page writes them. */
@@ -62,22 +62,37 @@ export const docControls: DocControl[] = [
     drawn: 'button',
   },
   {
-    phrase: 'Archive',
+    phrase: 'More',
     page: 'keep-context-up-to-date',
     at: '/inbox?card=check-returns',
     drawn: 'button',
   },
   {
+    phrase: 'More',
+    page: 'when-nothing-is-written-yet',
+    at: '/inbox?card=gap-germany',
+    drawn: 'button',
+  },
+  {
+    phrase: 'Archive',
+    page: 'keep-context-up-to-date',
+    at: '/inbox?card=check-returns',
+    drawn: 'menuitem',
+    open: 'More',
+  },
+  {
     phrase: 'Ask someone who knows',
     page: 'keep-context-up-to-date',
     at: '/inbox?card=check-returns',
-    drawn: 'button',
+    drawn: 'menuitem',
+    open: 'More',
   },
   {
     phrase: 'Ask someone who knows',
     page: 'when-nothing-is-written-yet',
     at: '/inbox?card=gap-germany',
-    drawn: 'button',
+    drawn: 'menuitem',
+    open: 'More',
   },
   {
     phrase: 'Not a problem',

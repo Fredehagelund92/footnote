@@ -4,7 +4,7 @@ line: The Inbox cards for a context item that needs a recheck or was reported, a
 group: Write and review
 order: 5
 minutes: 4
-reviewed: 2026-11-28
+reviewed: 2026-11-29
 open:
   label: Open the Inbox
   href: /inbox
@@ -12,7 +12,7 @@ open:
 
 A published context item has a check date. When the date passes, or a definition it relies on changes, the item needs a recheck, and agents are told it may be out of date. Your Inbox brings each one to you, with what someone reported, so the context agents read stays true.
 
-![A card in the Inbox under Needs a recheck: Returns changed definition on 28 April 2026, in Sales. It says its check date passed on 2 October and agents are told it may be out of date. The item's text follows, and at the foot are Update it, Archive, Ask someone who knows and Still true.](../images/docs/inbox-due-light.webp)
+![A card in the Inbox under Needs a recheck: Returns changed definition on 28 April 2026, in Sales. It says its check date passed on 2 October and agents are told it may be out of date. The item's text follows, and at the foot are Update it, More and Still true.](../images/docs/inbox-due-light.webp)
 
 ## Who gets these cards
 
@@ -35,9 +35,9 @@ Answer the card in one of three ways:
 | **Update it**  | Something in it changed    | The editor opens on the item, with writing help asking what changed. What you publish replaces it, with a new check date |
 | **Archive**    | It no longer applies       | Agents stop getting it from the next question                                                                            |
 
-The card leaves the Inbox, the next one opens, and Undo is offered for a moment. A card you answered is under All, as Done.
+**Archive** and **Ask someone who knows** are under the **More** button, beside Update it. The card leaves the Inbox, the next one opens, and Undo is offered for a moment. A card you answered is under All, as Done.
 
-Not sure? Press **Ask someone who knows** and paste the link to a colleague. Nothing is sent for you. The link opens one page that asks Is this still true?, with three answers: Yes, still true; It ended on a day; I don't know.
+Not sure? Open **More**, press **Ask someone who knows** and paste the link to a colleague. Nothing is sent for you. The link opens one page that asks Is this still true?, with three answers: Yes, still true; It ended on a day; I don't know.
 
 Their answer, their words and a link if they gave one show on the card under their name. Agents never get it, and the check is still yours: [When nothing is written yet](when-nothing-is-written-yet.md#ask-someone-who-knows) says more about the link.
 

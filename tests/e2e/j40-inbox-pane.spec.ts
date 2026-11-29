@@ -117,9 +117,23 @@ test('a card with no answers to compare keeps its point, its folds and its decis
     'href',
     /^\/context\/[^/]+$/,
   )
-  // Secondary decisions are labelled buttons beside the primary, not icons beside the arrows.
+  // The foot holds Update it, More and the one primary: Archive and Ask someone who knows wait in
+  // More, each with a line that says what it does.
   await expect(p.getByRole('button', { name: 'Update it', exact: true })).toBeVisible()
-  await expect(p.getByRole('button', { name: 'Archive', exact: true })).toBeVisible()
+  await expect(p.getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0)
+  await p.getByRole('button', { name: 'More', exact: true }).click()
+  const menu = page.getByRole('menu', { name: 'More' })
+  const items = menu.getByRole('menuitem')
+  await expect(items).toHaveCount(2)
+  await expect(items.nth(0)).toHaveAccessibleName(
+    'Ask someone who knows Copies a link. Nothing is sent for you.',
+  )
+  // Archive is last, below a line, and says it can be undone.
+  await expect(items.nth(1)).toHaveAccessibleName(
+    'Archive Agents stop getting it. You can undo it.',
+  )
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
   await expect(p.getByText('It counts as checked today, by you')).toBeVisible()
   // Deciding: the outcome says so with Undo, and the next card that needs you opens.
   await p.getByRole('button', { name: 'Still true' }).click()
@@ -199,4 +213,26 @@ test('the review quick view in the dock has the same head, answers and decision'
   await expect(dock.getByText('If you publish as it is')).toBeVisible()
   await dock.getByRole('button', { name: "Compare with what's published" }).click()
   await expect(page).toHaveURL(/\/inbox\/sug-sofia-clash\/review/)
+})
+
+test('a card’s foot holds three controls at most, and one of them is filled', async ({ page }) => {
+  const foot = async (id: string) => {
+    await go(page, `/inbox?demo=week&card=${card(id)}`)
+    return pane(page).locator('[data-slot="pane-foot"]')
+  }
+  for (const id of ['check-returns', 'flag-germany', 'sug-ines']) {
+    const f = await foot(id)
+    await expect(f.getByRole('button').and(f.locator('[data-primary]'))).toHaveCount(1)
+    expect(await f.getByRole('button').count(), id).toBeLessThanOrEqual(3)
+  }
+  // Nothing written yet: the one that waits on the owners keeps its own button, the link is in More.
+  await onMockOnly('a Nothing written yet card without a draft', async () => {
+    const f = await foot('gap-germany')
+    await expect(f.getByRole('button', { name: 'Not something we write down' })).toBeVisible()
+    await expect(f.getByRole('button', { name: 'Ask someone who knows' })).toHaveCount(0)
+    await f.getByRole('button', { name: 'More', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: /^Ask someone who knows/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    expect(await f.getByRole('button').count()).toBe(3)
+  })
 })

@@ -24,10 +24,12 @@ for (const { phrase, page: doc, at, drawn, open, choose, writingHelp } of docCon
         ? scope.getByRole('button', exact)
         : drawn === 'link'
           ? scope.getByRole('link', exact)
-          : drawn === 'option'
-            ? scope.getByRole('option', { name: new RegExp(`^${phrase}\\b`) })
-            : scope.getByText(
-                new RegExp(`^${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?$`),
-              )
+          : drawn === 'menuitem'
+            ? scope.getByRole('menuitem', { name: new RegExp(`^${phrase}\\b`) })
+            : drawn === 'option'
+              ? scope.getByRole('option', { name: new RegExp(`^${phrase}\\b`) })
+              : scope.getByText(
+                  new RegExp(`^${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?$`),
+                )
     await expect(found.first(), `${doc}.md names **${phrase}**`).toBeVisible()
   })

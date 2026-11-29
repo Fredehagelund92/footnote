@@ -20,6 +20,7 @@ import {
   cardIcon,
   Fold,
   ItemFold,
+  MoreActions,
   PaneFoot,
   PaneHead,
   PrimaryAction,
@@ -110,6 +111,7 @@ import type { Outcome } from '@/model/inbox'
 import {
   ASK_SOMEONE,
   askSomeoneCopied,
+  splitSecondary,
   UPDATE_IT,
   type InboxCard,
   type Waiting,
@@ -893,6 +895,7 @@ function CardDetail({
   // A suggestion's pane is the quick view: what changes, and the decision that opens the full screen.
   const review = reviews.find((r) => r.id === card.id)
   const offline = !online && (writes || card.secondary.some((l) => l !== UPDATE_IT))
+  const { next: beside, more } = splitSecondary(card.secondary)
 
   const foot = done ? (
     <div className="flex h-bar items-center gap-3 px-4 @md:pl-7">
@@ -903,6 +906,8 @@ function CardDetail({
     </div>
   ) : (
     <PaneFoot
+      // Three controls at most, so the words stay beside them where the row holds both.
+      fit
       follows={
         offline
           ? "Offline: changes wait until you're back."
@@ -911,17 +916,23 @@ function CardDetail({
             : `An admin looks into it${admins}.`
       }
     >
-      {card.secondary.map((label) => (
+      {beside && (
         <Button
-          key={label}
           variant="outline"
           size="lg"
-          disabled={label !== UPDATE_IT && waits}
-          onClick={secondary[label]}
+          disabled={beside !== UPDATE_IT && waits}
+          onClick={() => secondary[beside]?.()}
         >
-          {label}
+          {beside}
         </Button>
-      ))}
+      )}
+      {more.length > 0 && (
+        <MoreActions
+          labels={more}
+          disabled={(label) => label !== UPDATE_IT && waits}
+          onPick={(label) => secondary[label]?.()}
+        />
+      )}
       {opens && (
         <PrimaryAction disabled={writes && !online} onClick={primary}>
           {primaryLabel(card, review)}
