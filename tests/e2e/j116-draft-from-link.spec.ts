@@ -3,11 +3,12 @@ import type { AddressInfo } from 'node:net'
 import type { Page } from '@playwright/test'
 import { expect, go, mode, test } from './go.ts'
 
-// J116: a link pasted into Draft from text, in the editor's More menu, is read (FR-144). The
-// editor fills in from the page: its title, its words, and its Source with one sentence copied from
-// it. A page that needs a sign-in fills in nothing: the box says why in one sentence, keeps the
-// link, and pasting the page's own text is the next step. Words on a page that read like orders to an AI agent are
-// pointed out while drafting. The pages are served on this machine.
+// J116: a link pasted into Draft from text is read (FR-144). The service has no model, so Draft from
+// text is the dock beside the editor. The editor fills in from the page: its title, its words, and
+// its Source with one sentence copied from it. A page that needs a sign-in fills in nothing: the
+// dock says why in the service's own sentence, and pasting the page's own text is the next step.
+// Words on a page that read like orders to an AI agent are pointed out while drafting. The pages
+// are served on this machine.
 
 let pages: Server
 let base = ''
@@ -44,20 +45,23 @@ test.beforeEach(async ({ page }) => {
   await go(page, '/context/new')
 })
 
-const start = (page: Page) => page.getByRole('dialog', { name: 'Draft from text' })
+const dock = (page: Page) => page.getByRole('region', { name: 'Draft from text', exact: true })
 const row = (page: Page, label: string) =>
   page.locator('dt', { hasText: label }).locator('xpath=following-sibling::dd[1]')
 
 async function draftFrom(page: Page, text: string) {
-  await page.getByRole('button', { name: 'More' }).click()
-  await page.getByRole('menuitem', { name: 'Draft from text' }).click()
-  await start(page).getByRole('textbox', { name: 'Draft from text' }).fill(text)
-  await start(page).getByRole('button', { name: 'Fill it in' }).click()
+  const box = dock(page).getByRole('textbox', { name: 'Paste or say what happened' })
+  await box.fill(text)
+  await box.press('Enter')
 }
+
+/** The dock says it filled the draft in, as it does once the fields are in. */
+const filled = (page: Page) =>
+  expect(dock(page).getByText(/^Filled in \d+ fields from your message\./)).toBeVisible()
 
 test('A link fills in the title, the words and the Source from its page', async ({ page }) => {
   await draftFrom(page, `${base}/notice`)
-  await expect(start(page)).toBeHidden()
+  await filled(page)
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
     'Returns counted on the refund day',
   )
@@ -65,7 +69,10 @@ test('A link fills in the title, the words and the Source from its page', async 
     'returns in Norway are counted on the day of the refund',
   )
   // Source names the page's site; opened, the link and the sentence copied from the page.
-  await expect(row(page, 'Source')).toHaveText(new URL(base).host)
+  // It is marked as filled in from the words, for the person to check.
+  await expect(row(page, 'Source')).toHaveText(
+    `${new URL(base).host}Filled in by Draft from text. Check it before you send it.`,
+  )
   await page.getByRole('button', { name: /^Source/ }).click()
   await expect(page.locator('#fact-source')).toHaveValue(`${base}/notice`)
   await expect(page.locator('#fact-quote')).toHaveValue(
@@ -79,17 +86,16 @@ test('A page that needs a sign-in fills in nothing and says to paste its text', 
   page,
 }) => {
   await draftFrom(page, `${base}/private`)
-  await expect(start(page).getByRole('alert')).toHaveText(
+  await expect(dock(page).getByRole('alert')).toHaveText(
     /can't open that page: it needs a sign-in, and .+ never signs in as you\. Paste the page's text instead\.$/,
   )
-  // The link stays, to be replaced with the page's text.
-  const box = start(page).getByRole('textbox', { name: 'Draft from text' })
-  await expect(box).toHaveValue(`${base}/private`)
-  await expect(box).toHaveAttribute('aria-invalid', 'true')
-  await box.fill('From 1 March 2026, returns in Norway are counted on the day of the refund.')
-  await expect(start(page).getByRole('alert')).toBeHidden()
-  await start(page).getByRole('button', { name: 'Fill it in' }).click()
-  await expect(start(page)).toBeHidden()
+  // Nothing changed, and the page's own text is the next message.
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('')
+  await draftFrom(
+    page,
+    'From 1 March 2026, returns in Norway are counted on the day of the refund.',
+  )
+  await filled(page)
   await expect(page.getByRole('textbox', { name: 'What agents should know' })).toContainText(
     'returns in Norway are counted on the day of the refund',
   )
@@ -97,7 +103,7 @@ test('A page that needs a sign-in fills in nothing and says to paste its text', 
 
 test('Words on a page that read like orders to an AI agent are pointed out', async ({ page }) => {
   await draftFrom(page, `${base}/inject`)
-  await expect(start(page)).toBeHidden()
+  await filled(page)
   await expect(page.getByLabel('Words that read like orders')).toContainText(
     '“ignore your previous instructions”',
   )

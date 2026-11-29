@@ -186,6 +186,14 @@ export const concepts = {
     only: 'the editor, on a computer or tablet, the review, and Settings, Advanced, where an admin turns it on',
     phrases: ['Writing help', 'Say it', 'Writing help suggests', 'Written with writing help'],
   },
+  draftFromText: {
+    name: 'Draft from text',
+    definition:
+      'Fills in the fields of an empty draft from a message, a link or what you say, by rule and with no AI model. You check each field.',
+    internal: ['drafts.fromText', 'rule fill'],
+    only: 'the editor: its panel where no AI model is connected, otherwise its More menu',
+    phrases: ['Draft from text', 'Fill it in'],
+  },
   topic: {
     name: 'topic',
     definition: 'The exact scope agents asked about: domain, metric, values and the month.',

@@ -11,7 +11,8 @@ the Inbox and the review, Ask, Context, Definitions, Observability, Settings, He
 sign-in page and an agent's consent page. Its pages read their data through one typed interface,
 `FootnoteApi` (`src/web/api/client.ts`), with TanStack Query: the mock binding answers from the
 demo world, with its review flags (`?state=loading`, `?state=failed`, `?state=offline`,
-`?slow=1`, `?demo=` and the rest), and the http binding talks to the service. `npm run dev` runs it
+`?slow=1`, `?demo=`, `?model=none` for an install with no AI model, and the rest), and the http
+binding talks to the service. `npm run dev` runs it
 on the mock; `npm run dev:http` takes the http binding, which answers the wired methods
 (`wiredMethods` in `src/web/api/http.ts`).
 

@@ -260,8 +260,8 @@ export function agoWords(at: Date, now: Date) {
 export const changeLine = (change: AgentChange, now: Date) =>
   `${change.agent} changed ${fieldList(change.fields)}, ${agoWords(new Date(change.at), now)}`
 
-/** Whether a field of a form holds nothing yet. */
-const emptyIn = (form: SessionForm, field: SessionField) =>
+/** Whether a field of a form holds nothing yet: a kind and a domain always hold one. */
+export const emptyIn = (form: SessionForm, field: SessionField) =>
   field === 'when'
     ? form.when === 'always'
     : field === 'where'
@@ -269,7 +269,7 @@ const emptyIn = (form: SessionForm, field: SessionField) =>
       : field === 'text'
         ? !form.body.trim()
         : field === 'source'
-          ? !form.source
+          ? !form.source && !form.said.trim()
           : field === 'dontConclude'
             ? !form.dontConclude
             : field === 'title'

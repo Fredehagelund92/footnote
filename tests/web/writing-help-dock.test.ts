@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
+import { setRuleDesk, type RuleDesk } from '@/lib/draft-from-text'
 import {
   askHelp,
   noteHelpChange,
@@ -19,7 +20,9 @@ import type { HelpReply } from '@/model/writing-help'
 // It takes the keyboard as it opens, but never from a field of the draft the person is in. A
 // field the person was writing in is said as a suggestion, not as changed. A phone has no
 // writing help: a link to it says where it is. Reached from a card, the chat opens with what the
-// card knew; with writing help off or no model, the dock says why in one line and has no box.
+// card knew; with writing help off, the dock says so in one line and has no box. With no model,
+// the dock is Draft from text: one line of what it does and cannot, a box, and the fields of an
+// empty draft filled in by rule, with Undo; a draft with words, or a refusal, says so.
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
@@ -78,6 +81,7 @@ beforeAll(() => {
 let root: Root | undefined
 afterEach(() => {
   act(() => setHelpDesk(null))
+  act(() => setRuleDesk(null))
   act(() => root?.unmount())
   document.body.innerHTML = ''
   phone = false
@@ -258,18 +262,8 @@ describe('the dock as a new item opens', () => {
   })
 })
 
-describe('the dock where writing help is not there to ask', () => {
-  it('with no model, says so in one line with the guide for an admin, and has no box', async () => {
-    world.model = false
-    world.help = false
-    await mount(deskOf('n1', () => Promise.resolve(reply())))
-    expect(document.body.textContent).toBe(
-      'Writing help needs an AI model, and none is connected to this workspace. How to connect a model',
-    )
-    expect(composer()).toBeNull()
-  })
-
-  it('with the switch off, tells a member who can turn it on', async () => {
+describe('the dock where writing help is off', () => {
+  it('tells a member who can turn it on, and has no box', async () => {
     world.help = false
     world.admin = false
     await mount(deskOf('n2', () => Promise.resolve(reply())))
@@ -277,5 +271,113 @@ describe('the dock where writing help is not there to ask', () => {
       'Writing help is off for this workspace. An admin can turn it on in Settings.',
     )
     expect(composer()).toBeNull()
+  })
+})
+
+describe('the dock with no model: Draft from text', () => {
+  const ruleBox = () =>
+    document.querySelector<HTMLTextAreaElement>(
+      'textarea[aria-label="Paste or say what happened"]',
+    )!
+  const filled: AgentChange = {
+    agent: 'Draft from text',
+    fields: ['title', 'text', 'where', 'when'],
+    at: '2026-11-28T10:00:00.000Z',
+    before: {} as AgentChange['before'],
+    after: {} as AgentChange['after'],
+  }
+
+  async function mountRule(desk: Partial<RuleDesk> = {}) {
+    world.model = false
+    world.help = false
+    const host = document.body.appendChild(document.createElement('div'))
+    root = createRoot(host)
+    await step(() => {
+      setRuleDesk({
+        page: `p-${Math.random()}`,
+        fill: () => Promise.resolve({ change: filled }),
+        undo: () => undefined,
+        ...desk,
+      })
+      root!.render(React.createElement(WritingHelpDock))
+    })
+  }
+
+  async function say(words: string) {
+    await step(() => {
+      // React reads a value set through the element's own setter, as typing sets it.
+      Reflect.set(HTMLTextAreaElement.prototype, 'value', words, ruleBox())
+      ruleBox().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await step(() =>
+      ruleBox().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    )
+  }
+
+  it('says what it does and cannot, with the guide for an admin, and has its box', async () => {
+    await mountRule()
+    expect(document.body.textContent).toContain(
+      "No AI model is connected, so this fills in fields from your words. It can't talk the draft through. How to connect a model",
+    )
+    expect(ruleBox().placeholder).toBe('Paste a message or a link, or say what happened')
+    expect(document.activeElement).toBe(ruleBox())
+    expect(composer()).toBeNull()
+  })
+
+  it('tells a member who can connect a model, with no link', async () => {
+    world.admin = false
+    await mountRule()
+    expect(document.body.textContent).toContain(
+      "It can't talk the draft through. An admin can connect one in Settings.",
+    )
+    expect(document.querySelector('a')).toBeNull()
+  })
+
+  it('fills the draft in, says what it filled in, and takes it back with Undo', async () => {
+    const undo = vi.fn()
+    await mountRule({ undo })
+    await say('Online sales to Norway stopped on 4 August 2026.')
+    expect(document.body.textContent).toContain(
+      'Filled in 4 fields from your message. Check each one.',
+    )
+    expect(document.body.textContent).not.toMatch(/\bI\b/)
+    ruleBox().blur()
+    await step(() => void button('Undo')!.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    expect(undo).toHaveBeenCalledWith(filled)
+    expect(document.body.textContent).toContain('Undone')
+    expect(document.activeElement).toBe(ruleBox())
+  })
+
+  it('leaves a draft with words, and says what to do instead', async () => {
+    await mountRule({ fill: () => Promise.resolve('kept' as const) })
+    await say('It ended on 3 October.')
+    expect(document.body.textContent).toContain(
+      'This fills in an empty draft only, and this one has words in it. Change a field yourself, or connect an AI model to talk the draft through.',
+    )
+  })
+
+  it('says the service’s own refusal, and Try again only when it got no answer', async () => {
+    await mountRule({
+      fill: () =>
+        Promise.reject(
+          new ApiError(
+            'invalid',
+            "Reading links is off in this workspace. Paste the page's text instead.",
+          ),
+        ),
+    })
+    await say('https://customs.example.org/norway')
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+      "Reading links is off in this workspace. Paste the page's text instead.",
+    )
+    expect(button('Try again')).toBeUndefined()
+    act(() => root?.unmount())
+    document.body.innerHTML = ''
+    await mountRule({ fill: () => Promise.reject(new ApiError('unanswered', 'offline')) })
+    await say('Online sales to Norway stopped.')
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      "Couldn't read your message just now. Nothing changed. Try again.",
+    )
+    expect(button('Try again')).toBeDefined()
   })
 })

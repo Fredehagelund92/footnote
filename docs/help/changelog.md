@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-11-28
 ---
 
+## Draft from text, beside the editor, with no AI model
+
+2026-11-28
+
+Where no AI model is connected, the panel beside a new item is Draft from text. Paste a message or a link, or say what happened, in its box, and the fields of the empty draft fill in from your words by rule.
+
+A line above the title says what it filled in, with Undo, and each field it filled has a small mark. It cannot talk the draft through: that needs a model.
+
 ## A definition's side panel matches its page
 
 2026-11-28

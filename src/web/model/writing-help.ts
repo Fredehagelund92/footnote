@@ -1,7 +1,6 @@
 import {
   earlierTurn,
   WRITING_HELP_EARLIER_TURNS,
-  writingHelpNoModel,
   type HelpFieldName,
   type HelpStop,
 } from '@domain/writing-help'
@@ -78,18 +77,14 @@ export function openingLine({
 }
 
 /**
- * The dock's one line where writing help is not there to ask on the page: with no model, that one
- * is needed, which an admin connects; with a model, that it is off, which an admin turns on. An
- * admin is led to the guide or the switch; anyone else is told who can.
+ * The dock's one line where an admin has not turned writing help on: an admin is led to the switch;
+ * anyone else is told who can. With no model connected, the dock is Draft from text instead
+ * (model/draft-from-text).
  */
-export function unavailableLine({ model, admin }: { model: boolean; admin: boolean }): {
+export function offLine({ admin }: { admin: boolean }): {
   text: string
-  link?: { to: 'switch' | 'model-guide'; label: string }
+  link?: { to: 'switch'; label: string }
 } {
-  if (!model)
-    return admin
-      ? { text: writingHelpNoModel, link: { to: 'model-guide', label: 'How to connect a model' } }
-      : { text: `${writingHelpNoModel} An admin can connect one in Settings.` }
   return admin
     ? {
         text: `${HELP_NAME} is off for this workspace.`,
