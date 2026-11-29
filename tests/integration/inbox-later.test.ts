@@ -154,7 +154,7 @@ describe('Later (FR-623)', () => {
     expect((await feed()).later).toEqual([])
   })
 
-  it('leaves a decided card out of Later, and has it there again when the decision is undone', async () => {
+  it('leaves a decided card out of Later, and has it open and not in Later when the decision is undone', async () => {
     const until = inDays(4)
     await ok(later([card], until))
     const decided = await ok<{ undo: { token: string } }>(
@@ -164,8 +164,9 @@ describe('Later (FR-623)', () => {
     expect(all.cards.find((c) => c.id === card)?.done).not.toBeNull()
     expect(all.later).toEqual([])
     await ok(call('POST', '/decisions/undo', 'owner', { token: decided.undo.token }))
-    expect((await feed()).later).toEqual([{ card, until, back: false }])
-    await bringBack([card])
+    const after = await feed('owner', 'all')
+    expect(after.cards.find((c) => c.id === card)?.done).toBeNull()
+    expect(after.later).toEqual([])
   })
 
   it('lets a member keep a Later of their own, of the cards they get', async () => {

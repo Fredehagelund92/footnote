@@ -1033,6 +1033,7 @@ export function createInboxFeedService(
         throw new ORPCError('UNPROCESSABLE_CONTENT', {
           message: "This card doesn't offer that decision.",
         })
+      await tx.query('delete from card_later where person_id=cl_person() and card=$1', [input.card])
       if (input.action === 'not_written') {
         await deps.gaps.move(key.id, 'set_aside', input.reason ?? 'Not something we write down.')
         return { edition: null, undo: lastingUndo(`gap:${key.id}`) }
