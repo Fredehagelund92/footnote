@@ -192,28 +192,31 @@ test('By time keeps undated items on an Always line, and marks what agents asked
   // The foot says what each fill and mark means.
   await expect(page.getByText('Asked, nothing written', { exact: true }).last()).toBeVisible()
 
-  // An undated item is a chip on its group's Always line, which says what is due first.
+  // An undated item is a chip on its group's Always line, which says what is due first. The
+  // service's demo week has none, so there the line and its panel are the mock's to show.
   const chip = time.getByRole('button', { name: /\. Always\.$/ }).first()
-  await expect(chip).toBeVisible()
-  await chip.click()
-  await expect(page).toHaveURL(/[?&]dock=context\./)
-  await page.keyboard.press('Escape')
+  if (mode !== 'http' || (await chip.count()) > 0) {
+    await expect(chip).toBeVisible()
+    await chip.click()
+    await expect(page).toHaveURL(/[?&]dock=context\./)
+    await page.keyboard.press('Escape')
 
-  // What does not fit opens in the side panel, in full; an item there opens with a way back.
-  const more = time.getByRole('button', { name: /^\d+ more$/ }).first()
-  await more.click()
-  await expect(page).toHaveURL(/[?&]dock=always\./)
-  const panel = page.getByRole('region', { name: 'Always', exact: true })
-  await expect(panel.getByRole('heading', { name: /^Always in / })).toBeVisible()
-  await panel.getByRole('listitem').first().getByRole('button').click()
-  await expect(page).toHaveURL(/[?&]dock=context\./)
-  await expect(page.getByRole('button', { name: 'Back to Always' })).toBeVisible()
-  // H goes back to the line's list; Escape from inside it closes the panel.
-  await page.keyboard.press('h')
-  await expect(page).toHaveURL(/[?&]dock=always\./)
-  await panel.getByRole('listitem').first().getByRole('button').focus()
-  await page.keyboard.press('Escape')
-  await expect(page).not.toHaveURL(/dock=/)
+    // What does not fit opens in the side panel, in full; an item there opens with a way back.
+    const more = time.getByRole('button', { name: /^\d+ more$/ }).first()
+    await more.click()
+    await expect(page).toHaveURL(/[?&]dock=always\./)
+    const panel = page.getByRole('region', { name: 'Always', exact: true })
+    await expect(panel.getByRole('heading', { name: /^Always in / })).toBeVisible()
+    await panel.getByRole('listitem').first().getByRole('button').click()
+    await expect(page).toHaveURL(/[?&]dock=context\./)
+    await expect(page.getByRole('button', { name: 'Back to Always' })).toBeVisible()
+    // H goes back to the line's list; Escape from inside it closes the panel.
+    await page.keyboard.press('h')
+    await expect(page).toHaveURL(/[?&]dock=always\./)
+    await panel.getByRole('listitem').first().getByRole('button').focus()
+    await page.keyboard.press('Escape')
+    await expect(page).not.toHaveURL(/dock=/)
+  }
 
   // A filter on state leaves the marks out: a mark has no state.
   const marks = time.locator('[data-asked]')
