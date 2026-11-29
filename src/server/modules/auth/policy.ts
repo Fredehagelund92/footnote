@@ -73,6 +73,7 @@ export const policies = {
   'areas.describe': 'maintain',
   'areas.deleteEmpty': 'admin',
   'areas.archived': 'admin',
+  'gaps.asked': 'read',
   'gaps.get': 'read',
   'gaps.report': 'read',
   'sources.list': 'admin',

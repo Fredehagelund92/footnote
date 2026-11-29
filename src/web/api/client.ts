@@ -12,6 +12,7 @@
  */
 import type { JSONContent } from '@tiptap/core'
 import type { ConnectRequest } from '@contract/connections'
+import type { AskedMarks } from '@contract/gaps'
 import type { AnswerQuestion, Question, QuestionLink } from '@contract/questions'
 import type { MyShare, MyShares, ShareChatInput, SharedChat } from '@contract/shared-chats'
 import type { AgentToolName } from '@domain/agents'
@@ -681,6 +682,11 @@ export interface FootnoteApi {
   /** The families split back into their metrics and the metrics kept separate, newest first. */
   getKeptApart: () => Promise<KeptApart[]>
   /**
+   * What agents asked that nothing is written for, as Context by time marks it: each open gap the
+   * person may see, with its topic and the last day agents asked. Never a question or who asked.
+   */
+  getAskedMarks: () => Promise<AskedMarks>
+  /**
    * Adds values to a dimension, by its name: one, or a pasted list. An owner of its domain or an
    * admin publishes them at once; anyone else's wait for one on the Names card.
    */
@@ -1118,6 +1124,7 @@ export const footnoteApiMethods = [
   'splitFamily',
   'joinFamily',
   'getKeptApart',
+  'getAskedMarks',
   'addValues',
   'saveTerm',
   'addSynonym',
@@ -1252,6 +1259,7 @@ export const readMethods = [
   'getBuiltFrom',
   'getDefinitionHistory',
   'getKeptApart',
+  'getAskedMarks',
   'getInbox',
   'inboxPage',
   'getReviews',

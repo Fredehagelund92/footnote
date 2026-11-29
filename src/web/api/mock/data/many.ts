@@ -9,7 +9,8 @@ import { domains, metrics } from './world'
  * every load is the same. Invented, as the rest of the demo.
  */
 
-const MARKETS = [
+/** The markets of ?demo=many: its items and its asked marks name them. */
+export const MARKETS = [
   'Norway',
   'Spain',
   'France',
@@ -54,7 +55,7 @@ const CHANNELS = ['Marketplace', 'Paid search', 'Email', 'Organic']
 const DAY = 86_400_000
 
 /** A small seeded random source (mulberry32): the same items on every load. */
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0

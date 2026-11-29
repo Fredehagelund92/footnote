@@ -27,6 +27,8 @@ export type DockKind =
   | 'report'
   | 'where'
   | 'conflict'
+  | 'always'
+  | 'asked'
 export type DockState = { kind: DockKind; id?: string; width: number }
 
 /** Each dock's title, for its frame before its own content draws: while its code loads, or after it fails. */
@@ -43,6 +45,8 @@ export const DOCK_TITLE: Record<DockKind, string> = {
   report: 'Something wrong?',
   where: 'Where it says that',
   conflict: 'Conflict',
+  always: 'Always',
+  asked: 'Asked, nothing written',
 }
 
 /** Where a panel was reached from: its `dock` value, and the history entry it was on. */

@@ -124,9 +124,47 @@ export const topicCountsSchema = z.object({
   hiddenTopicWeeks: z.number(),
 })
 
+/**
+ * An open gap as Context by time marks it: what it is about and the day agents last asked, for
+ * everyone who can open Context. Never the words of a question or who asked (FR-602, FR-608), and
+ * only the gaps and counts FR-614 shows the reader (`visibleGaps`): an owner of the topic's domains
+ * or an admin sees every open gap, with a count under the minimum hidden; anyone else sees a gap
+ * only through the weeks it reaches the minimum. A topic of words Ask could not find is left out:
+ * its words are all it has.
+ */
+export const askedMarkSchema = z.object({
+  id: z.string(),
+  /** The topic in words, with the month it is about: "Orders in Spain, October 2026". */
+  title: z.string(),
+  /** The domains of the topic (`topicSchema.areaIds`). */
+  areaIds: z.array(z.string()),
+  /** Its metrics, by name, as Context names an item's metrics. */
+  metrics: z.array(z.string()),
+  /** Its dimension values, each with its dimension, by name, as an item's `values`. */
+  values: z.array(z.object({ dimension: z.string(), name: z.string() })),
+  /** The last day agents asked about it that the reader may see, "2026-11-12". */
+  day: z.string(),
+  /** How many times agents asked about it, or null when that is under the minimum. */
+  times: shownCount,
+  /**
+   * The count leaves out parts hidden from this reader, so it is a floor: "at least". The parts are
+   * never added up, so nothing hidden can be worked out by subtraction.
+   */
+  atLeast: z.boolean(),
+  /** Whether the signed-in person may set it aside (Not something we write down). */
+  canManage: z.boolean(),
+})
+export const askedMarksSchema = z.object({
+  /** The minimum count under which none is shown (FR-614): "Fewer than 5". */
+  minimumCount: z.number(),
+  marks: z.array(askedMarkSchema),
+})
+
 export type Gap = z.infer<typeof gapSchema>
 export type GapDetail = z.infer<typeof gapDetailSchema>
 export type GapHistoryEntry = z.infer<typeof gapHistoryEntrySchema>
 export type TopicCounts = z.infer<typeof topicCountsSchema>
+export type AskedMark = z.infer<typeof askedMarkSchema>
+export type AskedMarks = z.infer<typeof askedMarksSchema>
 export type GapReportInput = z.infer<typeof gapReportInputSchema>
 export type GapReport = z.infer<typeof gapReportSchema>

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { GapDetail } from '../../src/contract/gaps.ts'
+import type { AskedMarks, GapDetail } from '../../src/contract/gaps.ts'
 import { gapMoves, gapStatuses } from '../../src/domain/gaps.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { identifier, localRoles } from '../../src/server/db/roles.ts'
@@ -727,6 +727,73 @@ describe('gaps over the API', () => {
     const owner = await weeksOf('owner', id)
     expect(owner.weeks).toHaveLength(3)
     expect(owner.reports).toBe(16)
+  })
+
+  // Context by time's asked marks: the topic and the day, for everyone who can open Context, as
+  // FR-614 shows each gap to them; never a note, a question or who asked.
+  const marksOf = async (name: string) => {
+    const response = await api(name, 'GET', '/gaps/asked')
+    expect(response.statusCode, response.body).toBe(200)
+    return response.json<AskedMarks>()
+  }
+
+  it('marks a small gap for its owner and administrators, its count hidden, never its note', async () => {
+    const { id } = await smallGap()
+    for (const name of ['owner', 'admin']) {
+      const { minimumCount, marks } = await marksOf(name)
+      expect(minimumCount).toBe(5)
+      const mark = marks.find((m) => m.id === id)
+      expect(mark).toMatchObject({
+        areaIds: ['finance'],
+        metrics: ['Orders'],
+        values: [{ dimension: expect.any(String) as string, name: expect.any(String) as string }],
+        day: new Date().toISOString().slice(0, 10),
+        times: null,
+        atLeast: false,
+        canManage: true,
+      })
+      expect(mark!.title).toMatch(/^Orders\b.*, [A-Z][a-z]+ \d{4}$/)
+      expect(JSON.stringify(mark)).not.toContain('market comparison')
+    }
+    expect((await marksOf('stranger')).marks.some((m) => m.id === id)).toBe(false)
+  })
+
+  it('marks a gap that reaches the minimum for anyone, with its count', async () => {
+    const { id } = await shownGap()
+    const mark = (await marksOf('stranger')).marks.find((m) => m.id === id)
+    expect(mark).toMatchObject({ times: 5, atLeast: false, canManage: false })
+  })
+
+  it('leaves out a gap only people reported, as no agent asked', async () => {
+    const t = await topic({ metric: 'metric:orders' })
+    const id = (
+      await client.query<{ id: string }>(
+        "select cl_gap_touch($1,'missing',2::smallint,now(),null,1,'Needs a market comparison.','person') as id",
+        [t],
+      )
+    ).rows[0]!.id
+    await client.query(
+      "update gap_weekly_counts set human_reports = 1 where gap_id=$1 and week = date_trunc('week', now() at time zone 'UTC')::date",
+      [id],
+    )
+    for (const name of ['owner', 'admin', 'stranger'])
+      expect((await marksOf(name)).marks.some((m) => m.id === id)).toBe(false)
+  })
+
+  it('marks a gap for a reader when two small parts of a week together reach the minimum', async () => {
+    const { id } = await shownGap()
+    await client.query(
+      "update gap_weekly_counts set reports = 3, human_reports = 0, no_item_calls = 3 where gap_id=$1 and week = date_trunc('week', now() at time zone 'UTC')::date",
+      [id],
+    )
+    const mark = (await marksOf('stranger')).marks.find((m) => m.id === id)
+    expect(mark).toMatchObject({ times: 5, atLeast: true, canManage: false })
+  })
+
+  it('marks only open gaps', async () => {
+    const { id } = await smallGap()
+    await move('owner', id, 'set_aside')
+    expect((await marksOf('owner')).marks.some((m) => m.id === id)).toBe(false)
   })
 
   it('lets an owner set a gap aside with a checked reason, with history', async () => {

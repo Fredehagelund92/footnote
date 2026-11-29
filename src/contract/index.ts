@@ -175,7 +175,13 @@ import {
   setRoleSchema,
   soleOwnerSchema,
 } from './members.ts'
-import { gapDetailSchema, gapIdInputSchema, gapReportInputSchema, gapReportSchema } from './gaps.ts'
+import {
+  askedMarksSchema,
+  gapDetailSchema,
+  gapIdInputSchema,
+  gapReportInputSchema,
+  gapReportSchema,
+} from './gaps.ts'
 import {
   addSourceSchema,
   chooseGroupsSchema,
@@ -338,6 +344,8 @@ import {
 } from './writing-help.ts'
 export * from './schemas.ts'
 export type {
+  AskedMark,
+  AskedMarks,
   Gap,
   GapDetail,
   GapHistoryEntry,
@@ -1461,6 +1469,15 @@ export const contract = {
       .output(z.array(archivedAreaSchema)),
   },
   gaps: {
+    asked: read
+      .route({
+        method: 'GET',
+        path: '/gaps/asked',
+        tags: ['gaps'],
+        summary:
+          'The open gaps the person may see, as Context by time marks them: the topic, the last day agents asked and how many times, never a question or who asked',
+      })
+      .output(askedMarksSchema),
     get: read
       .route({
         method: 'GET',

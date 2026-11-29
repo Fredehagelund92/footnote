@@ -100,6 +100,14 @@ const ConflictDock = React.lazy(() =>
   import('@/pages/conflicts').then((m) => ({ default: m.ConflictDock })),
 )
 
+// A group's Always line and what agents asked open from Context by time, with its code.
+const AlwaysDock = React.lazy(() =>
+  import('@/pages/context-time').then((m) => ({ default: m.AlwaysDock })),
+)
+const AskedDock = React.lazy(() =>
+  import('@/pages/context-time').then((m) => ({ default: m.AskedDock })),
+)
+
 // Writing help opens only from the editor, so its dock comes with that page's code (pages/editor)
 // rather than the first load; its frame shows while that code loads.
 const WritingHelpDock = React.lazy(() =>
@@ -161,9 +169,10 @@ function SafeDock() {
           data-slot="dock"
           className="h-full dock-swap"
           onKeyDown={(e) => {
-            // A list row's peek closes on Escape from inside; a field, menu or dialog in it keeps its own Escape.
+            // A list row's peek, and By time's Always line and asked mark, close on Escape from
+            // inside; a field, menu or dialog in it keeps its own Escape.
             if (e.key !== 'Escape' || e.defaultPrevented) return
-            if (dock?.kind !== 'context' && dock?.kind !== 'def' && dock?.kind !== 'family') return
+            if (!['context', 'def', 'family', 'always', 'asked'].includes(dock?.kind ?? '')) return
             if (
               (e.target as HTMLElement).closest(
                 'input, textarea, [contenteditable], [role=menu], [role=listbox], [role=dialog]',
@@ -235,6 +244,18 @@ function DockContent() {
       return (
         <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.conflict} />}>
           <ConflictDock pairKey={dock.id ?? ''} />
+        </React.Suspense>
+      )
+    case 'always':
+      return (
+        <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.always} />}>
+          <AlwaysDock id={dock.id ?? ''} />
+        </React.Suspense>
+      )
+    case 'asked':
+      return (
+        <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.asked} />}>
+          <AskedDock id={dock.id ?? ''} />
         </React.Suspense>
       )
   }

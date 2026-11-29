@@ -2,13 +2,16 @@ import { ORPCError } from '@orpc/client'
 import { createHash } from 'node:crypto'
 import { settingSchemas } from '../../../contract/admin.ts'
 import type {
+  AskedMarks,
   Gap,
   GapDetail,
   GapHistoryEntry,
   GapReport,
   GapReportInput,
 } from '../../../contract/gaps.ts'
+import { topicScope, topicWords } from '../../../domain/answer.ts'
 import { contentDigest } from '../../../domain/canonical.ts'
+import { monthWords } from '../../../domain/dates.ts'
 import { noteFindings, scopeIssueFindings, topicFor } from '../../../domain/gap-reports.ts'
 import { textFindings } from '../../../domain/draft.ts'
 import {
@@ -17,13 +20,14 @@ import {
   gapMoves,
   gapOrigin,
   readerWeek,
+  visibleCount,
   type GapMove,
   type GapStatus,
   type GapType,
 } from '../../../domain/gaps.ts'
 import type { Queryable } from '../../db/database.ts'
 import { scopeOf } from '../../mcp/service.ts'
-import { loadLiveBundle } from '../editions/index.ts'
+import { loadLiveBundle, type ServingBundle } from '../editions/index.ts'
 
 type GapRow = {
   id: string
@@ -131,6 +135,60 @@ function toGap(row: GapRow): Gap {
     noItemCalls: total((week) => week.noItemCalls),
     weeks: shown,
   }
+}
+
+/** The most open gaps Context by time marks, the latest asked first. */
+const ASKED_MARKS = 2000
+
+/**
+ * The open gaps as Context by time marks them (`askedMarkSchema`), named on the live edition as
+ * the Inbox names them: none while nothing is live. A reader who does not manage a gap gets only
+ * the parts of its weeks FR-614 shows them, never added to a hidden one, and its last day only up
+ * to the end of the last week it shows.
+ */
+function askedMarksOf(rows: readonly GapRow[], bundle: ServingBundle | null, minimum: number) {
+  if (!bundle) return { minimumCount: minimum, marks: [] }
+  const names = new Map(bundle.terms.map((t) => [t.key, t.name]))
+  const name = (key: string) => names.get(key) ?? key.slice(key.indexOf(':') + 1)
+  const marks = rows.flatMap((row) => {
+    const gap = toGap(row)
+    let calls = 0
+    let atLeast = false
+    for (const week of gap.weeks) {
+      const parts = [week.reports, row.canManage ? -(week.personReports ?? 0) : 0, week.noItemCalls]
+      if (parts.includes(null)) atLeast = true
+      for (const part of parts) calls += part ?? 0
+    }
+    // The end of the last week shown: a later day would say agents asked in a hidden week.
+    const lastWeek = gap.weeks.at(-1)?.week
+    const shownTo = lastWeek
+      ? new Date(Date.parse(`${lastWeek}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10)
+      : row.lastSeen
+    const scope = topicScope({
+      metrics: row.metricKeys,
+      values: row.valueKeys,
+      dimensions: row.dimensionKeys,
+      month: row.month,
+    })
+    return [
+      {
+        id: row.id,
+        title: `${topicWords(bundle, scope)}, ${monthWords(row.month)}`,
+        areaIds: row.areaIds.length ? row.areaIds : row.areaId ? [row.areaId] : [],
+        metrics: row.metricKeys.map(name),
+        values: row.valueKeys.map((key) => ({
+          dimension: name(dimensionOfValue(key)),
+          name: name(key),
+        })),
+        day: row.canManage || row.lastSeen < shownTo ? row.lastSeen : shownTo,
+        // A reader sees a gap only through weeks that reach the minimum, so it was asked at least so often.
+        times: row.canManage ? visibleCount(calls, minimum) : Math.max(calls, minimum),
+        atLeast: !row.canManage && (atLeast || calls < minimum),
+        canManage: row.canManage,
+      },
+    ]
+  })
+  return { minimumCount: minimum, marks }
 }
 
 /** The baseline's default, for a database that has lost the setting. */
@@ -314,6 +372,18 @@ export function createGapsService(tx: Queryable) {
 
   return {
     get,
+    /** The open gaps the person may see, as Context by time marks them (`askedMarksOf`). */
+    async asked(bundle: ServingBundle | null): Promise<AskedMarks> {
+      const rows = await tx.query<GapRow>(
+        `${visibleGaps} and v.status = 'open'
+            and cardinality(v.metric_keys) + cardinality(v.value_keys) + cardinality(v.dimension_keys) > 0
+            and exists (select 1 from gap_weekly_counts w
+                         where w.gap_id = v.id and w.reports - w.human_reports + w.no_item_calls > 0)
+          order by v.last_seen desc, v.id limit ${ASKED_MARKS}`,
+      )
+      const [setting] = await tx.query<{ minimum: number }>(`select ${minimumCount} as minimum`)
+      return askedMarksOf(rows, bundle, setting?.minimum ?? 5)
+    },
     /**
      * FR-609: an owner of the topic's domains or an admin sets a gap aside, or opens a set-aside
      * gap again. A gap that is no longer where the move starts is a conflict.

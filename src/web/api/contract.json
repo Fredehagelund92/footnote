@@ -1086,6 +1086,18 @@
     }
   },
   "gaps": {
+    "asked": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "GET",
+          "path": "/gaps/asked"
+        }
+      }
+    },
     "get": {
       "~orpc": {
         "errorMap": {},
