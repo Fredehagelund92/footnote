@@ -16,6 +16,7 @@ const inbox = (extra: Partial<Inbox> = {}): Inbox => ({
   reviewed: {},
   week: { asked: 0, askedAtLeast: 0, askedToday: false, found: 0, nothing: 0, mostAbout: null },
   mentions: [],
+  later: {},
   ...extra,
 })
 

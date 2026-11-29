@@ -11,6 +11,7 @@ import { alreadySetUp } from '@contract/auth'
 import { missing } from '@contract/refusals'
 import { SHARED_CHAT_DAYS, type ShareTurn } from '@contract/shared-chats'
 import { reviewActions, type ReviewAction } from '@domain/review-actions'
+import { laterRefusal } from '@domain/inbox'
 import type { SavedView } from '@/lib/obs-views'
 import { mentionNotesOf, type Subject } from '@/model/comments'
 import { servedToAgents } from '@/model/items'
@@ -371,13 +372,23 @@ export function createMockApi() {
       )
     }
     const nameCard = names.card(me(), obsReader())
+    const shown = [
+      ...(nameCard ? [nameCard] : []),
+      ...splitCards,
+      ...(state.fresh ? [] : cards),
+      ...draftsCard(),
+    ].map(withAsked)
+    // As the service: the undecided cards the person put away, soonest back first.
+    const undecided = new Set(shown.filter((c) => !state.done[c.id]).map((c) => c.id))
+    const later = Object.fromEntries(
+      Object.entries(state.later)
+        .filter(([card]) => undecided.has(card))
+        .sort(([a, x], [b, y]) => Date.parse(x) - Date.parse(y) || (a < b ? -1 : a > b ? 1 : 0))
+        .map(([card, until]) => [card, { until, back: Date.parse(until) <= Date.now() }]),
+    )
     return {
-      cards: [
-        ...(nameCard ? [nameCard] : []),
-        ...splitCards,
-        ...(state.fresh ? [] : cards),
-        ...draftsCard(),
-      ].map(withAsked),
+      cards: shown,
+      later,
       waiting: state.fresh ? [] : waiting,
       sent: state.sent,
       done: state.done,
@@ -1686,10 +1697,20 @@ export function createMockApi() {
       if (decided.accepted) dispatch({ type: 'setupStep', step: 'definitions' })
       return decided
     },
-    markOpened: ({ ids }) => now(() => ids.forEach((card) => dispatch({ type: 'opened', card }))),
+    markOpened: ({ ids }) =>
+      now(() => {
+        ids.forEach((card) => dispatch({ type: 'opened', card }))
+        // A card back from Later is the person's again once they open it.
+        const back = ids.filter(
+          (card) => card in state.later && Date.parse(state.later[card]!) <= Date.now(),
+        )
+        if (back.length)
+          dispatch({ type: 'later', set: Object.fromEntries(back.map((c) => [c, null])) })
+      }),
     markReviewed: ({ id }) => now(() => dispatch({ type: 'reviewed', card: id })),
     decideCard: ({ card, outcome, patch }) =>
       now(() => {
+        if (card in state.later) dispatch({ type: 'later', set: { [card]: null } })
         // An asked mark of Context by time set aside: it goes, until Undo.
         const gap = openGaps.find((m) => `gap:${m.id}` === card)
         if (gap) {
@@ -1710,9 +1731,27 @@ export function createMockApi() {
       }),
     completeCard: ({ card, outcome }) =>
       now(() => {
+        if (card in state.later) dispatch({ type: 'later', set: { [card]: null } })
         const before = state
         dispatch({ type: 'complete', card, outcome })
         return revertTo(before, { cards: [card] })
+      }),
+    // Later (FR-623): the person's own, as the service keeps it; Undo puts each card back as it was.
+    putLater: ({ cards: ids, until }) =>
+      now(() => {
+        const refused = laterRefusal(new Date(until), new Date())
+        if (refused) throw new ApiError('invalid', refused)
+        const was = Object.fromEntries(ids.map((card) => [card, state.later[card] ?? null]))
+        dispatch({ type: 'later', set: Object.fromEntries(ids.map((card) => [card, until])) })
+        return remember(() => dispatch({ type: 'later', set: was }), true)
+      }),
+    bringBack: ({ cards: ids }) =>
+      now(() => {
+        const was = Object.fromEntries(
+          ids.flatMap((card) => (state.later[card] ? [[card, state.later[card]]] : [])),
+        )
+        dispatch({ type: 'later', set: Object.fromEntries(Object.keys(was).map((c) => [c, null])) })
+        return remember(() => dispatch({ type: 'later', set: was }), true)
       }),
     publishReview: ({ id, relations = {}, saveQuestion }) =>
       now(() => {

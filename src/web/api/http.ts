@@ -27,7 +27,7 @@ import { OpenAPILink } from '@orpc/openapi-client/fetch'
 import type { Asked, ChosenPeriodInput, LookupEvent } from '@contract/answer'
 import type { SignedIn } from '@contract/auth'
 import type { Contract } from '@contract/index'
-import type { Feed } from '@contract/inbox'
+import type { Feed, LaterResult } from '@contract/inbox'
 import type { ProposalRecord } from '@contract/proposals'
 import { refusals } from '@contract/refusals'
 import { REVIEW_SHEETS_MAX } from '@contract/limits'
@@ -216,6 +216,8 @@ export const wiredMethods = [
   'getNames',
   'decideNames',
   'completeCard',
+  'putLater',
+  'bringBack',
   'publishReview',
   'publishReviews',
   'archiveReview',
@@ -985,6 +987,32 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     return ref
   }
 
+  /**
+   * A card's name on the service for Later: a suggestion's is `proposal:<id>`, and a Nothing written
+   * yet card named by its draft is the gap's card.
+   */
+  const laterCard = (id: string) => gaps.get(id)?.card ?? (isUuid(id) ? `proposal:${id}` : id)
+
+  /**
+   * Takes a Later write back: each card goes back to the time it was due back before, or out of
+   * Later. A time that has passed since cannot be set again, so that card simply comes back now.
+   */
+  const laterAsBefore = async (cards: LaterResult['cards']) => {
+    const now = Date.now()
+    const out = cards.filter((c) => !c.was || Date.parse(c.was) <= now).map((c) => c.card)
+    if (out.length)
+      await write('cards.bringBack', { cards: out }, (o) =>
+        client.cards.bringBack({ cards: out }, o),
+      )
+    const away = new Map<string, string[]>()
+    for (const c of cards)
+      if (c.was && Date.parse(c.was) > now) away.set(c.was, [...(away.get(c.was) ?? []), c.card])
+    for (const [until, ids] of away) {
+      const input = { cards: ids, until }
+      await write('cards.later', input, (o) => client.cards.later(input, o))
+    }
+  }
+
   /** A decision on a card, by its outcome in the Inbox's words. */
   const decideCard = async ({ card: id, outcome }: { card: string; outcome: string }) => {
     // A Nothing written yet card with a draft is named by its draft: its decision is the gap card's.
@@ -1138,8 +1166,9 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
   }
 
   /**
-   * What Undo puts back after a removal, a revoked invite or a published gap draft and its saved
-   * question, by its token: until the end of the window the calls it makes are taken in, if any.
+   * What Undo puts back after a removal, a revoked invite, a published gap draft and its saved
+   * question, or a Later write, by its token: until the end of the window the calls it makes are
+   * taken in, if any.
    */
   const peopleUndos = new Map<string, () => Promise<unknown>>()
   const rememberUndo = (work: () => Promise<unknown>, until: string | null = null): UndoOffer => {
@@ -1948,6 +1977,16 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     },
     decideCard,
     completeCard: decideCard,
+    putLater: async ({ cards, until }) => {
+      const input = { cards: cards.map(laterCard), until }
+      const done = await write('cards.later', input, (o) => client.cards.later(input, o))
+      return { undo: rememberUndo(() => laterAsBefore(done.cards)) }
+    },
+    bringBack: async ({ cards }) => {
+      const input = { cards: cards.map(laterCard) }
+      const done = await write('cards.bringBack', input, (o) => client.cards.bringBack(input, o))
+      return { undo: rememberUndo(() => laterAsBefore(done.cards)) }
+    },
     getNames: () => read(() => client.inbox.names()),
     decideNames: (input) =>
       write('inbox.decideNames', input, (o) => client.inbox.decideNames(input, o)),

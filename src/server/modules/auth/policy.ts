@@ -142,6 +142,9 @@ export const policies = {
   'inbox.decideNames': 'propose',
   'cards.markRead': 'read',
   'cards.decide': 'propose',
+  // Later (FR-623): anyone signed in puts their own cards away; row security keeps the rows theirs.
+  'cards.later': 'read',
+  'cards.bringBack': 'read',
   // Ask someone who knows: the service keeps copying a link to the owners of the card's domain and
   // the admins; anyone signed in who has a link reads its question and answers as themselves.
   'questions.copy': 'propose',

@@ -493,6 +493,11 @@ export function inboxOf(
     if (c.opened || draft?.opened) opened[id] = true
     if ((c.group === 'suggestion' && c.read) || draft?.read) reviewed[id] = true
   }
+  // Later, by the app's card ids; a card the app shows by another name (a mention) keeps the service's.
+  const appIds = new Map(cards.map((c) => [c.id, idOf(c)]))
+  const later = Object.fromEntries(
+    feed.later.map((l) => [appIds.get(l.card) ?? l.card, { until: l.until, back: l.back }]),
+  )
   return {
     cards: cards.map((c) => cardOf(c, me, now, person)),
     mentions,
@@ -501,6 +506,7 @@ export function inboxOf(
     opened,
     reviewed,
     week: feed.week,
+    later,
   }
 }
 

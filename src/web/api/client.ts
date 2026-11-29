@@ -39,7 +39,7 @@ import type { Version, VersionPair } from '@/model/history'
 import type { DecideNamesInput, NamesDecision, NamesRead } from '@contract/inbox'
 import type { AddValuesResult, WrittenValueInput } from '@contract/values'
 import type { Conflict, ConflictDecision, ConflictRow, SettleConflict } from '@/model/conflicts'
-import type { InboxCard, Outcome, Waiting } from '@/model/inbox'
+import type { InboxCard, LaterMark, Outcome, Waiting } from '@/model/inbox'
 import type { Alerts, RaisedPage, RuleId } from '@/model/alerts'
 import type {
   ConnectChoice,
@@ -248,6 +248,11 @@ export type Inbox = {
   }
   /** The comments that mention the person and that they haven't read, with what they hang on. */
   mentions: (MentionNote & { title: string })[]
+  /**
+   * The undecided cards the person put in Later, by card, soonest back first: only they see it,
+   * and the card stays where it is for everyone else (FR-623).
+   */
+  later: Record<string, LaterMark>
 }
 
 /**
@@ -722,6 +727,13 @@ export interface FootnoteApi {
   /** A card closed without a decision of its own (a report that is not a problem). */
   completeCard: (input: { card: string; outcome: string }) => Promise<Undoable>
   /**
+   * Puts cards in Later until a moment, the start of the day the person picked, only for them
+   * (FR-623): it decides nothing. A card there already takes the new day. Undo takes it back.
+   */
+  putLater: (input: { cards: string[]; until: string }) => Promise<Undoable>
+  /** Brings cards back from Later now. Undo puts them away again until their day. */
+  bringBack: (input: { cards: string[] }) => Promise<Undoable>
+  /**
    * Publishes a suggestion. `relations` says how it relates to each live item it overlaps, by that
    * item's id: Publish needs an answer for every one, and each answer acts on its own item only.
    * `saveQuestion` also saves a Nothing written yet draft's question.
@@ -1140,6 +1152,8 @@ export const footnoteApiMethods = [
   'getNames',
   'decideNames',
   'completeCard',
+  'putLater',
+  'bringBack',
   'publishReview',
   'publishReviews',
   'archiveReview',

@@ -233,6 +233,12 @@ export type InboxCard = {
   source?: { tool: string; connector: string; folder: string; doc: string; read: string }
 }
 
+/**
+ * A card the person put in Later (FR-623), only for them: when it comes back, as a moment, and
+ * whether that moment came. A card that came back stays back until they open it.
+ */
+export type LaterMark = { until: string; back: boolean }
+
 export type Waiting = {
   id: string
   for: string
