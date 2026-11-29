@@ -179,6 +179,7 @@ test('On the Inbox, Shift and Esc clear the search, but not from a field that is
 
 test('The ? sheet lists Shift and Esc', async ({ page }) => {
   await go(page, '/context')
+  await expect(page.getByRole('textbox', { name: 'Search context' })).toBeVisible()
   await page.keyboard.press('?')
   const sheet = page.getByTestId('shortcuts')
   await expect(sheet).toBeVisible()
