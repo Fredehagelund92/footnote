@@ -38,6 +38,8 @@ import {
   AtSignIcon,
   BookOpenIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   CircleCheckIcon,
   ClockIcon,
@@ -90,6 +92,7 @@ import {
   type InboxGroup,
   type InboxRow,
 } from '@/lib/inbox-rows'
+import { pageKey } from '@/lib/keys'
 import { useListKeys } from '@/lib/list'
 import { marksExceptions } from '@/lib/marks'
 import { arriveRef, leaveThen, useLeavingRows } from '@/lib/presence'
@@ -122,6 +125,7 @@ import {
   gapRowWords,
   type Review,
 } from '@/model/review'
+import type { RunNav } from '@/pages/inbox-run-mode'
 import { QuickHead, QuickReview } from '@/pages/review'
 import { andList } from '@domain/family-split'
 import { questionPath } from '@domain/question-link'
@@ -132,6 +136,8 @@ const NamesReview = React.lazy(() => import('@/components/footnote/names-review'
 const DraftsReview = React.lazy(() => import('@/components/footnote/drafts-review'))
 const Setup = React.lazy(() => import('@/first-use').then((m) => ({ default: m.Setup })))
 const NextCard = React.lazy(() => import('@/first-use').then((m) => ({ default: m.NextCard })))
+/** Going through the cards: all of it that runs only with ?run= is one lazy module. */
+const RunMode = React.lazy(() => import('@/pages/inbox-run-mode'))
 
 // The Inbox, built like shadcn's Mail example (a list with All and Needs me and a search field, and
 // a detail pane with the selected card's one primary action) and dressed as Efferd's dashboard 2:
@@ -300,6 +306,31 @@ function NewReply({ id }: { id: string }) {
   )
 }
 
+/** The icon each row has, for a lazy part of the page that draws rows as the list does. */
+function useRowIcon() {
+  const reviews = useReviews()
+  return (row: InboxRow) => rowIcon(row, reviews)
+}
+
+/** A row's icon: the kind of change a suggestion makes, else its card's kind. */
+function rowIcon(row: InboxRow, reviews: Review[]) {
+  const review =
+    row.kind === 'card' && row.card.type === 'suggestion'
+      ? reviews.find((r) => r.id === row.card.id)
+      : undefined
+  return review
+    ? suggestionIcon(review)
+    : row.kind === 'card'
+      ? cardIcon[row.card.type]
+      : row.kind === 'waiting' && row.item.returned
+        ? cardIcon.returned
+        : row.kind === 'waiting' && row.item.closed
+          ? cardIcon.closed
+          : row.kind === 'mention' || row.note
+            ? AtSignIcon
+            : ClockIcon
+}
+
 function InboxList({
   rows,
   folded,
@@ -372,21 +403,7 @@ function InboxList({
     >
       {rows.map((row, i) => {
         const id = rowId(row)
-        const review =
-          row.kind === 'card' && row.card.type === 'suggestion'
-            ? reviews.find((r) => r.id === row.card.id)
-            : undefined
-        const Icon = review
-          ? suggestionIcon(review)
-          : row.kind === 'card'
-            ? cardIcon[row.card.type]
-            : row.kind === 'waiting' && row.item.returned
-              ? cardIcon.returned
-              : row.kind === 'waiting' && row.item.closed
-                ? cardIcon.closed
-                : row.kind === 'mention' || row.note
-                  ? AtSignIcon
-                  : ClockIcon
+        const Icon = rowIcon(row, reviews)
         // A suggestion that needs care says so on its row, before it is opened.
         const care = rowCare(row, reviews)
         const group = groupOf(row)
@@ -615,15 +632,18 @@ type PaneNav = {
   position?: string
   /** The new card's body fades in (a pointer pick or a decision); J and K stay at once. */
   fade?: boolean
+  /** Going through the cards one by one: the bar says where in the run, with the way back to the list. */
+  run?: RunNav['run']
 }
 
 /**
  * The pane's frame, the shared panel anatomy: a quiet 48 px bar with where you are in the list and
- * the arrows, one scrolling body that opens on the card's head, and the foot with the decision.
+ * the arrows, one scrolling body that opens on the card's head, and the foot with the decision. In
+ * a run the bar says where in the run, the arrows go across, and the way back leads to the list.
  */
 function InboxPanel({
   label,
-  nav: { onStep, onBack, backLabel, position, fade },
+  nav: { onStep, onBack, backLabel, position, fade, run },
   foot,
   children,
 }: {
@@ -635,37 +655,44 @@ function InboxPanel({
   return (
     <Panel
       label={label}
-      title={position ?? label}
+      title={run ? run.title : (position ?? label)}
       quietTitle
       className="group/pane"
       bodyClassName={fade ? 'dock-swap' : undefined}
       leading={
-        onBack &&
-        (backLabel ? (
-          <Button
-            variant="ghost"
-            aria-label={`Back to ${backLabel}`}
-            className="-ml-1 text-muted-foreground"
-            onClick={onBack}
-          >
-            <ArrowLeftIcon />
-            {backLabel}
-          </Button>
-        ) : (
-          <Button variant="ghost" size="icon" aria-label="Back to the list" onClick={onBack}>
-            <ArrowLeftIcon />
-          </Button>
-        ))
+        run
+          ? run.leading
+          : onBack &&
+            (backLabel ? (
+              <Button
+                variant="ghost"
+                aria-label={`Back to ${backLabel}`}
+                className="-ml-1 text-muted-foreground"
+                onClick={onBack}
+              >
+                <ArrowLeftIcon />
+                {backLabel}
+              </Button>
+            ) : (
+              <Button variant="ghost" size="icon" aria-label="Back to the list" onClick={onBack}>
+                <ArrowLeftIcon />
+              </Button>
+            ))
       }
       actions={
         <>
           <IconAction
             label="Previous"
             shortcut="K"
-            icon={ChevronUpIcon}
+            icon={run ? ChevronLeftIcon : ChevronUpIcon}
             onClick={() => onStep(-1)}
           />
-          <IconAction label="Next" shortcut="J" icon={ChevronDownIcon} onClick={() => onStep(1)} />
+          <IconAction
+            label="Next"
+            shortcut="J"
+            icon={run ? ChevronRightIcon : ChevronDownIcon}
+            onClick={() => onStep(1)}
+          />
         </>
       }
       footer={foot}
@@ -789,6 +816,18 @@ const copyLater = (text: Promise<string>) =>
  * card with a link, handed what it uses of the Inbox, so the first load is split no further.
  */
 const AskedOn = React.lazy(() => import('@/components/footnote/asked-on'))
+const runParts = {
+  Panel,
+  ArrowLeftIcon,
+  Button,
+  Kbd,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  changeQuery,
+  backToList,
+  useListKeys,
+}
 const askedParts = { PersonAvatar, LinkIcon, midSentence }
 
 /** A decision on a card: what it is called, what the toast says, and what it changes on the item. */
@@ -1490,11 +1529,16 @@ export function InboxPage() {
   // What the list holds past its folds, and so what J and K, the pane's arrows and the card after a
   // decision walk through. A group shows its first few; the walk draws the rest as it reaches them.
   const shown = visible.filter((r) => !folded.has(groupOf(r)))
+  // Going through the cards one by one (?run=) is its own lazy module, which owns the card on show;
+  // the list is not drawn meanwhile.
+  const runToken = query.get('run') ?? undefined
   // ?card=none is the cleared selection (Esc): the pane says so instead of opening the first card.
   const cleared = query.get('card') === 'none'
-  const selectedId = cleared
+  const selectedId = runToken
     ? undefined
-    : (query.get('card') ?? (isMobile ? undefined : shown[0] && rowId(shown[0])))
+    : cleared
+      ? undefined
+      : (query.get('card') ?? (isMobile ? undefined : shown[0] && rowId(shown[0])))
   const selected = rows.find((r) => rowId(r) === selectedId)
   // Each group shows its first six and a Show more, so a long group never buries the next; a search
   // shows every match. The card on show is always drawn, however far down its group it is.
@@ -1536,15 +1580,16 @@ export function InboxPage() {
     if (picked.key && picked.id && picked.id === selectedId)
       (primary() ?? rowButton(picked.id))?.focus()
   }, [picked, selectedId])
-  // The card Esc put away: its row takes the focus once the list shows, so the place is kept.
+  // The card Esc put away, or the run left on: its row takes the focus once the list shows, so the
+  // place is kept.
   const putAway = React.useRef<string | undefined>(undefined)
   React.useEffect(() => {
     const id = putAway.current
-    if (!id || selectedId) return
+    if (!id || runToken || (selectedId && selectedId !== id)) return
     putAway.current = undefined
     rowButton(id)?.focus({ preventScroll: true })
-  }, [selectedId])
-  const ids = shown.map(rowId)
+  }, [selectedId, runToken])
+  const ids = runToken ? [] : shown.map(rowId)
   const online = useOnline()
   // Ticking, Shift and a click, and Cmd and A take the rows drawn: what the person sees.
   const sel = useSelection(drawn.map(rowId), { scope: listRef })
@@ -1580,6 +1625,7 @@ export function InboxPage() {
     toast(`Marked ${picked.length} as read`)
     sel.clear()
   }
+  // What J and K step through: the list on show.
   const step = (d: 1 | -1) => {
     const i = ids.indexOf(selectedId ?? '')
     // With nothing selected, either key opens the first card.
@@ -1594,10 +1640,38 @@ export function InboxPage() {
     show(id, { dock: undefined })
   }
 
+  // Go through (W): a run over what the list shows under Needs me, in its order, folded groups too.
+  const runnable = tab === 'needs' ? visible.map(rowId) : []
+  const runLabel = search ? `Needs me, matching “${search}”` : 'Needs me'
+  const goThrough = (cards: string[], label: string) =>
+    void import('@/lib/inbox-run').then(({ keepRun, newRunToken }) => {
+      const token = newRunToken()
+      keepRun(token, { ids: cards, label })
+      const changes = { run: token, card: cards[0], dock: undefined, draft: undefined }
+      // A run is a step from the list, so Back and Esc return to it; another run takes its place.
+      if (runToken) void changeQuery(changes, { replace: true })
+      else openFromList('/inbox', { ...Object.fromEntries(query), ...changes })
+    })
+  // The run was left on a card: its row takes the focus once the list shows, so the place is kept.
+  const leftRun = (card: string | undefined) => {
+    putAway.current = card
+    setPicked({ id: isMobile ? undefined : card, fade: false })
+  }
+  const onPageKey = React.useEffectEvent((e: KeyboardEvent) => {
+    if ((e.key !== 'w' && e.key !== 'W') || e.defaultPrevented || !pageKey(e)) return
+    if (runToken || !runnable.length || install === 'new') return
+    e.preventDefault()
+    goThrough(runnable, runLabel)
+  })
+  React.useEffect(() => {
+    window.addEventListener('keydown', onPageKey)
+    return () => window.removeEventListener('keydown', onPageKey)
+  }, [])
+
   // The page's list keys (lib/list.ts): J and K step through the cards, Enter on the card on show
   // presses its primary action. A draft open in its card's place takes J and K for its own drafts.
   useListKeys({
-    list: listRef,
+    list: runToken ? undefined : listRef,
     order: ids,
     reveal,
     current: selectedId,
@@ -1623,11 +1697,11 @@ export function InboxPage() {
    * mock fails each card's first one), and if it fails the card comes back with Try again. Undo
    * then stays for as long as the service's answer says it takes it.
    */
-  const decide = (card: InboxCard, d: Decision) => {
+  const decide = (card: InboxCard, d: Decision, advance: () => void) => {
     let undone = false
     let gone = false
     let saved: UndoOffer | undefined
-    next()
+    advance()
     // Pressed as the save lands, this button can outlive the swap to the offer's own: take it
     // back now when the answer is in, else when it comes. Command and Z does the same.
     const takeBackWhenIn = () => {
@@ -1674,7 +1748,7 @@ export function InboxPage() {
           if (undone) return
           toast.error("Couldn't save that decision", {
             description: 'Nothing changed. The card is back in the Inbox.',
-            action: { label: 'Try again', onClick: () => decide(card, d) },
+            action: { label: 'Try again', onClick: () => decide(card, d, advance) },
           })
         }
       }),
@@ -1699,54 +1773,56 @@ export function InboxPage() {
     position:
       at < 0 ? undefined : `${at + 1} of ${ids.length} in ${tab === 'all' ? 'All' : 'Needs me'}`,
   }
-  const detail = selected ? (
-    selected.kind === 'card' && selected.card.type === 'names' ? (
-      <NamesDetail key={selected.card.id} card={selected.card} nav={nav} next={next} />
-    ) : selected.kind === 'card' && selected.card.type === 'drafts' ? (
-      <DraftsDetail key={selected.card.id} card={selected.card} nav={nav} next={next} />
-    ) : selected.kind === 'card' ? (
-      <CardDetail
-        key={selected.card.id}
-        card={selected.card}
-        done={selected.done}
-        note={selected.note}
-        nav={nav}
-        next={next}
-      />
-    ) : selected.kind === 'waiting' ? (
-      <WaitingDetail
-        key={selected.item.id}
-        item={selected.item}
-        note={selected.note}
-        nav={nav}
-        next={next}
-      />
+  // The card's pane: in the list, the card selected; in a run, the card it shows, with its own way on.
+  const detailOf = (selected: InboxRow | undefined, nav: PaneNav, next: () => void) =>
+    selected ? (
+      selected.kind === 'card' && selected.card.type === 'names' ? (
+        <NamesDetail key={selected.card.id} card={selected.card} nav={nav} next={next} />
+      ) : selected.kind === 'card' && selected.card.type === 'drafts' ? (
+        <DraftsDetail key={selected.card.id} card={selected.card} nav={nav} next={next} />
+      ) : selected.kind === 'card' ? (
+        <CardDetail
+          key={selected.card.id}
+          card={selected.card}
+          done={selected.done}
+          note={selected.note}
+          nav={nav}
+          next={next}
+        />
+      ) : selected.kind === 'waiting' ? (
+        <WaitingDetail
+          key={selected.item.id}
+          item={selected.item}
+          note={selected.note}
+          nav={nav}
+          next={next}
+        />
+      ) : (
+        <MentionDetail
+          key={selected.subject}
+          subject={selected.subject}
+          title={selected.title}
+          note={selected.note}
+          nav={nav}
+          next={next}
+        />
+      )
     ) : (
-      <MentionDetail
-        key={selected.subject}
-        subject={selected.subject}
-        title={selected.title}
-        note={selected.note}
-        nav={nav}
-        next={next}
-      />
+      <Cell className="h-full justify-center">
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>Nothing selected</EmptyTitle>
+            <EmptyDescription className="text-xs">
+              Pick a card on the left, or press J to open the first.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </Cell>
     )
-  ) : (
-    <Cell className="h-full justify-center">
-      <Empty>
-        <EmptyHeader>
-          <EmptyTitle>Nothing selected</EmptyTitle>
-          <EmptyDescription className="text-xs">
-            Pick a card on the left, or press J to open the first.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    </Cell>
-  )
 
   const pane = (
     <div ref={paneRef} className="h-full min-h-0">
-      {detail}
+      {detailOf(selected, nav, next)}
     </div>
   )
   const list = (
@@ -1772,8 +1848,11 @@ export function InboxPage() {
               ]}
             />
           </CardAction>
-          <form className="col-span-full mt-3" onSubmit={(e) => e.preventDefault()}>
-            <div className="relative">
+          <form
+            className="col-span-full mt-3 flex items-center gap-2"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <div className="relative min-w-0 flex-1">
               {/* In the middle of the field at any height: under a finger the field is 44px. */}
               <SearchIcon
                 className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -1788,6 +1867,28 @@ export function InboxPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
+            {/* One card at a time, over what the list shows: an outline, as the pane holds the decision. */}
+            {runnable.length > 0 && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => goThrough(runnable, runLabel)}
+                    />
+                  }
+                >
+                  <ChevronRightIcon data-icon="inline-start" />
+                  Go through{' '}
+                  <span className="text-muted-foreground tabular-nums">{runnable.length}</span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  One card at a time
+                  <Kbd className="ml-1">W</Kbd>
+                </TooltipContent>
+              </Tooltip>
+            )}
           </form>
         </CardHeader>
         {/* The rows take focus, not the box they scroll in: no stop without a ring. */}
@@ -1839,7 +1940,33 @@ export function InboxPage() {
     </div>
   )
 
-  const panes = isMobile ? (
+  // A run: the card on show where the list was, with what comes next beside it, or the run's end.
+  const runPane = runToken && (
+    <React.Suspense fallback={null}>
+      <RunMode
+        key={runToken}
+        parts={runParts}
+        query={query}
+        isMobile={isMobile}
+        dock={!!dock}
+        token={runToken}
+        rows={rows}
+        needing={needing}
+        renderCard={(card, runNav, runNext) => (
+          <Decide.Provider value={(c, d) => decide(c, d, runNext)}>
+            {detailOf(card, runNav, runNext)}
+          </Decide.Provider>
+        )}
+        useRowIcon={useRowIcon}
+        onLeave={leftRun}
+        onAgain={goThrough}
+      />
+    </React.Suspense>
+  )
+
+  const panes = runPane ? (
+    runPane
+  ) : isMobile ? (
     <div
       key={selected ? 'card' : 'list'}
       className={cn('h-full min-h-0', selected ? 'dock-enter' : !allDone && 'dock-swap')}
@@ -1877,7 +2004,7 @@ export function InboxPage() {
       <div
         className={cn(
           '@container/main flex min-h-0 flex-1 flex-col',
-          !(isMobile && selected) && 'p-4 md:p-6',
+          !(isMobile && (selected || runToken)) && 'p-4 md:p-6',
           TOUCH,
         )}
         ref={frameRef}
@@ -1885,12 +2012,12 @@ export function InboxPage() {
         <div
           className={cn(
             'mx-auto flex h-full min-h-0 w-full max-w-wide flex-col gap-px',
-            !(isMobile && selected) && 'bg-border p-px',
+            !(isMobile && (selected || runToken)) && 'bg-border p-px',
           )}
         >
           <div className="min-h-0 flex-1 bg-background">
             <Loadable what="the Inbox" skeleton={<ListSkeleton />} query={load}>
-              <Decide.Provider value={decide}>{panes}</Decide.Provider>
+              <Decide.Provider value={(c, d) => decide(c, d, next)}>{panes}</Decide.Provider>
             </Loadable>
           </div>
         </div>

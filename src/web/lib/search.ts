@@ -86,6 +86,8 @@ export const inboxSearch = lenient(
     // The Names card's part: its families to group, or its single names (?show=families).
     show: oneOf(['families', 'names']),
     decide: oneOf(['fail']),
+    // Going through the cards one by one: the run's token; its cards are kept in the browser.
+    run: z.optional(z.string().check(z.regex(/^[a-z0-9]{1,16}$/))),
   }),
 )
 

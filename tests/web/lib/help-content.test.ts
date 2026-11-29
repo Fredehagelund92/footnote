@@ -83,12 +83,23 @@ describe('the shared help lists', () => {
     expect(mail).not.toContain('+')
   })
 
-  // Thirty-eight with every key of the conflict view, which Help's pages send people to ? for, the
-  // five go-to keys, Command and Z, H for a step back in the side panel, and Shift and Esc.
-  it('keep the shortcut sheet to about thirty-eight rows', () => {
+  // Thirty-nine with every key of the conflict view, which Help's pages send people to ? for, the
+  // five go-to keys, Command and Z, H for a step back in the side panel, Shift and Esc, and W.
+  it('keep the shortcut sheet to about thirty-nine rows', () => {
     const rows = SHORTCUTS.flatMap((g) => g.rows)
     expect(rows.length).toBeGreaterThanOrEqual(12)
-    expect(rows.length).toBeLessThanOrEqual(38)
+    expect(rows.length).toBeLessThanOrEqual(39)
+  })
+
+  // One key, one command, in each scope of the sheet (design contract 5.11).
+  it('give no key to two rows of one group', () => {
+    for (const g of SHORTCUTS) {
+      const combos = g.rows.flatMap((r) => [
+        [...r.keys, ...(r.then ?? [])].join(' '),
+        ...(r.or ? [r.or.join(' ')] : []),
+      ])
+      expect(new Set(combos).size, g.group).toBe(combos.length)
+    }
   })
 
   it('list the go-to keys, so the sheet cannot drift from them', () => {
