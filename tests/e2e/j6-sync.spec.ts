@@ -1,8 +1,10 @@
-import { expect, go, onMockOnly, onServiceOnly, test } from './go.ts'
+import { expect, go, onMockOnly, onServiceOnly, showEveryCard, test } from './go.ts'
 
 // J6: a read from a connected document arrives as a suggestion, and the owner publishes it.
 test('a suggestion from a document read is reviewed and published', async ({ page }) => {
   await go(page, '/inbox?demo=week')
+  // The read's suggestions come after the people's, past the group's first six.
+  await showEveryCard(page)
   await expect(page.getByText(/From Google Drive, today, 06:00/)).toBeVisible()
   await page.getByRole('button', { name: /Orders in Germany include marketplace orders/ }).click()
   // The button names the decision: on the service the read overlaps a live item, so it asks how they relate.

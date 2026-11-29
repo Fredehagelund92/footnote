@@ -27,7 +27,9 @@ import {
 import { ListSkeleton, Loadable } from '@/components/footnote/load-state'
 import { Mark } from '@/components/footnote/mark'
 import { Panel } from '@/components/footnote/panel'
+import { ShowMoreButton } from '@/components/footnote/show-more'
 import { TextSwitch } from '@/components/footnote/switches'
+import { DomainDot } from '@/components/footnote/tag-chip'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { TruncatedText } from '@/components/footnote/truncated'
 import {
@@ -71,10 +73,15 @@ import { useCommentActions, useNewReply, type MentionNote } from '@/lib/comments
 import { askInDock, openDock, openFromRow, useDock } from '@/lib/dock'
 import { safeHref } from '@/lib/host'
 import {
+  cutGroups,
   dueScope,
+  GROUP_FIRST,
+  GROUP_STEP,
   groupOf,
   INBOX_GROUPS,
   needs,
+  nextInList,
+  placeInGroup,
   rowId,
   rowTitle,
   startsFolded,
@@ -240,6 +247,37 @@ function RowMeta({ row, plain }: { row: InboxRow; plain: boolean }) {
   )
 }
 
+/**
+ * On a one-line row the second line is not drawn, so a mention of you or a new reply on a card
+ * keeps a quiet mark after the title; the words stay for a screen reader in the row's second line.
+ */
+function RowMark({ row }: { row: InboxRow }) {
+  const reply = useNewReply(`review:${rowId(row)}`)
+  if (row.kind !== 'card') return null
+  const Icon = row.note ? AtSignIcon : reply && !row.done ? MessageSquareTextIcon : undefined
+  return Icon ? (
+    <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground @max-sm:hidden" />
+  ) : null
+}
+
+/** The domain of what a comment hangs on: a context item, or a suggestion's card. */
+function subjectDomain(subject: Subject, facts: Fact[], cards: InboxCard[]) {
+  const [kind, id] = subject.split(':')
+  if (kind === 'context') return facts.find((f) => f.id === id)?.domain
+  if (kind === 'review') return cards.find((c) => c.id === id)?.domain
+  return undefined
+}
+
+/** When a row came in, short: a time today, a day before. A done card says its outcome instead. */
+function rowWhen(row: InboxRow) {
+  const today = (when: string) => when.replace(/^Today, /, '')
+  if (row.note) return today(row.note.when)
+  if (row.kind === 'card') return row.done ? '' : today(row.card.when)
+  if (row.kind === 'waiting')
+    return today((row.item.returned ?? row.item.closed)?.when ?? row.item.sent)
+  return ''
+}
+
 /** In the quick view: who answered, and what, with the way to the thread. */
 function NewReply({ id }: { id: string }) {
   const reply = useNewReply(`review:${id}`)
@@ -265,6 +303,9 @@ function InboxList({
   rows,
   folded,
   onFold,
+  drawn,
+  hidden,
+  onMore,
   selected,
   onSelect,
   sel,
@@ -274,14 +315,21 @@ function InboxList({
   /** The groups whose rows are folded away; their header stays, with the count. */
   folded: ReadonlySet<InboxGroup>
   onFold: (group: InboxGroup) => void
+  /** The rows drawn: each group's first few. */
+  drawn: ReadonlySet<string>
+  /** How many rows each group keeps back, and its Show more. */
+  hidden: ReadonlyMap<InboxGroup, number>
+  onMore: (group: InboxGroup) => void
   selected?: string
   /** `pointer` is false for a key (a click with detail 0), which keeps the pane change instant. */
   onSelect: (id: string, pointer: boolean, key?: boolean) => void
   sel: RowSelection
   list: React.RefObject<HTMLUListElement | null>
 }) {
-  const { opened } = useInbox()
+  const { opened, cards } = useInbox()
   const me = useMe()
+  const domains = useDomains()
+  const facts = useFacts()
   const reviews = useReviews()
   const leaving = useLeavingRows()
   // Rows added after the list first shows open in; the first ones are simply there.
@@ -296,10 +344,13 @@ function InboxList({
     const ul = list.current
     const box = ul?.parentElement
     if (!ul || !box || !selected) return
-    const show = () =>
-      ul
-        .querySelector<HTMLElement>(`[data-row="${CSS.escape(selected)}"]`)
-        ?.scrollIntoView({ block: 'nearest' })
+    const show = () => {
+      const row = ul.querySelector<HTMLElement>(`[data-row="${CSS.escape(selected)}"]`)
+      row?.scrollIntoView({ block: 'nearest' })
+      // The first card of a group keeps its group's header (or its read's band) in sight above it.
+      const above = row?.previousElementSibling
+      if (above && !above.hasAttribute('data-row')) above.scrollIntoView({ block: 'nearest' })
+    }
     show()
     const watch = new ResizeObserver(show)
     watch.observe(ul)
@@ -339,6 +390,9 @@ function InboxList({
         const care = rowCare(row, reviews)
         const group = groupOf(row)
         const firstOfGroup = i === 0 || groupOf(rows[i - 1]!) !== group
+        const lastOfGroup = i === rows.length - 1 || groupOf(rows[i + 1]!) !== group
+        const more = folded.has(group) ? 0 : (hidden.get(group) ?? 0)
+        const isDrawn = drawn.has(id)
         const inGroup = rows.filter((r) => groupOf(r) === group).length
         const source = row.kind === 'card' ? row.card.source : undefined
         const prev = rows[i - 1]
@@ -348,6 +402,12 @@ function InboxList({
         const fromRead = source
           ? rows.filter((r) => r.kind === 'card' && r.card.source?.read === source.read).length
           : 0
+        const domain =
+          row.kind === 'card'
+            ? row.card.domain
+            : row.kind === 'waiting'
+              ? row.item.domain
+              : subjectDomain(row.subject, facts, cards)
         const done = row.kind === 'card' && !!row.done && !row.note
         // The dot is "not opened yet": it goes once the card was opened here or in the review.
         const unread = row.note
@@ -379,7 +439,7 @@ function InboxList({
                 </button>
               </li>
             )}
-            {firstOfRead && !folded.has(group) && (
+            {firstOfRead && isDrawn && (
               <li className="flex h-10 items-center gap-2 bg-band px-4 text-xs @md:px-6">
                 <ToolLogo c={lookOf(source.connector)} size="sm" />
                 <span className="truncate font-medium">
@@ -404,7 +464,7 @@ function InboxList({
                 )}
               </li>
             )}
-            {!folded.has(group) && (
+            {isDrawn && (
               <li
                 data-row={id}
                 data-leaving={leaving.has(id) || undefined}
@@ -436,12 +496,12 @@ function InboxList({
                       e.currentTarget.focus({ preventScroll: true })
                       return sel.rowClick(id, e) || onSelect(id, e.detail > 0, !e.detail)
                     }}
-                    className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none @md:pr-6 @md:pl-0"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none @sm:h-row @sm:min-h-0 @sm:py-0 @md:pr-6 @md:pl-0"
                   >
                     <span
                       aria-hidden={!care}
                       className={cn(
-                        'flex size-10 shrink-0 items-center justify-center [&_svg]:size-4',
+                        'flex w-5 shrink-0 justify-center [&_svg]:size-4',
                         done && 'text-muted-foreground',
                       )}
                     >
@@ -453,31 +513,34 @@ function InboxList({
                         <Icon />
                       )}
                     </span>
-                    <span className="min-w-0 flex-1 space-y-1">
+                    {/* One line on a wide list (the title, a mark, the domain, the day); on a narrow one the title and the line under it. */}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 @sm:flex-row @sm:items-center @sm:gap-1.5">
                       <TruncatedText
                         text={rowTitle(row)}
                         lines={2}
                         className={cn(
-                          'text-sm leading-snug',
+                          'text-sm leading-snug @sm:line-clamp-1',
                           done ? 'text-muted-foreground' : 'text-foreground',
                         )}
                       />
-                      <RowMeta row={row} plain={plain} />
+                      <RowMark row={row} />
+                      <span className="block @sm:sr-only">
+                        <RowMeta row={row} plain={plain} />
+                      </span>
                     </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1.5 self-center">
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {row.note
-                          ? row.note.when.replace(/^Today, /, '')
-                          : row.kind === 'card'
-                            ? row.done
-                              ? ''
-                              : row.card.when
-                            : row.kind === 'waiting'
-                              ? ((row.item.returned ?? row.item.closed)?.when.replace(
-                                  /^Today, /,
-                                  '',
-                                ) ?? row.item.sent)
-                              : ''}
+                    {domain && domains[domain] && (
+                      <span className="hidden max-w-32 shrink-0 items-center gap-1.5 text-xs text-muted-foreground @lg:flex">
+                        <DomainDot id={domain} className="size-2" />
+                        <span className="truncate">{domains[domain].name}</span>
+                      </span>
+                    )}
+                    <span className="flex shrink-0 flex-col items-end gap-1.5 @sm:flex-row @sm:items-center @sm:gap-3">
+                      <span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @sm:min-w-16">
+                        {row.kind === 'card' && row.done && !row.note ? (
+                          <span className="@max-sm:hidden">{row.done.label}</span>
+                        ) : (
+                          rowWhen(row)
+                        )}
                       </span>
                       {unread ? (
                         <span
@@ -490,6 +553,16 @@ function InboxList({
                     </span>
                   </button>
                 </div>
+              </li>
+            )}
+            {lastOfGroup && more > 0 && (
+              <li className="flex items-center py-1 pl-9 @md:pl-15">
+                <ShowMoreButton
+                  more={more}
+                  next={Math.min(GROUP_STEP, more)}
+                  onClick={() => onMore(group)}
+                  className="w-fit"
+                />
               </li>
             )}
           </React.Fragment>
@@ -1204,8 +1277,7 @@ function MentionDetail({
   const domains = useDomains()
   const { cards } = useInbox()
   const fact = kind === 'context' ? facts.find((f) => f.id === id) : undefined
-  const card = kind === 'review' ? cards.find((c) => c.id === id) : undefined
-  const domain = fact?.domain ?? card?.domain ?? 'sales'
+  const domain = subjectDomain(subject, facts, cards) ?? 'sales'
   return (
     <InboxPanel
       label={title}
@@ -1413,7 +1485,8 @@ export function InboxPage() {
     }),
   )
   const toggleFold = (g: InboxGroup) => setByHand((b) => ({ ...b, [g]: !folded.has(g) }))
-  // What the list shows, and so what the arrow keys, J and K, and a select-all walk through.
+  // What the list holds past its folds, and so what J and K, the pane's arrows and the card after a
+  // decision walk through. A group shows its first few; the walk draws the rest as it reaches them.
   const shown = visible.filter((r) => !folded.has(groupOf(r)))
   // ?card=none is the cleared selection (Esc): the pane says so instead of opening the first card.
   const cleared = query.get('card') === 'none'
@@ -1421,6 +1494,15 @@ export function InboxPage() {
     ? undefined
     : (query.get('card') ?? (isMobile ? undefined : shown[0] && rowId(shown[0])))
   const selected = rows.find((r) => rowId(r) === selectedId)
+  // Each group shows its first six and a Show more, so a long group never buries the next; a search
+  // shows every match. The card on show is always drawn, however far down its group it is.
+  const [more, setMore] = React.useState<Partial<Record<InboxGroup, number>>>({})
+  const limit = (g: InboxGroup) => (search ? Infinity : (more[g] ?? GROUP_FIRST))
+  const place = selectedId ? placeInGroup(shown, selectedId) : undefined
+  if (place && place.n > limit(place.group)) setMore((m) => ({ ...m, [place.group]: place.n }))
+  const { drawn, hidden } = cutGroups(shown, limit)
+  const showMore = (g: InboxGroup) =>
+    setMore((m) => ({ ...m, [g]: (m[g] ?? GROUP_FIRST) + GROUP_STEP }))
   // How the card on show was picked: a pointer pick or a decision fades its body in, a key does not.
   const [picked, setPicked] = React.useState<{ id?: string; fade: boolean; key?: boolean }>({
     fade: false,
@@ -1462,7 +1544,26 @@ export function InboxPage() {
   }, [selectedId])
   const ids = shown.map(rowId)
   const online = useOnline()
-  const sel = useSelection(ids, { scope: listRef })
+  // Ticking, Shift and a click, and Cmd and A take the rows drawn: what the person sees.
+  const sel = useSelection(drawn.map(rowId), { scope: listRef })
+  // A key that walks past a group's first few draws the row, then hands it over to be focused.
+  const asked = React.useRef<{ id: string; then: (row: HTMLElement) => void }>(undefined)
+  const rowItem = (id: string) =>
+    listRef.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)
+  React.useLayoutEffect(() => {
+    const want = asked.current
+    const row = want && rowItem(want.id)
+    if (!want || !row) return
+    asked.current = undefined
+    want.then(row)
+  })
+  const reveal = (id: string, then: (row: HTMLElement) => void) => {
+    const row = rowItem(id)
+    if (row) return then(row)
+    asked.current = { id, then }
+    const p = placeInGroup(shown, id)
+    if (p) setMore((m) => ({ ...m, [p.group]: Math.max(m[p.group] ?? GROUP_FIRST, p.n) }))
+  }
   // Ticked rows, read: the dot goes, and a mention or a new reply is marked seen.
   const markRead = () => {
     const picked = rows.filter((r) => sel.isSelected(rowId(r)))
@@ -1483,11 +1584,12 @@ export function InboxPage() {
     const nextId = i < 0 ? ids[0] : ids[Math.min(ids.length - 1, Math.max(0, i + d))]
     if (nextId) select(nextId)
   }
-  // After acting on a card, move to the next one that needs you.
+  // After acting on a card, move to the next one down the list on screen that needs you: a search
+  // or a fold keeps the walk inside what the person sees.
   const next = () => {
-    const rest = needing.filter((r) => rowId(r) !== selectedId)
-    setPicked({ id: rest[0] && rowId(rest[0]), fade: true })
-    show(rest[0] && rowId(rest[0]), { dock: undefined })
+    const id = nextInList(ids, selectedId, new Set(needing.map(rowId)))
+    setPicked({ id, fade: true })
+    show(id, { dock: undefined })
   }
 
   // The page's list keys (lib/list.ts): J and K step through the cards, Enter on the card on show
@@ -1495,6 +1597,7 @@ export function InboxPage() {
   useListKeys({
     list: listRef,
     order: ids,
+    reveal,
     current: selectedId,
     panel: paneRef,
     // Stepped from inside the pane, the next card's one decision takes the focus.
@@ -1695,6 +1798,9 @@ export function InboxPage() {
               rows={visible}
               folded={folded}
               onFold={toggleFold}
+              drawn={new Set(drawn.map(rowId))}
+              hidden={hidden}
+              onMore={showMore}
               selected={selectedId}
               onSelect={select}
               sel={sel}

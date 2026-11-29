@@ -50,6 +50,51 @@ export const CHECKS_FOLDED_ABOVE = 10
 export const startsFolded = (group: InboxGroup, count: number) =>
   group === 'check' && count > CHECKS_FOLDED_ABOVE
 
+/** A group shows its first six rows; Show more adds ten at a time, so a long group never buries the next. */
+export const GROUP_FIRST = 6
+export const GROUP_STEP = 10
+
+/**
+ * The rows a list draws: each group's first `limit(group)`, in the list's order. `hidden` is how
+ * many each group keeps back for its Show more.
+ */
+export function cutGroups(rows: readonly InboxRow[], limit: (group: InboxGroup) => number) {
+  const seen = new Map<InboxGroup, number>()
+  const drawn: InboxRow[] = []
+  for (const r of rows) {
+    const g = groupOf(r)
+    const n = seen.get(g) ?? 0
+    seen.set(g, n + 1)
+    if (n < limit(g)) drawn.push(r)
+  }
+  const hidden = new Map([...seen].map(([g, n]) => [g, Math.max(0, n - limit(g))]))
+  return { drawn, hidden }
+}
+
+/** A row's group and its place in it, counting from one: how far the group must show to draw it. */
+export function placeInGroup(rows: readonly InboxRow[], id: string) {
+  const row = rows.find((r) => rowId(r) === id)
+  if (!row) return undefined
+  const group = groupOf(row)
+  const inGroup = rows.filter((r) => groupOf(r) === group)
+  return { group, n: inGroup.indexOf(row) + 1 }
+}
+
+/**
+ * The card that opens after a decision: the next one down the list on screen that needs you, else
+ * the first above it that does; none when nothing else on screen needs you. `order` is the list as
+ * J and K walk it, searched and with its folded groups left out.
+ */
+export function nextInList(
+  order: readonly string[],
+  current: string | undefined,
+  needing: ReadonlySet<string>,
+) {
+  const at = current === undefined ? -1 : order.indexOf(current)
+  const wanted = (id: string) => id !== current && needing.has(id)
+  return order.slice(at + 1).find(wanted) ?? order.slice(0, Math.max(0, at)).find(wanted)
+}
+
 export const groupOf = (r: InboxRow): InboxGroup =>
   r.kind === 'mention'
     ? 'mention'

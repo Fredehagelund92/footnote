@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, go, newContext, signInAs, test } from './go.ts'
+import { expect, go, newContext, showEveryCard, signInAs, test } from './go.ts'
 
 // J137, the pixel pass: what a walk through every screen at 1440, tablet and phone widths found
 // cut, covered or off, each pinned by its number. The Inbox frame keeps its gutter under it. Under
@@ -294,6 +294,7 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await go(page, '/inbox?demo=imported')
+    await showEveryCard(page)
     const link = page.getByRole('link', { name: 'About this read' }).first()
     await expect(link).toBeVisible()
     const fit = await link.evaluate((a) => {

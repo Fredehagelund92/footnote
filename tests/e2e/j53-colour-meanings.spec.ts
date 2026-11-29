@@ -76,7 +76,8 @@ for (const theme of ['light', 'dark'] as const)
       expect(await css(unread, 'background-color')).toBe(await token(page, '--foreground'))
 
       // Sales, the domain of the card the quick view opens on, was the accent's own hue.
-      const dots = page.locator('.bg-chip-dot')
+      // A row's domain shows from 512 px of list; the pane's shows always.
+      const dots = page.locator('.bg-chip-dot:visible')
       await expect(dots.first()).toBeVisible()
       const accent = await hueOf(page, 'var(--primary)')
       for (const dot of await dots.all()) {

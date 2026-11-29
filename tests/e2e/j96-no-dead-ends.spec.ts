@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, go, onMockOnly, signInAs, test } from './go.ts'
+import { expect, go, onMockOnly, showEveryCard, signInAs, test } from './go.ts'
 
 // J96, no dead ends (quick actions S1): a person is never sent to a page that refuses them, nor
 // shown a button the service refuses. An owner of a domain and a member with no role open the
@@ -121,6 +121,7 @@ test('an owner reads a sync of their domain without a link to Integrations', asy
   await onMockOnly("Google Drive's read of two suggestions for Sales", async () => {
     await jonOwnsSalesOnly(page)
     await go(page, '/inbox')
+    await showEveryCard(page)
     await expect(page.getByText(/^From Google Drive/).first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'About this read' })).toHaveCount(0)
   })

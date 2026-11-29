@@ -213,6 +213,21 @@ export async function go(page: Page, route: string) {
 }
 
 /**
+ * Every card of the Inbox drawn: a group shows its first six and a Show more, pressed here until
+ * none is left, for a journey about a card further down a long group.
+ */
+export async function showEveryCard(page: Page) {
+  const rows = page.locator('[data-row-open]')
+  const more = page.getByRole('button', { name: /^Show \d+ more/ })
+  await expect(rows.first()).toBeVisible()
+  while (await more.count()) {
+    const drawn = await rows.count()
+    await more.first().click()
+    await expect(rows).not.toHaveCount(drawn)
+  }
+}
+
+/**
  * The editor's dock for writing, by its name: Writing help, or Draft from text where no AI model is
  * connected, as the service of the http mode has none.
  */

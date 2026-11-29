@@ -23,10 +23,10 @@ for (const [name, size] of sizes) {
       await expect(toast).toContainText('Agents keep saying honestly that nothing is written down.')
       await expect(toast).toHaveAttribute('data-mounted', 'true')
       // Past its slide in, in the corner: 16px from the window's right edge, and 8px above the
-      // card's decisions at the foot, which it never covers. The slide is a real CSS transition
-      // the fake clock does not drive, so wait for it to settle.
+      // next card's decisions at the foot, which it never covers. The slide is a real CSS
+      // transition the fake clock does not drive, so wait for it to settle.
       await page.clock.runFor(600)
-      const foot = page.getByText('Reply to the comment, or mark it done')
+      const foot = page.locator('button[data-primary]')
       const gaps = async () => {
         const box = (await toast.boundingBox())!
         const above = await foot.evaluate(
