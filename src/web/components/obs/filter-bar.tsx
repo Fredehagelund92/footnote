@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { barButton } from '@/components/footnote/list'
+import { ClearButton } from '@/components/footnote/clear-button'
 import { Swatch } from '@/components/obs/charts'
 import { FilterPicker, iconOf, type Field, type Step } from '@/components/obs/filter-picker'
 import type { ObsFilterView } from '@/api/client'
+import { useClearFilters } from '@/lib/clear-filters'
 import {
   anyValue,
   chipOf,
@@ -33,6 +35,7 @@ export type { Field } from '@/components/obs/filter-picker'
 // field; how it matches flips between is and is not. Backspace in the picker's empty first step
 // takes the last chip off. Chips move by drag, by Alt and the arrows. Days chosen on the chart read
 // as one more chip, first: "Time is 12 to 18 Oct", changed on the chart and taken off as any other.
+// Clear all, or Shift and Esc, takes every chip off, the days too.
 
 export type FilterBarProps = {
   chips: Filters
@@ -58,7 +61,7 @@ export type FilterBarProps = {
   facets: { on: boolean; toggle: () => void; sheet: boolean }
   /** Days chosen on the chart, in words; `onEdit` goes to the chart, where they change. */
   time?: { words: string; onRemove: () => void; onEdit: () => void }
-  /** Clear all: every chip, and the days chosen. */
+  /** Clear all, and Shift and Esc: every chip, and the days chosen. */
   onClearAll?: () => void
 }
 
@@ -138,6 +141,13 @@ export function FilterBar({
       ;(chip ?? button.current)?.focus({ preventScroll: true })
     }, 0)
   }
+
+  const clearAll = () => {
+    if (onClearAll) onClearAll()
+    else onChange([], 'Cleared every filter')
+    setSaid('Cleared every filter')
+  }
+  useClearFilters(chips.length > 0 || !!time, clearAll)
 
   // F opens the picker, / too: the same list, its box ready to type in.
   React.useEffect(() => {
@@ -226,17 +236,14 @@ export function FilterBar({
         }}
       />
       {chips.length + (time ? 1 : 0) > 1 && (
-        <Button
+        <ClearButton
           variant="ghost"
           className="ml-auto text-muted-foreground"
-          onClick={() => {
-            if (onClearAll) onClearAll()
-            else onChange([], 'Cleared every filter')
-            setSaid('Cleared every filter')
-          }}
+          tip="Clear every filter"
+          onClick={clearAll}
         >
           Clear all
-        </Button>
+        </ClearButton>
       )}
       <p className="sr-only" aria-live="polite">
         {said}

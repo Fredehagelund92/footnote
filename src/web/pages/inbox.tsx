@@ -69,6 +69,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useSelection, type RowSelection } from '@/hooks/use-selection'
+import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { useCommentActions, useNewReply, type MentionNote } from '@/lib/comments'
 import { askInDock, openDock, openFromRow, useDock } from '@/lib/dock'
 import { safeHref } from '@/lib/host'
@@ -1453,6 +1454,7 @@ export function InboxPage() {
   const { needing, rows, waiting: mineWaiting } = useInboxRows(decided)
   const tab = query.get('tab') === 'all' ? 'all' : 'needs'
   const [search, setSearch] = React.useState('')
+  useClearFilters(!!search, () => setSearch(''))
   // The last card leaving while the page is open ends on a calm "Nothing needs you"; a page that
   // opens already empty just shows it.
   const emptied = needing.length === 0
@@ -1780,6 +1782,7 @@ export function InboxPage() {
               <Input
                 placeholder="Search the Inbox"
                 aria-label="Search the Inbox"
+                {...FILTER_FIELD}
                 className="pl-8"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

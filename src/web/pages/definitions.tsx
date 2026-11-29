@@ -15,6 +15,7 @@ import {
   EqualIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { useClearFilters } from '@/lib/clear-filters'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { ConnectBar } from '@/components/footnote/connect-bar'
 import { connectorByTool, connectorById, definitionsConnectHref } from '@/model/catalogue'
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/tooltip'
 import { TypeGlyph } from '@/components/footnote/type-glyph'
 import { TagChip } from '@/components/footnote/tag-chip'
+import { ClearButton } from '@/components/footnote/clear-button'
 import {
   AddRow,
   BarSpacer,
@@ -552,6 +554,8 @@ export function DefinitionsPage() {
   })
   const noFilters = { domain: undefined, status: undefined, synonyms: undefined }
   const clearAll = () => void changeQuery({ ...noFilters, q: undefined, show: undefined })
+  // Shift and Esc clear the filters and the search; the view (Metrics, Families) is not a filter.
+  useClearFilters(filters > 0 || !!text, () => void changeQuery({ ...noFilters, q: undefined }))
 
   /** A flag only when something needs a look: a conflict, a definition its tool changed, or no description in it. */
   const foldedConflict = (d: Definition) =>
@@ -1163,9 +1167,9 @@ export function DefinitionsPage() {
                                   .join(', ')}
                                 .
                               </p>
-                              <Button variant="outline" className="mt-3" onClick={clearAll}>
+                              <ClearButton variant="outline" className="mt-3" onClick={clearAll}>
                                 Clear search and filters
-                              </Button>
+                              </ClearButton>
                             </td>
                           </tr>
                         )}

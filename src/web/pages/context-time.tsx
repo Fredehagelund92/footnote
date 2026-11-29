@@ -21,6 +21,7 @@ import {
   UserIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { useClearFilters } from '@/lib/clear-filters'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Kbd } from '@/components/ui/kbd'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ClearButton } from '@/components/footnote/clear-button'
 import {
   BarSpacer,
   barButton,
@@ -808,6 +810,7 @@ export function ContextTime({ facts, ready }: { facts: readonly Fact[]; ready: b
     setFilters({})
     setText('')
   }
+  useClearFilters(fieldsOn.length > 0 || !!text, clearAll)
   const fieldLabel = (field: FieldKey) =>
     isDim(field) ? field.slice(4) : FIELDS.find((f) => f.key === field)!.label
 
@@ -1337,9 +1340,9 @@ export function ContextTime({ facts, ready }: { facts: readonly Fact[]; ready: b
                         .join(', ')}
                       .
                     </p>
-                    <Button variant="outline" className="mt-3" onClick={clearAll}>
+                    <ClearButton variant="outline" className="mt-3" onClick={clearAll}>
                       Clear search and filters
-                    </Button>
+                    </ClearButton>
                   </div>
                 )}
                 {rows.map((i) => {

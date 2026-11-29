@@ -14,8 +14,10 @@ import {
   PlusIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { useClearFilters } from '@/lib/clear-filters'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { lookOf } from '@/model/integrations'
+import { ClearButton } from '@/components/footnote/clear-button'
 import {
   AddRow,
   BarSpacer,
@@ -426,6 +428,7 @@ function ContextList() {
 
   const clearFilters = () => void changeQuery(noFilters)
   const clearAll = () => void changeQuery({ ...noFilters, q: undefined })
+  useClearFilters(filters > 0 || !!text, clearAll)
   const on = [
     domain.length && `Domain is ${domain.map((d) => domains[d]?.name).join(' or ')}`,
     status.length && `Status is ${status.join(' or ')}`,
@@ -949,9 +952,9 @@ function ContextList() {
                                   .join(', ')}
                                 .
                               </p>
-                              <Button variant="outline" className="mt-3" onClick={clearAll}>
+                              <ClearButton variant="outline" className="mt-3" onClick={clearAll}>
                                 Clear search and filters
-                              </Button>
+                              </ClearButton>
                             </td>
                           </tr>
                         )

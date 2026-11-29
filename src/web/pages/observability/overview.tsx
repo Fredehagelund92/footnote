@@ -30,6 +30,7 @@ import {
 import { WithAction } from '@/components/footnote/bits'
 import { Frame, FrameSection } from '@/components/footnote/frame'
 import { Loadable } from '@/components/footnote/load-state'
+import { ClearButton } from '@/components/footnote/clear-button'
 import { SortMenu } from '@/components/footnote/list'
 import { CountUp } from '@/components/footnote/count-up'
 import { ObsSkeleton } from '@/components/obs/obs-skeleton'
@@ -292,13 +293,14 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
     el?.focus({ preventScroll: true })
     el?.scrollIntoView({ block: 'nearest' })
   }
-  // B goes to the chart; Escape clears the days chosen, when no panel is open for it to close.
+  // B goes to the chart; Escape clears the days chosen, when no panel is open for it to close. Shift
+  // and Escape is the filter bar's: it clears every filter, the days too.
   const onPageKey = React.useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || !pageKey(e)) return
     if (e.key === 'b' || e.key === 'B') {
       e.preventDefault()
       toChart()
-    } else if (e.key === 'Escape' && span && !dock) {
+    } else if (e.key === 'Escape' && !e.shiftKey && span && !dock) {
       e.preventDefault()
       clearSpan()
     }
@@ -547,9 +549,9 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
                 <p className="mt-1 text-muted-foreground">
                   {said.join(', ') || 'Nothing in this view.'}
                 </p>
-                <Button variant="outline" className="mt-3" onClick={() => set(cleared(view))}>
+                <ClearButton variant="outline" className="mt-3" onClick={() => set(cleared(view))}>
                   Clear the filters
-                </Button>
+                </ClearButton>
               </>
             }
           />
