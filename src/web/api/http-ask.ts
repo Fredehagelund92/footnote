@@ -210,20 +210,11 @@ type StoredChat = {
   at: number
   preview: string
   /** Its finished answers, for the newest chats only (`KEPT_ANSWERS`). */
-  answers?: KeptAnswer[]
+  answers?: Answer[]
 }
 
 /** The most chats that keep their answers in the browser; an older one asks again when opened. */
 export const KEPT_ANSWERS = 20
-
-/** An answer as a browser kept it: one kept before its values were named so has them as markets. */
-type KeptAnswer = Answer | (Omit<Answer, 'values'> & { markets?: string[] })
-
-const keptAnswer = (a: KeptAnswer): Answer => {
-  if ('values' in a) return a
-  const { markets = [], ...answer } = a
-  return { ...answer, values: markets }
-}
 
 const SHORT_MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0)
@@ -310,7 +301,7 @@ export function createChatShelf(shelf: Shelf, now: () => number = Date.now) {
           title: c.title,
           question: c.question,
           preview: c.preview,
-          ...(c.answers?.length ? { answers: c.answers.map(keptAnswer) } : {}),
+          ...(c.answers?.length ? { answers: c.answers } : {}),
           ...dayOf(c.at, now()),
         })),
     /** A chat the person just started, at the top of Today, with what its first answer said. */

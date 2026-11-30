@@ -191,20 +191,6 @@ describe("the person's chats in the browser", () => {
     expect(kept.filter((t) => t.answers?.length)).toHaveLength(KEPT_ANSWERS)
   })
 
-  it('reads an answer a browser kept before its values were named so, by its markets', () => {
-    const shelf = memory()
-    const kept = { id: 'a', question: 'Orders in Norway?', metric: 'Orders', markets: ['Norway'] }
-    shelf.set(
-      'footnote.ask.chats.per_jon',
-      JSON.stringify([
-        { id: 'c1', title: 'Q', question: 'Q', at: 0, preview: '', answers: [kept] },
-      ]),
-    )
-    const [answer] = createChatShelf(shelf).list('per_jon')[0]!.answers!
-    expect(answer).toMatchObject({ metric: 'Orders', values: ['Norway'] })
-    expect(answer).not.toHaveProperty('markets')
-  })
-
   it("forgets one person's chats at sign-out, so a deleted one cannot come back either", () => {
     const shelf = memory()
     const chats = createChatShelf(shelf)

@@ -85,7 +85,7 @@ describe('what an item about a split family applies to', () => {
 
 describe('mentions, both ways', () => {
   const app =
-    'Compare [@ id="metric:Orders" label="Orders"] in [@ id="market:Norway" label="Norway"] with ' +
+    'Compare [@ id="metric:Orders" label="Orders"] in [@ id="value:market/norway" label="Norway"] with ' +
     '[@ id="context:itm_za26xpzv" label="the regulator pause"] for [@ id="domain:area_sales" label="Sales"].'
   const service =
     'Compare @[Orders](metric:orders) in @[Norway](val:market/norway) with ' +
@@ -99,9 +99,7 @@ describe('mentions, both ways', () => {
   })
 
   it("reads the service's markup as the app's tokens, a value by its key", () => {
-    expect(textFromService(service, words)).toBe(
-      app.replace('id="market:Norway"', 'id="value:market/norway"'),
-    )
+    expect(textFromService(service, words)).toBe(app)
   })
 
   it('writes a value by its key, so a value of another dimension with the same name stays apart', () => {
@@ -112,10 +110,6 @@ describe('mentions, both ways', () => {
       'In @[Spain](val:selling_country/spain), not @[Spain](val:market/spain).',
     )
     expect(textFromService(written.markup!, words)).toBe(text)
-    // A market named by its word, as older text names it, is one of the markets.
-    expect(textToService('[@ id="market:Spain" label="Spain"]', words).markup).toBe(
-      '@[Spain](val:market/spain)',
-    )
   })
 
   it('keeps a mention the service cannot follow as its words, and leaves plain text as it is', () => {

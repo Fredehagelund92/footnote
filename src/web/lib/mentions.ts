@@ -69,12 +69,7 @@ export const PEOPLE_KINDS: MentionKind[] = ['person']
 export const mentionId = (kind: MentionKind, key: string) => `${kind}:${key}`
 export function parseMentionId(id: string): { kind: MentionKind; key: string } {
   const i = id.indexOf(':')
-  const kind = id.slice(0, i)
-  const key = id.slice(i + 1)
-  // Ask's '@' once offered the values of one dimension only, its id market, each by its word
-  // ("market:Norway"); saved chats still hold them. Each is that dimension's value, by its word.
-  if (kind === 'market') return { kind: 'value', key: `market/${key}` }
-  return { kind: kind as MentionKind, key }
+  return { kind: id.slice(0, i) as MentionKind, key: id.slice(i + 1) }
 }
 
 /* ---------- what there is to mention ---------- */

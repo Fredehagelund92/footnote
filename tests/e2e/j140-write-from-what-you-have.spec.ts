@@ -137,12 +137,3 @@ test('Context written about a question opens on its form', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'What happened?' })).toHaveCount(0)
 })
-
-test('A link from before about= still opens on what it named', async ({ page }) => {
-  await go(page, '/context/new?metric=Orders&market=Norway')
-  await expect(page.getByRole('button', { name: 'Remove Orders', exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Remove Market: Norway', exact: true }),
-  ).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'What happened?' })).toHaveCount(0)
-})
