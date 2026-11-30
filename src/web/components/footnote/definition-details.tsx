@@ -18,11 +18,13 @@ import {
   meaningParts,
   meaningSource,
 } from '@/components/footnote/family-meaning'
+import { kindIcons } from '@/components/footnote/kind-icons'
 import { MentionText } from '@/components/footnote/mention-chip'
 import { PeekAttention, PeekFact } from '@/components/footnote/peek'
 import { Related } from '@/components/footnote/related'
 import { ShowMoreButton } from '@/components/footnote/show-more'
 import { SourcePassages } from '@/components/footnote/source-text'
+import { WhereChip } from '@/components/footnote/tag-chip'
 import { VersionHistory } from '@/components/footnote/version-history'
 import { Button } from '@/components/ui/button'
 import { useRelated } from '@/hooks/use-related'
@@ -399,20 +401,46 @@ function ContextAbout({ subject, about }: { subject: Definition; about: Fact[] }
         <span className="font-normal text-muted-foreground tabular-nums">{about.length}</span>
       </p>
       {about.length ? (
-        shown.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            {...ahead(f.id)}
-            onClick={() => openDock('context', f.id)}
-            className="rounded-md border px-3 py-2 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <span className="line-clamp-1">{f.title}</span>
-            <span className="text-xs text-muted-foreground">
-              {domains[f.domain]?.name}, {f.where.join(', ')}
-            </span>
-          </button>
-        ))
+        <ul className="@container -mx-2 flex flex-col">
+          {shown.map((f) => {
+            // The page's own subject is in every row, so the chips leave it out.
+            const rest = f.where.filter((w) => w !== subject.name)
+            const domain = domains[f.domain]?.name
+            const Icon = kindIcons[f.kind]
+            return (
+              <li key={f.id}>
+                <button
+                  type="button"
+                  title={f.title}
+                  {...ahead(f.id)}
+                  onClick={() => openDock('context', f.id)}
+                  className="flex h-row w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11"
+                >
+                  <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 flex-1 truncate">{f.title}</span>
+                  <span className="sr-only">
+                    {domain}, {f.where.join(', ')}
+                  </span>
+                  {/* Room for the scope as the Context page draws it: from 36 rem of list, else the plain line. */}
+                  <span
+                    aria-hidden
+                    className="hidden min-w-0 shrink-0 items-center gap-1 overflow-hidden @xl:flex @xl:max-w-1/2"
+                  >
+                    {domain && <WhereChip w={domain} />}
+                    {rest.slice(0, 2).map((w) => (
+                      <WhereChip key={w} w={w} />
+                    ))}
+                    {rest.length > 2 && (
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        +{rest.length - 2}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
           No context yet. Agents asking about {subject.name} hear that nothing is written down.
