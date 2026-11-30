@@ -233,7 +233,9 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
 - **What is kept.** One run of kind `proof` (migration 0018), worked only by its command under a
   lease, as a held-out run is: its model calls, its cost and, in its summary, whose questions,
   their digest and the counts by way and try, and by the question's place in the set (how many
-  tries were right). No cell, transcript, question or answer.
+  tries were right). No cell, transcript, question or answer in the database. Only the
+  invented company's sealed run keeps its answers, sealed (below); a run of anyone else's
+  questions (`--questions`) keeps none, and the command says which before it starts.
 
 The invented company's questions are sealed with the held-out key in
 `db/seed/prove-questions.age` until its first funded run, guarded by the held-out seal. The key
@@ -242,6 +244,19 @@ runs them (`npm run held-out -- prove [--real --cap <dollars>]`), which prints t
 nothing of a question. With the published result the key holder commits them opened, as
 `db/seed/prove-questions.yml`, which `npm run footnote -- prove` asks when it is given no file;
 until then it says the questions are sealed and asks nothing.
+
+Each sealed run also keeps every answer and the judge's grades, sealed with the same key in
+`db/seed/prove-answers.age`, one entry for each run (`proofKeptSchema` in `src/domain/proof.ts`:
+the run, the digest, the answering model and the judge, each question's checks and the judge's rubric for each, and each
+answer with its words, the judge's grade of every check and its reason). A real run always keeps
+them; a run of the scripted model only with `--keep <file>`. This reverses the earlier rule that
+the run keeps no answer, for this sealed set alone: counts the owner sealed cannot be audited, and
+a sceptic needs to read why the judge passed or failed an answer, and to check the judge against a
+second judge and a person. The answers are written about the invented company, so publishing them
+gives nothing of anyone's own context away. `npm run held-out -- open --set prove` writes the
+questions and the kept answers opened (`prove-questions.yml` and `prove-answers.yml`), to commit
+with the published result and never before; `rotate --set prove` seals the answers again with the
+new key.
 
 ## Ask's promises and the burned cases
 
@@ -612,8 +627,9 @@ failed; ...)`: never a question, an expectation or a transcript. The code that r
 ...`. It counts nothing and fails nothing: `npm run held-out -- eval` exits 0, and `count` says
   that no cases are sealed.
 - **The guard** (`scripts/check-held-out-seal.ts`, the "Held-out seal" job of CI) fails a pull
-  request that changes a sealed file (the held-out cases, or the proof questions in
-  `db/seed/prove-questions.age`) or the seal's own code together with anything under
+  request that changes a sealed file (the held-out cases, the proof questions in
+  `db/seed/prove-questions.age`, or the proof answers in `db/seed/prove-answers.age`) or the
+  seal's own code together with anything under
   `src/`, that deletes or moves the sealed file, that commits held-out cases in plain text or in
   the visible file, or whose code outside the seal names the sealed file, the key's variables, the
   age library or a function that hands out the cases. The rules on the sealed file hold once it

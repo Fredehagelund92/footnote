@@ -12,7 +12,9 @@ import {
   proofScore,
   servedNotes,
   type ProofArm,
+  type ProofAnswer,
   type ProofArmResult,
+  type ProofKeptRun,
   type ProofNote,
   type ProofQuestion,
 } from '../../../domain/proof.ts'
@@ -58,9 +60,14 @@ import { LEASE } from './worker.ts'
   question names, whether the answer tells it, and for a question where nothing is written,
   whether it says so. Code turns that into the table's three counts and, question by question,
   the paired differences under it (src/domain/proof.ts). As a held-out run, nothing of a question
-  is kept: no cell and no transcript, and the run is recorded for its model calls, its cost and
-  its counts, by try and by the question's place in the set (kind `proof`, no area). Only its command works it,
-  under a lease (command-run.ts).
+  is kept in the database: no cell and no transcript, and the run is recorded for its model calls,
+  its cost and its counts, by try and by the question's place in the set (kind `proof`, no area).
+  Only its command works it, under a lease (command-run.ts).
+
+  With `keep`, the run also gives back every answer's words and the judge's grade of each, in
+  memory only: the invented company's sealed run seals them with its questions' key
+  (db/seed/held-out-runs.ts), so they can be opened and audited with the questions. A run of
+  anyone else's questions never asks for them.
 */
 
 /**
@@ -213,6 +220,8 @@ export type ProofOptions = {
   logger: Logger
   limiter?: CallLimiter
   wait?: Sleep
+  /** Give back every answer and the judge's grades (`ProofRun.kept`), never stored or logged. */
+  keep?: boolean
 }
 
 export type ProofRun = {
@@ -224,15 +233,19 @@ export type ProofRun = {
   costMicros: number
   /** Why the run stopped before every answer was made, in words without a question in them. */
   stopped: string | null
+  /** Every answer made and the judge's grades, when the run was asked to keep them. */
+  kept: ProofKeptRun | null
+  /** How many answers were kept: the count a caller that seals them may hand on. */
+  keptAnswers: number
 }
 
-/** The judge's grade of each check, in order, or null when there is none to use. */
+/** The judge's grade of each check, in order, and its reason, or null when there is none to use. */
 async function graded(
   judge: ModelChoice,
   rubrics: readonly string[],
   answer: string,
   signal: AbortSignal,
-): Promise<boolean[] | { error: string } | null> {
+): Promise<{ grades: boolean[]; reason: string } | { error: string } | null> {
   // Only the rubrics carry the checks: no caveat, cause or clarifying question is asked for.
   const expected: Expected = {
     must_deliver: [],
@@ -244,7 +257,10 @@ async function graded(
     const judged = await judgeAnswer(judge, { expected, rubrics: [...rubrics] }, answer, signal)
     if (judged.kind === 'refused') return null
     const passed = new Map(judged.verdict.rubrics.map((r) => [r.id, r.passed]))
-    return rubrics.map((_, i) => passed.get(`rubric_${i + 1}`) === true)
+    return {
+      grades: rubrics.map((_, i) => passed.get(`rubric_${i + 1}`) === true),
+      reason: judged.verdict.reason,
+    }
   } catch (error) {
     if (!(error instanceof UnreadableVerdict)) throw error
     return { error: error.message }
@@ -337,6 +353,7 @@ export async function runProof(
     noAnswer: 0,
   }))
   const judging = { judged: 0, errors: 0 }
+  const answers: (ProofAnswer & { order: number })[] = []
   // Try by try, and each question three ways side by side, so a run that stops early stops every
   // way at the same place.
   const tasks = Array.from({ length: tries }, (_, attempt) =>
@@ -382,13 +399,28 @@ export async function runProof(
               answer.answer,
               signal,
             )
-        if (grade && !Array.isArray(grade)) judging.errors++
-        if (!Array.isArray(grade)) {
+        const usable = grade && 'grades' in grade ? grade : null
+        if (options.keep)
+          answers.push({
+            // The order the tasks were planned in, so the file reads the same whatever ends first.
+            order:
+              (attempt * questions.length + question) * proofArms.length + proofArms.indexOf(arm),
+            question: q.id,
+            arm,
+            try: attempt + 1,
+            answer: answer.answer,
+            refused: answer.refused || grade === null,
+            grades: usable?.grades ?? null,
+            reason: usable?.reason ?? null,
+            judgeError: grade && 'error' in grade ? grade.error : null,
+          })
+        if (grade && 'error' in grade) judging.errors++
+        if (!usable) {
           result.noAnswer++
           return
         }
         judging.judged++
-        const score = proofScore(checks[question]!.checks, grade)
+        const score = proofScore(checks[question]!.checks, usable.grades)
         const tally = result.tries[attempt]!
         if (score.right) {
           tally.right++
@@ -424,5 +456,20 @@ export async function runProof(
     judging,
     costMicros: row.costMicros,
     stopped: row.state === ended ? stopped : (stopped ?? 'It was ended before it finished.'),
+    kept: options.keep
+      ? {
+          run: run.id,
+          digest,
+          at: deps.clock.today(),
+          edition: context.head.label,
+          answerModel: models.answer.id,
+          judgeModel: models.judge.id,
+          tries,
+          state: row.state,
+          questions: questions.map((q, i) => ({ id: q.id, ...checks[i]! })),
+          answers: answers.sort((a, b) => a.order - b.order).map(({ order: _, ...a }) => a),
+        }
+      : null,
+    keptAnswers: answers.length,
   }
 }

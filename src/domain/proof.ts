@@ -195,6 +195,63 @@ export function proofChecks(
   return { checks, rubrics: checks.map((c) => rubricOf(c, notes)) }
 }
 
+const proofCheckSchema = z.union([
+  z.strictObject({ kind: z.enum(['reason', 'wrong']), note: itemId }),
+  z.strictObject({ kind: z.literal('nothing') }),
+])
+
+/**
+ * One answer as a sealed run of the invented company's questions keeps it: its words and the
+ * judge's grade of each check, so a reader can audit the judge once the questions are opened. A
+ * run of anyone else's questions (`--questions`) keeps none.
+ */
+export const proofAnswerSchema = z.strictObject({
+  /** The question's id. */
+  question: questionIdSchema,
+  arm: z.enum(proofArms),
+  /** Which try, from 1. */
+  try: z.number().check(z.int(), z.minimum(1)),
+  answer: z.string(),
+  /** The model refused to answer, or the judge refused to grade it. */
+  refused: z.boolean(),
+  /** The judge's grade of each check, in the question's order; null when there is none to use. */
+  grades: z.nullable(z.array(z.boolean())),
+  /** The judge's reason, in its own words. */
+  reason: z.nullable(z.string()),
+  /** Why the judge's verdict could not be used. */
+  judgeError: z.nullable(z.string()),
+})
+export type ProofAnswer = z.infer<typeof proofAnswerSchema>
+
+/** One sealed run as it is kept: what was asked, the checks the judge graded, and every answer. */
+export const proofKeptRunSchema = z.strictObject({
+  run: z.string(),
+  /** The question set's digest, as the run printed it. */
+  digest: z.string(),
+  /** The day the run ended. */
+  at: date,
+  edition: z.string(),
+  /** The answering model and the judge, by id. */
+  answerModel: z.string(),
+  judgeModel: z.string(),
+  tries: z.number().check(z.int(), z.minimum(1)),
+  state: z.enum(['finished', 'incomplete', 'cancelled']),
+  /** Each question's checks and the judge's rubric for each, in the order asked. */
+  questions: z.array(
+    z.strictObject({
+      id: questionIdSchema,
+      checks: z.array(proofCheckSchema),
+      rubrics: z.array(z.string()),
+    }),
+  ),
+  answers: z.array(proofAnswerSchema),
+})
+export type ProofKeptRun = z.infer<typeof proofKeptRunSchema>
+
+/** The file of kept runs: sealed with the questions' key until they are opened, then published. */
+export const proofKeptSchema = z.strictObject({ runs: z.array(proofKeptRunSchema) })
+export type ProofKept = z.infer<typeof proofKeptSchema>
+
 /** What one answer got, from the judge's grade of each check. */
 export type ProofScore = {
   /** The right reason and no wrong one; for a question where nothing is written, saying so. */

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
+  proofKeptPath,
   proofSealedPath,
   sealedPath,
   sealProblems,
@@ -25,7 +26,7 @@ const input = (over: Partial<SealInput> = {}): SealInput => ({
   changes: [],
   added: {},
   sealedBefore: true,
-  sealedAfter: { [sealedPath]: armored, [proofSealedPath]: null },
+  sealedAfter: { [sealedPath]: armored, [proofSealedPath]: null, [proofKeptPath]: null },
   visibleAfter: 'cases:\n  - id: gs-visible\n    split: development\n',
   ...over,
 })
@@ -41,6 +42,7 @@ describe('the held-out seal', () => {
     for (const seal of [
       sealedPath,
       proofSealedPath,
+      proofKeptPath,
       'db/seed/held-out.ts',
       'scripts/check-held-out-seal.ts',
     ]) {
@@ -76,7 +78,7 @@ describe('the held-out seal', () => {
   })
 
   it('fails deleting or moving a sealed file', () => {
-    const none = { [sealedPath]: null, [proofSealedPath]: null }
+    const none = { [sealedPath]: null, [proofSealedPath]: null, [proofKeptPath]: null }
     expect(
       sealProblems(input({ sealedAfter: none, changes: [{ status: 'D', path: sealedPath }] })),
     ).toEqual([expect.stringMatching(/deletes or moves db\/seed\/golden-held-out\.age/)])
@@ -93,12 +95,17 @@ describe('the held-out seal', () => {
     ).toEqual([
       'It deletes or moves db/seed/prove-questions.age, which holds the sealed proof questions.',
     ])
+    expect(
+      sealProblems(input({ sealedAfter: none, changes: [{ status: 'D', path: proofKeptPath }] })),
+    ).toEqual([
+      "It deletes or moves db/seed/prove-answers.age, which holds the sealed proof answers and the judge's grades.",
+    ])
   })
 
   it('fails a sealed file that is not an age file, even in the armor, and a committed key', () => {
     const plain = 'cases:\n  - id: gs-held\n    split: held_out\n'
     for (const text of [plain, armor(plain)])
-      for (const path of [sealedPath, proofSealedPath])
+      for (const path of [sealedPath, proofSealedPath, proofKeptPath])
         expect(
           sealProblems(input({ sealedAfter: { [sealedPath]: armored, [path]: text } })),
         ).toEqual([`${path} is not an age file: sealed cases are never committed in plain text.`])
@@ -127,6 +134,8 @@ describe('the held-out seal', () => {
       'await checkHeldOut(set, checks)',
       "readFileSync('db/seed/prove-questions.age')",
       'const { questions } = await readSealedProof(identity)',
+      "readFileSync('db/seed/prove-answers.age')",
+      'const { runs } = parseKeptProof(text)',
     ]
     for (const line of opens)
       expect(

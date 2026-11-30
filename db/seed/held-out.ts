@@ -1,10 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { armor, Decrypter, Encrypter, identityToRecipient } from 'age-encryption'
-import { parse, YAMLParseError } from 'yaml'
+import { parse, stringify, YAMLParseError } from 'yaml'
 import * as z from 'zod/mini'
 import { goldenCaseSchema, type GoldenCase, type GoldenSet } from '../../src/domain/golden-set.ts'
-import { proofProblems, proofSetSchema, type ProofSet } from '../../src/domain/proof.ts'
+import {
+  proofKeptSchema,
+  proofProblems,
+  proofSetSchema,
+  type ProofKept,
+  type ProofKeptRun,
+  type ProofSet,
+} from '../../src/domain/proof.ts'
 
 /*
   The sealed held-out cases of the golden set (output test plan, "How it stays honest"; FR-525).
@@ -25,6 +32,12 @@ import { proofProblems, proofSetSchema, type ProofSet } from '../../src/domain/p
   result the key holder commits them opened, as prove-questions.yml, so anyone can ask the same
   questions again; the digest each run prints shows they are the same.
 
+  A sealed proof run also keeps every answer and the judge's grade of each check, sealed with the
+  same key in prove-answers.age, one entry for each run: a real run always, a run of the scripted
+  model only when asked. They are opened and published with the questions (prove-answers.yml), so
+  anyone can read why the judge passed or failed an answer. This is for the invented company's
+  questions only: a run of anyone else's questions (`footnote prove --questions`) keeps none.
+
   Only the seal's own files open the sealed file (`sealFiles` in scripts/check-held-out-seal.ts,
   which fails a change that opens it anywhere else). A runner gets the held-out results from
   held-out-runs.ts, which runs them through runHeldOut, and a whole-set check goes through
@@ -37,6 +50,9 @@ export const sealedFile = new URL('./golden-held-out.age', import.meta.url)
 
 /** The invented company's sealed proof questions. */
 export const proofSealedFile = new URL('./prove-questions.age', import.meta.url)
+
+/** Every answer of the sealed proof runs, and the judge's grades, sealed with the same key. */
+export const proofKeptFile = new URL('./prove-answers.age', import.meta.url)
 
 /** What a command reads the key from: the key itself, or a file that holds it. */
 export const keyVariables = ['FOOTNOTE_HELDOUT_KEY', 'FOOTNOTE_HELDOUT_KEY_FILE'] as const
@@ -173,6 +189,23 @@ export function parseSealedProof(text: string): ProofSet {
   return proofSetSchema.parse(parse(text))
 }
 
+/** The kept proof runs a decrypted text holds, checked against the format. */
+export function parseKeptProof(text: string): ProofKept {
+  let value: unknown
+  try {
+    value = parse(text)
+  } catch {
+    // A parse error can quote the text, so only its kind is said.
+    throw new HeldOutError('The kept answers are not valid YAML')
+  }
+  const parsed = proofKeptSchema.safeParse(value)
+  if (!parsed.success)
+    throw new HeldOutError(
+      `The kept answers do not fit the format: ${parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ')}`,
+    )
+  return parsed.data
+}
+
 /** The cases a decrypted text holds, checked against the format. */
 export function parseHeldOut(text: string): HeldOutSet {
   const problems = heldOutProblems(text)
@@ -198,6 +231,36 @@ export async function seal(text: string, identity: string): Promise<string> {
 export async function sealProof(text: string, identity: string): Promise<string> {
   parseSealedProof(text)
   return encrypt(text, identity)
+}
+
+/** A text of kept proof runs, checked and encrypted to the key. */
+export async function sealKeptProof(text: string, identity: string): Promise<string> {
+  parseKeptProof(text)
+  return encrypt(text, identity)
+}
+
+/** The runs already in the sealed file of kept runs: none when there is no file; the key must open it. */
+export async function readKeptProof(
+  identity: string,
+  file: URL | string = proofKeptFile,
+): Promise<ProofKept> {
+  return existsSync(file)
+    ? parseKeptProof(await unseal(readFileSync(file, 'utf8'), identity))
+    : { runs: [] }
+}
+
+/**
+ * Adds a run's answers to the sealed file of kept runs, starting it when there is none: the file
+ * is opened with the key, the run goes after the others, and it is sealed again.
+ */
+export async function keepProofRun(
+  run: ProofKeptRun,
+  identity: string,
+  file: URL | string = proofKeptFile,
+): Promise<void> {
+  const kept = await readKeptProof(identity, file)
+  const text = stringify({ runs: [...kept.runs, run] }, { lineWidth: 0 })
+  await writeFile(file, await sealKeptProof(text, identity))
 }
 
 /**

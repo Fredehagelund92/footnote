@@ -264,6 +264,8 @@ describe('a run', () => {
       noAnswer: 0,
     })
     expect(run.judging).toEqual({ judged: 18, errors: 0 })
+    // Without keep, no answer comes back.
+    expect(run).toMatchObject({ kept: null, keptAnswers: 0 })
     expect(run.costMicros).toBeGreaterThan(0)
 
     const [row] = (
@@ -341,6 +343,8 @@ describe('the command', () => {
       /^Items: this workspace's published context, edition .+, 3 notes agents are told; as one plain file, about \d+ tokens\.$/,
     )
     expect(lines[2]).toBe(`Questions: the test file (digest ${await proofDigest(questions)}).`)
+    // Anyone's own questions keep no answer.
+    expect(lines[3]).toBe('Answers: none are kept. The run keeps its counts only.')
     expect(lines).toContain(
       'Scripted model: no AI model is called and nothing is spent. The table shows that the command works, not how an agent answers. Run with --real --cap <dollars> to ask a real agent.',
     )
