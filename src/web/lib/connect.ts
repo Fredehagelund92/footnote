@@ -14,7 +14,7 @@ export const STOP_MS = 600_000
 export const MOCK_SIGN_IN_MS = 8_000
 
 /** What the demo adds to Connected, so nobody takes its pretend agent for a real one. */
-export const DEMO_AGENT_NOTE = 'Demo: a pretend agent signed in.'
+export const DEMO_AGENT_NOTE = 'A pretend agent signed in.'
 
 export type LivePhase = 'idle' | 'waiting' | 'hint' | 'connected' | 'timeout' | 'declined'
 export const LIVE_PHASES: LivePhase[] = [
