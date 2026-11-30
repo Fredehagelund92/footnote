@@ -24,6 +24,7 @@ import { familyParts } from '@/components/footnote/family-parts'
 import { reportParts } from '@/components/footnote/report-parts'
 import { DockLeaving, pictureOf, setLeavingDock, useLeavingDock } from '@/components/dock-leaving'
 import { useAfter } from '@/lib/loading'
+import { ViewAsSwitching, useSwitchingTo } from '@/components/view-as'
 import { DefinitionPeek } from '@/components/footnote/definition-peek'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -282,6 +283,8 @@ function Shell() {
     if (sheet && node && !node.contains(document.activeElement)) node.focus({ preventScroll: true })
   }, [sheet])
   const { parts } = useRoute()
+  // The demo is switching person: the page waits, inert, under ViewAsSwitching's line.
+  const switching = !!useSwitchingTo()
   useDockBackKey()
   // Closed, the dock gives focus back to the list row it opened from.
   const dockOpen = !!dock
@@ -397,7 +400,12 @@ function Shell() {
             filters, ticked rows and scroll, and crossing to a phone's width keeps what it holds,
             such as a connection just tested. Under 1100 px the dock is over the page, below. */}
         <ResizablePanelGroup orientation="horizontal" id="shell">
-          <ResizablePanel id="page" minSize={overPage ? undefined : 360} inert={sheet || undefined}>
+          <ResizablePanel
+            id="page"
+            minSize={overPage ? undefined : 360}
+            inert={sheet || switching || undefined}
+            aria-busy={switching || undefined}
+          >
             <SafeScreen />
           </ResizablePanel>
           {dock && !overPage && <ResizableHandle withHandle />}
@@ -459,6 +467,7 @@ function Shell() {
           </>
         )}
         {leaving && <DockLeaving picture={leaving} />}
+        <ViewAsSwitching />
         {isMobile && dock && (
           <div className="fixed inset-0 z-dock dock-enter bg-background">
             <SafeDock />

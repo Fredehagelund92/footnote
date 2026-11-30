@@ -219,6 +219,65 @@ test('the demo switches to a reader who has real context to read', async ({ page
   await expect(sidebarUser(page)).toContainText('Ravi Kapoor')
 })
 
+test('switching person shows a loader for as long as the switch takes', async ({ page }) => {
+  await page.goto('/')
+  await expect(sidebarUser(page)).toContainText('Ravi Kapoor')
+  // The sign-in is held open, as it is on the hosted demo while it wakes from sleep.
+  let release!: () => void
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let signIns = 0
+  await page.route('**/api/v1/auth/sign-in', async (route) => {
+    signIns++
+    await held
+    await route.continue()
+  })
+  await viewAs(page).click()
+  await page.getByRole('menuitemradio', { name: /Maria Lindqvist/ }).click()
+  // The switch names who is next at once and takes no second press.
+  await expect(viewAs(page)).toHaveAccessibleName('View as: Maria Lindqvist')
+  await expect(viewAs(page)).toHaveAttribute('aria-busy', 'true')
+  await expect(viewAs(page)).toBeDisabled()
+  // A screen reader hears it, and the page waits under a line that says so.
+  await expect(page.getByRole('status').filter({ hasText: 'Switching to' })).toHaveText(
+    'Switching to Maria Lindqvist…',
+  )
+  const line = page.locator('p', { hasText: 'Switching to Maria Lindqvist…' })
+  await expect(line).toBeVisible()
+  await expect(page.locator('#page')).toHaveAttribute('inert', '')
+  // Still the same person, and the page is not pressed.
+  await expect(sidebarUser(page)).toContainText('Ravi Kapoor')
+  release()
+  await expect(page).toHaveURL(/\/ask$/)
+  await expect(sidebarUser(page)).toContainText('Maria Lindqvist')
+  await expect(line).toHaveCount(0)
+  await expect(page.locator('#page')).not.toHaveAttribute('inert', '')
+  await expect(viewAs(page)).toBeEnabled()
+  await expect(viewAs(page)).not.toHaveAttribute('aria-busy', 'true')
+  expect(signIns).toBe(1)
+})
+
+test('a switch that fails keeps the person and offers to try again', async ({ page }) => {
+  await page.goto('/')
+  await expect(sidebarUser(page)).toContainText('Ravi Kapoor')
+  let fail = true
+  await page.route('**/api/v1/auth/sign-in', (route) =>
+    fail ? route.abort('failed') : route.continue(),
+  )
+  await viewAs(page).click()
+  await page.getByRole('menuitemradio', { name: /Maria Lindqvist/ }).click()
+  await expect(page.getByText("Couldn't switch")).toBeVisible()
+  await expect(page.getByText('You are still viewing as Ravi Kapoor.')).toBeVisible()
+  // No loader is left behind, the switch is back to who they were, and it can be used again.
+  await expect(page.locator('p', { hasText: 'Switching to' })).toHaveCount(0)
+  await expect(sidebarUser(page)).toContainText('Ravi Kapoor')
+  await expect(viewAs(page)).toHaveAccessibleName('View as: Ravi Kapoor')
+  await expect(viewAs(page)).toBeEnabled()
+  fail = false
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page).toHaveURL(/\/ask$/)
+  await expect(sidebarUser(page)).toContainText('Maria Lindqvist')
+})
+
 test('signing out of the demo shows everyone to pick from, not the landing again', async ({
   page,
 }) => {
