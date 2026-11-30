@@ -401,7 +401,7 @@ function ContextAbout({ subject, about }: { subject: Definition; about: Fact[] }
         <span className="font-normal text-muted-foreground tabular-nums">{about.length}</span>
       </p>
       {about.length ? (
-        <ul className="@container -mx-2 flex flex-col">
+        <ul className="@container/main -mx-2 flex flex-col">
           {shown.map((f) => {
             // The page's own subject is in every row, so the chips leave it out.
             const rest = f.where.filter((w) => w !== subject.name)
@@ -424,7 +424,7 @@ function ContextAbout({ subject, about }: { subject: Definition; about: Fact[] }
                   {/* Room for the scope as the Context page draws it: from 36 rem of list, else the plain line. */}
                   <span
                     aria-hidden
-                    className="hidden min-w-0 shrink-0 items-center gap-1 overflow-hidden @xl:flex @xl:max-w-1/2"
+                    className="flex min-w-0 shrink-0 items-center gap-1 overflow-hidden @max-xl/main:hidden"
                   >
                     {domain && <WhereChip w={domain} />}
                     {rest.slice(0, 2).map((w) => (
