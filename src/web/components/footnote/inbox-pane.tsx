@@ -366,7 +366,7 @@ export function AskedHistory({ history }: { history: History }) {
   if (!words) return null
   const most = Math.max(1, ...history.weeks.map((w) => w.calls ?? 0))
   return (
-    <div className="flex flex-col gap-1 border bg-band px-4 py-3.5">
+    <div className="flex flex-col gap-1 border bg-band px-4 py-3">
       <p className="text-base leading-snug font-semibold text-balance">{words.lead}</p>
       <p className="text-sm text-muted-foreground">{words.last}</p>
       {/* One week is this week, which the line under the title already counts. */}
@@ -379,14 +379,14 @@ export function AskedHistory({ history }: { history: History }) {
                   key={w.week}
                   className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                 >
-                  <span className="min-h-4 text-xs text-foreground tabular-nums">
+                  <span className="h-4 text-xs text-foreground tabular-nums">
                     {w.calls ? w.calls : null}
                   </span>
                   {w.calls === null ? (
-                    <span className="block h-3 w-full max-w-8 border border-dashed border-muted-foreground" />
+                    <span className="block h-3 w-6 border border-dashed border-muted-foreground" />
                   ) : w.calls > 0 ? (
                     <span
-                      className="block w-full max-w-8 bg-muted-foreground"
+                      className="block w-6 bg-muted-foreground"
                       style={{ height: Math.max(2, Math.round((w.calls / most) * BAR_MOST)) }}
                     />
                   ) : null}
