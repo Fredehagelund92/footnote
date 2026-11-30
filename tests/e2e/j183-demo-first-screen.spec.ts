@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, go, test } from './go.ts'
+import { PRODUCT } from '../../src/web/lib/brand.ts'
 
 // J183: the demo's first screen says what it is and gives a first thing to try. On the Inbox and
 // on Ask, under the header, one line says this is a demo, that Larchwood Outdoor is invented and
@@ -22,7 +23,7 @@ for (const { name, viewport } of [
     }) => {
       await go(page, '/inbox?site=demo')
       await expect(note(page)).toContainText(
-        'This is a demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try How did orders in Norway change in October 2026?',
+        `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try How did orders in Norway change in October 2026?`,
       )
       await go(page, '/ask?site=demo')
       await expect(note(page)).toBeVisible()

@@ -1,3 +1,5 @@
+import { PRODUCT } from '@/lib/brand'
+
 /**
  * The demo's three ways in, for a first-time visitor who has no one to be yet: the admin the demo
  * opens as, a domain owner and a plain reader. Each has a line saying what that person can do. The
@@ -49,7 +51,7 @@ export function profilesIn(workspace: {
  * wrote about Norway; nobody wrote about the second, which shows Not found on purpose.
  */
 export const demoFirstScreen = {
-  note: 'This is a demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try',
+  note: `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try`,
   question: 'How did orders in Norway change in October 2026?',
   second: 'Why did revenue drop in Germany last week?',
   tryFirst: 'Try:',

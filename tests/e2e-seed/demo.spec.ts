@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readmeQuestion } from './readme-question.ts'
+import { PRODUCT } from '../../src/web/lib/brand.ts'
 
 /*
   What a person meets after `docker compose up`, on the demo's own data (playwright.seed.config.ts):
@@ -123,7 +124,9 @@ test("the demo's first screen says it is a demo, and Ask gives two questions to 
   await expect(page).toHaveURL(/\/inbox$/)
   // One line under the header, on the Inbox and on Ask, until it is closed in this browser.
   const note = page.locator('[data-demo-note]')
-  await expect(note).toContainText('This is a demo. Larchwood Outdoor is an invented company')
+  await expect(note).toContainText(
+    `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company`,
+  )
   await page.goto('/ask')
   await drawn(page, 'Ask')
   await expect(note).toBeVisible()
