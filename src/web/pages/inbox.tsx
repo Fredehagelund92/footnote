@@ -17,6 +17,7 @@ import { suggestionIcon } from '@/components/footnote/change-icons'
 import { ConflictPairCompact } from '@/components/footnote/conflict-pair'
 import {
   AskedAbout,
+  AskedHistory,
   cardIcon,
   Fold,
   ItemFold,
@@ -850,10 +851,11 @@ function from(card: InboxCard) {
     return card.flag.by
       ? `Reported by ${card.flag.by} from ${card.flag.via === 'Ask' ? 'Ask' : 'a chat with an agent'}, ${when}`
       : `Reported from a chat with an agent, ${when}`
+  // What agents asked says its own days, under the line: only a card people raised from Ask says so.
   if (card.gap)
     return card.gap.times === 0 && card.gap.told
       ? `From Ask, where someone found nothing, ${when}`
-      : `From what agents asked ${when}`
+      : undefined
   if (card.look || card.alert)
     return `Raised by ${card.alert ? `the alert rule ${card.alert.name}` : 'an alert'}, ${when}`
   return `Due ${when}, from an automatic check`
@@ -997,20 +999,8 @@ function CardDetail({
             )}
             {card.look && <LookList ids={card.look.questions} />}
             {card.alert?.rule === 'disagree' && <AlertPair pair={card.alert.pair} />}
+            {card.gap && <AskedHistory history={card.gap.history} />}
             <div className="border-b empty:hidden">
-              {card.gap && (
-                <Fold title="What agents asked">
-                  <p>
-                    {card.gap.times === 0
-                      ? `Agents asked about ${card.gap.scope.join(', ')} before this week, not since.`
-                      : `Agents asked about ${card.gap.scope.join(', ')}, ${card.gap.times ?? 'fewer than 5'} times this week.`}
-                  </p>
-                  <p>
-                    <span className="font-medium">Where the fix probably belongs:</span>{' '}
-                    {card.gap.belongs}.
-                  </p>
-                </Fold>
-              )}
               {s && (
                 <Fold title="What changes">
                   <div>

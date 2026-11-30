@@ -39,8 +39,8 @@ import { kindLabel, type DomainId, type Fact } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { plainText } from '@/lib/mentions'
 import { parseWhen, timeLong } from '@/lib/timeframe'
-import { ANSWER_SIDES, type Answers, type PaneState } from '@/model/inbox-pane'
-import { ASK_SOMEONE, MORE_LINES } from '@/model/inbox'
+import { ANSWER_SIDES, askedHistoryWords, type Answers, type PaneState } from '@/model/inbox-pane'
+import { ASK_SOMEONE, MORE_LINES, type AskedHistory as History } from '@/model/inbox'
 
 // The Inbox pane's own parts, shared with the review's quick view in the dock: a head that says
 // what the card is (its state as a chip, the domain, a 24 px title, the point in one sentence, then
@@ -348,6 +348,60 @@ export function AskedAbout({ scope, times }: { scope: string[]; times: number | 
         </span>
       )}
     </>
+  )
+}
+
+/** The height of the most asked week's bar, in px: the strip is 64 px with the numbers above. */
+const BAR_MOST = 44
+
+/**
+ * How often agents found nothing for a Nothing written yet card with no draft, in the band a
+ * draft's card has: the total since the first day and the last day, then a bar for each of the
+ * last weeks with its count, dashed where the count is hidden and none where there was none. Never
+ * their words, which are not kept. Nothing in it is pressed: the strip is a picture, read out as
+ * its weeks in words.
+ */
+export function AskedHistory({ history }: { history: History }) {
+  const words = askedHistoryWords(history)
+  if (!words) return null
+  const most = Math.max(1, ...history.weeks.map((w) => w.calls ?? 0))
+  return (
+    <div className="flex flex-col gap-1 border bg-band px-4 py-3">
+      <p className="text-base leading-snug font-semibold text-balance">{words.lead}</p>
+      <p className="text-sm text-muted-foreground">{words.last}</p>
+      {/* One week is this week, which the line under the title already counts. */}
+      {history.weeks.length > 1 && (
+        <figure className="mt-3 flex flex-col gap-2">
+          <div role="img" aria-label={words.weeks} className="flex flex-col gap-1">
+            <div className="flex h-16 items-end gap-1.5 border-b">
+              {history.weeks.map((w) => (
+                <div
+                  key={w.week}
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                >
+                  <span className="h-4 text-xs text-foreground tabular-nums">
+                    {w.calls ? w.calls : null}
+                  </span>
+                  {w.calls === null ? (
+                    <span className="block h-3 w-6 border border-dashed border-muted-foreground" />
+                  ) : w.calls > 0 ? (
+                    <span
+                      className="block w-6 bg-muted-foreground"
+                      style={{ height: Math.max(2, Math.round((w.calls / most) * BAR_MOST)) }}
+                    />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between gap-3 text-xs text-muted-foreground">
+              <span>{words.from}</span>
+              <span>This week</span>
+            </div>
+          </div>
+          <figcaption className="text-xs text-muted-foreground">{words.key}</figcaption>
+        </figure>
+      )}
+    </div>
   )
 }
 

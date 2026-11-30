@@ -189,6 +189,8 @@ Change kinds: **Wording**, **Formatting**, **Link**, **Order**, **Added**, **Rem
 
 The answers in a suggestion's quick view (the Inbox pane and the dock) carry one of four labels, from `ANSWER_SIDES` in `src/web/model/inbox-pane.ts`: **Agents say today** over what agents answer now, and over the answer after the decision **After you publish**, **If you publish as it is** for a suggestion that clashes with live context, or **After you archive** for a suggestion to archive. Each side starts with its answer line. Over the question of a Nothing written yet card: **Agents asked about**, then the scope, never their words. A count says how often, and is left out when there is none.
 
+A Nothing written yet card with no draft says how often agents asked, never what: "Agents found nothing 27+ times since 2 Sept 2026." then "The last time was 8 Oct 2026." Under them, one bar for each of the last 8 weeks since the first day, from Monday, with its count. Its key: "Each bar is a week, from Monday. A dashed bar is fewer than 5. A week with none has no bar." A screen reader hears every week in words: "week of 5 Oct 2026, fewer than 5".
+
 ### Saved question results
 
 **Same**, **Changed**, **Needs a look**. "Couldn't check" is a failure of the run, not a result. Action: **Save question**. Line in a review: "N of N still answer the same".
@@ -221,7 +223,7 @@ Nine rules, each one sentence: Not found, A saved question needs a look, Conflic
 
 ### Privacy words
 
-"Fewer than 5" for a hidden count. "13+" for a total that would give a month away. "Comments are not part of what agents get." "Emoji in context are read by agents too."
+"Fewer than 5" for a hidden count, and a dashed bar for a hidden week. "13+" for a total that would give a month or a week away. "Comments are not part of what agents get." "Emoji in context are read by agents too."
 
 ## 4. Banned words and what to write
 

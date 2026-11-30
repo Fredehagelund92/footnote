@@ -60,6 +60,50 @@ export function visibleTotal(total: number, shown: number, minimum: number): num
     : null
 }
 
+/** The weeks a Nothing written yet card draws at most: the last 8, this one among them. */
+export const ASKED_WEEKS = 8
+
+const WEEK_MS = 7 * 86_400_000
+
+/**
+ * How often agents found nothing for a gap, as its Inbox card draws it (FR-614): each of the last
+ * weeks since the week of its first day, from Monday, oldest first and this week last, with a week
+ * from one to under the minimum hidden and a week of none a real zero. The total since the first
+ * day is exact when it gives no hidden week away (`visibleTotal`); otherwise it is the sum of the
+ * weeks shown as a floor, or hidden when the whole is under the minimum. Weeks are ISO Mondays.
+ */
+export function askedWeeks(
+  counts: readonly { week: string; calls: number }[],
+  firstWeek: string,
+  thisWeek: string,
+  minimum: number,
+): {
+  weeks: { week: string; calls: number | null }[]
+  total: { calls: number | null; atLeast: boolean }
+} {
+  const byWeek = new Map(counts.map((c) => [c.week, c.calls]))
+  const end = Date.parse(`${thisWeek}T00:00:00Z`)
+  const start = Math.max(Date.parse(`${firstWeek}T00:00:00Z`), end - (ASKED_WEEKS - 1) * WEEK_MS)
+  const weeks: { week: string; calls: number | null }[] = []
+  for (let t = start; t <= end; t += WEEK_MS) {
+    const week = new Date(t).toISOString().slice(0, 10)
+    weeks.push({ week, calls: visibleCount(byWeek.get(week) ?? 0, minimum) })
+  }
+  let all = 0
+  let shown = 0
+  for (const c of counts) {
+    all += c.calls
+    shown += visibleCount(c.calls, minimum) ?? 0
+  }
+  const total =
+    visibleTotal(all, shown, minimum) !== null
+      ? { calls: all, atLeast: false }
+      : visibleCount(all, minimum) === null
+        ? { calls: null, atLeast: false }
+        : { calls: shown, atLeast: true }
+  return { weeks, total }
+}
+
 /**
  * The total asked and the calls of the topics not listed, safe beside everything else the reader has:
  * the rows listed and the domain totals. What is left of either after taking the domain totals and

@@ -134,7 +134,17 @@ export const cards: InboxCard[] = [
     gap: {
       scope: ['Orders', 'Spain', '1 to 31 Oct 2026'],
       times: 9,
-      belongs: 'context about Orders in Spain',
+      history: {
+        first: '2026-10-06',
+        last: '2026-10-23',
+        weeks: [
+          { week: '2026-10-05', calls: 11 },
+          { week: '2026-10-12', calls: null },
+          { week: '2026-10-19', calls: 9 },
+        ],
+        total: 20,
+        atLeast: true,
+      },
       draft: spainDraft,
     },
   },
@@ -154,8 +164,49 @@ export const cards: InboxCard[] = [
     gap: {
       scope: ['Orders', 'Germany', '30 Oct to 1 Nov 2026'],
       times: 6,
-      belongs: 'context about Orders in Germany',
+      // Its first week: the two months were counted together only from this week.
+      history: {
+        first: '2026-10-20',
+        last: '2026-10-22',
+        weeks: [{ week: '2026-10-19', calls: 6 }],
+        total: 6,
+        atLeast: false,
+      },
       acrossMonths: 'October and November 2026',
+    },
+  },
+  {
+    // Asked about for weeks, then quiet: none this week. Its weeks show when the asking stopped.
+    id: 'gap-returns',
+    type: 'gap',
+    domain: 'sales',
+    when: '2 Sep',
+    title: 'Returns in United Kingdom, August 2026',
+    line: 'Agents found nothing written down for this. Nobody asked about it again this week.',
+    detail:
+      'Nothing is drafted yet: write what agents should know about Returns in United Kingdom, August 2026.',
+    primary: 'Write context',
+    secondary: ['Not something we write down', ASK_SOMEONE],
+    gap: {
+      scope: ['Returns', 'United Kingdom', 'August 2026'],
+      times: 0,
+      // The week of 5 Oct had fewer than 5, so the total is a floor.
+      history: {
+        first: '2026-09-02',
+        last: '2026-10-08',
+        weeks: [
+          { week: '2026-08-31', calls: 6 },
+          { week: '2026-09-07', calls: 9 },
+          { week: '2026-09-14', calls: 7 },
+          { week: '2026-09-21', calls: 0 },
+          { week: '2026-09-28', calls: 5 },
+          { week: '2026-10-05', calls: null },
+          { week: '2026-10-12', calls: 0 },
+          { week: '2026-10-19', calls: 0 },
+        ],
+        total: 27,
+        atLeast: true,
+      },
     },
   },
   {

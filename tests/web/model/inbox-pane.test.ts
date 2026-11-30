@@ -3,6 +3,7 @@ import { cards } from '@/api/mock/data/inbox'
 import { reviewFor, reviews } from '@/api/mock/data/review'
 import {
   ANSWER_SIDES,
+  askedHistoryWords,
   answersOf,
   follows,
   paneState,
@@ -148,5 +149,41 @@ describe('what agents answer today and after the decision', () => {
       'gap-germany',
     ])
       expect(answersOf(reviewFor(id)), id).toBeUndefined()
+  })
+})
+
+describe('how often agents asked, on a Nothing written yet card', () => {
+  const history = (id: string) => askedHistoryWords(card(id).gap!.history)
+
+  it('says the total since the first day and the last day, with their years', () => {
+    expect(history('gap-returns')).toMatchObject({
+      lead: 'Agents found nothing 27+ times since 2 Sept 2026.',
+      last: 'The last time was 8 Oct 2026.',
+      from: 'Week of 31 Aug 2026',
+    })
+    expect(history('gap-germany')).toMatchObject({
+      lead: 'Agents found nothing 6 times since 20 Oct 2026.',
+      last: 'The last time was 22 Oct 2026.',
+    })
+  })
+
+  it('reads each week out, a hidden one as fewer than 5 and never as none', () => {
+    expect(history('gap-returns')!.weeks).toBe(
+      'Agents found nothing, by week from Monday: week of 31 Aug 2026, 6; week of 7 Sept 2026, 9; ' +
+        'week of 14 Sept 2026, 7; week of 21 Sept 2026, none; week of 28 Sept 2026, 5; ' +
+        'week of 5 Oct 2026, fewer than 5; week of 12 Oct 2026, none; this week, none.',
+    )
+    expect(history('gap-returns')!.key).toBe(
+      'Each bar is a week, from Monday. A dashed bar is fewer than 5. A week with none has no bar.',
+    )
+    expect(history('gap-germany')!.key).toBe('Each bar is a week, from Monday.')
+  })
+
+  it('hides a small total, and says nothing where agents never found nothing', () => {
+    const quiet = card('gap-germany').gap!.history
+    expect(askedHistoryWords({ ...quiet, total: null })!.lead).toBe(
+      'Agents found nothing fewer than 5 times since 20 Oct 2026.',
+    )
+    expect(askedHistoryWords({ ...quiet, total: 0 })).toBeUndefined()
   })
 })

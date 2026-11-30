@@ -1,4 +1,5 @@
-import { cardTypeLabel, type CardType, type InboxCard } from './inbox'
+import { dayMonthYear } from '@/lib/dates'
+import { cardTypeLabel, type AskedHistory, type CardType, type InboxCard } from './inbox'
 import { claimsToCheck, type Answer, type Review } from './review'
 
 // What the Inbox pane and the review's quick view say about a card before anyone opens the review:
@@ -115,4 +116,36 @@ export function answersOf(review?: Review): Answers | undefined {
         ? ANSWER_SIDES.archive
         : ANSWER_SIDES.after
   return { question, today: before, after, afterLabel, same: before.text === after.text }
+}
+
+/**
+ * What a Nothing written yet card says of the asking since its first day: how often agents found
+ * nothing and since when, the last day, each week in words for a screen reader, and the key to the
+ * bars. Never what they asked, which is not kept. None when agents never found nothing for it, as
+ * on a card that only people raised from Ask.
+ */
+export function askedHistoryWords(h: AskedHistory) {
+  if (h.total === 0) return undefined
+  const since = dayMonthYear(h.first)
+  const times = (n: number | null) => (n === null ? 'fewer than 5' : n === 0 ? 'none' : `${n}`)
+  const last = h.weeks.length - 1
+  return {
+    lead:
+      h.total === null
+        ? `Agents found nothing fewer than 5 times since ${since}.`
+        : `Agents found nothing ${h.total}${h.atLeast ? '+' : ''} times since ${since}.`,
+    last: `The last time was ${dayMonthYear(h.last)}.`,
+    from: `Week of ${dayMonthYear(h.weeks[0]?.week ?? h.first)}`,
+    weeks: `Agents found nothing, by week from Monday: ${h.weeks
+      .map(
+        (w, i) =>
+          `${i === last ? 'this week' : `week of ${dayMonthYear(w.week)}`}, ${times(w.calls)}`,
+      )
+      .join('; ')}.`,
+    key: [
+      'Each bar is a week, from Monday.',
+      ...(h.weeks.some((w) => w.calls === null) ? ['A dashed bar is fewer than 5.'] : []),
+      ...(h.weeks.some((w) => w.calls === 0) ? ['A week with none has no bar.'] : []),
+    ].join(' '),
+  }
 }

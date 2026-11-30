@@ -73833,6 +73833,59 @@
                                   }
                                 ]
                               },
+                              "firstSeen": {
+                                "type": "string"
+                              },
+                              "lastSeen": {
+                                "type": "string"
+                              },
+                              "weeks": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "week": {
+                                      "type": "string"
+                                    },
+                                    "calls": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "week",
+                                    "calls"
+                                  ]
+                                }
+                              },
+                              "total": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "anyOf": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "atLeast": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "calls",
+                                  "atLeast"
+                                ]
+                              },
                               "told": {
                                 "type": "number"
                               },
@@ -73877,6 +73930,10 @@
                               "title",
                               "scope",
                               "times",
+                              "firstSeen",
+                              "lastSeen",
+                              "weeks",
+                              "total",
                               "told",
                               "draft",
                               "asked"
