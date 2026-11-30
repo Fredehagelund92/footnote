@@ -9,7 +9,7 @@ import type pg from 'pg'
 import type { Logger } from 'pino'
 import { bundled } from './bundled.ts'
 import { ConfigError, loadConfig } from './config/env.ts'
-import { relayOutbox } from './modules/notifications/index.ts'
+import { mayChange, relayOutbox } from './modules/notifications/index.ts'
 import { createLogger } from './observability/logger.ts'
 import { createService, logConfiguration, ServiceError, type Service } from './service.ts'
 
@@ -69,13 +69,6 @@ export interface VercelRuntime {
 
 type Handler = (request: IncomingMessage, response: ServerResponse) => Promise<void>
 
-const reads = new Set(['GET', 'HEAD', 'OPTIONS'])
-
-/** Whether a request may have changed something: any method but a read, under /api/. */
-function isChange(request: IncomingMessage): boolean {
-  return !reads.has(request.method ?? 'GET') && (request.url ?? '').startsWith('/api/')
-}
-
 export function createVercelHandler(
   environment: Record<string, string | undefined>,
   runtime: VercelRuntime,
@@ -119,7 +112,7 @@ export function createVercelHandler(
       return
     }
     const { service, logger } = started
-    if (isChange(request))
+    if (mayChange(request.method, request.url))
       runtime.waitUntil(
         finished(response)
           .catch(() => undefined)

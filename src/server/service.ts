@@ -92,6 +92,7 @@ export function logConfiguration(config: Config, logger: Logger): void {
   logger.info(
     {
       nodeEnv: config.nodeEnv,
+      jobs: config.jobs ? 'on' : 'off',
       database: describeDatabase(config.databaseUrl),
       auth: config.auth,
       oidcIssuer: config.oidc?.issuer ?? null,

@@ -1,10 +1,12 @@
 import { ConfigError, loadConfig, type Config } from './config/env.ts'
+import { relayAfterChanges } from './modules/notifications/index.ts'
 import { createLogger } from './observability/logger.ts'
 import { createService, logConfiguration, ServiceError, type Service } from './service.ts'
 
 /**
  * The long-running service: configuration, logging, the service (service.ts), HTTP on a port, the
- * job runner, the outbox relay, and a graceful shutdown.
+ * job runner, the outbox relay, and a graceful shutdown. With FOOTNOTE_JOBS=off it starts neither
+ * the runner nor the relay, and relays the outbox once after each change instead.
  */
 
 function readConfig(): Config | undefined {
@@ -34,6 +36,7 @@ async function main(): Promise<void> {
     return
   }
   const { app, jobs, relay } = service
+  if (!config.jobs) relayAfterChanges(app, service.database, logger)
 
   const shutdown = (signal: NodeJS.Signals) => {
     logger.info({ signal }, 'shutting down')
@@ -57,8 +60,10 @@ async function main(): Promise<void> {
     return
   }
   // The runner keeps retrying while the database is down; HTTP and readiness answer meanwhile.
-  void jobs.start()
-  relay.start()
+  if (config.jobs) {
+    void jobs.start()
+    relay.start()
+  }
   // Three tiny calls on each role's model with real models; what they find is logged.
   void service.checkModels()
 }

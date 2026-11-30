@@ -16,6 +16,7 @@ describe('loadConfig', () => {
       host: '127.0.0.1',
       port: 3000,
       logLevel: 'info',
+      jobs: true,
       databaseUrl,
       databaseServeUrl: 'postgres://context_layer_serve@localhost:5432/context_layer_dev',
       mcpResourceUrl: 'http://localhost:3000/mcp',
@@ -521,6 +522,16 @@ describe('describeDatabase', () => {
     )
     expect(load({ FOOTNOTE_OAUTH_CONNECTION_DAYS: '400' })).toThrow(
       /FOOTNOTE_OAUTH_CONNECTION_DAYS/,
+    )
+  })
+})
+
+describe('FOOTNOTE_JOBS, the background jobs', () => {
+  it('are on unless off', () => {
+    expect(loadConfig({ DATABASE_URL: databaseUrl }).jobs).toBe(true)
+    expect(loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_JOBS: 'off' }).jobs).toBe(false)
+    expect(() => loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_JOBS: 'no' })).toThrow(
+      /FOOTNOTE_JOBS/,
     )
   })
 })
