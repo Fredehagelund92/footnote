@@ -73,7 +73,7 @@ describe('an address after #/, as invite links and refused sign-ins write it', (
   it('leaves every other address alone', async () => {
     for (const address of [
       '/',
-      '/docs/get-started#/signin',
+      '/docs/set-up-your-workspace#/signin',
       '/?theme=dark#/signin',
       '/#section',
       '/#//example.com',
