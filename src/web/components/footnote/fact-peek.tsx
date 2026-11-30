@@ -35,7 +35,7 @@ import { Button } from '@/components/ui/button'
 import { ownersOf } from '@/model/people'
 import { DetailsBody, detailsSummary } from '@/components/footnote/details-body'
 import { countComments } from '@/components/templates/comment-box/utils'
-import { closeDock, openDock } from '@/lib/dock'
+import { askInDock, closeDock, openDock } from '@/lib/dock'
 import { useComments } from '@/lib/comments'
 import { href, navigate, useRoute } from '@/lib/router'
 import { useQuery } from '@tanstack/react-query'
@@ -318,10 +318,7 @@ export function FactPeek({ id }: { id: string }) {
         </PeekBand>
         <PeekBand flush>
           <PeekToolbar label="More about this context item">
-            <PeekLink
-              icon={FlaskConicalIcon}
-              onClick={() => openDock('ask', undefined, { q: question })}
-            >
+            <PeekLink icon={FlaskConicalIcon} onClick={() => askInDock(question, { trail: true })}>
               Try it
             </PeekLink>
             <PeekLink icon={ClockIcon} href={href(page)}>

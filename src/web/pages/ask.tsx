@@ -1554,11 +1554,9 @@ export function AskPage() {
 }
 
 export function AskDock() {
-  // A quick view's "Try it with a question" opens Ask with the question typed in, not yet sent; a
-  // person's own question, such as a report's, comes in memory (`askInDock`), not in the address.
-  const { query } = useRoute()
+  // A quick view's "Try it" opens Ask with the question typed in, not yet sent; a person's own
+  // question, such as a report's, comes the same way, in memory (`askInDock`), not in the address.
   const typed = useTyped()
-  const q = query.get('q') ?? undefined
   // The dock keeps its own place: History opens a chat here, New chat starts afresh, and a chat
   // that joins the history stays on show. The thread itself is the page's (AskThread).
   const [dock, setDock] = React.useState<{
@@ -1625,11 +1623,11 @@ export function AskDock() {
       }
     >
       <AskThread
-        key={`${q}-${dock.key}`}
+        key={dock.key}
         place={dock.place}
         mint={() => `chat-dock-${Date.now()}`}
         compact
-        prefill={dock.place.chat || dock.place.example ? undefined : (dock.typed ?? q)}
+        prefill={dock.place.chat || dock.place.example ? undefined : (dock.typed ?? undefined)}
         onJoined={(chat) => setDock((d) => ({ ...d, place: { example: null, chat } }))}
       />
     </DockFrame>

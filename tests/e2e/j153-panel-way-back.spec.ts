@@ -4,7 +4,9 @@ import { expect, go, openRow, test } from './go.ts'
 // J153: the side panel has a way back. A definition pressed inside a context item takes the panel
 // to that definition and puts "Back to <the item>" at the top, one step per press; H does the same
 // and the browser's Back button walks the same entries, never leaving Context. The close X always
-// leaves the panel, and Esc does too. A row picked in the list is a new place, not a step.
+// leaves the panel, and Esc does too. A row picked in the list is a new place, not a step. Try it
+// in an item is a step too: Ask opens with the item's question typed in, the list behind it left as
+// it was.
 
 const ITEM = 'itm_norway_stop'
 const TITLE = 'Online sales to Norway stopped on 4 August 2026'
@@ -120,6 +122,25 @@ test('the close X and Esc leave the panel; a row picked in the list is not a ste
   await other.click()
   await expect(page).not.toHaveURL(new RegExp(`dock=context\\.${ITEM}`))
   await expect(dock(page).locator('[data-dock-back]')).toHaveCount(0)
+})
+
+test("Try it in an item opens Ask beside the list with the item's question typed, and a way back", async ({
+  page,
+}) => {
+  // The list's own search is in the address as `q`: Ask's question must not take its place.
+  await go(page, `/context?q=Norway&dock=context.${ITEM}`)
+  await expect(dock(page).getByRole('heading', { name: TITLE })).toBeVisible()
+  await dock(page).getByRole('button', { name: 'Try it', exact: true }).click()
+  await expect(page).toHaveURL(/[?&]dock=ask(&|$)/)
+  expect(new URL(page.url()).searchParams.get('q')).toBe('Norway')
+  await expect(page.getByRole('textbox', { name: 'Search context' })).toHaveValue('Norway')
+  await expect(dock(page).getByRole('textbox', { name: 'Ask a question' })).toHaveText(
+    /^What should I know about .+\?$/,
+  )
+  await expect(back(page, TITLE)).toBeVisible()
+  await back(page, TITLE).click()
+  await expect(page).toHaveURL(new RegExp(`[?&]dock=context\\.${ITEM}`))
+  await expect(dock(page).getByRole('heading', { name: TITLE })).toBeVisible()
 })
 
 test('on a phone the panel keeps its link, and the arrow leaves', async ({ page }) => {

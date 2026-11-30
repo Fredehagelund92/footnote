@@ -262,9 +262,13 @@ function setTyped(next: Typed | null) {
   for (const l of typedListeners) l()
 }
 
-/** Opens Ask beside the page with the question typed in. */
-export function askInDock(question: string) {
-  openDock('ask', undefined, { q: undefined }, { trail: false })
+/**
+ * Opens Ask beside the page with the question typed in. The question is kept in memory, never in
+ * the address: `q` there is the page's own search (Context, Definitions), so a question in it
+ * would filter the list behind the panel. From a panel (`trail`), Ask keeps a way back to it.
+ */
+export function askInDock(question: string, opts?: { trail?: boolean }) {
+  openDock('ask', undefined, undefined, { trail: opts?.trail ?? false })
   setTyped({ question, n: ++typedCount })
 }
 

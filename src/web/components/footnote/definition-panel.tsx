@@ -16,7 +16,7 @@ import { DockStepper } from '@/components/footnote/list'
 import { PeekLink, PeekTitle } from '@/components/footnote/peek'
 import { Button } from '@/components/ui/button'
 import { kindName, useGlossary, type Definition } from '@/lib/definitions'
-import { openDock } from '@/lib/dock'
+import { askInDock } from '@/lib/dock'
 import { href, navigate, useRoute } from '@/lib/router'
 import { useMe } from '@/lib/workspace'
 
@@ -105,12 +105,12 @@ export default function DefinitionPanel({ d, parts }: { d: Definition; parts: Fa
             <PeekLink
               icon={FlaskConicalIcon}
               onClick={() =>
-                openDock('ask', undefined, {
-                  q:
-                    subject.type === 'dimension'
-                      ? `How did orders change by "${subject.name}" last month?`
-                      : `How did ${subject.name} change last month?`,
-                })
+                askInDock(
+                  subject.type === 'dimension'
+                    ? `How did orders change by "${subject.name}" last month?`
+                    : `How did ${subject.name} change last month?`,
+                  { trail: true },
+                )
               }
             >
               Try it with a question
