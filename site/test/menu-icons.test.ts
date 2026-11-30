@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { iconSvg, menuIconRules, menuIcons } from '../lib/menu-icons.ts'
+import { iconSvg, menuIcons } from '../lib/menu-icons.ts'
 import { repoRoot, runAndExtend, sidebar, sitePages } from '../lib/pages.ts'
 
 describe('the icons on the sidebar', () => {
   const groups = sidebar(sitePages()).filter((entry) => 'items' in entry)
 
-  it('are one for each section label, and none for the groups inside Run and extend', () => {
+  it('are one for each top row: a hub or a label, and none for the groups inside Run and extend', () => {
     expect(Object.keys(menuIcons).sort()).toEqual(groups.map(({ label }) => label).sort())
   })
 
@@ -25,17 +25,10 @@ describe('the icons on the sidebar', () => {
     expect(svg).toContain('stroke-width="2"')
   })
 
-  it("are a rule for each section label, by its place in the sidebar, and none for a page's row", () => {
-    const rules = menuIconRules(
-      sidebar(sitePages()).map((entry) => ({
-        type: 'items' in entry ? 'group' : 'link',
-        label: 'label' in entry ? entry.label : entry.slug,
-      })),
-    ).split('\n')
-    expect(rules).toHaveLength(8)
-    expect(rules[0]).toContain('li:nth-child(1) > details > summary .group-label::before')
-    expect(rules.at(-1)).toContain('li:nth-child(8)')
-    for (const rule of rules) expect(rule).toMatch(/mask-image: url\("data:image\/svg\+xml,%3Csvg/)
+  it('are hidden from a screen reader, in the colour of the words beside them', () => {
+    const svg = iconSvg(menuIcons.Inbox!)
+    expect(svg).toContain('aria-hidden="true"')
+    expect(svg).toContain('stroke="currentColor"')
     expect(runAndExtend).toBe('Run and extend')
   })
 })

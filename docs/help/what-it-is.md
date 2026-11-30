@@ -7,9 +7,13 @@ minutes: 4
 reviewed: 2026-11-30
 ---
 
-This is where the people who know why a number moved write it down, and the owner of that part of the business checks it. When someone asks an AI agent about the number, the answer says who checked it and when. When nothing is written down, the answer says so instead of guessing.
+This is where the people who know why a number moved write it down, and its owner checks it.
 
 ![The loop. A person writes down why a number moved. The owner checks and publishes it. An agent asks with get_context and reads what applies, and the answer starts with its line, such as Checked. When nothing is written, the answer says Not found, and the question comes back to the owner as a card in the Inbox, under Nothing written yet.](../images/docs/loop-light.svg)
+
+## Overview
+
+The owner is the person who publishes and checks the context of that part of the business, such as Sales. When someone asks an AI agent about the number, the answer says who checked it and when. When nothing is written down, the answer says so instead of guessing.
 
 ## The loop
 
@@ -18,7 +22,7 @@ This is where the people who know why a number moved write it down, and the owne
 3. An agent, or a person in Ask, asks about the number and reads what applies.
 4. The answer starts with a line that says how far to trust it, such as Checked.
 
-When nothing is written, the answer says so, and the question comes back to the owner as a card in the Inbox. The loop starts again from step 1.
+When nothing is written, the answer says so, and the question comes back to the owner as a card in the [Inbox](inbox.md). The loop starts again from step 1.
 
 ## The words
 
@@ -32,7 +36,9 @@ One thing agents should know about the numbers: an event, a warning, a rule or a
 
 <!-- /include -->
 
-In plain words, a short note about a number: what happened, where it applies, from when, and who checked it. [Write context](write-context.md) shows one, part by part.
+In plain words, a short note about a number: what happened, where it applies, from when, and who checked it.
+
+Read more in [Context](context.md), which shows one part by part.
 
 ### Domain
 
@@ -42,7 +48,7 @@ An area of the business, such as Sales or Marketing. Every context item belongs 
 
 <!-- /include -->
 
-More in [Domains and owners](domains-and-owners.md#domains).
+Read more in [Domains and owners](domains-and-owners.md#domains).
 
 ### Owner
 
@@ -52,7 +58,7 @@ The person who publishes and checks a domain's context. Agents read only what an
 
 <!-- /include -->
 
-More in [Domains and owners](domains-and-owners.md#owners).
+Read more in [Domains and owners](domains-and-owners.md#owners).
 
 ### Suggestion
 
@@ -62,11 +68,13 @@ A change someone else sends to an owner, from the editor or through their agent.
 
 <!-- /include -->
 
-An owner decides in [Review a suggestion](review-a-suggestion.md).
+Read more in [Review a suggestion](review-a-suggestion.md).
 
 ### Answer line
 
-The first line of every answer. It says how far to trust it: Checked, Partial, Not found, Conflict, Outdated or Not looked up. See [Answer lines](answer-lines.md).
+The first line of every answer. It says how far to trust it: Checked, Partial, Not found, Conflict, Outdated or Not looked up.
+
+Read more in [Answer lines](answer-lines.md).
 
 ### Definition
 
@@ -76,7 +84,7 @@ A metric is a number you track, such as Orders. A dimension is a way to split a 
 
 <!-- /include -->
 
-More in [Definitions and synonyms](definitions-and-synonyms.md).
+Read more in [Definitions](definitions.md).
 
 ### Synonym
 
@@ -86,7 +94,7 @@ A word that means the same as a metric or a dimension, such as GMV for Gross sal
 
 <!-- /include -->
 
-More in [Terms and synonyms](definitions-and-synonyms.md#terms-and-synonyms).
+Read more in [Synonyms](synonyms.md).
 
 ### Nothing written yet
 
@@ -96,7 +104,7 @@ A question agents asked several times and found nothing written down for. Its ca
 
 <!-- /include -->
 
-More in [Nothing written yet](when-nothing-is-written-yet.md).
+Read more in [Nothing written yet](when-nothing-is-written-yet.md).
 
 ### Reported
 
@@ -106,7 +114,7 @@ Someone said a context item is wrong or unclear. The owner sees it in the Inbox.
 
 <!-- /include -->
 
-More in [Rechecks](keep-context-up-to-date.md#reported).
+Read more in [Rechecks](keep-context-up-to-date.md#reported).
 
 ### Needs a recheck
 
@@ -116,11 +124,13 @@ A context item whose check date has passed, or whose definition changed at its s
 
 <!-- /include -->
 
-More in [Rechecks](keep-context-up-to-date.md#needs-a-recheck-mark-a-context-item-as-checked).
+Read more in [Rechecks](keep-context-up-to-date.md#needs-a-recheck-mark-a-context-item-as-checked).
 
 ### Conflict
 
-Two published context items that say different things. Agents give both and say so until an owner decides. See [Decide a conflict](decide-a-conflict.md).
+Two published context items that say different things. Agents give both and say so until an owner decides.
+
+Read more in [Decide a conflict](decide-a-conflict.md).
 
 ### Don't conclude
 
@@ -130,7 +140,9 @@ A line that tells agents what not to read into this. Example: do not say the cus
 
 <!-- /include -->
 
-It is a field of a context item: see [What to put in it](write-context.md#what-to-put-in-it).
+It is a field of a context item.
+
+Read more in [What to put in it](write-context.md#what-to-put-in-it).
 
 ## Where to go next
 

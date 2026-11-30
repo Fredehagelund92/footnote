@@ -2,9 +2,9 @@
 title: Write with your agent
 line: Tell Claude or another agent what happened, and it writes the context item with you, as your draft.
 group: Context
-order: 2
-minutes: 3
-reviewed: 2026-11-27
+order: 3
+minutes: 5
+reviewed: 2026-11-30
 open:
   label: Write context
   href: /context/new
@@ -47,6 +47,24 @@ Change what you like there, then write to your agent. It reads the draft again b
 Your agent sees your changes only when you write to it. It looks again then, not while you type.
 
 When it is ready, publish it in a domain you own, or send it to the domain's owners, from the draft's page, as [Write context](write-context.md) says. Your agent never sends it on its own.
+
+## When your agent changes it
+
+- While the draft is open, the app looks for your agent's changes every few seconds, and when you come back to the window. What it changed comes in, and a line says so, such as Claude changed Title and When, 20 seconds ago. Undo, on that line, puts those fields back as they were.
+- A field you are writing in keeps your words. Your agent's version waits under it, to use or to leave: Keep mine leaves it.
+- A small mark beside a field means only your agent has written it, and nobody has read it yet. It goes once you change the field.
+
+## Your drafts in the Inbox
+
+Drafts you imported, drafts your agents wrote for you, and drafts you haven't saved for 30 days, wait on one card in your Inbox, Your drafts.
+
+An agent can turn a page of your wiki into several drafts at once, and sends none of them: you read them here and publish them together. Its one button publishes each where you may and sends the rest to the owners of their domains. A draft that needs a fix first stays, with what it needs.
+
+Open a draft on the card to read it in the card's place. The bar says where you are, such as 5 of 21, and J and K go to the next draft and the one before. Esc, or the arrow beside 21 drafts, goes back to the list where you left it.
+
+Publish it with Enter, Edit it, or choose Don't publish, which deletes it at once with Undo. Then the next draft opens.
+
+When someone leaves the workspace, nobody can read their drafts any more. An admin can delete them in **Settings**, then **Advanced**, by how many there are.
 
 ## In Claude's app, use a Project
 

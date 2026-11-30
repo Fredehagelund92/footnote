@@ -2,9 +2,9 @@
 title: Connect an agent
 line: Connect Claude, ChatGPT, Cursor or another agent, and what approving does.
 group: Agents
-order: 1
-minutes: 7
-reviewed: 2026-11-28
+order: 2
+minutes: 6
+reviewed: 2026-11-30
 open:
   label: Open Agents and access
   href: /settings/agents
@@ -16,7 +16,7 @@ Connect the AI you already use, so it answers from your team's checked context: 
 
 ## Before you start
 
-You need to be signed in. Anyone in the workspace can connect their own agent. In Agents and access, an admin sees every agent, and anyone else sees their own. An agent reads only context an owner has published, never comments, and a draft only for the person it writes with: [How agents use it](how-agents-use-it.md).
+You need to be signed in. Anyone in the workspace can connect their own agent. In Agents and access, an admin sees every agent, and anyone else sees their own. An agent reads only context an owner has published, never comments, and a draft only for the person it writes with: [Agents](agents.md).
 
 Until you have connected one, Ask and Definitions show a quiet Connect your AI line with the logos of the agents it knows. Choose yours there and copy what it needs, the address or the prompt, and the line says when your agent has signed in. Its menu also opens every step. A workspace whose agents can't connect, such as the online trial, doesn't show it.
 
@@ -108,14 +108,7 @@ The page looks every few seconds. After two minutes it shows what usually helps,
 
 Connected agents lists every agent by its name, with who it works for and how many of its tools are on.
 
-Open Details on a row to see each tool the agent can call, such as:
-
-- get_context, to read the context for a question
-- find_context, to look a name up or see what is defined and written down
-- read_context, to read one context item or one definition in full, with its links
-- report, to say what is missing or wrong
-- write_draft and read_draft, to write a draft with you and read it back as you left it, never sending it: [Write with your agent](write-with-your-agent.md)
-- send_draft, to send your draft, after you say yes, to an owner who checks it before anything changes
+Open Details on a row to see each tool the agent can call. What each tool does, takes and gives back is in [Agent tools](tools.md).
 
 An agent publishes only where an owner lets it [publish without review](publish-without-review.md), and Details shows where, with Turn off. Details also lists the suggestions it sent lately.
 

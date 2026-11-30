@@ -2,7 +2,7 @@
 title: Integrations
 line: Connect a source of definitions or documents, and what is read from each.
 group: Settings
-order: 1
+order: 2
 minutes: 4
 reviewed: 2026-11-22
 open:
@@ -22,7 +22,7 @@ Metric and dimension names arrive from the tool where they are defined, and stay
 
 A tool can be read from its files in a repository, or through its own API with a key limited to one deployment. Some APIs give no calculations. Then a changed calculation flags nothing until the definition's type, title or description changes too, and the tool's page says so before you connect it.
 
-A read makes a name for each new one, and an owner publishes them on one card in the Inbox, as [Set up your workspace](set-up-your-workspace.md#publish-the-names) shows. Until then, [Definitions](definitions-and-synonyms.md) doesn't list them. When a definition changes there, the context that relies on it comes back to its owners to check.
+A read makes a name for each new one, and an owner publishes them on one card in the Inbox, as [Set up your workspace](set-up-your-workspace.md#publish-the-names) shows. Until then, [Definitions](definitions.md) doesn't list them. When a definition changes there, the context that relies on it comes back to its owners to check.
 
 ## One definitions tool at a time
 

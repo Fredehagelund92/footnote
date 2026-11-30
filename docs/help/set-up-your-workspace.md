@@ -36,7 +36,7 @@ The steps run in the order it happens later: you ask, nothing is written yet, yo
 3. Write what you know, and ask again: [Write context](write-context.md), then [your first answer](#your-first-answer).
 4. Ask your own agent: [Connect an agent](connect-an-agent.md).
 
-Later, say what the business is about in [About our business](write-context.md#about-our-business): the card's foot links to it until it is written. More domains are made in [Domains and owners](domains-and-owners.md#add-a-domain).
+Later, say what the business is about in [About our business](general.md#about-our-business): the card's foot links to it until it is written. More domains are made in [Domains and owners](domains-and-owners.md#add-a-domain).
 
 ## Publish the names
 

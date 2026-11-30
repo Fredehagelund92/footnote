@@ -1,0 +1,104 @@
+---
+import { Icon } from '@astrojs/starlight/components'
+import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro'
+import SidebarRestorePoint from '@astrojs/starlight/components/SidebarRestorePoint.astro'
+import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro'
+import MobileMenuFooter from '@astrojs/starlight/components/MobileMenuFooter.astro'
+import { iconSvg } from '../../lib/menu-icons.ts'
+import { holdsCurrent, menuRows } from '../../lib/menu.ts'
+
+/*
+  The sidebar (lib/menu.ts): each of the app's places is one row, its hub, with its pages under it
+  while the hub or one of them is read; Get started and Run and extend are labels that open and
+  close, as Starlight draws a group. Starlight draws every row inside a group, so a row looks and
+  keeps its state as it does elsewhere, and only the top of the list is drawn here.
+*/
+const rows = menuRows(Astro.locals.starlightRoute.sidebar)
+---
+
+<SidebarPersister>
+  <ul class="top-level footnote-menu">
+    {
+      rows.map((row) => (
+        <li class:list={{ 'footnote-hub': row.type === 'hub' }}>
+          {row.type === 'hub' ? (
+            <>
+              <a
+                href={row.hub.href}
+                class="footnote-hub-row"
+                aria-current={row.hub.isCurrent ? 'page' : undefined}
+                data-open={row.open ? '' : undefined}
+              >
+                {row.icon && <Fragment set:html={iconSvg(row.icon)} />}
+                <span>{row.hub.label}</span>
+              </a>
+              {row.open && row.children.length > 0 && (
+                <SidebarSublist sublist={row.children} nested />
+              )}
+            </>
+          ) : row.type === 'group' ? (
+            <details open={holdsCurrent(row.group) || !row.group.collapsed}>
+              <summary>
+                <span class="group-label">
+                  {row.icon && <Fragment set:html={iconSvg(row.icon)} />}
+                  <span class="large">{row.group.label}</span>
+                </span>
+                <Icon name="right-caret" class="caret" size="1.25rem" />
+              </summary>
+              <SidebarRestorePoint />
+              <SidebarSublist sublist={row.group.entries} nested />
+            </details>
+          ) : (
+            <a
+              href={row.link.href}
+              class="footnote-top-link"
+              aria-current={row.link.isCurrent ? 'page' : undefined}
+            >
+              <span>{row.link.label}</span>
+            </a>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</SidebarPersister>
+
+<div class="md:sl-hidden"><MobileMenuFooter /></div>
+
+<style>
+  @layer starlight.core {
+    .footnote-menu {
+      list-style: none;
+      padding: 0;
+    }
+
+    .footnote-menu summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: var(--sl-sidebar-item-padding-inline);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .footnote-menu summary::marker,
+    .footnote-menu summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .footnote-menu .caret {
+      flex-shrink: 0;
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .footnote-menu [open] > summary .caret {
+      transform: rotateZ(90deg);
+    }
+
+    .footnote-menu > li > a {
+      display: flex;
+      padding-inline: var(--sl-sidebar-item-padding-inline);
+      text-decoration: none;
+    }
+  }
+</style>

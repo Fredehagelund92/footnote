@@ -121,12 +121,14 @@ export default defineConfig({
           ? [{ tag: 'meta' as const, attrs: { name: 'robots', content: 'noindex' } }]
           : []),
       ],
-      // The landing page's header and footer, its theme button, and its theme and font in the head.
+      // The landing page's header and footer, its theme button, and its theme and font in the head;
+      // the sidebar with the app's places as hubs, and the breadcrumb over a page's title.
       components: {
         Footer: './src/components/Footer.astro',
         Head: './src/components/Head.astro',
         PageTitle: './src/components/PageTitle.astro',
         Search: './src/components/Search.astro',
+        Sidebar: './src/components/Sidebar.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         SocialIcons: './src/components/SocialIcons.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',

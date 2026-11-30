@@ -4,32 +4,37 @@ These Markdown files are the documentation of the web app (`src/web`). The same 
 
 ## The pages
 
-Groups follow the app's own places: Get started, then Ask, Context, Inbox, Definitions, Agents and Settings, and Reference last. The public site adds its own pages ([the site](../../site/README.md#the-docs)).
+Groups follow the app's own places: Get started, then Ask, Context, Inbox, Definitions, Agents and Settings. A place's first page is its hub: named as the place, it opens in one line, says what the place holds, and gives each other page of its group a line and a Read more link. The public site draws the hub as one row with its pages under it, and adds its own pages ([the site](../../site/README.md#the-docs)).
 
-| Page                                                    | Group          |
-| ------------------------------------------------------- | -------------- |
-| [What it is](what-it-is.md)                             | Get started    |
-| [Set up your workspace](set-up-your-workspace.md)       | Get started    |
-| [Ask](ask-a-question.md)                                | Ask            |
-| [Answer lines](answer-lines.md)                         | Ask            |
-| [Privacy](privacy.md)                                   | Ask            |
-| [Write context](write-context.md)                       | Context        |
-| [Write with your agent](write-with-your-agent.md)       | Context        |
-| [Writing help](writing-help.md)                         | Context        |
-| [Domains and owners](domains-and-owners.md)             | Context        |
-| [Review a suggestion](review-a-suggestion.md)           | Inbox          |
-| [Publish without review](publish-without-review.md)     | Inbox          |
-| [Nothing written yet](when-nothing-is-written-yet.md)   | Inbox          |
-| [Rechecks](keep-context-up-to-date.md)                  | Inbox          |
-| [Decide a conflict](decide-a-conflict.md)               | Inbox          |
-| [Definitions and synonyms](definitions-and-synonyms.md) | Definitions    |
-| [Variants](metric-variants.md)                          | Definitions    |
-| [Connect an agent](connect-an-agent.md)                 | Agents         |
-| [How agents use it](how-agents-use-it.md)               | Agents         |
-| [Integrations](integrations.md)                         | Settings       |
-| [Observability](see-what-agents-asked.md)               | Settings       |
-| [Agent tools](tools.md)                                 | Reference      |
-| [What's new](changelog.md)                              | (its own page) |
+| Page                                                  | Group          |
+| ----------------------------------------------------- | -------------- |
+| [What it is](what-it-is.md)                           | Get started    |
+| [Set up your workspace](set-up-your-workspace.md)     | Get started    |
+| [Ask](ask-a-question.md)                              | Ask            |
+| [Answer lines](answer-lines.md)                       | Ask            |
+| [Chats and privacy](privacy.md)                       | Ask            |
+| [Context](context.md)                                 | Context        |
+| [Write context](write-context.md)                     | Context        |
+| [Write with your agent](write-with-your-agent.md)     | Context        |
+| [Writing help](writing-help.md)                       | Context        |
+| [Domains and owners](domains-and-owners.md)           | Context        |
+| [Inbox](inbox.md)                                     | Inbox          |
+| [Review a suggestion](review-a-suggestion.md)         | Inbox          |
+| [Publish without review](publish-without-review.md)   | Inbox          |
+| [Nothing written yet](when-nothing-is-written-yet.md) | Inbox          |
+| [Rechecks](keep-context-up-to-date.md)                | Inbox          |
+| [Decide a conflict](decide-a-conflict.md)             | Inbox          |
+| [Definitions](definitions.md)                         | Definitions    |
+| [Synonyms](synonyms.md)                               | Definitions    |
+| [Families and variants](metric-variants.md)           | Definitions    |
+| [Agents](agents.md)                                   | Agents         |
+| [Connect an agent](connect-an-agent.md)               | Agents         |
+| [Agent tools](tools.md)                               | Agents         |
+| [Settings](settings.md)                               | Settings       |
+| [Integrations](integrations.md)                       | Settings       |
+| [Observability](see-what-agents-asked.md)             | Settings       |
+| [General](general.md)                                 | Settings       |
+| [What's new](changelog.md)                            | (its own page) |
 
 ## How a page is made
 
@@ -39,7 +44,7 @@ A page is one file named by its slug, which is also its address: `privacy.md` op
 ---
 title: Connect an agent # at most 40 characters
 line: One prompt for Claude, Cursor or another agent, and what approving does. # at most 120
-group: Agents # Get started | Ask | Context | Inbox | Definitions | Agents | Settings | Reference
+group: Agents # Get started | Ask | Context | Inbox | Definitions | Agents | Settings
 order: 2 # its place in the group
 minutes: 3 # reading time: its words divided by 200, rounded up
 reviewed: 2026-10-27 # the day someone last checked it against the app
@@ -123,7 +128,7 @@ The words follow [Copy](../design/copy.md), the same rules as the screens:
 `tests/web/docs.test.ts` runs with the unit tests and fails when:
 
 - a page cannot be read: front matter missing a field or with a value outside the lists above, a `#` heading, no lead, a note without its title, a code block without its title, a picture without its words, its file or its dark file, or HTML
-- a page or What's new is missing, or a page is not one of the twenty-one the test lists
+- a page or What's new is missing, or a page is not one of the twenty-six the test lists
 - a page has no `open:` and is not one of the pages about no one screen that the test lists, or a `does:` names no `##` heading of its page or no action
 - a link points at a page, a heading or a screen that does not exist
 - an include's Markdown is not the app's list as it is now (`npm run docs:sync` mends it)
@@ -147,7 +152,7 @@ npm run docs:build     # the site in dist/docs: one HTML file per page, llms.txt
 npm run docs:preview   # serves dist/docs at http://localhost:4176/docs/
 ```
 
-On the site, each section label of the menu wears the icon of its place in the app; the page rows have none ([the menu's icons](../../site/README.md#the-docs)). Every page is drawn ahead of time, so it reads with no script; the script adds the search (Command and K) and the copy buttons. Two settings, when it is built:
+On the site, each place is one row of the menu, its hub, with the icon of its place in the app and its other pages under it while one of them is read ([the menu](../../site/README.md#the-docs)). Every page is drawn ahead of time, so it reads with no script; the script adds the search (Command and K) and the copy buttons. Two settings, when it is built:
 
 - `DOCS_BASE`: the path it is served under, `/docs` by default. `DOCS_BASE=` serves it at the root of its own host.
 - `VITE_DOCS_APP_URL`: where the app is, for the links to its screens, when the site is hosted apart from it (`https://context.example.com`). By default the links stay on the site's own host, as when it is served beside the app.

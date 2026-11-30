@@ -2,7 +2,7 @@
 title: Observability
 line: Observability for owners and admins - what agents asked and got, saved questions in Quality, feedback, and alerts.
 group: Settings
-order: 2
+order: 3
 minutes: 5
 reviewed: 2026-11-29
 open:

@@ -2,9 +2,9 @@
 title: Review a suggestion
 line: The quick view, the review, Try it, and publishing, returning or closing.
 group: Inbox
-order: 1
-minutes: 6
-reviewed: 2026-11-28
+order: 2
+minutes: 7
+reviewed: 2026-11-30
 open:
   label: Open the Inbox
   href: /inbox
@@ -79,5 +79,13 @@ In the review, an owner can say that a suggestion disagrees with a live item. Th
 Publish the ones you've read takes only suggestions you read: the whole change on screen for a few seconds, or Mark as read. It lists them first, and Undo puts them all back.
 
 An owner can also let one named agent publish some of its suggestions without a review: [Publish without review](publish-without-review.md).
+
+### Your own drafts, from Context
+
+In **Context**, filter by Draft to see your drafts, and tick the ones you have read, or tick them all. Publish, on the bar that appears, publishes them at once in a domain you own, or in any domain for an admin. Each goes through the same checks as in the editor. A draft that is missing something, such as a source, stays ticked and says what.
+
+More than five asks once first, because agents get them from the next question. It says how many go, their domains and kinds, and a few of their titles. One Publish takes the first 50 as the list shows them, and says so first; the rest stay ticked, and the line above the bar offers Publish next for them. Undo makes them drafts again.
+
+Your own draft for a domain you don't own goes to its owners as a suggestion, so the button says Suggest. When nothing you ticked can be published, the line above the bar says why, such as Nothing to publish: these 3 are published already.
 
 > **Keys.** J and K move through the waiting suggestions, N and P through the changes, the arrows through the lines, C comments on the one in focus, Command and Enter publishes, Command and Z undoes the last decision, Esc goes back to the Inbox, and ? lists them all.

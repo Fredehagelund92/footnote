@@ -9,7 +9,15 @@ import { expect, test, type Page } from '@playwright/test'
   site, and search finds a page.
 */
 
-const pages = ['/', '/404.html', '/docs/', '/docs/try-the-demo/', '/docs/configuration/']
+// A page of a hub among them, with its place open in the sidebar and the breadcrumb over its title.
+const pages = [
+  '/',
+  '/404.html',
+  '/docs/',
+  '/docs/try-the-demo/',
+  '/docs/answer-lines/',
+  '/docs/configuration/',
+]
 const widths = [390, 1440]
 const themes = ['light', 'dark'] as const
 

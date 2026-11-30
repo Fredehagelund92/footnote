@@ -4,8 +4,9 @@ import { repository } from '../lib/repository.ts'
 
 /*
   The docs as a newcomer meets them, on the built site: the home says what the product is and
-  holds its way in and its four doors on the first screen, search finds the page a newcomer asks
-  for first, and every page can be edited on GitHub and copied as Markdown.
+  holds its way in and its four doors on the first screen, the sidebar shows each of the app's
+  places as one row with its pages under it while one is read, search finds the page a newcomer
+  asks for first, and every page can be edited on GitHub and copied as Markdown.
 */
 
 const pages = sitePages()
@@ -29,6 +30,48 @@ test('the home opens with what it is, Try the demo, and four doors, on the first
     const box = (await shown.boundingBox())!
     expect(box.y + box.height, await shown.innerText()).toBeLessThanOrEqual(900)
   }
+})
+
+test("the sidebar shows each of the app's places as one row, and its pages while one is read", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/docs/what-it-is/')
+  const menu = page.getByRole('navigation', { name: 'Main' }).last()
+  const places = ['Ask', 'Context', 'Inbox', 'Definitions', 'Agents', 'Settings']
+  for (const place of places)
+    await expect(menu.getByRole('link', { name: place, exact: true })).toBeVisible()
+  // At rest, a place is its row alone: none of its pages shows.
+  await expect(menu.getByRole('link', { name: 'Answer lines' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(
+    /Get started\s*What it is/,
+  )
+
+  // The keyboard reaches a place, and opening it shows its pages, its own row the one lit.
+  await menu.getByRole('link', { name: 'Ask', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/docs\/ask-a-question\/$/)
+  const ask = menu.getByRole('link', { name: 'Ask', exact: true })
+  await expect(ask).toHaveAttribute('aria-current', 'page')
+  await expect(menu.getByRole('link', { name: 'Answer lines' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0)
+
+  // On one of its pages, the place stays open, that page is lit, and the breadcrumb leads back.
+  await menu.getByRole('link', { name: 'Answer lines' }).click()
+  await expect(menu.getByRole('link', { name: 'Answer lines' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(menu.getByRole('link', { name: 'Ask', exact: true })).not.toHaveAttribute(
+    'aria-current',
+  )
+  await expect(menu.getByRole('link', { name: 'Context', exact: true })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Write context' })).toHaveCount(0)
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await expect(crumbs.getByRole('link')).toHaveText('Ask')
+  await expect(crumbs.getByRole('listitem').last()).toHaveText('Answer lines')
+  await crumbs.getByRole('link', { name: 'Ask' }).click()
+  await expect(page).toHaveURL(/\/docs\/ask-a-question\/$/)
 })
 
 for (const { words, first } of [

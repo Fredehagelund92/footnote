@@ -152,7 +152,7 @@ test("the documentation is its own site, with the app's prompt and an index for 
   await expect(page.locator('pre').first()).toContainText('claude mcp add --transport http')
   await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible()
   await go(page, '/docs/llms.txt')
-  await expect(page.locator('pre')).toContainText('- [Privacy](/docs/privacy)')
+  await expect(page.locator('pre')).toContainText('- [Chats and privacy](/docs/privacy)')
 })
 
 test('the documentation searches the words of its pages, and opens the part that holds them', async ({

@@ -109,29 +109,34 @@ async function filled(path: string, source: string) {
 }
 
 describe('the docs check', () => {
-  it("has the twenty-one Help pages, in their order, and What's new", () => {
+  it("has the twenty-six Help pages, in their order, and What's new", () => {
     expect(DOC_PAGES.map((p) => p.slug)).toEqual([
       'what-it-is',
       'set-up-your-workspace',
       'ask-a-question',
       'answer-lines',
       'privacy',
+      'context',
       'write-context',
       'write-with-your-agent',
       'writing-help',
       'domains-and-owners',
+      'inbox',
       'review-a-suggestion',
       'publish-without-review',
       'when-nothing-is-written-yet',
       'keep-context-up-to-date',
       'decide-a-conflict',
-      'definitions-and-synonyms',
+      'definitions',
+      'synonyms',
       'metric-variants',
+      'agents',
       'connect-an-agent',
-      'how-agents-use-it',
+      'tools',
+      'settings',
       'integrations',
       'see-what-agents-asked',
-      'tools',
+      'general',
     ])
     expect(CHANGES.changes.length).toBeGreaterThan(0)
     expect(files.map((f) => f.slug).sort()).toEqual(
@@ -195,13 +200,12 @@ describe('the docs check', () => {
   })
 
   it('opens its screen from every page about one, which says where to start', () => {
-    // The pages about no one screen: what it is and its words, what is kept, how to model metrics
-    // in the tool that defines them, how agents read, and the tools.
+    // The pages about no one screen: what it is and its words, how to model metrics in the tool
+    // that defines them, how agents read, and the tools.
     expect(DOC_PAGES.filter((p) => !p.open).map((p) => p.slug)).toEqual([
       'what-it-is',
-      'privacy',
       'metric-variants',
-      'how-agents-use-it',
+      'agents',
       'tools',
     ])
   })
@@ -389,7 +393,7 @@ describe('the docs search', () => {
   it('finds a page by its words, at the heading that holds them', () => {
     // The word's own part of What it is comes first, then the page about synonyms.
     expect(searchDocs('synonym')[0]).toMatchObject({ slug: 'what-it-is', id: 'synonym' })
-    expect(searchDocs('synonym').map((hit) => hit.slug)).toContain('definitions-and-synonyms')
+    expect(searchDocs('synonym').map((hit) => hit.slug)).toContain('synonyms')
     expect(searchDocs('nothing signs in')[0]).toMatchObject({
       slug: 'connect-an-agent',
       id: 'if-nothing-signs-in',

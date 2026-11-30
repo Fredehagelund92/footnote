@@ -25,6 +25,46 @@ semantic layer, and [Back up, restore and upgrade](back-up-restore-and-upgrade.m
 wrote. `compose.yaml` sets `NODE_ENV` to `development`, which turns on the demo's people picker, so
 keep both ports on this computer.
 
+### The demo's settings
+
+Set these in the shell, before `docker compose up` starts [the demo](try-the-demo.md):
+
+| Setting             | Default | What it does                                                                                                             |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `FOOTNOTE_WEB_PORT` | `8080`  | The web app's port on this computer                                                                                      |
+| `FOOTNOTE_PORT`     | `3000`  | The service's port on this computer, where agents connect (`/mcp`)                                                       |
+| `SEED_DEMO`         | `on`    | Loads the demo into a new, empty database. `off` starts empty: see [Use your own data](use-your-own-data.md#start-empty) |
+| `CUBE_MODEL_DIR`    | Unset   | Your own Cube model's folder, read only: see [Use your own data](use-your-own-data.md)                                   |
+| `DBT_MANIFEST_DIR`  | Unset   | The folder of your dbt project's `semantic_manifest.json`, read only: see [Use your own data](use-your-own-data.md)      |
+| `MODELS`            | Unset   | `live` answers Ask and the test runs on a real model: see [Choose a model provider](model-providers.md)                  |
+
+When 8080 or 3000 is taken by another program, move them, as in `FOOTNOTE_WEB_PORT=8081 FOOTNOTE_PORT=3001 docker compose up`. Docker Desktop refuses a taken port with an error. Colima may say nothing, and the other program then answers on that port. An agent then connects to the new service port, such as `http://localhost:3001/mcp`.
+
+### From the published images
+
+```sh
+docker compose -f compose.yaml -f compose.images.yaml up
+```
+
+This pulls the images of the release your checkout names instead of building them, which takes about two minutes. They can be behind the code you cloned. The images are not published until the first release, so until then the command is refused: run `docker compose up`, which builds them from your checkout.
+
+### What runs
+
+| Part       | What it is                                                                                         | Address                  |
+| ---------- | -------------------------------------------------------------------------------------------------- | ------------------------ |
+| `db`       | PostgreSQL 18, with all the data, in the volume `footnote_db`                                      | None outside the network |
+| `footnote` | The API, the MCP server for agents and the jobs, with keys and the secret store in `footnote_keys` | http://localhost:3000    |
+| `web`      | The web app, served by nginx, which forwards `/api/v1` to the service                              | http://localhost:8080    |
+
+A third volume, `footnote_no-model`, stays empty. It stands where your own model's folder goes when you name none.
+
+### If the start goes wrong
+
+- **Your own model's folder arrives empty.** When Docker cannot read the folder, the service refuses to start and says so in `docker compose logs footnote`. On a Mac, Docker Desktop shares only the folders under Settings, Resources, File sharing, and Colima shares your home folder unless told otherwise.
+- **The model provider refuses the key.** With `MODELS=live`, the service asks the provider at start whether it takes the key, which costs nothing. A wrong or revoked key is logged as `The model provider anthropic refused the key in ANTHROPIC_API_KEY (HTTP 401)`, and Ask then says the key was refused. The rest of the service works. Start it again with a key that works.
+- **The demo is half loaded.** The start stops with `The demo is half loaded` and the cause. The demo is not retried: run `docker compose down --volumes`, then `docker compose up` again.
+- **Your own definitions after the demo.** The start stops with `holds the demo`, so your names are not mixed into the demo company. Run `docker compose down --volumes`, which deletes the demo's data, then start again with your folder named.
+
 ## A cloud host or container platform
 
 This is the way to run Footnote for real people. It asks three things of a host: it runs containers,

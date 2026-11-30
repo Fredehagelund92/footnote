@@ -1,0 +1,70 @@
+---
+title: Context
+line: What a context item is, its four kinds, an example part by part, and the pages on writing one.
+group: Context
+order: 1
+minutes: 3
+reviewed: 2026-11-30
+open:
+  label: Open Context
+  href: /context
+---
+
+Context holds the short notes your team writes about the numbers, each one checked by its owner.
+
+![The context item Online sales to Norway stopped on 4 August 2026, as its page shows it: its text, the line it quotes from the customs notice, its domain, owners and when it was last checked, its source, and beside it what it links to and its history.](../images/docs/item-light.webp)
+
+## What a context item is
+
+<!-- include word: Context item -->
+
+One thing agents should know about the numbers: an event, a warning, a rule or a guide. It has a source and a check date.
+
+<!-- /include -->
+
+Each one belongs to a [domain](what-it-is.md#domain), and its [owner](what-it-is.md#owner) publishes it. Agents read only what is published.
+
+## The four kinds
+
+<!-- include kinds -->
+
+- **Event**: Something that happened on a date, like a stop or a new rule.
+- **Warning**: A limit or problem agents should know, like late or missing data.
+- **Rule**: A fixed way to read the numbers, like a house rule.
+- **Guide**: What to check before you explain a change.
+
+<!-- /include -->
+
+A new context item starts as an Event. Pick another kind under Kind when it is one.
+
+## An example
+
+The demo's item about the stop in Norway, owned by Sales, has every part. Here its dates leave out the year.
+
+| Part                    | In the example                                                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kind                    | Event                                                                                                                                                                       |
+| Title                   | Online sales to Norway stopped on 4 August                                                                                                                                  |
+| What agents should know | A new customs rule stopped all online sales to Norway, so orders there fell to almost nothing. There are no stores in Norway, so the webshop was the only way to buy there. |
+| Applies to              | Orders, Units sold and Gross sales, in Norway                                                                                                                               |
+| When                    | From 4 August, still going on                                                                                                                                               |
+| Source                  | A link to the customs notice, and the line copied from it, which says parcels from webshops outside Norway are held at the border                                           |
+| Check date              | Set for you. Once it passes, the item needs a recheck.                                                                                                                      |
+| Don't conclude          | Fewer orders in Norway after 4 August do not mean fewer customers.                                                                                                          |
+
+The same news, written weakly:
+
+| Part                    | In the weak item              | What is missing                                                       |
+| ----------------------- | ----------------------------- | --------------------------------------------------------------------- |
+| Title                   | Norway is down                | What is down, what happened, and when                                 |
+| What agents should know | Sales in Norway dropped a lot | The cause, and how to compare the weeks before and after it           |
+| Applies to              | Nothing                       | The metrics and the values, so agents know which questions it answers |
+| Source                  | Nothing                       | A link anyone can open, so an owner can check it                      |
+| Don't conclude          | Nothing                       | The line that stops an agent from blaming the drop on customers       |
+
+## Pages in Context
+
+- Add a context item, what to put in each field, drafts, and waiting for review. Read more in [Write context](write-context.md).
+- Tell Claude or another agent what happened, and it writes the item with you, as your draft. Read more in [Write with your agent](write-with-your-agent.md).
+- Paste a message or a link, and an AI model drafts the item beside the editor, a field at a time. Read more in [Writing help](writing-help.md).
+- Who publishes what, how to add a domain, and inviting people. Read more in [Domains and owners](domains-and-owners.md).

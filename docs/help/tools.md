@@ -1,8 +1,8 @@
 ---
 title: Agent tools
 line: The seven tools an agent can call, what each takes and gives back, and how to read a reply.
-group: Reference
-order: 1
+group: Agents
+order: 3
 minutes: 16
 reviewed: 2026-11-29
 ---

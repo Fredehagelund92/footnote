@@ -1,20 +1,48 @@
 ---
-title: Variants
-line: Why one metric with currency as a dimension works better than a metric for each currency.
+title: Families and variants
+line: One entry for many near-identical metrics, how a read finds a family, and why one metric with a dimension works better.
 group: Definitions
-order: 2
-minutes: 8
-reviewed: 2026-11-28
+order: 3
+minutes: 11
+reviewed: 2026-11-30
+does:
+  families: [pick_usual_variant, family_meaning]
 ---
 
+How Definitions shows many near-identical metrics as one family, and why one metric with a dimension works better.
+
 Some models keep a metric for each currency or sales channel, such as Revenue (EUR) web and Revenue (USD) app. Model them as one metric, Revenue, with currency and channel as dimensions. Agents then find what your team wrote about revenue, whatever the currency.
+
+## Families
+
+A family is one entry for many near-identical metrics, such as a metric for each currency and channel. Its row is as tall as a metric's, marked by a stack of tiles in place of a metric's tile. Point at the stack to see how many variants it has and what tells them apart, such as Family of 250 metrics, by Currency and Channel.
+
+- Its variants are never rows of their own. A search for one finds its family, and says how many variants match. Its quick view then names the variant the search found.
+- Its row, page and quick view lead with what the family means. In the quick view, the Variants row shows the values its variants hold, such as EUR and USD, marks the base and usual variants, and says which variant is converted from which.
+- A family no words speak for reads No meaning yet in its row. Its quick view, and its card in Ask, say that its variants say what it is in their own words, and show those words. Owners and admins get Write what it means on the card.
+- An owner of its domain, or an admin, can pick the usual variant, such as Revenue (EUR) web. Ask reads a question that names no currency or channel as that variant, and says so under the question. A question that names one is read as written.
+- Its quick view and page say what the family means, and where those words come from, in this order:
+  1. Words your tool writes for the family.
+  2. Words an owner wrote for the family.
+  3. The words most variants share, with each value shown as what it stands for, such as Currency, and a note on how a value is converted, such as (EUR × the row's rate), left out. A currency's name, such as euros, counts as its code. Words most variants hold within their own count too.
+- A variant converted from another, or whose words say it is worked out from one at a rate, has no say. In a family by Currency, nor has the one variant of those that still have a say whose words say it is converted and name its own currency, such as converted to USD at each month's rate; a bare rate or conversion rate does not count.
+- When only the variant the others are converted from is left, its words are the meaning.
+- Words that still name one variant's value, such as in euros, are never the family's: it reads No meaning yet.
+- An owner of its domain, or an admin, can choose **Change the words**: worked out from its variants, or written for the family. Written words can begin from what its variants say, each wording once. History keeps each choice.
+- Variants whose own words say something else than the meaning are named, and agents read their words too. A family with no meaning names none. Nor do words written for the family when its variants share no words: those words speak for every variant.
+- The Families view lists every family with how it was found, its variants and what tells them apart, what it means or No meaning yet, and the context about it that needs a recheck. A row opens the family's quick view.
+- Under Kept apart, it lists each family split back into its metrics, with who split it and the context still about it. An owner of its domain, or an admin, can choose Make them one family again. [Split a family into separate metrics](#split-a-family-into-separate-metrics) says what a split does.
+- Kept apart also lists the metrics an owner kept separate on the Names card, with who did it and when. An owner of their domain, or an admin, can choose Make them one family.
+- Its own page reads each value as the values it holds, such as in EUR or USD; past three, as what it stands for, such as Currency. Under Variants it lists them, one a line up to ten; past ten, a table narrows them by each value, such as Currency: EUR.
+- How it is built says how the family was found, such as declared in dbt, and which variant is converted from which.
+- Context about the family applies to every variant. See [Why one metric works better](#why-one-metric-works-better).
 
 ## Why one metric works better
 
 - Agents read a question by the names in it. "Revenue in EUR" and "Why did revenue drop last week?" both name Revenue. With a metric for each variant, no metric is called Revenue: the question names nothing, and the agent is asked to name one.
 - A context item about revenue applies to one metric, not to hundreds.
 - A change to how revenue is worked out changes one definition. The context about it needs a recheck once, not once for each variant.
-- [Definitions](definitions-and-synonyms.md) stays a list people can read.
+- [Definitions](definitions.md) stays a list people can read.
 
 ## What Test connection says
 
@@ -52,7 +80,7 @@ Only currency is read from names alone, and from a rate. A currency code, such a
 - Select a family's name on the Names card to see what it would mean, the values its variants hold and who owns it. There, Keep them separate publishes each metric by its own name. A family your tool declares is changed in your tool instead.
 - Under Look alike, choose Publish as a family, or Keep them separate to publish each metric by its own name.
 - Metrics kept separate stay so: the next read suggests no family for them. Definitions lists them under Kept apart, in its Families view. An owner of their domain, or an admin, can choose Make them one family there.
-- [Definitions](definitions-and-synonyms.md#families) lists the family once, marked by a stack of tiles. A search for a variant, such as revenue eur web, finds its family. Only the family's own page lists the variants, says how the family was found, and which variant is converted from which.
+- Definitions lists the family once, marked by a stack of tiles, as [Families](#families) says. A search for a variant, such as revenue eur web, finds its family. Only the family's own page lists the variants, says how the family was found, and which variant is converted from which.
 - A context item about the family applies to every variant, and agents get it for a question about revenue.
 - When any variant changes, the item needs a recheck once, not once for each variant.
 
