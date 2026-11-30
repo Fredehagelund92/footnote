@@ -277,7 +277,7 @@ test('After Select all on the page, Select all N matching takes the folded rows 
   // Tall enough to draw every row, as a row waiting for review is taller than the rest.
   await page.setViewportSize({ ...page.viewportSize()!, height: 2400 })
   await go(page, '/context')
-  await page.getByRole('button', { name: 'Group' }).click()
+  await page.getByRole('button', { name: 'Group', exact: true }).click()
   await page.getByRole('menuitemradio', { name: 'Domain' }).click()
   await page.keyboard.press('Escape')
   await page.locator('tbody tr button[aria-expanded=true]').first().click()

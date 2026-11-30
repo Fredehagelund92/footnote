@@ -50,6 +50,9 @@ test('Context: a range follows the sort, and runs across groups', async ({ page 
   await page.getByRole('menuitemradio', { name: /^Title/ }).click()
   await page.keyboard.press('Escape')
   const rows = page.locator('tbody [data-row-open]')
+  // The sort is on when its button says so and the list has loaded again.
+  await expect(page.getByRole('button', { name: 'Sort Title A to Z' })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
   await expect(rows.first()).toBeVisible()
   const titles = await rows.allInnerTexts()
   expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)))
