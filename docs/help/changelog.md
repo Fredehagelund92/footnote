@@ -1,8 +1,14 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-11-29
+reviewed: 2026-11-30
 ---
+
+## Context about a definition takes one line per item
+
+2026-11-30
+
+Under Context about on a definition's page and in its side panel, each item is one line: its icon and its title. When the list is wide enough the line also shows the item's domain and tags, without the definition's own name. In the side panel and on a phone it is the plain line. See [Definitions](definitions-and-synonyms.md#a-definitions-page).
 
 ## The Inbox fits more cards on a screen
 
