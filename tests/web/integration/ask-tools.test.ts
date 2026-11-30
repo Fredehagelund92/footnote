@@ -170,7 +170,7 @@ describe.each(persons)('as %s', (name) => {
   it('inbox counts the Inbox as it does (FR-718.1)', async () => {
     const api = await world.as(name)
     const inbox = await api.getInbox()
-    const mine = inbox.cards.filter((c) => c.for === name && !inbox.done[c.id])
+    const mine = inbox.cards.filter((c) => !inbox.done[c.id])
     await world.withTools(name, async (tools) => {
       expect((await ok(tools, 'inbox', {})).count).toBe(mine.length + inbox.mentions.length)
     })

@@ -35,7 +35,9 @@ async function timed(done: () => Promise<unknown>) {
 async function firstPage(page: Page) {
   return timed(async () => {
     await page.goto(address)
-    await page.getByText(/This week agents asked \d+ times/).waitFor({ timeout: limit })
+    await page
+      .getByText(/Across the workspace, agents asked \d+ times this week\./)
+      .waitFor({ timeout: limit })
   })
 }
 

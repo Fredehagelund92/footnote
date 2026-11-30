@@ -12,6 +12,7 @@ import { missing } from '@contract/refusals'
 import { SHARED_CHAT_DAYS, type ShareTurn } from '@contract/shared-chats'
 import { reviewActions, type ReviewAction } from '@domain/review-actions'
 import { laterRefusal } from '@domain/inbox'
+import { alertRule } from '@domain/alerts'
 import type { SavedView } from '@/lib/obs-views'
 import { mentionNotesOf, type Subject } from '@/model/comments'
 import { servedToAgents } from '@/model/items'
@@ -354,12 +355,38 @@ export function createMockApi() {
         }
       : card
   }
-  /** The card a link is for, as the person may read it, and the link. */
+  /** The cards of the domains, whoever's Inbox they land in: none of the demo's on a new install. */
+  const domainCards = () => [...splitCards, ...(state.fresh ? [] : cards)]
+  /**
+   * The card a link is for, and the link. Anyone signed in may read it, as on the service: the
+   * person who answers is seldom one whose Inbox holds the card.
+   */
   const questionOf = (id: string) => {
     const cardId = [...questionLinks].find(([, link]) => link.id === id)?.[0] ?? demoQuestions[id]
-    const card = cardId && inbox().cards.find((c) => c.id === cardId)
+    const card = cardId && domainCards().find((c) => c.id === cardId)
     if (!card) throw new ApiError('not-found', missing('this question'))
     return card
+  }
+
+  /**
+   * Whether a card lands in the person's Inbox, as the service chooses: a card of one person's own
+   * by its name, an alert by its rule's audience, and any other card of a domain with every owner
+   * of it and every admin, so co-owners share one list. A card of no domain goes to admins only.
+   */
+  const reaches = (card: InboxCard) => {
+    if (card.for !== undefined) return card.for === me()
+    const person = meAsPerson()
+    const owns = person.owns.includes(card.domain)
+    if (!card.alert) return owns || person.admin
+    const { audience } = alertRule(card.alert.rule)
+    return (audience !== 'owners' && person.admin) || (audience !== 'admins' && owns)
+  }
+  /** A check's line as the service words it: the person's own last check is "you". */
+  const checkedFor = (card: InboxCard): InboxCard => {
+    const by = `Last checked by ${me()},`
+    return card.type === 'check' && card.detail.startsWith(by)
+      ? { ...card, detail: card.detail.replace(by, 'Last checked by you,') }
+      : card
   }
 
   /** The Inbox as the person sees it: none of the demo's cards on a new install. */
@@ -373,12 +400,9 @@ export function createMockApi() {
       )
     }
     const nameCard = names.card(me(), obsReader())
-    const shown = [
-      ...(nameCard ? [nameCard] : []),
-      ...splitCards,
-      ...(state.fresh ? [] : cards),
-      ...draftsCard(),
-    ].map(withAsked)
+    const shown = [...(nameCard ? [nameCard] : []), ...domainCards(), ...draftsCard()]
+      .filter(reaches)
+      .map((card) => withAsked(checkedFor(card)))
     // As the service: the undecided cards the person put away, soonest back first.
     const undecided = new Set(shown.filter((c) => !state.done[c.id]).map((c) => c.id))
     const later = Object.fromEntries(
@@ -1501,7 +1525,7 @@ export function createMockApi() {
             `Only an owner of ${domainOf(d.domain ?? '')?.name ?? 'its domain'} or an admin can split it.`,
           )
         // The items about it: no word changes, each applies to every former variant, needs a
-        // recheck, and each owner of its domain gets a card for it (D2).
+        // recheck, and its domain's owners get a card for it (D2).
         const about = factsOf(state).filter(
           (f) => servedToAgents(f) && f.where.some((w) => same(w, name)),
         )
@@ -1518,27 +1542,25 @@ export function createMockApi() {
             patch,
           })
           dispatch({ type: 'editFact', id: fact.id, patch })
-          for (const owner of domainOf(fact.domain)?.owners ?? [])
-            splitCards = [
-              ...splitCards.filter((c) => c.id !== `check-split.${fact.id}.${owner}`),
-              {
-                id: `check-split.${fact.id}.${owner}`,
-                type: 'check',
-                domain: fact.domain,
-                for: owner,
-                when: 'Today',
-                title: fact.title,
-                due: 'family',
-                splitInto: metrics,
-                line: splitCardLine(d!.name, metrics),
-                detail: fact.checkedBy
-                  ? `Last checked by ${fact.checkedBy === owner ? 'you' : fact.checkedBy}, ${fact.checkedOn}.`
-                  : 'Not checked yet.',
-                primary: keepLabel(metrics.length),
-                secondary: [UPDATE_IT, 'Archive'],
-                factId: fact.id,
-              },
-            ]
+          splitCards = [
+            ...splitCards.filter((c) => c.id !== `check-split.${fact.id}`),
+            {
+              id: `check-split.${fact.id}`,
+              type: 'check',
+              domain: fact.domain,
+              when: 'Today',
+              title: fact.title,
+              due: 'family',
+              splitInto: metrics,
+              line: splitCardLine(d!.name, metrics),
+              detail: fact.checkedBy
+                ? `Last checked by ${fact.checkedBy}, ${fact.checkedOn}.`
+                : 'Not checked yet.',
+              primary: keepLabel(metrics.length),
+              secondary: [UPDATE_IT, 'Archive'],
+              factId: fact.id,
+            },
+          ]
         }
         return { metrics, items: about.length }
       }),

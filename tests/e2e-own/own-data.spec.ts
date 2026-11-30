@@ -542,7 +542,9 @@ test('from an own semantic manifest to a Checked answer', async ({ page }) => {
   await expect(next.getByRole('listitem').first()).toContainText(
     'Agents asked about it and found nothing written down.',
   )
-  await expect(page.getByText('Agents asked nothing this week.')).toHaveCount(0)
+  await expect(page.getByText('Across the workspace, agents asked nothing this week.')).toHaveCount(
+    0,
+  )
   await shot('16-first-question')
   await next.getByRole('button', { name: 'Write context' }).first().click()
   await expect(page).toHaveURL(/\/context\/new\?metric=Orders&dock=write$/)
@@ -783,8 +785,12 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await page.goto(`/inbox?card=${sent.proposalId as string}`)
   // The agent first asked today. The week counts the 7 full days before it, which are empty, and
   // the Inbox says agents asked today, never that they asked nothing this week.
-  await expect(page.getByText('Agents asked today, for the first time this week.')).toBeVisible()
-  await expect(page.getByText('Agents asked nothing this week.')).toHaveCount(0)
+  await expect(
+    page.getByText('Across the workspace, agents asked today, for the first time this week.'),
+  ).toBeVisible()
+  await expect(page.getByText('Across the workspace, agents asked nothing this week.')).toHaveCount(
+    0,
+  )
   await expect(
     page.getByText('New value: Online (Channel). Publishing it publishes the value too.'),
   ).toBeVisible()

@@ -17,13 +17,13 @@ test('the app opens on the Inbox for someone with something to decide, and an un
 test('someone with nothing to decide opens on Ask, with the Inbox in the sidebar', async ({
   page,
 }) => {
-  // Ravi owns no domain, and nothing waits on Ravi.
+  // Ines owns no domain and is no admin, so no domain's card is hers, and nothing waits on her.
   await go(page, '/inbox')
   await signOut(page)
-  await page.getByRole('button', { name: /Ravi Kapoor/ }).click()
+  await page.getByRole('button', { name: /Ines Duarte/ }).click()
   await expect(page).toHaveURL(/\/ask$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Ask' })).toBeVisible()
-  await expect(userMenu(page)).toContainText('Ravi Kapoor')
+  await expect(userMenu(page)).toContainText('Ines Duarte')
   const sidebar = page.locator('[data-sidebar=sidebar]').first()
   await expect(sidebar.getByRole('link', { name: 'Inbox', exact: true })).toBeVisible()
   // Opened again, the app opens on Ask; /signin opened again leads there too.

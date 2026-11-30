@@ -157,7 +157,8 @@ export function inboxRows(
   const done = decided ?? inbox.done
   // The newest unread mention per thread; a mention brings its card, or your waiting suggestion, back to Needs you.
   const notes = new Map(inbox.mentions.map((n) => [n.subject, n]))
-  const mine = inbox.cards.filter((c) => c.for === me)
+  // A domain's card is the person's as the read gave it; only a card of one person's own names them.
+  const mine = inbox.cards.filter((c) => c.for === undefined || c.for === me)
   // What you sent this visit waits here too, until the owner decides.
   const sentNow: Waiting[] = inbox.sent
     .filter((x) => x.by === me)
