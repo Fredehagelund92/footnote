@@ -6,7 +6,14 @@ import { generateIdentity } from 'age-encryption'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { stringify } from 'yaml'
 import { loadGoldenSet } from '../../db/seed/golden-set.ts'
-import { formatHeldOut, parseKeptProof, seal, sealProof, unseal } from '../../db/seed/held-out.ts'
+import {
+  formatHeldOut,
+  parseKeptProof,
+  seal,
+  sealKeptProof,
+  sealProof,
+  unseal,
+} from '../../db/seed/held-out.ts'
 import { heldOutArea, planHeldOutArea, sealedProofSource } from '../../db/seed/held-out-runs.ts'
 import { systemClock } from '../../src/server/clock.ts'
 import { createModelPort } from '../../src/server/modules/models/index.ts'
@@ -198,6 +205,18 @@ it('asks the sealed proof questions three ways and gives back counts and a diges
   const rows = await everyRow()
   for (const word of [canary, 'orders-united-kingdom-october', 'orders-france-may'])
     expect(rows).not.toContain(word)
+})
+
+it('stops before any model is asked when the kept answers file does not open with the key', async () => {
+  const wrongKey = await generateIdentity()
+  const other = join(dir, 'other-key-answers.age')
+  writeFileSync(other, await sealKeptProof('runs: []\n', wrongKey))
+  const malformed = join(dir, 'malformed-answers.age')
+  writeFileSync(malformed, await sealKeptProof('runs: 3\n', env.FOOTNOTE_HELDOUT_KEY!))
+  for (const file of [other, malformed])
+    await expect(
+      sealedProofSource(env, proofFile, { file, shown: 'prove-answers.age' }),
+    ).rejects.toMatchObject({ name: 'HeldOutError' })
 })
 
 it("prints the proof's table from the key holder's command (npm run held-out -- prove)", () => {

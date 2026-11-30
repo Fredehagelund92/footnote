@@ -21,6 +21,7 @@ import {
   proofSealedFile,
   proofWords,
   readHeldOut,
+  readKeptProof,
   readSealedProof,
   runHeldOut,
   sealedFile,
@@ -163,6 +164,7 @@ export async function sealedProofSource(
   const opened = await openingKey(env, file, proofWords)
   if (!opened.ran) return opened
   const { questions } = await readSealedProof(opened.identity, file)
+  if (kept) await readKeptProof(opened.identity, kept.file)
   return {
     ran: true,
     source: {

@@ -239,6 +239,16 @@ export async function sealKeptProof(text: string, identity: string): Promise<str
   return encrypt(text, identity)
 }
 
+/** The runs already in the sealed file of kept runs: none when there is no file; the key must open it. */
+export async function readKeptProof(
+  identity: string,
+  file: URL | string = proofKeptFile,
+): Promise<ProofKept> {
+  return existsSync(file)
+    ? parseKeptProof(await unseal(readFileSync(file, 'utf8'), identity))
+    : { runs: [] }
+}
+
 /**
  * Adds a run's answers to the sealed file of kept runs, starting it when there is none: the file
  * is opened with the key, the run goes after the others, and it is sealed again.
@@ -248,9 +258,7 @@ export async function keepProofRun(
   identity: string,
   file: URL | string = proofKeptFile,
 ): Promise<void> {
-  const kept = existsSync(file)
-    ? parseKeptProof(await unseal(readFileSync(file, 'utf8'), identity))
-    : { runs: [] }
+  const kept = await readKeptProof(identity, file)
   const text = stringify({ runs: [...kept.runs, run] }, { lineWidth: 0 })
   await writeFile(file, await sealKeptProof(text, identity))
 }
