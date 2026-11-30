@@ -205,7 +205,7 @@ async function familyDefinition(
   ]
   turn.footer = {
     ...turn.footer,
-    denominator: '0 of 21 published context items you can see apply.',
+    denominator: '0 of 38 published context items you can see apply.',
   }
   turn.items = []
   turn.owners = turn.owners.filter((o) => o.domain === 'domain:area_sales')

@@ -16,7 +16,8 @@ import {
 } from '../../src/server/modules/evals/index.ts'
 import { createModelPort } from '../../src/server/modules/models/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
-import { generateItems, regression } from './fixtures/items.ts'
+import { dimensionConflicts, dimensionReplaces } from './fixtures/dimension-items.ts'
+import { DEFAULT_ITEM_COUNT, generateItems, regression } from './fixtures/items.ts'
 import { areas, demoTerms } from './fixtures/reference-data.ts'
 import { bulkSeed, seedPersonId, type LibraryExtras } from './bulk.ts'
 import { seedGaps } from './gaps.ts'
@@ -329,6 +330,10 @@ export type DemoCounts = {
 export const demoLibrary = (count?: number): { items: ContextItem[]; extras: LibraryExtras } => ({
   items: generateItems(count),
   extras: {
+    // The items about the other dimensions, which the library holds from 100 items up.
+    ...((count ?? DEFAULT_ITEM_COUNT) >= 100
+      ? { conflicts: dimensionConflicts, replaces: dimensionReplaces }
+      : {}),
     terms: demoTerms.map((t) => ({
       id: randomUUID(),
       name: t.name,

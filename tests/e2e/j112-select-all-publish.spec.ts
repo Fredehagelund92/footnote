@@ -19,7 +19,7 @@ test('After Select all, Publish publishes the drafts in batches and says what it
   // Jon Abara, signed in as the demo starts, is an admin; the drafts come with a fresh load.
   await go(page, '/context?demo=backlog')
   await expect(userMenu(page)).toContainText('admin')
-  await expect(page.getByText('87 of 89 context items')).toBeVisible()
+  await expect(page.getByText('104 of 107 context items')).toBeVisible()
   await page.getByRole('checkbox', { name: 'Select all context shown' }).click()
   const publish = bar(page).getByRole('button', { name: 'Publish' })
   await expect(publish).not.toHaveAttribute('aria-disabled', 'true')
@@ -29,7 +29,7 @@ test('After Select all, Publish publishes the drafts in batches and says what it
     'You ticked 61 drafts. One Publish takes the first 50 as the list shows them; the other 11 stay ticked for the next one.',
   )
   await expect(first).toContainText(
-    '21 published items you ticked stay as they are. 5 more are not in this Publish: 1 needs a fix first, 4 wait for review.',
+    '38 published items you ticked stay as they are. 5 more are not in this Publish: 1 needs a fix first, 4 wait for review.',
   )
   // A few titles, and the rest one click away.
   const titles = first.getByRole('list', { name: 'To publish' }).getByRole('listitem')
@@ -47,7 +47,7 @@ test('After Select all, Publish publishes the drafts in batches and says what it
   // What is left has nothing to publish: published items and the ones an owner decides on their
   // page. The line says so at once.
   await expect(line(page)).toContainText(
-    'Nothing to publish: 21 are published, 1 needs a fix first, 4 wait for review. Open one to decide it.',
+    'Nothing to publish: 38 are published, 1 needs a fix first, 4 wait for review. Open one to decide it.',
   )
   await expect(publish).toHaveAttribute('aria-disabled', 'true')
 })

@@ -10,6 +10,7 @@ import { serializeMentions, type MentionPart } from '../../../src/domain/mention
 import { defaultNotToConclude } from '../../../src/domain/proposal-rules.ts'
 import { demoCaveats } from './caveats.ts'
 import { definitionRefOf, demoDefinitions, goneRefOf } from './cube-model.ts'
+import { dimensionItems } from './dimension-items.ts'
 import { addDays, createRandom, type Random } from './random.ts'
 import { FIXTURE_TODAY, areas, people, vocabulary } from './reference-data.ts'
 import { storyFacts } from './story-facts.ts'
@@ -892,6 +893,72 @@ function buildAnyValue(random: Random, usedIds: Set<string>): ContextItem[] {
   })
 }
 
+/**
+ * The items about the dimensions other than Market (dimension-items.ts), as the library holds them:
+ * written by their owners, with the history, review date and archive each one's data says. They
+ * need no random stream: their ids and their words are fixed, and a clash with a generated id
+ * stops the seed.
+ */
+function buildDimensionItems(usedIds: Set<string>): ContextItem[] {
+  return dimensionItems.map((entry) => {
+    if (usedIds.has(entry.id)) throw new Error(`The generated library already has ${entry.id}`)
+    usedIds.add(entry.id)
+    const area = areas.find((candidate) => candidate.id === entry.areaId)!
+    const author = people.find((person) => person.name === entry.by)
+    if (!author) throw new Error(`${entry.by} is not one of the seeded people`)
+    const refs = entry.metrics.map((metric) => referenceTo(metric, null, ''))
+    return {
+      id: entry.id,
+      kind: entry.kind,
+      areaId: area.id,
+      status: entry.retired ? 'retired' : 'accepted',
+      version: entry.version,
+      title: entry.title,
+      summary: entry.summary,
+      ...(entry.body ? { body: entry.body } : {}),
+      references: refs.map(([reference]) => reference),
+      scope: {
+        metrics: entry.metrics,
+        dimensions: entry.dimensions ?? [],
+        dimensionValues: entry.values ?? [],
+      },
+      validity: { start: entry.start, end: entry.end },
+      reviewDate: entry.end === null ? DIMENSION_REVIEW_DATE : null,
+      reviewQuestion: reviewQuestion({ kind: entry.kind, validity: { end: entry.end } }),
+      checkFlag: null,
+      evidence: [{ url: entry.source, quote: entry.quote, date: entry.checked }],
+      claimLevel: 'fact_only',
+      riskLevel: entry.kind === 'note' ? 'low' : 'normal',
+      notToConclude: entry.notToConclude,
+      audience: { kind: 'everyone' },
+      ownerId: area.ownerIds[0] ?? '',
+      changeMarks: Object.fromEntries(refs),
+      createdVia: 'form',
+      proposerId: author.id,
+      createdAt: `${entry.created ?? entry.checked}T08:00:00Z`,
+      updatedAt: `${entry.checked}T09:00:00Z`,
+    }
+  })
+}
+
+/**
+ * The generated items without the last `room` of them that no fixture gives words to: the story's
+ * facts and the regression's note are named by tests, the golden set and the test questions, so
+ * they stay, wherever they are.
+ */
+function makeRoom(generated: ContextItem[], room: number, seed: number): ContextItem[] {
+  const named = new Set(seed === DEFAULT_SEED ? [...Object.keys(storyFacts), regression.item] : [])
+  const drop = new Set<ContextItem>()
+  for (let at = generated.length - 1; at >= 0 && drop.size < room; at -= 1) {
+    const item = generated[at]!
+    if (!named.has(item.id)) drop.add(item)
+  }
+  return generated.filter((item) => !drop.has(item))
+}
+
+/** The review date of a dimension item with no end date: the one the demo week gives its items too. */
+const DIMENSION_REVIEW_DATE = '2027-03-01'
+
 /** Splits `text` into literal text and mention tokens, each at the first match after the last. */
 function mark(text: string, marks: { words: string; target: string }[]): MentionPart[] | null {
   const parts: MentionPart[] = []
@@ -1069,12 +1136,15 @@ export function generateItems(count = DEFAULT_ITEM_COUNT, seed = DEFAULT_SEED): 
   const usedIds = new Set<string>()
   // A library of 100 items or more ends with the demo issues and the items about any value of a
   // dimension, which take the last places. They come from their own streams, so every item before
-  // them is the same as without them.
+  // them is the same as without them. The items about the dimensions other than Market
+  // (dimension-items.ts) come after them, and take the place of the last generated items that no
+  // fixture names, so the library keeps its count and every item a test names keeps its id.
   const withIssues = count >= 100
-  const items = Array.from(
+  const generated = Array.from(
     { length: withIssues ? count - demoIssues.length - demoAnyValue.length : count },
     () => buildItem(random, flags, usedIds),
   )
+  const items = withIssues ? makeRoom(generated, dimensionItems.length, seed) : generated
   if (withIssues) {
     items.push(...buildIssues(createRandom(seed + 3), usedIds))
     items.push(...buildAnyValue(createRandom(seed + 4), usedIds))
@@ -1083,5 +1153,7 @@ export function generateItems(count = DEFAULT_ITEM_COUNT, seed = DEFAULT_SEED): 
     seed === DEFAULT_SEED ? withStory(items) : items,
     createRandom(seed + 2),
   )
+  // The items about the other dimensions come last, after the mentions: they link to nothing.
+  if (withIssues) library.push(...buildDimensionItems(usedIds))
   return seed === DEFAULT_SEED ? withRegression(library) : library
 }

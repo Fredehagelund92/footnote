@@ -138,6 +138,9 @@ test("What someone can't change is skipped and said, and stays ticked with the r
   )
   // A range with one of his items: that one is archived, the rest are skipped and stay ticked.
   await page.keyboard.press('Escape')
+  // The list draws the rows near the screen, so the rows about Norway are searched for.
+  await page.getByRole('textbox', { name: 'Search context' }).fill('Norway')
+  await expect(titles(page).filter({ hasText: 'New VAT rate applied in Norway' })).toBeVisible()
   const all = await titles(page).allInnerTexts()
   // "New VAT rate applied in Norway" is Marketing's; the row before it is not.
   const at = all.findIndex((t) => t.includes('New VAT rate applied in Norway'))

@@ -105,12 +105,17 @@ describe.each(persons)('as %s', (name) => {
         (await ok(tools, 'records', { show: 'count', ...input })).count
       const all = await ok(tools, 'records', { show: 'list', limit: 25 })
       expect(all.count).toBe(listed.length)
-      expect(new Set(all.items.map((i) => i.id))).toEqual(new Set(listed.map((f) => f.id)))
+      // A page holds at most 25: the library is larger now, so the page is some of it.
+      expect(all.items).toHaveLength(Math.min(25, listed.length))
+      const listedIds = new Set(listed.map((f) => f.id))
+      for (const i of all.items) expect(listedIds.has(i.id), i.id).toBe(true)
       expect(all.outOf.count).toBe(listed.length)
       // Each item listed says why it is due, as its row in a group does, and nothing when it is not.
       const grouped = await ok(tools, 'records', { show: 'count', group_by: 'status' })
       const why = new Map(grouped.groups!.rows.flatMap((g) => g.items.map((i) => [i.id, i.why])))
-      expect(all.items.filter((i) => i.why).length).toBe(status('Needs a recheck').length)
+      expect(all.items.filter((i) => i.why).length).toBeLessThanOrEqual(
+        status('Needs a recheck').length,
+      )
       for (const i of all.items) expect(i.why).toBe(why.get(i.id) ?? null)
       expect(await count({ status: ['due'] })).toBe(status('Needs a recheck').length)
       expect(await count({ status: ['archived'] })).toBe(status('Archived').length)

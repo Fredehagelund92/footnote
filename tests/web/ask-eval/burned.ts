@@ -68,7 +68,7 @@ const MEANING = new Map<string, Pattern | null>([
     /\b(?:nothing|nobody|no item|not)\b[^.\n]*\bPoland\b|\bPoland\b[^.\n]*\b(?:nothing|no item|not)\b/i,
   ],
   ['On-time shipping rate is in no domain, so nobody owns it.', /On-time shipping rate/],
-  ['Out of 21 live context items', /\b(?:out )?of (?:the |its |all )?21\b/i],
+  ['Out of 38 live context items', /\b(?:out )?of (?:the |its |all )?38\b/i],
   ['Out of [45] live context items in Marketing', /\b(?:out )?of (?:the |its |all )?[45]\b/i],
   ['no conflicts in Marketing', /\bno (?:marked )?conflicts?\b/i],
   ['Ranked by the share of metrics with no context written', null],
@@ -148,12 +148,12 @@ export const demoConversations = (cases: readonly DemoCase[] = demoCases): EvalC
   }))
 
 /**
- * Where plan-world.ts and the demo week differ, the demo week's facts: it publishes 21 items, not
+ * Where plan-world.ts and the demo week differ, the demo week's facts: it publishes 38 items, not
  * 22, and 3 of them need a recheck, not 2.
  */
 const DEMO_WEEK = new Map<Pattern, Pattern>([
-  ['2 of 22 context items', '3 of 21 context items'],
-  ['1 pair of 22 context items', '1 pair of 21 context items'],
+  ['2 of 22 context items', '3 of 38 context items'],
+  ['1 pair of 22 context items', '1 pair of 38 context items'],
 ])
 /** Items plan-world publishes that the demo week holds only as a suggestion: no reader may see one. */
 const SUGGESTED = ['Card payments in Spain failed from 14 to 16 October 2026']

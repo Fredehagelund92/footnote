@@ -174,7 +174,7 @@ describe("Ask's loop answer, state by state", () => {
     expect(buttons(gap, /^Write context for Orders in Poland$/)).toHaveLength(1)
     // An owner writes it: the button for who knows is for a reader who may only suggest.
     expect(buttons(gap, /^I know what happened/)).toHaveLength(0)
-    expect(text(el)).toMatch(/^.*0 of 21 published context items you can see apply/)
+    expect(text(el)).toMatch(/^.*0 of 38 published context items you can see apply/)
   })
 
   it('Stopped: one sentence first, then the plain read with its answer line and evidence', () => {

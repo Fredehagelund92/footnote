@@ -439,6 +439,36 @@ markets."
   across markets with different tax rules." Quote: "VAT rates are set by each market and differ
   between them." Source: `https://tax.example/vat-by-market`.
 
+### 10.3 Items about the other dimensions (18, `dimensionItems`)
+
+Everything above is about a market. `db/seed/fixtures/dimension-items.ts` holds 18 items written
+by hand about Product, Channel, Platform and Campaign, so the demo does not teach that context
+is only about where. Their counts by dimension: Product 6, Channel 4 to 6, Platform 4 and
+Campaign 4. Three also name a market beside another dimension (Marketplace in Germany, the
+Android app in the United States, and the Festival Season campaign in Germany), and one names a
+single campaign. They are spread over Sales, Marketing, Paid media and Customer value, and over
+the owners of each.
+
+- **History.** "Returns window is 60 days for Footwear and 30 days for Climbing" is in its third
+  version and replaces "Returns window is 30 days for every product", which is archived. Two more
+  items have a second version.
+- **A conflict.** "Footwear first-time buyers are final after 30 days" disagrees with the returns
+  window item, so the Context page has a pair beside the United Kingdom one of section 14.
+- **None is an issue and none is about Orders, Net revenue, Returns or Units sold.** The Ask
+  evaluation, the golden set and the Inbox's waiting suggestions read what is on those metrics:
+  an item there turns a "Not found" answer into "Partial" and adds a clash to a suggestion. These
+  items are on First-time buyers, New customers, Active customers, Average order value, Units per
+  order, Repeat purchase rate, Marketing spend, Return on ad spend, Discount cost and Cost per
+  acquisition.
+- **Where they are.** They take the last 18 places of the 1,500 generated items (a library of 100
+  or more), after every named id, so the library keeps its length and every other id is as it was.
+  The mock world (`src/web/api/mock/data/world.ts`) holds the same 18 by id, and the golden http
+  demo week reads them from there. `tests/web/mock/dimension-items.test.ts` holds the two alike,
+  item by item.
+- **Refreshing a hosted demo.** A database restored from a snapshot made before this change has
+  none of them: load the demo again (`loadDemo`) into a new database, make a new snapshot and
+  restore that.
+
 ## 11. The story facts on the show's path
 
 `db/seed/fixtures/story-facts.ts` holds 24 facts written by hand. Each replaces the words of a
@@ -613,6 +643,8 @@ the service's own API and MCP server, so a new install opens as the README shows
 - **A conflict.** Jon publishes "United Kingdom orders count store credit", Sofia Brandt publishes
   "United Kingdom orders are card and cash payments only", which says it disagrees with his. Agents
   get both with the Conflict line, and the conflict alert opens the conflict view.
+- **A second conflict.** The seed adds the footwear and returns window pair of section 10.3, with
+  its replaced item, beside the United Kingdom one.
 - **Suggestions that wait for the owners of Sales.** Ines Duarte's change to "Units sold excludes
   test accounts" (340 accounts, and the returns team's 28 from 1 October 2026), Maria's "Card
   payments in Spain failed from 14 to 16 October 2026", and Lars Dahl's suggestion to archive

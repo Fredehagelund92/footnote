@@ -59,7 +59,7 @@ describe("Ask's loop", () => {
     expect(a.state).toBe('conflict')
     expect(a.read?.[0]).toMatch(/^Looked up Orders and Norway, /)
     // What applies, out of what the person may read, said once by code.
-    expect(a.footer?.denominator).toBe('3 of 21 published context items you can see apply.')
+    expect(a.footer?.denominator).toBe('3 of 38 published context items you can see apply.')
     expect(a.reads?.map((r) => r.tool)).toEqual(['get_context', 'find_context'])
   })
 
@@ -208,7 +208,7 @@ describe("Ask's loop", () => {
       expect(a.state).toBeNull()
       expect(a.loop?.defined).toBeUndefined()
       expect(a.footer?.denominator).toBe(
-        'None of the 21 published context items you can see is cited.',
+        'None of the 38 published context items you can see is cited.',
       )
     } finally {
       decide = null
@@ -394,7 +394,7 @@ describe("Ask's loop on the rules' gaps (the retrieval test, 2026-11-10)", () =>
     expect(a.sources).toEqual(found.map((i) => i.id))
     expect(a.text).toContain('campaigns.[1] [2]')
     // A market with no metric reads every item about it, so the count says what applies.
-    expect(a.footer?.denominator).toBe('6 of 21 published context items you can see apply.')
+    expect(a.footer?.denominator).toBe('6 of 38 published context items you can see apply.')
   })
 
   it('under Not found, leaves out the words that only listed what it cited', async () => {

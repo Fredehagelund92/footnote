@@ -80,6 +80,8 @@ test("A member sends their own draft to the domain's owners, and can't publish w
 test('A draft opened as it is publishes from its own page, the same way', async ({ page }) => {
   await signInAs(page, 'Jon Abara')
   await go(page, '/context')
+  // The list shows the newest checks first and a draft was never checked, so it is searched for.
+  await page.getByRole('textbox', { name: 'Search context' }).fill('Black Friday 2026 orders')
   await titles(page).filter({ hasText: 'Black Friday 2026 orders' }).click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   // Nothing was changed, and still it can go: publishing its words is the change.

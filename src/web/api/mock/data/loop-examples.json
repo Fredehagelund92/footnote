@@ -7,7 +7,7 @@
       "sources": ["itm_0tmqp7o1"],
       "state": "grounded",
       "footer": {
-        "denominator": "1 of 21 published context items you can see applies.",
+        "denominator": "1 of 38 published context items you can see applies.",
         "notSeen": null,
         "stale": null
       },
@@ -226,7 +226,7 @@
       "sources": [],
       "state": "missing",
       "footer": {
-        "denominator": "0 of 21 published context items you can see apply; a wider read found 7.",
+        "denominator": "0 of 38 published context items you can see apply; a wider read found 7.",
         "notSeen": null,
         "stale": null
       },
@@ -582,7 +582,7 @@
       "sources": ["itm_spain_vat_in", "itm_spain_vat_out"],
       "state": "conflict",
       "footer": {
-        "denominator": "2 of 21 published context items you can see apply.",
+        "denominator": "2 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -753,7 +753,7 @@
       "sources": ["itm_pfet8zj3"],
       "state": "stale",
       "footer": {
-        "denominator": "1 of 21 published context items you can see is cited.",
+        "denominator": "1 of 38 published context items you can see is cited.",
         "notSeen": null,
         "stale": "“Regulator paused price promotions in Italy on 18 April 2026” may be out of date: its check date has passed."
       },
@@ -1079,7 +1079,7 @@
       "sources": ["itm_norway_stop", "itm_gift_card_only", "itm_gift_store_credit"],
       "state": "conflict",
       "footer": {
-        "denominator": "3 of 21 published context items you can see apply.",
+        "denominator": "3 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -2711,7 +2711,7 @@
       "sources": ["itm_gift_card_only", "itm_gift_store_credit"],
       "state": "conflict",
       "footer": {
-        "denominator": "2 of 21 published context items you can see apply.",
+        "denominator": "2 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -2947,7 +2947,7 @@
       "sources": ["itm_norway_stop"],
       "state": "conflict",
       "footer": {
-        "denominator": "3 of 21 published context items you can see apply.",
+        "denominator": "3 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -3148,7 +3148,7 @@
       "sources": [],
       "state": null,
       "footer": {
-        "denominator": "2 of 21 published context items you can see apply.",
+        "denominator": "2 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -3339,7 +3339,7 @@
       "sources": [],
       "state": null,
       "footer": {
-        "denominator": "0 of 21 published context items you can see apply.",
+        "denominator": "0 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -3557,7 +3557,7 @@
       "sources": [],
       "state": null,
       "footer": {
-        "denominator": "0 of 21 published context items you can see apply.",
+        "denominator": "0 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -3716,7 +3716,7 @@
       "sources": [],
       "state": null,
       "footer": {
-        "denominator": "None of the 21 published context items you can see is cited.",
+        "denominator": "None of the 38 published context items you can see is cited.",
         "notSeen": null,
         "stale": null
       },
@@ -4109,7 +4109,7 @@
       "sources": [],
       "state": null,
       "footer": {
-        "denominator": "0 of 21 published context items you can see apply.",
+        "denominator": "0 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -4629,7 +4629,7 @@
       "sources": ["itm_norway_stop", "itm_gift_card_only"],
       "state": "conflict",
       "footer": {
-        "denominator": "3 of 21 published context items you can see apply.",
+        "denominator": "3 of 38 published context items you can see apply.",
         "notSeen": null,
         "stale": null
       },
@@ -4888,7 +4888,7 @@
       "sources": [],
       "state": "missing",
       "footer": {
-        "denominator": "None of the 21 published context items you can see is cited.",
+        "denominator": "None of the 38 published context items you can see is cited.",
         "notSeen": null,
         "stale": null
       },
@@ -4978,7 +4978,7 @@
       "sources": [],
       "state": "missing",
       "footer": {
-        "denominator": "None of the 21 published context items you can see is cited.",
+        "denominator": "None of the 38 published context items you can see is cited.",
         "notSeen": null,
         "stale": null
       },
@@ -5141,7 +5141,7 @@
       "sources": [],
       "state": "missing",
       "footer": {
-        "denominator": "None of the 21 published context items you can see is cited.",
+        "denominator": "None of the 38 published context items you can see is cited.",
         "notSeen": null,
         "stale": null
       },
