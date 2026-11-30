@@ -40,7 +40,7 @@ export const hostingGroups = [
   {
     id: 'service',
     title: 'The service',
-    description: 'How it runs: its mode, its address and how much it logs.',
+    description: 'How it runs: its mode, its address, how much it logs and its background jobs.',
     doc: 'configuration',
     guide: 'Service settings',
     variables: [
@@ -52,6 +52,11 @@ export const hostingGroups = [
       { key: 'HOST', name: 'Address it listens on' },
       { key: 'PORT', name: 'Port it listens on' },
       { key: 'LOG_LEVEL', name: 'How much it writes to its log' },
+      {
+        key: 'FOOTNOTE_JOBS',
+        name: 'Background jobs',
+        hint: 'off runs none: syncs, checks and clean-up wait.',
+      },
     ],
   },
   {

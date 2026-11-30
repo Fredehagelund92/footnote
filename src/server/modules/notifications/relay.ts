@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises'
+import type { FastifyInstance } from 'fastify'
 import pg from 'pg'
 import type { Logger } from 'pino'
 import type { Database } from '../../db/database.ts'
@@ -12,6 +13,7 @@ import type { ScheduledJob } from '../jobs/index.ts'
  * In the service the relay runs on the insert trigger's NOTIFY (`cl_events`) and every five
  * seconds. The scheduled
  * `outbox.relay` job repeats it every minute, so the watchdog notices when events stop moving.
+ * Where neither runs (FOOTNOTE_JOBS=off, and the Vercel function), it runs once after each change.
  */
 
 const batchSize = 200
@@ -33,6 +35,26 @@ export async function relayOutbox(database: Database): Promise<RelayPass> {
     total.delivered += pass!.delivered
     if (pass!.relayed < batchSize) return total
   }
+}
+
+const reads = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+/** Whether a request may have changed something: any method but a read, under /api/. */
+export function mayChange(method: string | undefined, url: string | undefined): boolean {
+  return !reads.has(method ?? 'GET') && (url ?? '').startsWith('/api/')
+}
+
+/**
+ * Relays the outbox once after each answer to a change, for a process that runs no relay of its
+ * own, so the inbox items the change made still arrive.
+ */
+export function relayAfterChanges(app: FastifyInstance, database: Database, logger: Logger): void {
+  app.addHook('onResponse', async (request) => {
+    if (!mayChange(request.method, request.url)) return
+    await relayOutbox(database).catch((error: unknown) =>
+      logger.error({ err: error }, 'outbox relay failed'),
+    )
+  })
 }
 
 export const outboxRelayJob: ScheduledJob = {

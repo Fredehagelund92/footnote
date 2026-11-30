@@ -45,6 +45,7 @@ const readers: Record<Shown, Reader> = {
   HOST: (e) => e.HOST,
   PORT: (e) => String(e.PORT),
   LOG_LEVEL: (e) => e.LOG_LEVEL,
+  FOOTNOTE_JOBS: (e) => e.FOOTNOTE_JOBS,
   FOOTNOTE_AUTH: (_, c) => c.auth,
   FOOTNOTE_DEV_PEOPLE_FILE: (e) => e.FOOTNOTE_DEV_PEOPLE_FILE ?? null,
   FOOTNOTE_OIDC_ISSUER: (e) => address(e.FOOTNOTE_OIDC_ISSUER),

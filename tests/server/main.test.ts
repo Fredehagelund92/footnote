@@ -63,6 +63,23 @@ describe('the service entry point', { timeout: 30_000 }, () => {
     expect(ready).toBeLessThan(server.output().indexOf('Server listening'))
   })
 
+  it('with FOOTNOTE_JOBS=off, starts neither the job runner nor the outbox relay', async () => {
+    const server = start({
+      DATABASE_URL: 'postgres://127.0.0.1:1/context_layer_none',
+      PORT: '0',
+      FOOTNOTE_JOBS: 'off',
+    })
+    const url = await server.listening
+    expect((await fetch(`${url}/health`)).status).toBe(200)
+    server.child.kill('SIGTERM')
+    expect(await server.exited).toBe(0)
+    const output = server.output()
+    expect(output).toContain('"jobs":"off"')
+    // Both would try the unreachable database at once, and say so.
+    expect(output).not.toContain('job runner')
+    expect(output).not.toContain('outbox listener')
+  })
+
   it('refuses to start with invalid configuration and says why', async () => {
     const server = start({ NODE_ENV: 'production', DATABASE_URL: 'postgres://localhost/x' })
     expect(await server.exited).toBe(1)

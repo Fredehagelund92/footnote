@@ -65,6 +65,10 @@ const envSchema = z
     HOST: z.string().default('127.0.0.1'),
     PORT: z.coerce.number().int().min(0).max(65_535).default(3000),
     LOG_LEVEL: z.enum(logLevels).default('info'),
+    // `off` starts neither the job runner nor the outbox relay's listener, for a host that pauses
+    // the service between requests. Inbox items still arrive: the outbox is relayed after each
+    // change. Scheduled jobs never run (docs/configuration.md).
+    FOOTNOTE_JOBS: z.enum(['on', 'off']).default('on'),
     DATABASE_URL: z.url({
       protocol: /^postgres(?:ql)?$/,
       error: 'Expected a PostgreSQL URL such as postgres://localhost:5432/context_layer_dev',
@@ -379,6 +383,8 @@ export interface Config {
   host: string
   port: number
   logLevel: LogLevel
+  /** FOOTNOTE_JOBS: whether this process runs the job runner and the outbox relay's listener. */
+  jobs: boolean
   databaseUrl: string
   databaseServeUrl: string
   mcpResourceUrl: string
@@ -467,6 +473,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     host: env.HOST,
     port: env.PORT,
     logLevel: env.LOG_LEVEL,
+    jobs: env.FOOTNOTE_JOBS === 'on',
     databaseUrl: env.DATABASE_URL,
     databaseServeUrl: env.DATABASE_URL_SERVE ?? servingUrl(env.DATABASE_URL),
     mcpResourceUrl: env.MCP_RESOURCE_URL,

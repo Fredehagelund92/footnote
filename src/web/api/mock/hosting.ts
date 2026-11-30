@@ -20,6 +20,7 @@ const secret: Omit<HostingValue, 'key'> = { value: null, secret: true, source: '
 const DEFAULTS: Record<string, string | null> = {
   PORT: '3000',
   LOG_LEVEL: 'info',
+  FOOTNOTE_JOBS: 'on',
   FOOTNOTE_OIDC_REDIRECT_URL: `${APP_URL}/api/v1/auth/oidc/callback`,
   FOOTNOTE_OIDC_SCOPES: 'openid email profile',
   FOOTNOTE_OIDC_GROUPS_CLAIM: 'groups',

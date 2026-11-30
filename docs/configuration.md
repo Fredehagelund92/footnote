@@ -17,12 +17,13 @@ An Admin sees what you set in the app, read only, in **Settings**, **Hosting**: 
 
 ## The service
 
-| Setting     | Default       | What it does                                                               |
-| ----------- | ------------- | -------------------------------------------------------------------------- |
-| `NODE_ENV`  | `development` | `development`, `test` or `production`. The service image sets `production` |
-| `HOST`      | `127.0.0.1`   | The address it listens on                                                  |
-| `PORT`      | `3000`        | The port it listens on                                                     |
-| `LOG_LEVEL` | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`             |
+| Setting         | Default       | What it does                                                                                                                                                                                                                           |
+| --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`      | `development` | `development`, `test` or `production`. The service image sets `production`                                                                                                                                                             |
+| `HOST`          | `127.0.0.1`   | The address it listens on                                                                                                                                                                                                              |
+| `PORT`          | `3000`        | The port it listens on                                                                                                                                                                                                                 |
+| `LOG_LEVEL`     | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`                                                                                                                                                                         |
+| `FOOTNOTE_JOBS` | `on`          | `off` runs no background jobs, for a host that pauses the service between requests. Inbox items still arrive after each change. Syncs, checks and clean-up wait, and next month's log partitions are [added by hand](vercel.md#agents) |
 
 ## The database
 
