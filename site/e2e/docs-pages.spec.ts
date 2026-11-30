@@ -74,6 +74,25 @@ test("the sidebar shows each of the app's places as one row, and its pages while
   await expect(page).toHaveURL(/\/docs\/ask-a-question\/$/)
 })
 
+test('a question opens to its answer by mouse and by keyboard, and a link to it opens it', async ({
+  page,
+}) => {
+  await page.goto('/docs/ask-a-question/')
+  const question = page.locator('details.footnote-question').filter({
+    has: page.getByRole('heading', { name: 'Can I suggest the right words?' }),
+  })
+  const answer = question.getByText('Suggest the right words starts from')
+  await expect(answer).toBeHidden()
+  await question.locator('summary').click()
+  await expect(answer).toBeVisible()
+  await question.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(answer).toBeHidden()
+
+  await page.goto('/docs/ask-a-question/#how-do-i-say-an-answer-is-wrong')
+  await expect(page.getByText('Under each answer, Good answer and Bad answer')).toBeVisible()
+})
+
 for (const { words, first } of [
   { words: 'install', first: 'Try the demo' },
   { words: 'quick start', first: 'Try the demo' },

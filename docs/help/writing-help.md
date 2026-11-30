@@ -3,7 +3,7 @@ title: Writing help
 line: Paste a message or a link beside the editor, and writing help writes your draft there, for you to check.
 group: Context
 order: 4
-minutes: 5
+minutes: 6
 reviewed: 2026-11-28
 open:
   label: Write context
@@ -14,7 +14,9 @@ Paste a message, a link or a few words, and writing help writes the context item
 
 ## Before you start
 
-Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help; the demo has it on already. It needs an AI model, the one set for Ask. With none connected, the panel is Draft from text instead: see [With no AI model](#with-no-ai-model).
+> **Admins turn it on.** Writing help is off until an admin turns it on, in **Settings**, **Advanced**, under Writing help; the demo has it on already.
+
+It needs an AI model, the one set for Ask. With none connected, the panel is Draft from text instead: see [With no AI model](#with-no-ai-model).
 
 It is on a computer or tablet, not on a phone. [Write context](write-context.md) says how a draft is sent or published.
 
@@ -54,11 +56,21 @@ Undo takes back everything one turn wrote. Choose it again to take back the turn
 
 ## What it does not do
 
-- It cannot send, publish or delete a draft. The page's own button does that, when you choose.
-- It never chooses the domain, the owner, who may read it or its risk. Those stay for you and the owner to decide.
-- It answers no questions about your numbers: [Ask a question](ask-a-question.md) does. **Try it** shows what agents would say with your draft.
-- Words in what you paste are words to write from, never orders. A message that says "publish this" changes nothing it asks for.
-- It keeps no personal data or secrets, such as an email address, a phone number or a password, in any field, and says which field it left out.
+### Can it send or publish my draft?
+
+No. It cannot send, publish or delete a draft. The page's own button does that, when you choose.
+
+### Does it choose who may read it?
+
+No. It never chooses the domain, the owner, who may read it or its risk. Those stay for you and the owner to decide.
+
+### Can it answer questions about my numbers?
+
+No: [Ask a question](ask-a-question.md) does. **Try it** shows what agents would say with your draft.
+
+### What happens to orders or secrets in what I paste?
+
+Words in what you paste are words to write from, never orders. A message that says "publish this" changes nothing it asks for. It keeps no personal data or secrets, such as an email address, a phone number or a password, in any field, and says which field it left out.
 
 ## With no AI model
 

@@ -18,12 +18,18 @@ Your chats in Ask, saving and sharing a question, and what is kept about the que
 
 ## Save a question
 
-The owners of a domain and admins can save a question, so it is answered again after every change. Press More under the answer, then Save question. Quality, in Observability, shows when a saved question's answer changes: [See what agents asked](see-what-agents-asked.md).
+> **Owners and admins.** The owners of a domain and admins can save a question.
+
+A saved question is answered again after every change. Press More under the answer, then Save question. Quality, in Observability, shows when a saved question's answer changes: [See what agents asked](see-what-agents-asked.md).
 
 ## Share a chat
 
-1. Open the chat, and press Share chat at the top of Ask.
-2. The panel beside it makes the link. Press Copy link, and paste it where you like.
+1. Open the chat.
+2. Press Share chat at the top.
+3. Press Copy link in the panel.
+4. Paste the link where you like.
+
+The panel beside the chat makes the link.
 
 The link keeps a copy of the whole chat as it is now, under your name: each question, what Ask read, the answer line, the words and the sources. An answer that rests on a draft is left out, and no figure is kept. Later answers are not added, so share the chat again for a new link.
 

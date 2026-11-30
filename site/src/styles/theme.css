@@ -663,6 +663,61 @@ h1#_top {
   color: var(--fg);
 }
 
+/*
+  A question that opens to its answer (lib/remark-footnote-docs.ts): one row a question, between
+  hairlines, its heading in the size of the page's words after Starlight's caret, which turns as it
+  opens, and the answer set in under it.
+*/
+.sl-markdown-content .footnote-question {
+  border-inline-start: 0;
+  border-bottom: 1px solid var(--line);
+  padding-inline-start: 0;
+}
+
+.sl-markdown-content :not(.footnote-question) + .footnote-question {
+  border-top: 1px solid var(--line);
+}
+
+.sl-markdown-content .footnote-question + .footnote-question {
+  margin-top: 0;
+}
+
+.sl-markdown-content .footnote-question > summary,
+.sl-markdown-content .footnote-question[open] > summary {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-block: 0.875rem;
+  padding-inline-start: 0;
+  color: var(--fg-3);
+}
+
+.sl-markdown-content .footnote-question > summary::before {
+  flex: none;
+  margin-inline: 0 0.5rem;
+}
+
+.sl-markdown-content .footnote-question > summary:hover {
+  color: var(--fg);
+}
+
+.sl-markdown-content .footnote-question > summary > :is(h3, h4) {
+  margin: 0;
+  color: var(--fg);
+  font-size: 1rem;
+  font-weight: 510;
+  line-height: 1.5;
+}
+
+.sl-markdown-content .footnote-answer {
+  padding-bottom: 1rem;
+  padding-inline-start: 1.75rem;
+}
+
+.sl-markdown-content .footnote-answer > :first-child {
+  margin-top: 0;
+}
+
 .sl-markdown-content blockquote:not(.footnote-note) {
   border: 0;
   border-left: 1px solid var(--line-2);

@@ -12,7 +12,11 @@ open:
 
 Context holds the short notes your team writes about the numbers, each one checked by its owner.
 
-![The context item Online sales to Norway stopped on 4 August 2026, as its page shows it: its text, the line it quotes from the customs notice, its domain, owners and when it was last checked, its source, and beside it what it links to and its history.](../images/docs/item-light.webp)
+![The context item Online sales to Norway stopped on 4 August 2026, as its page shows it. A label, Who checked it, and when, marks the line at its foot: Sales, owned by Jon Abara and Sofia Brandt, checked 3 Oct 2026.](../images/docs/hub-context-light.webp)
+
+## Overview
+
+A context item is one short note about a number: what happened, where it applies, from when, and who checked it. Anyone in the workspace can write one. The owners of its domain publish it, and agents read only what is published.
 
 ## What a context item is
 
@@ -40,6 +44,8 @@ A new context item starts as an Event. Pick another kind under Kind when it is o
 ## An example
 
 The demo's item about the stop in Norway, owned by Sales, has every part. Here its dates leave out the year.
+
+![The context item Online sales to Norway stopped on 4 August 2026, as its page shows it: its text, the line it quotes from the customs notice, its domain, owners and when it was last checked, its source, and beside it what it links to and its history.](../images/docs/item-light.webp)
 
 | Part                    | In the example                                                                                                                                                              |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

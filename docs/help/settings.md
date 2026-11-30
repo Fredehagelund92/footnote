@@ -12,9 +12,15 @@ open:
 
 Settings is where admins set up the workspace, its connections and what agents may do.
 
-## What is in Settings
+![Integrations in Settings, with a definitions tool and a documents tool connected. A label, When each tool was last read, marks the first one's line, which says when it was read and when it is read next.](../images/docs/hub-settings-light.webp)
 
-Settings opens from the foot of the sidebar. An admin sees seven sections in three groups. Anyone else sees Agents and access, where they see and disconnect the agents they connected, and an owner also sees Domains and owners and People.
+## Overview
+
+Settings opens from the foot of the sidebar, in seven sections in three groups: Workspace, Connections and System. It holds what is set once for the whole workspace, such as the tools definitions come from, rather than the context people write.
+
+> **Who sees what.** An admin sees every section. Anyone else sees Agents and access, where they see and disconnect the agents they connected, and an owner also sees Domains and owners and People.
+
+## What is in Settings
 
 | Section            | What it holds                                                                                      |
 | ------------------ | -------------------------------------------------------------------------------------------------- |

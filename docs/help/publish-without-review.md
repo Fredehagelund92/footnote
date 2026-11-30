@@ -44,13 +44,15 @@ Switching it off again turns off every agent that publishes without review, at o
 
 ## Let an agent publish in your domain
 
-Owners of the domain only. An admin who does not own the domain cannot set one.
+> **Owners of the domain only.** An admin who does not own the domain cannot set one.
 
 1. Open **Settings**, **Domains and owners**, then your domain.
-2. Under Without review, choose **Let an agent publish without review**.
-3. Choose the agent. The list has the agents that sent suggestions to the domain in the last 90 days, with how many were published.
-4. Choose the most it may publish in a day, and say why. The history log keeps your reason.
+2. Choose **Let an agent publish without review**.
+3. Choose the agent.
+4. Choose a daily limit, and say why.
 5. Choose **Let it publish**.
+
+The choice is under Without review on the domain's page. The list of agents has those that sent suggestions to the domain in the last 90 days, with how many were published. The limit is the most it may publish in a day, and the history log keeps your reason.
 
 Setting it again for the same agent and domain replaces what you set before.
 

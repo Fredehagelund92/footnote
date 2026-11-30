@@ -45,6 +45,25 @@ describe('the remark plugin', () => {
     expect(quote!.data).toBeUndefined()
   })
 
+  it('folds a heading that asks a question, with what follows it, into a question that opens', () => {
+    const tree = read(
+      '## When it goes wrong\n\n### Why is it empty?\n\nIt cannot read it.\n\nSo it stops.\n\n### Plain heading\n\nWords.',
+    )
+    const [section, question, plain] = tree.children
+    expect(section).toMatchObject({ type: 'heading', depth: 2 })
+    expect(drawn(question)).toEqual({
+      hName: 'details',
+      hProperties: { className: ['footnote-question'] },
+    })
+    const [summary, answer] = (question as Paragraph).children as unknown as Paragraph[]
+    expect(drawn(summary)?.hName).toBe('summary')
+    // The heading stays a heading, so the page keeps its address, and the answer holds both paragraphs.
+    expect(summary!.children[0]).toMatchObject({ type: 'heading', depth: 3 })
+    expect(drawn(answer)?.hProperties).toEqual({ className: ['footnote-answer'] })
+    expect(answer!.children).toHaveLength(2)
+    expect(plain).toMatchObject({ type: 'heading', depth: 3 })
+  })
+
   it('tells each cell of a table its column, for a phone, which has no heading row', () => {
     const tree = fromMarkdown('| Job | When |\n| --- | ---- |\n| `a.b` | Daily |', {
       extensions: [gfm()],

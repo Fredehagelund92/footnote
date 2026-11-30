@@ -16,7 +16,9 @@ General is where an admin says what the business is about, for Ask and agents to
 
 ## About our business
 
-One or two sentences on what the company does: what you sell, to whom, where and through which channels. Ask reads it with every question, and an agent when it connects, as background, never as a source. An agent connected now gets a change when it next connects. An admin writes it in **Settings**, then **General**, under About our business, in up to 500 characters.
+One or two sentences on what the company does: what you sell, to whom, where and through which channels. Ask reads it with every question, and an agent when it connects, as background, never as a source. An agent connected now gets a change when it next connects.
+
+> **Admins write it.** An admin writes it in **Settings**, then **General**, under About our business, in up to 500 characters.
 
 Leave out numbers, dates, deals, legal conclusions, secrets and personal data. Figures, deals, dates and what happened in a market are context items, and the rest stays out.
 
