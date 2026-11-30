@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Kpi } from '@/components/obs/controls'
 import { dayLabel } from '@/model/observability'
 

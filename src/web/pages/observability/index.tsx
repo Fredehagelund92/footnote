@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Page } from '@/components/site-header'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { FramePage } from '@/components/footnote/frame'
