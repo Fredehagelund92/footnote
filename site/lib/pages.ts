@@ -35,6 +35,21 @@ export const siteGroups = [
 ] as const
 export type SiteGroup = (typeof siteGroups)[number]
 
+/**
+  The app's places that are hubs: the first page of each, by order, is the place's own page, named
+  as the place, and the group's other pages are its children. The sidebar draws the hub as one row
+  that leads to it, with its children under it while one of them is read (src/components/
+  Sidebar.astro), so the place's name is a page and never a label over a row of the same name.
+*/
+export const hubGroups: readonly SiteGroup[] = [
+  'Ask',
+  'Context',
+  'Inbox',
+  'Definitions',
+  'Agents',
+  'Settings',
+]
+
 /** The second half of the sidebar: one labelled group that holds these, closed until one is open. */
 export const runAndExtend = 'Run and extend'
 export const runAndExtendGroups: readonly SiteGroup[] = [
@@ -49,26 +64,31 @@ export const publishedPages = [
   'help/what-it-is',
   'try-the-demo',
   'help/set-up-your-workspace',
-  'help/connect-an-agent',
   'help/ask-a-question',
   'help/answer-lines',
   'help/privacy',
+  'help/context',
   'help/write-context',
   'help/write-with-your-agent',
   'help/writing-help',
-  'help/review-a-suggestion',
-  'help/keep-context-up-to-date',
-  'help/when-nothing-is-written-yet',
-  'help/decide-a-conflict',
-  'help/definitions-and-synonyms',
-  'help/publish-without-review',
   'help/domains-and-owners',
+  'help/inbox',
+  'help/review-a-suggestion',
+  'help/publish-without-review',
+  'help/when-nothing-is-written-yet',
+  'help/keep-context-up-to-date',
+  'help/decide-a-conflict',
+  'help/definitions',
+  'help/synonyms',
+  'help/metric-variants',
+  'help/agents',
+  'help/connect-an-agent',
+  'help/tools',
+  'help/settings',
   'help/integrations',
   'help/see-what-agents-asked',
-  'help/metric-variants',
-  'help/how-agents-use-it',
+  'help/general',
   'prove',
-  'help/tools',
   'reference/connect-by-hand',
   'reference/http-api',
   'where-to-run',

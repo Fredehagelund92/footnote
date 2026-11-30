@@ -8,7 +8,7 @@ reviewed: 2026-11-30
 
 2026-11-30
 
-Under Context about on a definition's page and in its side panel, each item is one line: its icon and its title. When the list is wide enough the line also shows the item's domain and tags, without the definition's own name. In the side panel and on a phone it is the plain line. See [Definitions](definitions-and-synonyms.md#a-definitions-page).
+Under Context about on a definition's page and in its side panel, each item is one line: its icon and its title. When the list is wide enough the line also shows the item's domain and tags, without the definition's own name. In the side panel and on a phone it is the plain line. See [Definitions](definitions.md#a-definitions-page).
 
 ## The Inbox fits more cards on a screen
 
@@ -50,7 +50,7 @@ A dashed circle marks a day agents asked about something nothing is written for.
 
 The side panel that opens a definition beside Context, Ask and the Inbox now reads like its page: what it means first, in large words, its other names in one line with Add a name, a metric's Built from tree, the context about it, then the same closed rows.
 
-A family's Variants row there shows the values its variants hold, with the usual variant, which an owner can change. See [Definitions and synonyms](definitions-and-synonyms.md#a-definitions-page).
+A family's Variants row there shows the values its variants hold, with the usual variant, which an owner can change. See [Definitions](definitions.md#a-definitions-page).
 
 ## Writing help opens beside a new item
 
@@ -88,7 +88,7 @@ Ask and your agent's tools use the new names too, and nothing you stored changed
 
 A definition's page shows what it means first, in large words, with one line on where the words come from. Its other names are one line under them, with Add a name.
 
-A metric's Built from tree stays open. Variants, How it is built, Where it comes from and History are closed rows, each with a few words on what it holds. A family's page reads its values in the sentence, such as in EUR or USD, and lists up to ten variants one a line. See [Definitions and synonyms](definitions-and-synonyms.md#a-definitions-page).
+A metric's Built from tree stays open. Variants, How it is built, Where it comes from and History are closed rows, each with a few words on what it holds. A family's page reads its values in the sentence, such as in EUR or USD, and lists up to ten variants one a line. See [Definitions](definitions.md#a-definitions-page).
 
 ## A source with no link
 
@@ -245,7 +245,7 @@ G then a letter goes to a place: I the Inbox, A Ask, C Context, D Definitions an
 
 2026-11-25
 
-A metric built from others shows them as a small tree, on its page and in the side panel, with the metrics they are built from in turn. Each line counts the published context about that metric, so you can see where something is written. See [Definitions](definitions-and-synonyms.md#what-a-metric-is-built-from).
+A metric built from others shows them as a small tree, on its page and in the side panel, with the metrics they are built from in turn. Each line counts the published context about that metric, so you can see where something is written. See [Definitions](definitions.md#what-a-metric-is-built-from).
 
 ## Lists keep their view, and Back goes back
 
@@ -259,7 +259,7 @@ Moving through the Inbox with J and K no longer adds a Back step, so leaving the
 
 2026-11-25
 
-Share chat, at the top of Ask, makes one link to a copy of the whole chat, under your name. Only people signed in can open it, each source only if they may read it, and it lasts 90 days. Stop sharing is in History. An answer no longer has a Share of its own. See [Share a chat](ask-a-question.md#share-a-chat).
+Share chat, at the top of Ask, makes one link to a copy of the whole chat, under your name. Only people signed in can open it, each source only if they may read it, and it lasts 90 days. Stop sharing is in History. An answer no longer has a Share of its own. See [Share a chat](privacy.md#share-a-chat).
 
 ## Test a tool from its page
 
@@ -343,7 +343,7 @@ A metric in USD worked out from its EUR twin is a family by Currency when its ra
 
 2026-11-21
 
-A metric's page now says what it is built from, read from your dbt project: a ratio's two metrics and a derived metric's inputs, each a link, and the columns its calculation reads. Each input says which metrics use it. See [Definitions](definitions-and-synonyms.md#what-a-metric-is-built-from).
+A metric's page now says what it is built from, read from your dbt project: a ratio's two metrics and a derived metric's inputs, each a link, and the columns its calculation reads. Each input says which metrics use it. See [Definitions](definitions.md#what-a-metric-is-built-from).
 
 ## Families of metrics
 

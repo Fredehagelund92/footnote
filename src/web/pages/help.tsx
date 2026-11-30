@@ -189,7 +189,7 @@ function HowAgentsUseIt({ q }: { q: string }) {
         ))}
       </ul>
       <div className="border-t px-4 py-3 text-sm md:px-5">
-        <Ext href={docHref('how-agents-use-it')}>Read how agents use it</Ext>
+        <Ext href={docHref('agents')}>Read how agents use it</Ext>
       </div>
     </FrameSection>
   )

@@ -14,7 +14,7 @@ export const docsFolder = 'docs/help'
 
 /**
  * The groups of the docs' tree, in order: the app's own places (Get started, then Ask, Context,
- * Inbox, Definitions, Agents and Settings), and the reference pages.
+ * Inbox, Definitions, Agents and Settings). Each place's first page is the place's own, its hub.
  */
 export const docGroups = [
   'Get started',
@@ -24,7 +24,6 @@ export const docGroups = [
   'Definitions',
   'Agents',
   'Settings',
-  'Reference',
 ] as const
 export type DocGroup = (typeof docGroups)[number]
 

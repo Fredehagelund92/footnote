@@ -2,9 +2,9 @@
 title: Nothing written yet
 line: The Inbox card a question with no answer raises, and how to write the context, check a draft or close it.
 group: Inbox
-order: 3
-minutes: 4
-reviewed: 2026-11-29
+order: 4
+minutes: 6
+reviewed: 2026-11-30
 open:
   label: Open the Inbox
   href: /inbox
@@ -20,7 +20,7 @@ An agent that may send suggestions also asks the person, once for a topic, wheth
 
 A card is about one topic: a metric, the values asked about, such as a market, and the month. It comes when agents' questions about it find nothing 5 or more times in 7 days, a number an admin can change in Alerts.
 
-While fewer than five people have signed in, it comes at the first question that finds nothing, or that an agent reports as wrong or missing: on a workspace that new, a count points to nobody you don't already know. When someone presses Tell the owner on a Not found answer in Ask, the card says so: [Ask a question](ask-a-question.md#when-nothing-is-written).
+While fewer than five people have signed in, it comes at the first question that finds nothing, or that an agent reports as wrong or missing: on a workspace that new, a count points to nobody you don't already know. When someone presses Tell the owner on a Not found answer in Ask, the card says so: [When you ask and nothing is written](#when-you-ask-and-nothing-is-written).
 
 A word someone told an admin about from Ask, because no metric or context item uses it, comes to the admins as a card titled with that word.
 
@@ -59,3 +59,21 @@ Only people who can sign in can answer. With company sign-in, an admin can map a
 Undo is offered for a few seconds as the card closes. A card you answered is under All, as Done. If a publish that covered a card is undone, the card comes back.
 
 Once an item covers the topic, a question about it is answered from that item. If the item ever needs a look, its card is under Needs a recheck: [Keep context up to date](keep-context-up-to-date.md).
+
+## When you ask and nothing is written
+
+A Not found answer in Ask means nothing is written about it yet, and a card under it says what is missing. If you do not own that domain, Tell the owner sends the owners what you asked about and the dates, never your words. It waits in their Inbox as a card under Nothing written yet, where they can write it.
+
+If you know what happened, I know what happened opens a new context item about it, which you send to the owners as a suggestion. It waits for them, and no AI agent gets your words until an owner publishes them.
+
+When Ask finds no metric or context item that uses a word at all, Tell an admin sends the admins that word alone, never your question. If you are an admin or own a domain, Add the word to Definitions opens a new term with the word already in it.
+
+### Not published yet
+
+When nothing published covers your question, Ask also looks in your own drafts and in the suggestions waiting for review that you may open. A draft is yours alone. A suggestion waiting for review is open to the person who sent it, the owners of its domain and admins.
+
+What it finds shows in a block of its own under the answer, Not published yet, in place of the card: each item with its state, its domain, who wrote it and the day.
+
+None of it is part of the answer. It is not final, it is never a source, and agents don't get it until an owner publishes it. Under the items, one sentence may say what they would mean if published as written.
+
+Open the draft opens your draft, and Review opens a suggestion that waits for you to decide. Anyone who may not open them sees no block at all, and a shared chat leaves it out.

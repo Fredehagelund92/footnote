@@ -2,7 +2,7 @@
 title: Rechecks
 line: The Inbox cards for a context item that needs a recheck or was reported, and the ways to answer each.
 group: Inbox
-order: 4
+order: 5
 minutes: 4
 reviewed: 2026-11-29
 open:

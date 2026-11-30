@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { linkContext, resolveLink } from '../lib/links.ts'
 import {
+  hubGroups,
   publishedPages,
   shownGroups,
   sidebar,
@@ -68,10 +69,18 @@ describe('the pages of the site', () => {
   it('give every row of the sidebar a short label that names no clash', () => {
     const labels = pages.filter((page) => page.group).map((page) => page.title)
     expect(new Set(labels).size).toBe(labels.length)
-    // The shortened ones: the three that the report counted at four words or more are exceptions
-    // that name the app's own words.
+    // The shortened ones: the two at four words or more are exceptions that name the app's own words.
     const long = labels.filter((label) => label.split(' ').length > 3)
-    expect(long).toEqual(['Set up your workspace', 'Write with your agent', 'How agents use it'])
+    expect(long).toEqual(['Set up your workspace', 'Write with your agent'])
+  })
+
+  it("give each of the app's places a hub, its first page, named as the place", () => {
+    for (const group of hubGroups) {
+      const [hub, ...children] = pages.filter((page) => page.group === group)
+      expect(hub?.title).toBe(group)
+      expect(children.length).toBeGreaterThan(0)
+    }
+    expect(hubGroups).toEqual(['Ask', 'Context', 'Inbox', 'Definitions', 'Agents', 'Settings'])
   })
 
   it('skip a group that has no published page', () => {
@@ -85,7 +94,6 @@ describe('the pages of the site', () => {
       'Definitions',
       'Agents',
       'Settings',
-      'Reference',
     ])
     const labels = sidebar(onlyHelp).map((group) => 'label' in group && group.label)
     expect(labels).not.toContain('Run the service')

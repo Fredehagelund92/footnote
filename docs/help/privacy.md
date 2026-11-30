@@ -1,13 +1,35 @@
 ---
-title: Privacy
-line: What is kept about questions, what is never kept, and who can see a chat.
+title: Chats and privacy
+line: Your chats in Ask, saving and sharing a question, and what is kept about the questions people and agents ask.
 group: Ask
 order: 3
-minutes: 2
-reviewed: 2026-11-25
+minutes: 3
+reviewed: 2026-11-30
+open:
+  label: Open Ask
+  href: /ask
 ---
 
-What is kept about the questions agents ask, what is never kept, and who can see a chat.
+Your chats in Ask, saving and sharing a question, and what is kept about the questions people and agents ask.
+
+## Your chats
+
+**History** lists your chats, newest first, with a search. Each new chat is a row of its own, even when it asks a question you asked before. Only you see them. They are kept in this browser, so they do not follow you to another device, and they go when you sign out.
+
+## Save a question
+
+The owners of a domain and admins can save a question, so it is answered again after every change. Press More under the answer, then Save question. Quality, in Observability, shows when a saved question's answer changes: [See what agents asked](see-what-agents-asked.md).
+
+## Share a chat
+
+1. Open the chat, and press Share chat at the top of Ask.
+2. The panel beside it makes the link. Press Copy link, and paste it where you like.
+
+The link keeps a copy of the whole chat as it is now, under your name: each question, what Ask read, the answer line, the words and the sources. An answer that rests on a draft is left out, and no figure is kept. Later answers are not added, so share the chat again for a new link.
+
+Only people signed in to your workspace can open it. Each source opens as it is today, and only for people who may read it. Where someone may not read a source, they see only the question and its answer line, not the words or what Ask read.
+
+A link lasts 90 days. In History, a shared chat says until when. Press Stop sharing there, and the link opens nothing. A link whose chat is no longer in this browser is listed under Shared links. An admin can turn sharing off for everyone.
 
 ## What agents' questions leave behind
 
@@ -27,10 +49,8 @@ Those counts hold no words and no names, and a count under 5 reads "Fewer than 5
 
 Words are kept only when a person sends or keeps something on purpose: a suggestion, a report, or a saved question. They carry that person's name, so the owner knows who to ask. A saved question is kept for its domain, and its owners and admins see it in Quality.
 
-## Comments and chats
+## Comments and questions in Ask
 
-Comments are for people: agents never read or write them. Agents read only published context, as [How agents use it](how-agents-use-it.md) says. Your chats in Ask are yours, and only you can see them. They are kept in your browser, so they do not follow you to another device, and they leave it when you sign out.
-
-When you share a chat, a copy of it is kept under your name for 90 days, or until you stop sharing it: each question, what Ask read, the answer line, the words and the sources, never a figure. People signed in to your workspace can open it, each source only if they may read it: [Share a chat](ask-a-question.md#share-a-chat).
+Comments are for people: agents never read or write them. Agents read only published context, as [Agents](agents.md) says.
 
 When you ask about the records in Ask, such as what was created this week, only which kind of question it was is counted, each week. Never your words, and never who asked.

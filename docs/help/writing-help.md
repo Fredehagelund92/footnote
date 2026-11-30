@@ -2,7 +2,7 @@
 title: Writing help
 line: Paste a message or a link beside the editor, and writing help writes your draft there, for you to check.
 group: Context
-order: 3
+order: 4
 minutes: 5
 reviewed: 2026-11-28
 open:

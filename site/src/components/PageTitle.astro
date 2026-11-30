@@ -1,15 +1,32 @@
 ---
 import Default from '@astrojs/starlight/components/PageTitle.astro'
 import { sitePageMarkdown } from '../../lib/llms.ts'
+import { parentOf } from '../../lib/menu.ts'
 import { readSettings } from '../../lib/settings.ts'
 
 /*
   The page's title, and beside it a button that copies the page as Markdown, as llms-full.txt gives
   it, for a reader who hands the page to an agent. The Markdown is in the page itself, so copying
   needs no request. The docs' home is no page of Markdown, so it has no button.
+
+  Over the title, a breadcrumb of two: where the page sits in the sidebar, its place's hub or the
+  label of its group, then the page. It is there on a phone too, where the sidebar is not.
 */
-const markdown = sitePageMarkdown(readSettings(process.env), Astro.locals.starlightRoute.entry.id)
+const route = Astro.locals.starlightRoute
+const markdown = sitePageMarkdown(readSettings(process.env), route.entry.id)
+const parent = parentOf(route.sidebar)
 ---
+
+{
+  parent && (
+    <nav class="footnote-crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>{parent.href ? <a href={parent.href}>{parent.label}</a> : parent.label}</li>
+        <li aria-current="page">{route.entry.data.title}</li>
+      </ol>
+    </nav>
+  )
+}
 
 <div class="footnote-title">
   <Default />

@@ -2,7 +2,7 @@
 title: Domains and owners
 line: Who publishes what, how to add a domain, the sandbox, and inviting people.
 group: Context
-order: 4
+order: 5
 minutes: 2
 reviewed: 2026-11-22
 open:

@@ -330,30 +330,47 @@ footnote-version .caret {
   padding-block: 0.25rem;
 }
 
-/* A section label wears its icon as the app's sidebar does: 16px at the default stroke, in the
-   muted colour of the rows. The icon is the mask of a `::before` (lib/menu-icons.ts draws the
-   shape), so a screen reader meets the label alone, and the box is there at every width. */
-.sidebar-content .top-level > li > details > summary .group-label {
+/* A top row wears its icon as the app's sidebar does: 16px at the default stroke, in the muted
+   colour of the rows (lib/menu-icons.ts draws the shape, hidden from a screen reader). */
+.sidebar-content .top-level > li > details > summary .group-label,
+.sidebar-content .top-level > li > .footnote-hub-row {
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
 
-.sidebar-content .top-level > li > details > summary .group-label::before {
+.sidebar-content .top-level > li > details > summary .group-label > svg,
+.sidebar-content .top-level > li > .footnote-hub-row > svg {
   flex: none;
   width: 16px;
   height: 16px;
-  background-color: var(--fg-3);
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
+  color: var(--fg-3);
 }
 
-@media (forced-colors: active) {
-  .sidebar-content .top-level > li > details > summary .group-label::before {
-    forced-color-adjust: none;
-    background-color: CanvasText;
-  }
+/* The app's places sit together, one row each, set apart from Get started above and Run and
+   extend below. A place's pages show under it, set in to its name, while one of them is read: the
+   one read lit, the place's own row in full colour. */
+.sidebar-content .top-level > li.footnote-hub + li.footnote-hub {
+  margin-top: 2px;
+}
+
+.sidebar-content ul a.footnote-hub-row {
+  color: var(--fg-2);
+  font-weight: 510;
+}
+
+.sidebar-content ul a.footnote-hub-row[data-open] {
+  color: var(--fg);
+}
+
+.sidebar-content ul a.footnote-hub-row[data-open] > svg,
+.sidebar-content ul a.footnote-hub-row[aria-current='page'] > svg {
+  color: var(--fg-2);
+}
+
+.sidebar-content .footnote-hub > ul {
+  margin-block: 2px 0.5rem;
+  padding-inline-start: 1.5rem;
 }
 
 /* Run and extend holds groups of its own: set apart from the rows above, a step quieter than the
@@ -971,6 +988,40 @@ footnote-tabs {
   .footnote-doors svg {
     grid-row: 1 / span 2;
   }
+}
+
+/* Over the title, where the page sits: its place's hub or its group's label, then the page, in the
+   muted size of the sidebar's rows. */
+.footnote-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  color: var(--fg-3);
+  font-size: 14px;
+  line-height: 20px;
+  list-style: none;
+}
+
+.footnote-crumbs li + li::before {
+  margin-inline-end: 0.375rem;
+  color: var(--fg-4);
+  /* Drawn, not read: a screen reader meets the list of two. */
+  content: '/' / '';
+}
+
+.footnote-crumbs a {
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+.footnote-crumbs a:hover {
+  color: var(--fg);
+}
+
+.footnote-crumbs [aria-current='page'] {
+  color: var(--fg-3);
 }
 
 /* The title of a page, and beside it the button that copies the page as Markdown. */
