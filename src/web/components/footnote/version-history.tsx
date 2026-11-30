@@ -45,10 +45,21 @@ const rowSentence = (v: Version) =>
     .filter(Boolean)
     .join(' ')
 
-function Row({ version, live, onOpen }: { version: Version; live: boolean; onOpen: () => void }) {
+function Row({
+  version,
+  live,
+  last,
+  onOpen,
+}: {
+  version: Version
+  live: boolean
+  last: boolean
+  onOpen: () => void
+}) {
   const { who, what } = rowWords(version)
   return (
-    <li className="relative before:absolute before:top-8 before:-bottom-1 before:left-4 before:w-px before:bg-border last:before:hidden">
+    <li className="relative">
+      {!last && <span aria-hidden className="absolute top-8 bottom-0 ml-4 w-px bg-border" />}
       <Tooltip>
         <TooltipTrigger
           delay={300}
@@ -185,9 +196,11 @@ export function VersionHistory({
             label={
               <span className="flex flex-col">
                 <span className="tabular-nums">{count}</span>
-                <span className="font-normal text-pretty text-muted-foreground group-aria-expanded/fold:hidden">
-                  Last {lastWords(latest)}
-                </span>
+                {!open && (
+                  <span className="font-normal text-pretty text-muted-foreground">
+                    Last {lastWords(latest)}
+                  </span>
+                )}
               </span>
             }
             className="-mx-2 w-auto gap-3 rounded-md px-2"
@@ -203,8 +216,14 @@ export function VersionHistory({
                 <h3 className="px-1.5 pt-2 pb-1 text-xs text-muted-foreground">{m.month}</h3>
               )}
               <ol className="-mx-1.5 flex flex-col">
-                {m.rows.map((v) => (
-                  <Row key={v.v} version={v} live={v.v === live?.v} onOpen={() => setViewing(v)} />
+                {m.rows.map((v, i) => (
+                  <Row
+                    key={v.v}
+                    version={v}
+                    live={v.v === live?.v}
+                    last={i === m.rows.length - 1}
+                    onOpen={() => setViewing(v)}
+                  />
                 ))}
               </ol>
             </section>
