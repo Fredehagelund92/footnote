@@ -43,7 +43,9 @@ test("Cube's Connect page says where the setting lives and goes back to Cube", a
   await inHttpOnly("Cube's model folder, which the server sets", async () => {
     await go(page, '/settings/integrations/cube/connect')
     const main = page.getByRole('main')
-    await expect(main.getByText('The server is not reading a Cube folder right now.')).toBeVisible()
+    await expect(
+      main.getByText('The server is not reading any Cube folder right now.'),
+    ).toBeVisible()
     await expect(main.getByText('CUBE_MODEL_DIR')).toBeVisible()
     await expect(main.getByText(/They can't be changed here/)).toHaveCount(0)
     await main.getByRole('link', { name: 'Back to Cube' }).click()

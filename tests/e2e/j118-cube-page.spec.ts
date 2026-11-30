@@ -145,7 +145,7 @@ for (const { name, width, height } of widths) {
         await go(page, '/settings/integrations/cube/connect?origin=server&folder=none')
         const main = page.getByRole('main')
         await expect(
-          main.getByText('The server is not reading a Cube folder right now.'),
+          main.getByText('The server is not reading any Cube folder right now.'),
         ).toBeVisible()
         await expect(
           main.getByText(
