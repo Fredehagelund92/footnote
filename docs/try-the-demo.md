@@ -27,8 +27,8 @@ To check it from another terminal, `docker compose ps` shows each part `healthy`
 
 ## Ask the question
 
-1. Open http://localhost:8080. You are Ravi Kapoor, the admin of an invented outdoor-gear retailer.
-2. Open **Ask** and ask _How did orders in Norway change in October 2026?_
+1. Open http://localhost:8080. You are Ravi Kapoor, the admin of an invented outdoor-gear retailer. A line under the header says so and names the first question to try. Close it with the cross and it stays closed in this browser.
+2. Open **Ask** and ask _How did orders in Norway change in October 2026?_ Under the box, the same question is a button you can press. A second button asks one nobody wrote about, which shows Not found.
 3. The answer is marked Checked and puts the customs rule first.
 
 Checked is one of six [answer lines](help/answer-lines.md): each says what an answer rests on. Here it rests on a [context item](help/what-it-is.md#context-item), a short note about a number, that Jon Abara, the [owner](help/what-it-is.md#owner) of Sales, checked and published. [Write context](help/write-context.md) shows that item, part by part.

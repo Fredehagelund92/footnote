@@ -702,11 +702,12 @@ export function createMockApi() {
     // The picker, with the address's label if any; an invite link opens the invite it names. Not
     // the demo install (demo: false), which lets a visitor in as its admin and has its own switch
     // between people: here every journey starts signed in, and signs in as others through the picker.
+    // `?site=demo` plays the hosted demo's flag for what only it shows (its first-screen note).
     getSignInMethod: () =>
       now(() => ({
         kind: 'picker' as const,
         first: firstVisit,
-        demo: false,
+        demo: hostedDemo,
         profileLabel: profileLabel(),
       })),
     readInvite: ({ token }) => now(() => workspace.readInvite(token)),
@@ -2401,6 +2402,7 @@ export function createMockApi() {
       const demo = address.query.demo
       // Once an address said so, the visit has no model, as a session keeps what it was given.
       if (address.query.model === 'none') noModel = true
+      if (address.query.site === 'demo') hostedDemo = true
       const result = scenario.setAddress(address)
       let mentions = false
       if (demo !== lastDemo) {
@@ -2471,6 +2473,8 @@ export function createMockApi() {
   let lastDemo: string | undefined
   /** `?model=none`: no AI model is connected, so writing help's dock is Draft from text. */
   let noModel = false
+  /** `?site=demo`: the install says it is the invented demo, as the hosted one does. */
+  let hostedDemo = false
   /** `?demo=first`: nobody is in the workspace yet, until the first person says who they are. */
   let firstVisit = false
   /** The first person made this visit, whom the picker offers from then on. */

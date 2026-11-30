@@ -493,6 +493,7 @@ export const sharedQueries = () => [
   settingsQuery(),
   agentConnectionsQuery(),
   connectReviewQuery(),
+  signInMethodQuery(),
 ]
 
 /**
