@@ -9,6 +9,8 @@ import { loadGoldenSet } from '../../db/seed/golden-set.ts'
 import {
   formatHeldOut,
   parseKeptProof,
+  readKeptProof,
+  writeKeptProof,
   seal,
   sealKeptProof,
   sealProof,
@@ -326,6 +328,33 @@ it('grades the kept answers with a second judge and checks both against a hand c
   const wrong = run(['hand-check', '--keep', kept, '--marks', sheet])
   expect(wrong.status).toBe(1)
   expect(wrong.stderr).toMatch(/does not fit the hand check:\n {2}answers\.0\.checks\.0\.owner/)
+}, 300_000)
+
+it('refuses a scripted second judge on answers a real model gave, and writes nothing', async () => {
+  const real = join(dir, 'real-answers.age')
+  const kept = await readKeptProof(env.FOOTNOTE_HELDOUT_KEY!, join(dir, 'cli-answers.age'))
+  for (const r of kept.runs) r.answerModel = 'openai:gpt-5.5'
+  await writeKeptProof(kept, env.FOOTNOTE_HELDOUT_KEY!, real)
+  const before = readFileSync(real, 'utf8')
+  const refused = spawnSync(
+    process.execPath,
+    ['scripts/held-out.ts', 'second-judge', '--keep', real],
+    {
+      encoding: 'utf8',
+      env: {
+        ...withoutKey(),
+        ...env,
+        DATABASE_URL: url,
+        FOOTNOTE_FIXED_TODAY: '2026-11-25',
+        LOG_LEVEL: 'silent',
+      },
+      timeout: 240_000,
+    },
+  )
+  expect(refused.status).toBe(1)
+  expect(refused.stderr).toMatch(/kept answers came from a real model.*--real --judge/)
+  expect(refused.stdout).toBe('')
+  expect(readFileSync(real, 'utf8')).toBe(before)
 }, 300_000)
 
 it('runs nothing for an area without the key, and says so', async () => {

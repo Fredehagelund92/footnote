@@ -311,6 +311,12 @@ async function secondJudge(options: {
     console.error(`No kept proof run ${options.run ?? ''} is in ${options.keptFile}.`)
     return 1
   }
+  if (!options.real && !run.answerModel.startsWith('mock/')) {
+    console.error(
+      'The kept answers came from a real model, so the second judge must be real too: run with --real --judge <provider>:<model>.',
+    )
+    return 1
+  }
   const [
     { systemClock },
     { ConfigError, loadConfig, modelName },
