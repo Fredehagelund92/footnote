@@ -24,7 +24,7 @@ describe("the demo's Inbox, by domain and role", () => {
     const ravi = await inboxOf('Ravi Kapoor')
     expect(new Set(ravi.cards.map((c) => c.domain))).toEqual(new Set(['sales', 'marketing']))
     const { needing } = inboxRows(ravi, 'Ravi Kapoor', {})
-    expect(needing).toHaveLength(19)
+    expect(needing).toHaveLength(20)
   })
 
   it('gives the co-owners of a domain one list', async () => {

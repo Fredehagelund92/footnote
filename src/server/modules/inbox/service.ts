@@ -13,7 +13,7 @@ import {
 import { topicScope, topicWords } from '../../../domain/answer.ts'
 import { monthWords } from '../../../domain/dates.ts'
 import { listWords } from '../../../domain/proposal-attributes.ts'
-import { visibleCount } from '../../../domain/gaps.ts'
+import { askedWeeks, visibleCount } from '../../../domain/gaps.ts'
 import { compareIds } from '../../../domain/resolver.ts'
 import {
   actionGroup,
@@ -250,8 +250,20 @@ export function createInboxFeedService(
       draft: string | null
       words: string[]
       copied: string | null
+      first: string
+      last: string
+      firstWeek: string
+      thisWeek: string
+      weeks: { week: string; calls: number }[]
     }>(
       `select g.id::text, g.ref, g.status_since::text as at, t.area_id as area,
+              g.first_seen::text as first, g.last_seen::text as last,
+              date_trunc('week', g.first_seen)::date::text as "firstWeek",
+              date_trunc('week', now() at time zone 'UTC')::date::text as "thisWeek",
+              coalesce((select jsonb_agg(jsonb_build_object('week', w.week::text,
+                                                            'calls', w.reports - w.human_reports + w.no_item_calls)
+                                         order by w.week)
+                          from gap_weekly_counts w where w.gap_id=g.id), '[]') as weeks,
               (select l.copied_on::text from question_links l where l.gap_id=g.id) as copied,
               cl_topic_domains(t.area_id, t.metric_keys) as areas, t.metric_keys as metrics,
               t.value_keys as values, t.dimension_keys as dimensions, t.month::text as month,
@@ -302,6 +314,10 @@ export function createInboxFeedService(
           month: row.month,
         },
         times: visibleCount(row.calls, min),
+        firstSeen: row.first,
+        lastSeen: row.last,
+        // The card reaches only those who manage the gap, and hides small counts as `times` does.
+        ...askedWeeks(row.weeks, row.firstWeek, row.thisWeek, min),
         told: row.told,
         draft: row.draft,
         asked: row.copied ? { copiedOn: row.copied } : null,
@@ -623,9 +639,12 @@ export function createInboxFeedService(
       at: string
       area: string | null
       areas: string[]
+      first: string
+      last: string
     }>(
       `select g.id::text, g.ref, g.status_since::text as at, t.area_id as area,
-              cl_topic_domains(t.area_id, t.metric_keys) as areas
+              cl_topic_domains(t.area_id, t.metric_keys) as areas,
+              g.first_seen::text as first, g.last_seen::text as last
          from gaps g join topics t on t.id=g.topic_id
         where g.status='wont_fix' and g.status_since > now() - make_interval(days => $1)
           and cl_manages_topic(t.area_id, t.metric_keys)
@@ -645,6 +664,11 @@ export function createInboxFeedService(
         title: row.ref,
         scope: { metrics: [], values: [], dimensions: [], month: null },
         times: 0,
+        // Set aside, it no longer draws how often agents asked.
+        firstSeen: row.first,
+        lastSeen: row.last,
+        weeks: [],
+        total: { calls: 0, atLeast: false },
         told: 0,
         draft: null,
         asked: null,

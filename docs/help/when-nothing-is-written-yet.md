@@ -30,6 +30,7 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 
 - How many times agents found nothing for it this week. Under 5, it says fewer than 5 times, so a count never gives a person away.
 - Whether people asked about it in Ask too.
+- How often agents found nothing since the first time, and the last day they did. A bar for each of the last 8 weeks shows whether they still ask. A dashed bar is fewer than 5.
 - A draft, if someone already wrote context for it: Agents say today beside After you publish shows what changes once it is published.
 
 ## Answer it

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedTotals, listedTopics, visibleTotal } from '../../../src/domain/gaps.ts'
+import { askedTotals, askedWeeks, listedTopics, visibleTotal } from '../../../src/domain/gaps.ts'
 import {
   readerDomains,
   readerSubjects,
@@ -96,6 +96,59 @@ describe('the one source of what agents asked', () => {
   it('leaves the total of a week as it was: only over shown parts', () => {
     expect(visibleTotal(14, 12, 5)).toBeNull()
     expect(visibleTotal(17, 12, 5)).toBe(17)
+  })
+})
+
+describe('the weeks a Nothing written yet card draws', () => {
+  const week = (week: string, calls: number) => ({ week, calls })
+
+  it('draws the last 8 weeks since the first, a week of none as 0 and a small week hidden', () => {
+    const { weeks } = askedWeeks(
+      [week('2026-08-24', 12), week('2026-09-07', 9), week('2026-10-05', 3), week('2026-10-19', 6)],
+      '2026-08-24',
+      '2026-10-19',
+      5,
+    )
+    expect(weeks).toEqual([
+      { week: '2026-08-31', calls: 0 },
+      { week: '2026-09-07', calls: 9 },
+      { week: '2026-09-14', calls: 0 },
+      { week: '2026-09-21', calls: 0 },
+      { week: '2026-09-28', calls: 0 },
+      { week: '2026-10-05', calls: null },
+      { week: '2026-10-12', calls: 0 },
+      { week: '2026-10-19', calls: 6 },
+    ])
+  })
+
+  it('starts at the week of the first day, and ends this week', () => {
+    expect(askedWeeks([week('2026-10-19', 6)], '2026-10-19', '2026-10-19', 5).weeks).toEqual([
+      { week: '2026-10-19', calls: 6 },
+    ])
+    expect(askedWeeks([], '2026-10-05', '2026-10-19', 5).weeks).toEqual([
+      { week: '2026-10-05', calls: 0 },
+      { week: '2026-10-12', calls: 0 },
+      { week: '2026-10-19', calls: 0 },
+    ])
+  })
+
+  it('counts the total since the first day, a floor where a hidden week would show by subtraction', () => {
+    const total = (...calls: number[]) =>
+      askedWeeks(
+        calls.map((c, i) => week(`2026-0${i + 1}-05`, c)),
+        '2026-01-05',
+        '2026-10-19',
+        5,
+      ).total
+    // Weeks before the 8 drawn count too.
+    expect(total(12, 6, 9)).toEqual({ calls: 27, atLeast: false })
+    // A hidden 3 would be the total less the weeks shown: the shown weeks are a floor.
+    expect(total(12, 3, 9)).toEqual({ calls: 21, atLeast: true })
+    // Hidden weeks of 3 and 4 are 7 together, at least the minimum: the total gives neither away.
+    expect(total(12, 3, 4)).toEqual({ calls: 19, atLeast: false })
+    // Under the minimum in all, the total is hidden too, never none.
+    expect(total(2, 1)).toEqual({ calls: null, atLeast: false })
+    expect(total()).toEqual({ calls: 0, atLeast: false })
   })
 })
 

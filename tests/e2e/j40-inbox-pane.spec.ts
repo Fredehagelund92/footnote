@@ -99,6 +99,36 @@ test('a Nothing written yet card shows what agents asked about, and the answer i
   await expect(p.getByRole('button', { name: 'Check the first version' })).toBeVisible()
 })
 
+test('a Nothing written yet card with no draft says how often agents asked, by week, never what', async ({
+  page,
+}) => {
+  await onMockOnly('Nothing written yet cards without a draft', async () => {
+    await go(page, `/inbox?card=${card('gap-returns')}`)
+    const p = pane(page)
+    await expect(
+      p.getByRole('heading', { level: 2, name: 'Returns in United Kingdom, August 2026' }),
+    ).toBeVisible()
+    await expect(p.getByText('Agents found nothing 27+ times since 2 Sept 2026.')).toBeVisible()
+    await expect(p.getByText('The last time was 8 Oct 2026.')).toBeVisible()
+    // The weeks are a picture read out in words, a hidden one as fewer than 5; nothing is pressed.
+    await expect(p.getByRole('img', { name: /by week from Monday/ })).toHaveAccessibleName(
+      /week of 5 Oct 2026, fewer than 5; week of 12 Oct 2026, none; this week, none\.$/,
+    )
+    await expect(
+      p.getByText(
+        'Each bar is a week, from Monday. A dashed bar is fewer than 5. A week with none has no bar.',
+      ),
+    ).toBeVisible()
+    // No fold, no guess at where it belongs, and no line that says when the card opened.
+    await expect(p.getByRole('button', { name: 'What agents asked' })).toHaveCount(0)
+    await expect(p.getByText(/probably belongs|From what agents asked/)).toHaveCount(0)
+    // Asked only this week: the line under the title already counts it, so no bars.
+    await go(page, `/inbox?card=${card('gap-germany')}`)
+    await expect(p.getByText('Agents found nothing 6 times since 20 Oct 2026.')).toBeVisible()
+    await expect(p.getByRole('img', { name: /by week from Monday/ })).toHaveCount(0)
+  })
+})
+
 test('a card with no answers to compare keeps its point, its folds and its decision', async ({
   page,
 }) => {

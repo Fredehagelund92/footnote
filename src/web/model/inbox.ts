@@ -10,6 +10,21 @@ import type { DomainId, Fact } from './items'
 /** A decision taken on a card: its outcome in a word or two, and when. */
 export type Outcome = { label: string; at: string }
 
+/**
+ * How often agents found nothing for a Nothing written yet card since its first day, never what
+ * they asked (FR-602). A count from one to under 5 is null, never none, and the total is a floor
+ * where the exact one would give a hidden week away (FR-614).
+ */
+export type AskedHistory = {
+  /** The first and the last day, as ISO days. */
+  first: string
+  last: string
+  /** The last 8 weeks at most since the first day, by their Monday, oldest first, this week last. */
+  weeks: { week: string; calls: number | null }[]
+  total: number | null
+  atLeast: boolean
+}
+
 export type CardType =
   'names' | 'suggestion' | 'gap' | 'flag' | 'check' | 'look' | 'alert' | 'drafts'
 
@@ -208,6 +223,7 @@ export type InboxCard = {
     times: number | null
     /** How often people in Ask told the owners this week that it is missing (Tell the owner). */
     told?: number
+    history: AskedHistory
     draft?: Fact
     acrossMonths?: string
   }

@@ -95,6 +95,19 @@ export const cardSchema = z.union([
     }),
     /** How often agents found nothing for it this week. */
     times: shownCount,
+    /** The first and the last day it was asked about and nothing was found, as UTC days. */
+    firstSeen: z.string(),
+    lastSeen: z.string(),
+    /**
+     * How often agents found nothing for it each week from Monday (UTC): the last 8 weeks since the
+     * week of its first day, oldest first and this week last, a week of none as 0.
+     */
+    weeks: z.array(z.object({ week: z.string(), calls: shownCount })),
+    /**
+     * How often agents found nothing for it since its first day: null under the minimum, and a floor
+     * (`atLeast`) where the exact total would give a hidden week away.
+     */
+    total: z.object({ calls: shownCount, atLeast: z.boolean() }),
     /**
      * How often people said this week that it is missing, with Tell the owner in Ask: the card
      * reaches only those who manage the gap, who see its reports in full.

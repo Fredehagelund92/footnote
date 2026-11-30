@@ -233,6 +233,13 @@ describe('the Inbox', () => {
         month: '2026-10',
       },
       times: 9,
+      firstSeen: '2026-10-14',
+      lastSeen: '2026-10-22',
+      weeks: [
+        { week: '2026-10-12', calls: null },
+        { week: '2026-10-19', calls: 9 },
+      ],
+      total: { calls: 9, atLeast: true },
       told: 0,
       draft: 'p9',
       asked: null,
@@ -317,6 +324,17 @@ describe('the Inbox', () => {
     )
     const [hidden] = inboxOf(feed([{ ...gap, times: null }]), 'Jon Abara', domains, now).cards
     expect(hidden!.gap).toMatchObject({ times: null })
+    // How often since the first day, as the service hid it: a hidden week stays hidden, a total a floor.
+    expect(blank!.gap!.history).toEqual({
+      first: '2026-10-14',
+      last: '2026-10-22',
+      weeks: [
+        { week: '2026-10-12', calls: null },
+        { week: '2026-10-19', calls: 9 },
+      ],
+      total: 9,
+      atLeast: true,
+    })
     // A resolved card carries no count: it never says fewer than 5.
     expect(line(0, 0)).not.toMatch(/fewer than 5/)
     expect(line(9, 1)).toBe(

@@ -1221,6 +1221,51 @@ describe('the Inbox (docs/product.md, section 5)', () => {
     expect(member.cards).toEqual([])
   })
 
+  it('draws how often agents found nothing, by week: a hidden week stays hidden, the total a floor', async () => {
+    const topic = await client.query<{ id: string }>(
+      `insert into topics (key,area_id,metric_keys,value_keys,month)
+       values ('finance|orders|norway|2026-10','finance','{metric:orders}','{val:market/norway}','2026-10-01') returning id::text`,
+    )
+    // First seen on the Wednesday two weeks back, last seen yesterday.
+    const [gap] = (
+      await client.query<{ id: string; first: string; last: string; weeks: string[] }>(
+        `with monday as (select date_trunc('week', now() at time zone 'UTC')::date as d)
+         insert into gaps (topic_id,type,opened_by_case,first_seen,last_seen)
+         select $1,'missing',1, d - 12, (now() at time zone 'UTC')::date - 1 from monday
+         returning id::text, first_seen::text as first, last_seen::text as last,
+                   (select array[(d - 14)::text, (d - 7)::text, d::text] from monday) as weeks`,
+        [topic.rows[0]!.id],
+      )
+    ).rows
+    const [two, one, now] = gap!.weeks
+    // 3 calls two weeks back (4 reports, 1 of them a person's), 12 last week, and this week only
+    // people, which are not agents' calls.
+    await client.query(
+      `insert into gap_weekly_counts (gap_id,week,reports,human_reports,no_item_calls)
+       values ($1,$2,4,1,0), ($1,$3,0,0,12), ($1,$4,2,2,0)`,
+      [gap!.id, two, one, now],
+    )
+    try {
+      const card = (await feed()).cards.find((c) => c.id === `gap:${gap!.id}`)
+      expect(card).toMatchObject({
+        times: 0,
+        told: 2,
+        firstSeen: gap!.first,
+        lastSeen: gap!.last,
+        weeks: [
+          { week: two, calls: null },
+          { week: one, calls: 12 },
+          { week: now, calls: 0 },
+        ],
+        // 15 in all would give the hidden 3 away: 12 is a floor.
+        total: { calls: 12, atLeast: true },
+      })
+    } finally {
+      await client.query('delete from gap_weekly_counts where gap_id=$1', [gap!.id])
+      await client.query('delete from gaps where id=$1', [gap!.id])
+    }
+  })
+
   it('names the context the reported answer gave, as agents got it, never a suggestion’s newer text', async () => {
     const itemId = await live({ title: 'Hungary orders lag a day', ...inMarket('hungary') })
     // A suggestion waits to retitle it; agents still get the published version.
