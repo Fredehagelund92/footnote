@@ -136,7 +136,8 @@
       "demo": 1
     },
     "src/web/lib/demo-profiles.ts": {
-      "name": 2
+      "demo": 1,
+      "name": 3
     },
     "src/web/lib/in-agent.ts": {
       "date": 3,

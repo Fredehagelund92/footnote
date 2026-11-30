@@ -13,6 +13,7 @@ import {
 import { FieldDiff, PersonAvatar } from '@/components/footnote/bits'
 import { BulkBar, BulkButton } from '@/components/footnote/bulk-bar'
 import { Cell } from '@/components/footnote/cell'
+import { DemoNote } from '@/components/footnote/demo-intro'
 import { suggestionIcon } from '@/components/footnote/change-icons'
 import { ConflictPairCompact } from '@/components/footnote/conflict-pair'
 import {
@@ -2002,6 +2003,7 @@ export function InboxPage() {
           <MessageSquareIcon />
         </Button>
       </SiteHeader>
+      <DemoNote hidden={isMobile && !!(selected || runToken)} />
       {/* On a phone an open card is a screen of its own, edge to edge, not a box inside the frame. */}
       {/* Under a finger the list and the card are 44px controls; the header keeps its own size, as on every page. */}
       <div

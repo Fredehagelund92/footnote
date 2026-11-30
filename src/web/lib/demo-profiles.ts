@@ -1,3 +1,5 @@
+import { PRODUCT } from '@/lib/brand'
+
 /**
  * The demo's three ways in, for a first-time visitor who has no one to be yet: the admin the demo
  * opens as, a domain owner and a plain reader. Each has a line saying what that person can do. The
@@ -42,6 +44,19 @@ export function profilesIn(workspace: {
   if (!workspace.domains.some((d) => d.sandbox)) return []
   return demoProfiles.filter((p) => workspace.people.some((x) => x.name === p.name))
 }
+
+/**
+ * What a visitor to the hosted demo reads first, on the Inbox and on Ask: a note saying it is a demo
+ * with invented data, and two questions to try. The service answers the first from what the demo
+ * wrote about Norway; nobody wrote about the second, which shows Not found on purpose.
+ */
+export const demoFirstScreen = {
+  note: `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try`,
+  question: 'How did orders in Norway change in October 2026?',
+  second: 'Why did revenue drop in Germany last week?',
+  tryFirst: 'Try:',
+  trySecond: 'Then try one nobody wrote about:',
+} as const
 
 /** Who the demo opens as, so a visitor lands in the app with nothing to pick first. */
 export const demoLanding = demoProfiles[0]!

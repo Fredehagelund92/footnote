@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readmeQuestion } from './readme-question.ts'
+import { PRODUCT } from '../../src/web/lib/brand.ts'
 
 /*
   What a person meets after `docker compose up`, on the demo's own data (playwright.seed.config.ts):
@@ -114,6 +115,35 @@ test('a new install of the demo: sign in, and every main screen draws on its dat
       await expect(page.getByText('No agent has asked anything yet')).toHaveCount(0)
   }
   expect(failed).toEqual([])
+})
+
+test("the demo's first screen says it is a demo, and Ask gives two questions to try", async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/inbox$/)
+  // One line under the header, on the Inbox and on Ask, until it is closed in this browser.
+  const note = page.locator('[data-demo-note]')
+  await expect(note).toContainText(
+    `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company`,
+  )
+  await page.goto('/ask')
+  await drawn(page, 'Ask')
+  await expect(note).toBeVisible()
+  // The question with an answer, pressed: it is asked, and Checked comes first.
+  const chips = page.getByRole('group', { name: 'Questions to try' })
+  await expect(chips.getByRole('button')).toHaveCount(2)
+  await chips.getByRole('button', { name: `Try: ${readmeQuestion}` }).click()
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(/^Checked$/)
+      .first(),
+  ).toBeVisible()
+  await note.getByRole('button', { name: 'Close this note' }).click()
+  await page.goto('/inbox')
+  await drawn(page, 'Inbox')
+  await expect(note).toHaveCount(0)
 })
 
 test("the demo's Ask says no AI model answers, and its scripted reader reads sensibly", async ({

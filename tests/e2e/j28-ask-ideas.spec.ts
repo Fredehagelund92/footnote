@@ -222,6 +222,10 @@ test('Asked this week on a phone: the whole card above the box, its rows lined u
   await expect(hint).toHaveAttribute('data-placeholder', /^Ask what is written about a number/)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(hint).toHaveAttribute('data-placeholder', 'Ask about a number')
+  // On the demo (the service's workspace is), the note and the two questions to try sit above the
+  // card, which then scrolls above the box: it is whole once scrolled to.
+  if (await page.locator('[data-demo-note]').count())
+    await week.getByRole('button', { name: 'Show 9 more' }).scrollIntoViewIfNeeded()
   const composer = (await page.getByRole('textbox', { name: 'Ask a question' }).boundingBox())!
   const footer = (await week.getByRole('button', { name: 'Show 9 more' }).boundingBox())!
   const last = (await rows.last().boundingBox())!

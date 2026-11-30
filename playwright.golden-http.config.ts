@@ -156,6 +156,9 @@ export default defineConfig({
     // the service tests a saved source in tests/integration/cube-sources.test.ts and its own
     // folder in tests/integration/approved-groups.test.ts.
     /\/j118-cube-page\.spec\.ts$/,
+    // J183 plays the hosted demo by the mock's address (?site=demo); the service's own demo is read
+    // in tests/e2e-seed/demo.spec.ts.
+    /\/j183-demo-first-screen\.spec\.ts$/,
   ],
   outputDir: 'test-results/golden-http/output',
   globalSetup: './tests/e2e/http/global-setup.ts',

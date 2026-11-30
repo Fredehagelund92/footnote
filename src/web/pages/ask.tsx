@@ -95,6 +95,7 @@ import { composerSurface } from '@/lib/surfaces'
 import { useThreadActions, useThreads, type Day, type Thread } from '@/lib/threads'
 import { TruncatedText } from '@/components/footnote/truncated'
 import { AskedThisWeek, StateLegend } from '@/components/footnote/asked-week'
+import { DemoNote, DemoTry } from '@/components/footnote/demo-intro'
 import { Answering, Suggestions } from '@/components/footnote/suggestions'
 import { useToastFloor } from '@/lib/toast-floor'
 import { arriveRef, leaveThen, useLeaving } from '@/lib/presence'
@@ -579,6 +580,8 @@ export function AskChat({
   // Under them, on the Ask page itself, the way to ask the same from the person's own AI.
   const start = draft ? null : (
     <div className="flex flex-col gap-5">
+      {/* On the demo, two questions to try, under the badges line. */}
+      {!compact && turns.length === 0 && <DemoTry onPick={(q) => void add(q)} />}
       {fresh || (week && !week.rows.length) ? (
         <Suggestions grid items={starters.slice(0, 4)} onPick={(q) => void add(q)} />
       ) : (
@@ -1507,6 +1510,7 @@ export function AskPage() {
           </Tooltip>
         )}
       </SiteHeader>
+      <DemoNote />
       <div className="flex min-h-0 flex-1">
         <div id="ask-chats" className="hidden md:contents">
           <ResizableAside
