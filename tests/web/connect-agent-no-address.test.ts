@@ -15,7 +15,7 @@ import { ConnectAgent } from '@/components/connect-agent'
 const bindings = vi.hoisted(() => ({
   getSettings: vi.fn(),
 }))
-vi.mock('@/api', () => ({ api: bindings }))
+vi.mock('@/api', () => ({ api: bindings, mockControls: null }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

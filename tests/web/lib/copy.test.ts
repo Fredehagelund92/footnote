@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { CHECKS, GUIDES, PROMPT } from '@/lib/agents'
 import { BACK_TO_APP, MCP_URL as ADDRESS, PRODUCT, SLUG } from '@/lib/brand'
 import { kindHint, kindLabel } from '@/model/items'
-import { LIVE_PHASES, liveCopy, WAIT_HINT, type Via } from '@/lib/connect'
+import { DEMO_AGENT_NOTE, LIVE_PHASES, liveCopy, WAIT_HINT, type Via } from '@/lib/connect'
 import { ANSWER_LINES } from '@/lib/help-content'
 import { cardTypeLabel } from '@/model/inbox'
 
@@ -177,6 +177,7 @@ describe('the words people read', () => {
       PROMPT,
       ...GUIDES.flatMap((g) => g.steps.map((s) => s.what)),
       ...CHECKS,
+      DEMO_AGENT_NOTE,
       ...[
         ...LIVE_PHASES.flatMap((p) => vias.map((v) => liveCopy(p, v, 'Claude Code', 'Jon Abara'))),
         // Before a wait begins, with agents connected already.

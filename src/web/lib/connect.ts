@@ -13,6 +13,9 @@ export const STOP_MS = 600_000
 /** When the demo's agent signs in after a copy (the mock binding); the page sees it at the next check. */
 export const MOCK_SIGN_IN_MS = 8_000
 
+/** What the demo adds to Connected, so nobody takes its pretend agent for a real one. */
+export const DEMO_AGENT_NOTE = 'A pretend agent signed in.'
+
 export type LivePhase = 'idle' | 'waiting' | 'hint' | 'connected' | 'timeout' | 'declined'
 export const LIVE_PHASES: LivePhase[] = [
   'idle',

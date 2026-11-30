@@ -8,6 +8,7 @@ import {
   LoaderCircleIcon,
   PlugIcon,
 } from '@/components/icons'
+import { mockControls } from '@/api'
 import { cn } from '@/lib/utils'
 import { toast } from '@/lib/toast'
 import { ToolLogo } from '@/components/footnote/tool-logo'
@@ -35,7 +36,7 @@ import {
 import { AgentPreviewLink } from '@/components/agent-preview'
 import { CHECKS, TOOL_NAMES, cursorLink, guide, guidesFor, vscodeLink } from '@/lib/agents'
 import { claudeCodeCommand, promptOf, promptParts } from '@/lib/agent-prompt'
-import { liveCopy, type AgentId, type Via } from '@/lib/connect'
+import { DEMO_AGENT_NOTE, liveCopy, type AgentId, type Via } from '@/lib/connect'
 import { CLIENTS, readClient, saveClient, type Client } from '@/lib/connect-clients'
 import { useLive, type Live } from '@/lib/connect-live'
 import { onOpen } from '@/lib/events'
@@ -148,6 +149,7 @@ function LiveLine({
         {body && <p className="text-pretty">{body}</p>}
         {phase === 'connected' && (
           <>
+            {mockControls && <p className="text-pretty">{DEMO_AGENT_NOTE}</p>}
             <p className="text-pretty">
               It can call{' '}
               {TOOL_NAMES.map((t, i) => (

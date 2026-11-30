@@ -24,7 +24,8 @@ import {
 import { useAgentConnections, useSettings } from '@/api/queries'
 import { promptOf, promptParts } from '@/lib/agent-prompt'
 import { CLIENTS, readClient, saveClient, type Client } from '@/lib/connect-clients'
-import { liveCopy } from '@/lib/connect'
+import { DEMO_AGENT_NOTE, liveCopy } from '@/lib/connect'
+import { mockControls } from '@/api'
 import { useLive } from '@/lib/connect-live'
 import { open } from '@/lib/events'
 import { useMe } from '@/lib/workspace'
@@ -101,7 +102,11 @@ function Bar({ address, className }: { address: string; className?: string }) {
           <span>
             <span className="font-medium">{said?.title ?? 'Connect your AI'}</span>{' '}
             <span className="text-muted-foreground">
-              {!said ? "to your team's checked context." : live.phase === 'waiting' && said.body}
+              {!said
+                ? "to your team's checked context."
+                : live.phase === 'waiting'
+                  ? said.body
+                  : live.phase === 'connected' && mockControls && DEMO_AGENT_NOTE}
             </span>
           </span>
         </p>
