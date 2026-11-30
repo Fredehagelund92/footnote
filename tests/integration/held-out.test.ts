@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { armor, Encrypter, generateIdentity, identityToRecipient } from 'age-encryption'
@@ -266,6 +266,66 @@ it("prints the proof's table from the key holder's command (npm run held-out -- 
   expect(readFileSync(join(dir, 'cli-answers.age'), 'utf8')).not.toContain(canary)
   for (const word of [canary, 'orders-united-kingdom-october', 'itm_'])
     expect(ran.stdout).not.toContain(word)
+}, 300_000)
+
+it('grades the kept answers with a second judge and checks both against a hand check, at no cost', () => {
+  const kept = join(dir, 'cli-answers.age')
+  const run = (args: string[]) =>
+    spawnSync(process.execPath, ['scripts/held-out.ts', ...args], {
+      encoding: 'utf8',
+      env: {
+        ...withoutKey(),
+        ...env,
+        DATABASE_URL: url,
+        FOOTNOTE_FIXED_TODAY: '2026-11-25',
+        LOG_LEVEL: 'silent',
+      },
+      timeout: 240_000,
+    })
+  const judged = run(['second-judge', '--keep', kept])
+  expect(judged.stderr).toBe('')
+  expect(judged.status).toBe(0)
+  expect(judged.stdout).toMatch(
+    /^Second judge: mock\/scripted-judge, on 6 kept answers of proof run /m,
+  )
+  expect(judged.stdout).toMatch(/^Scripted judge: no AI model is called and nothing is spent\./m)
+  // The scripted judges grade by the same rules, so they agree on every answer.
+  expect(judged.stdout).toMatch(
+    /^The first judge and the second give the same score to 6 of 6 answers \(100%\), and the same grade to \d+ of \d+ checks \(100%\)\.$/m,
+  )
+  expect(judged.stdout).toContain('Spent: $0.00.')
+
+  // The sheet goes outside the repository, with every answer (fewer than ten), and no grade.
+  const sheet = join(dir, 'hand-check.yml')
+  const inside = run(['hand-check', '--keep', kept, '--file', proofFile, '--out', 'hand-check.yml'])
+  expect(inside.status).toBe(1)
+  expect(inside.stderr).toMatch(/is inside a repository/)
+  const wrote = run(['hand-check', '--keep', kept, '--file', proofFile, '--out', sheet])
+  expect(wrote.stderr).toBe('')
+  expect(wrote.stdout).toMatch(
+    /^Wrote 6 answers to grade by hand to .*hand-check\.yml \(readable by you only\): 0 where the two judges differ, and 6 at random\.$/m,
+  )
+  // A sheet is only ever a new file, readable by its owner alone.
+  expect(statSync(sheet).mode & 0o777).toBe(0o600)
+  const again = run(['hand-check', '--keep', kept, '--file', proofFile, '--out', sheet])
+  expect(again.status).toBe(1)
+  expect(again.stderr).toMatch(/hand-check\.yml already exists\. Give a new file/)
+  const text = readFileSync(sheet, 'utf8')
+  expect(text).toContain(canary)
+  expect(text).not.toMatch(/Scripted judge|grades:/)
+  for (const output of [judged.stdout, wrote.stdout]) expect(output).not.toContain(canary)
+
+  // The owner says no to every check: each judge agrees where it said no too.
+  writeFileSync(sheet, text.replaceAll('owner: null', 'owner: no'))
+  const marked = run(['hand-check', '--keep', kept, '--marks', sheet])
+  expect(marked.stderr).toBe('')
+  expect(marked.stdout).toMatch(/^Kept your grades of 6 answers, sealed, in .*cli-answers\.age\.$/m)
+  expect(marked.stdout).toMatch(/^The first judge and you give the same score to \d of 6 answers/m)
+  expect(marked.stdout).toMatch(/^The second judge and you give the same score to \d of 6 answers/m)
+  writeFileSync(sheet, text.replace('owner: null', 'owner: maybe'))
+  const wrong = run(['hand-check', '--keep', kept, '--marks', sheet])
+  expect(wrong.status).toBe(1)
+  expect(wrong.stderr).toMatch(/does not fit the hand check:\n {2}answers\.0\.checks\.0\.owner/)
 }, 300_000)
 
 it('runs nothing for an area without the key, and says so', async () => {

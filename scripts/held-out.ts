@@ -7,7 +7,19 @@ import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, parseEnv } from 'node:util'
 import { generateIdentity, identityToRecipient } from 'age-encryption'
+import { parse as parseYaml, stringify } from 'yaml'
 import { judgingWords, passRules, type PassRule } from '../src/domain/golden-question.ts'
+import {
+  agreementWords,
+  handCheckMarks,
+  handCheckPicks,
+  handCheckSheet,
+  judgeAgreement,
+  ownerAgreement,
+  type ProofKept,
+  type ProofKeptRun,
+} from '../src/domain/proof.ts'
+import { productName } from '../src/server/brand.ts'
 import {
   formatHeldOut,
   heldOutProblems,
@@ -20,6 +32,10 @@ import {
   parseKeptProof,
   parseSealedProof,
   proofKeptFile,
+  readKeptProof,
+  readSealedProof,
+  silenced,
+  writeKeptProof,
   proofSealedFile,
   proofSetProblems,
   readHeldOutKey,
@@ -52,6 +68,18 @@ import {
                               Every answer and the judge's grades are added, sealed with the
                               same key, to db/seed/prove-answers.age on a real run, and to
                               --keep's file on any run (a scripted one keeps none without it)
+    second-judge [--judge <provider>:<model>] [--real --cap <dollars>] [--run <id>]
+                              grades the kept answers of the last sealed proof run (or --run's)
+                              again with a judge of another vendor than the answering model, adds
+                              its grades to the sealed answers, and prints how often the two
+                              judges agree: counts only. The scripted mock stands in for it free
+    hand-check --out <file> [--run <id>]
+                              writes the answers to grade by hand to a file outside the
+                              repository: every answer the two judges grade differently, and ten
+                              more at random, without the judges' grades
+    hand-check --marks <file> [--run <id>]
+                              reads the grades written in that file, adds them to the sealed
+                              answers, and prints how often each judge agrees with them
     open --set prove [--out <folder>]
                               writes the proof questions and the kept answers opened, as
                               prove-questions.yml and prove-answers.yml (default db/seed), to
@@ -71,7 +99,7 @@ import {
 */
 
 const usage =
-  'Usage: npm run held-out -- keygen [--out <file>] | edit | rotate --new-key <file> | count | eval --area <id> [--real --max-cost-usd <dollars>] [--pass-rule majority|all] | prove [--tries <n>] [--real --cap <dollars>] [--keep <file>] | open --set prove [--out <folder>]  [--set prove] [--file <sealed file>]'
+  'Usage: npm run held-out -- keygen [--out <file>] | edit | rotate --new-key <file> | count | eval --area <id> [--real --max-cost-usd <dollars>] [--pass-rule majority|all] | prove [--tries <n>] [--real --cap <dollars>] [--keep <file>] | second-judge [--judge <provider>:<model>] [--real --cap <dollars>] [--run <id>] | hand-check --out <file> | --marks <file> [--run <id>] | open --set prove [--out <folder>]  [--set prove] [--file <sealed file>]'
 
 /** Where keygen saves a key unless told otherwise: outside every repository. */
 export const defaultKeyFile = () => join(homedir(), '.footnote', 'held-out.key')
@@ -254,6 +282,241 @@ export async function openProof(options: {
     written.push('prove-answers.yml')
   }
   return written
+}
+
+/** The kept run a command works on: the one named, or the last; null when there is none. */
+function keptRunOf(kept: ProofKept, id: string | undefined): ProofKeptRun | null {
+  return (id === undefined ? kept.runs.at(-1) : kept.runs.find((r) => r.run === id)) ?? null
+}
+
+/**
+ * `second-judge`: the kept answers of a sealed proof run graded again by a judge of another
+ * vendor, its grades sealed with them, and how often the two agree. Prints counts only.
+ */
+async function secondJudge(options: {
+  real: boolean
+  cap: number | null
+  judge: string | undefined
+  run: string | undefined
+  keptFile: string
+}): Promise<number> {
+  const identity = await currentKey()
+  if (!existsSync(options.keptFile)) {
+    console.log(`No proof answers are kept: ${options.keptFile} is absent. Run the proof first.`)
+    return 1
+  }
+  const kept = await readKeptProof(identity, options.keptFile)
+  const run = keptRunOf(kept, options.run)
+  if (!run) {
+    console.error(`No kept proof run ${options.run ?? ''} is in ${options.keptFile}.`)
+    return 1
+  }
+  const [
+    { systemClock },
+    { ConfigError, loadConfig, modelName },
+    { createDatabase },
+    { planSecondJudge, secondJudgeRun, TestRunRefused },
+    { createModelChecks, createModelPort, ModelConfigError },
+    { createLogger },
+    { capRefusal, saidYes },
+  ] = await Promise.all([
+    import('../src/server/clock.ts'),
+    import('../src/server/config/env.ts'),
+    import('../src/server/db/database.ts'),
+    import('../src/server/modules/evals/index.ts'),
+    import('../src/server/modules/models/index.ts'),
+    import('../src/server/observability/logger.ts'),
+    import('../src/server/run-prove.ts'),
+  ])
+  let ref = null
+  if (options.judge !== undefined) {
+    const parsed = modelName.safeParse(options.judge)
+    if (!parsed.success) {
+      console.error('Name the second judge as --judge <provider>:<model>, such as openai:gpt-5.5.')
+      return 2
+    }
+    ref = parsed.data
+  }
+  let config
+  try {
+    config = loadConfig(evalEnvironment(options.real))
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error
+    console.error(error.message)
+    return 1
+  }
+  const database = createDatabase(config.databaseUrl, createLogger({ level: 'silent' }))
+  const controller = new AbortController()
+  const interrupt = () => controller.abort(new Error('Stopped from the command line'))
+  process.once('SIGINT', interrupt)
+  try {
+    const deps = {
+      port: createModelPort({ mode: config.models, env: config.modelEnv }),
+      clock: systemClock(config.fixedToday),
+      ...(options.real ? { checks: createModelChecks({ database }) } : {}),
+    }
+    let plan
+    try {
+      plan = await planSecondJudge(database, deps, run, ref)
+    } catch (error) {
+      if (!(error instanceof ModelConfigError)) throw error
+      console.error(error.message)
+      return 1
+    }
+    console.log(
+      `Second judge: ${plan.judge}, on ${plan.answers} kept answers of proof run ${run.run}, first judged by ${run.judgeModel}.`,
+    )
+    if (!options.real)
+      console.log(
+        'Scripted judge: no AI model is called and nothing is spent. Run with --real --cap <dollars> and --judge <provider>:<model> to ask a real judge.',
+      )
+    else {
+      const refusal = capRefusal(plan.costMicros, options.cap)
+      if (refusal || options.cap === null) {
+        console.error(refusal ?? '')
+        return 1
+      }
+      console.log(
+        `Estimated cost: ${usd(plan.costMicros)}. Cap: ${usd(options.cap)}. It sends the kept answers and the judge's checks to ${plan.recipients}.`,
+      )
+      if (!saidYes(await typed('Go on? '))) {
+        console.log('Nothing was graded.')
+        return 1
+      }
+    }
+    let made
+    try {
+      made = await silenced(() =>
+        secondJudgeRun(database, deps, {
+          run,
+          ref,
+          person: null,
+          ceilingMicros: options.real ? options.cap : null,
+          signal: controller.signal,
+          logger: createLogger({ level: 'silent' }),
+        }),
+      )
+    } catch (error) {
+      if (!(error instanceof ModelConfigError || error instanceof TestRunRefused)) throw error
+      console.error(error.message)
+      return 1
+    }
+    made.grades.forEach((grade, i) => {
+      if (grade) run.answers[i]!.second = grade
+    })
+    run.secondJudge = made.judge
+    await writeKeptProof(kept, identity, options.keptFile)
+    console.log('')
+    for (const line of agreementWords(judgeAgreement(run), 'The first judge', 'the second'))
+      console.log(line)
+    if (made.judging.errors)
+      console.log(`${made.judging.errors} answers had no grade the second judge could use.`)
+    if (made.stopped) console.log(`It stopped early: ${made.stopped}`)
+    console.log(
+      `Kept the second judge's grades, sealed, in ${options.keptFile}. Spent: ${usd(made.costMicros)}. Next: npm run held-out -- hand-check --out <file outside the repository>.`,
+    )
+    return made.state === 'finished' ? 0 : 2
+  } finally {
+    process.off('SIGINT', interrupt)
+    await database.close()
+  }
+}
+
+/** The note at the top of a hand-check sheet, for the owner who fills it in. */
+const handCheckNote = `# The proof's hand check. For each answer, read the question and the answer, then write
+# yes or no after owner: for each check: does the answer do what the check says? Leave an
+# answer wholly blank to skip it. The judges' grades are left out on purpose, so they do not
+# lead you. This file holds sealed questions and answers: keep it outside the repository, give
+# it back with npm run held-out -- hand-check --marks <this file>, then delete it.
+`
+
+/**
+ * `hand-check`: writes the answers to grade by hand to a private file outside the repository, or
+ * reads the grades written in it back into the sealed answers and says how often each judge
+ * agrees with them.
+ */
+async function handCheck(
+  options: { identity: string; keptFile: string; file: string; run: string | undefined } & (
+    { out: string } | { marks: string }
+  ),
+): Promise<number> {
+  if (!existsSync(options.keptFile)) {
+    console.log(`No proof answers are kept: ${options.keptFile} is absent. Run the proof first.`)
+    return 1
+  }
+  const kept = await readKeptProof(options.identity, options.keptFile)
+  const run = keptRunOf(kept, options.run)
+  if (!run) {
+    console.error(`No kept proof run ${options.run ?? ''} is in ${options.keptFile}.`)
+    return 1
+  }
+  if ('out' in options) {
+    if (committable(options.out))
+      throw new HeldOutError(
+        `${options.out} is inside a repository, where it could be committed. Write the hand check outside it.`,
+      )
+    const { questions } = await readSealedProof(options.identity, options.file)
+    const { picks, differ } = handCheckPicks(run)
+    const sheet = handCheckSheet(
+      run,
+      picks,
+      new Map(questions.map((q) => [q.id, q.question])),
+      productName,
+    )
+    await mkdir(dirname(options.out), { recursive: true, mode: 0o700 })
+    // A new file only, made readable by its owner alone: an old one could be readable by others,
+    // or a link to somewhere else.
+    try {
+      await writeFile(options.out, handCheckNote + stringify(sheet, { lineWidth: 0 }), {
+        mode: 0o600,
+        flag: 'wx',
+      })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      throw new HeldOutError(
+        `${options.out} already exists. Give a new file, or delete the old sheet first.`,
+      )
+    }
+    const why = run.secondJudge
+      ? `: ${differ} where the two judges differ, and ${picks.length - differ} at random`
+      : ': no second judge has graded this run yet, so all are at random'
+    console.log(
+      `Wrote ${picks.length} answers to grade by hand to ${options.out} (readable by you only)${why}.`,
+    )
+    return 0
+  }
+  let value: unknown
+  try {
+    value = parseYaml(await readFile(options.marks, 'utf8'))
+  } catch {
+    console.error(`${options.marks} is not a hand-check sheet: it cannot be read as YAML.`)
+    return 1
+  }
+  const read = handCheckMarks(value, run)
+  if ('problems' in read) {
+    console.error(`${options.marks} does not fit the hand check:\n  ${read.problems.join('\n  ')}`)
+    return 1
+  }
+  for (const [i, owner] of read.marks) run.answers[i]!.owner = owner
+  await writeKeptProof(kept, options.identity, options.keptFile)
+  console.log(`Kept your grades of ${read.marks.size} answers, sealed, in ${options.keptFile}.`)
+  for (const line of agreementWords(ownerAgreement(run, 'first'), 'The first judge', 'you'))
+    console.log(line)
+  if (run.secondJudge)
+    for (const line of agreementWords(ownerAgreement(run, 'second'), 'The second judge', 'you'))
+      console.log(line)
+  return 0
+}
+
+/** What the key holder types at the terminal; nothing when no terminal is attached. */
+async function typed(question: string): Promise<string> {
+  if (!process.stdin.isTTY) return ''
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    return await rl.question(question)
+  } finally {
+    rl.close()
+  }
 }
 
 async function ask(question: string): Promise<boolean> {
@@ -462,6 +725,9 @@ async function main(): Promise<number> {
       tries: { type: 'string' },
       cap: { type: 'string' },
       keep: { type: 'string' },
+      judge: { type: 'string' },
+      run: { type: 'string' },
+      marks: { type: 'string' },
     },
   })
   if (values.set !== undefined && values.set !== 'prove') {
@@ -469,7 +735,8 @@ async function main(): Promise<number> {
     return 2
   }
   // The proof questions for `--set prove` and for `prove`; the held-out cases otherwise.
-  const proof = values.set === 'prove' || positionals[0] === 'prove'
+  const proof =
+    values.set === 'prove' || ['prove', 'second-judge', 'hand-check'].includes(positionals[0] ?? '')
   const set = proof ? proofSet : heldOutSet
   const file = values.file
     ? resolve(values.file)
@@ -551,6 +818,30 @@ async function main(): Promise<number> {
           }
         : null
       return proveSealed(flags, file, kept)
+    }
+    case 'second-judge': {
+      const flags = (await import('../src/server/run-prove.ts')).proveFlags([
+        ...(values.real ? ['--real'] : []),
+        ...(values.cap !== undefined ? ['--cap', values.cap] : []),
+      ])
+      if (!flags) break
+      return secondJudge({
+        real: flags.real,
+        cap: flags.cap,
+        judge: values.judge,
+        run: values.run,
+        keptFile: values.keep ? resolve(values.keep) : fileURLToPath(proofKeptFile),
+      })
+    }
+    case 'hand-check': {
+      if (!values.out === !values.marks) break
+      return handCheck({
+        identity: await currentKey(),
+        keptFile: values.keep ? resolve(values.keep) : fileURLToPath(proofKeptFile),
+        file,
+        run: values.run,
+        ...(values.out ? { out: resolve(values.out) } : { marks: resolve(values.marks!) }),
+      })
     }
     case 'open': {
       if (!proof) break

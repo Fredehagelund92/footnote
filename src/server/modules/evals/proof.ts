@@ -23,9 +23,11 @@ import type { Database, Queryable } from '../../db/database.ts'
 import type { ServingBundle } from '../editions/index.ts'
 import {
   costMicros,
+  ModelConfigError,
   readCallLimits,
   type CallLimiter,
   type ModelChoice,
+  type ModelRef,
   type Sleep,
 } from '../models/index.ts'
 import { answerQuestion, judgeAnswer, UnreadableVerdict } from './answer.ts'
@@ -43,7 +45,7 @@ import {
   type EvalDeps,
   type Head,
 } from './runs.ts'
-import { readEvalSettings } from './settings.ts'
+import { readEvalSettings, type EvalSettings } from './settings.ts'
 import { LEASE } from './worker.ts'
 
 /*
@@ -471,5 +473,185 @@ export async function runProof(
         }
       : null,
     keptAnswers: answers.length,
+  }
+}
+
+/*
+  The second judge: a judge of another vendor than the answering model grades the answers a sealed
+  run kept, with the same rubrics, so the two judges can be compared, and both with the owner's
+  hand check (src/domain/proof.ts, `judgeAgreement`). It reads the kept answers, never a question,
+  and is recorded as a proof run of its own: its model calls, its cost and counts.
+*/
+
+/**
+ * The second judge, from the model named: refused when it is of the answering model's vendor, as
+ * a judge may favour its own vendor's answers, or of the first judge's line. The scripted mock
+ * stands in for any model, so it is never refused.
+ */
+export function secondJudgeFor(
+  deps: Pick<EvalDeps, 'port'>,
+  settings: EvalSettings,
+  ref: ModelRef | null,
+): ModelChoice {
+  const first = modelsFor(deps.port, settings)
+  if (deps.port.mode === 'mock') return deps.port.choose('judge')
+  if (!ref)
+    throw new ModelConfigError(
+      'Name the second judge with --judge <provider>:<model>, a model of another vendor than the answering model.',
+    )
+  deps.port.check('models.judge', ref)
+  const second = deps.port.choose('judge', ref)
+  if (second.vendor === first.answer.vendor)
+    throw new ModelConfigError(
+      `The second judge must be of another vendor than the answering model (${first.answer.vendor}). Name one with --judge <provider>:<model>.`,
+    )
+  if (second.family === first.judge.family)
+    throw new ModelConfigError('The second judge must be another model than the first judge.')
+  return second
+}
+
+/** The kept answers a second judge grades: every one that has words to grade. */
+const toGrade = (run: ProofKeptRun) => run.answers.flatMap((a, i) => (a.answer.trim() ? [i] : []))
+
+/** What grading a kept run again would cost: counts and money only. */
+export async function planSecondJudge(
+  database: Database,
+  deps: EvalDeps,
+  run: ProofKeptRun,
+  ref: ModelRef | null,
+): Promise<{ answers: number; costMicros: number; judge: string; recipients: string }> {
+  const settings = await database.transaction(null, (tx) => readEvalSettings(tx))
+  const judge = secondJudgeFor(deps, settings, ref)
+  const answers = toGrade(run).length
+  const models = { answer: modelsFor(deps.port, settings).answer, judge }
+  return {
+    answers,
+    costMicros: answers * judgeEstimateMicros(models),
+    judge: judge.id,
+    recipients: judge.recipients,
+  }
+}
+
+export type SecondJudgeRun = {
+  runId: string
+  state: 'finished' | 'incomplete' | 'cancelled'
+  /** The second judge's grade of each kept answer, by its place in the run; null where none. */
+  grades: (Pick<ProofAnswer, 'grades' | 'reason' | 'judgeError'> | null)[]
+  judge: string
+  judging: { judged: number; errors: number }
+  costMicros: number
+  stopped: string | null
+}
+
+/**
+ * Grades every answer a sealed run kept again with the second judge, under a lease and the run's
+ * ceiling as the proof itself is. Its words stay in memory: the caller seals them with the run.
+ */
+export async function secondJudgeRun(
+  database: Database,
+  deps: EvalDeps,
+  options: Omit<ProofOptions, 'questions' | 'tries' | 'keep' | 'about'> & {
+    run: ProofKeptRun
+    ref: ModelRef | null
+  },
+): Promise<SecondJudgeRun> {
+  const { run: kept, person, signal } = options
+  const worker = randomUUID()
+  const settings = await database.transaction(person, (tx) => readEvalSettings(tx))
+  const base = await checkedModelsFor(deps, settings)
+  const judge = secondJudgeFor(deps, settings, options.ref)
+  const models = { answer: base.answer, judge }
+  const indexes = toGrade(kept)
+  const estimate = judgeEstimateMicros(models)
+  const made = await database.transaction(person, async (tx) => {
+    const head = await liveHead(tx)
+    if (!head) throw new Error('There is no live edition yet')
+    const row = await insertRun(tx, {
+      kind: 'proof',
+      state: 'running',
+      area: null,
+      head,
+      models,
+      settings,
+      planned: [],
+      summary: {
+        edition: kept.edition,
+        plan: { questions: [], setAside: [] },
+        estimate: { cells: indexes.length, cached: 0, micros: indexes.length * estimate },
+        tools: await armTools(tx),
+        policy: await plannedPolicy(tx),
+        manual: person !== null,
+        proof: {
+          about: `The second judge of proof run ${kept.run}.`,
+          digest: kept.digest,
+          questions: kept.questions.length,
+          nothing: kept.questions.filter((q) => q.checks.some((c) => c.kind === 'nothing')).length,
+          tries: kept.tries,
+        },
+      },
+      requestedBy: person,
+      costCeilingMicros: options.ceilingMicros,
+    })
+    await tx.query(
+      `update eval_runs set started_at=now(),worker=$2,lease_until=now()+interval '${LEASE}' where id=$1`,
+      [row.id, worker],
+    )
+    return row
+  })
+  const rubrics = new Map(kept.questions.map((q) => [q.id, q.rubrics]))
+  const grades: SecondJudgeRun['grades'] = kept.answers.map(() => null)
+  const judging = { judged: 0, errors: 0 }
+  const work = await workCommandRun(
+    database,
+    {
+      runId: made.id,
+      worker,
+      settings,
+      person,
+      ceilingMicros: options.ceilingMicros,
+      signal,
+      logger: options.logger,
+      failure: 'proof second judge failed',
+      ...(options.limiter ? { limiter: options.limiter } : {}),
+      ...(options.wait ? { wait: options.wait } : {}),
+    },
+    indexes.map((i) => ({ task: i, estimateMicros: estimate })),
+    async (i, meter) => {
+      const answer = kept.answers[i]!
+      const grade = await graded(
+        meter.wrap(judge, { role: 'judge' }),
+        rubrics.get(answer.question) ?? [],
+        answer.answer,
+        signal,
+      )
+      if (grade && 'error' in grade) judging.errors++
+      else if (grade) judging.judged++
+      grades[i] = {
+        grades: grade && 'grades' in grade ? grade.grades : null,
+        reason: grade && 'grades' in grade ? grade.reason : null,
+        judgeError: grade && 'error' in grade ? grade.error : null,
+      }
+    },
+  )
+  const stopped = stoppedWords(work, indexes.length)
+  const ended = stopped ? 'incomplete' : 'finished'
+  const row = await endCommandRun(
+    database,
+    person,
+    { id: made.id, worker },
+    {
+      state: ended,
+      failure: `${stopped ? `${stopped} ` : ''}Second judge of ${indexes.length} kept answers.`,
+      summary: { judging, proof: made.summary.proof },
+    },
+  )
+  return {
+    runId: made.id,
+    state: row.state,
+    grades,
+    judge: judge.id,
+    judging,
+    costMicros: row.costMicros,
+    stopped: row.state === ended ? stopped : (stopped ?? 'It was ended before it finished.'),
   }
 }

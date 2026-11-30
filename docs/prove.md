@@ -94,6 +94,11 @@ The result at the top of the README will be the invented company's, whatever it 
 
 Each run of those sealed questions also keeps every answer and the judge's grade of each one, sealed with the same key.
 
+The judge is checked twice before the result is published:
+
+- **A second judge.** A model from another vendor than the answering model grades the same answers with the same checks, because a judge may favour answers from its own vendor's models. The command says how often the two judges give the same score, and how much of that is beyond chance (Cohen's kappa).
+- **A hand check.** The key holder grades some answers by hand: every answer the two judges grade differently, and ten more at random. The sheet leaves out the judges' grades, so they do not lead the person. The command then says how often each judge agrees with the person.
+
 After the first funded run, the questions and these answers are published with the result:
 
 - Anyone can read why the judge passed or failed an answer, and check the judge against their own reading.
