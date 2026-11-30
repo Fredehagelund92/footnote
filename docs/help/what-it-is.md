@@ -116,7 +116,7 @@ A context item whose check date has passed, or whose definition changed at its s
 
 <!-- /include -->
 
-More in [Rechecks](keep-context-up-to-date.md#needs-a-recheck).
+More in [Rechecks](keep-context-up-to-date.md#needs-a-recheck-mark-a-context-item-as-checked).
 
 ### Conflict
 

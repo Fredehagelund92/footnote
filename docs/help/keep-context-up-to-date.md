@@ -18,7 +18,7 @@ A published context item has a check date. When the date passes, or a definition
 
 The owners of a domain get the cards for the context items in it. Admins get them for every domain. In the Inbox they are under Needs a recheck and Reported.
 
-## Needs a recheck
+## Needs a recheck: mark a context item as checked
 
 The card says why the item is due:
 
