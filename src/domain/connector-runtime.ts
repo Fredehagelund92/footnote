@@ -319,8 +319,6 @@ export interface ConnectorRuntime<Config = ConnectorConfig> {
   discover?(context: RuntimeContext<Config>): Promise<Scope[]>
   /** One read: a full one when the cursor is null. */
   read(context: RuntimeContext<Config>): AsyncIterable<RuntimeMessage>
-  /** Settings of an older major version, brought up to date. */
-  migrateConfig?(fromVersion: string, config: ConnectorConfig): ConnectorConfig
 }
 
 /** A runtime, typed: `export default defineRuntime<Config>({ ... })` in a connector's folder. */
