@@ -96,18 +96,30 @@ export function databaseFromPool(pool: pg.Pool): Database {
 }
 
 /**
- * The application's pool. `max` caps its connections (pg's default is 10); `attach` is handed the
- * pool, so a host that freezes idle instances can release its connections first (vercel.ts).
+ * What a host may change about the service's pools. `max` caps each pool's connections (pg's
+ * default is 10); `connectTimeoutMs` is how long a new connection may take (default 2 s), longer
+ * where the database wakes from sleep on the first one; `attach` is handed each pool, so a host
+ * that freezes idle instances can release its connections first (vercel.ts).
  */
+export interface PoolOptions {
+  max?: number
+  connectTimeoutMs?: number
+  attach?: (pool: pg.Pool) => void
+}
+
+/** How long a new connection may take, unless the host says otherwise (PoolOptions). */
+export const connectTimeoutMs = 2_000
+
+/** The application's pool, with the host's options (PoolOptions). */
 export function createDatabase(
   databaseUrl: string,
   logger: Logger,
-  options: { max?: number; attach?: (pool: pg.Pool) => void } = {},
+  options: PoolOptions = {},
 ): Database {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     application_name: 'footnote',
-    connectionTimeoutMillis: 2_000,
+    connectionTimeoutMillis: options.connectTimeoutMs ?? connectTimeoutMs,
     types: calendarDateTypes,
     ...(options.max === undefined ? {} : { max: options.max }),
   })

@@ -1,4 +1,7 @@
+import { chmod, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { finished } from 'node:stream/promises'
 import { waitUntil } from '@vercel/functions'
 import { attachDatabasePool } from '@vercel/functions/db-connections'
@@ -15,23 +18,46 @@ import { createService, logConfiguration, ServiceError, type Service } from './s
  * request at a time. It never listens on a port and never starts the job runner or the outbox
  * relay's listener, because an instance is frozen between requests. Instead, after each change
  * through the API it relays the outbox once (waitUntil keeps the instance up until that is done),
- * so the inbox items a change makes still arrive. Only /api/v1 and /health reach it (vercel.json),
- * so it serves no MCP server.
+ * so the inbox items a change makes still arrive. /api/v1, /health and the agent doorway (/mcp, the
+ * login server's /oauth and /.well-known) reach it (vercel.json). The doorway opens only with
+ * FOOTNOTE_OAUTH_SIGNING_KEY set (agentSettings).
  */
 
 /** What this entry sets when the environment does not. */
 export const vercelDefaults = {
   // Vercel's edge writes X-Forwarded-For itself, so each caller counts against a limit of its own.
   FOOTNOTE_TRUSTED_PROXIES: 'vercel',
-  // Agents sign in to the MCP server, which is not served here.
-  FOOTNOTE_LOGIN_SERVER: 'off',
+  // Only /tmp can be written. Each instance makes its own dev key, which no caller has.
+  MCP_DEV_KEY_FILE: join(tmpdir(), 'footnote-dev-key.pem'),
 }
 
 /**
- * Connections per instance. Several instances run at once, each with a pool, so a small one keeps
- * the total under what the database's connection pooler takes (Neon's pooled address).
+ * Connections per instance, in each of its two pools. Several instances run at once, each with its
+ * pools, so small ones keep the total under what the database's connection pooler takes (Neon's
+ * pooled address).
  */
 export const POOL_MAX = 5
+
+/** How long a new connection may take: Neon's compute sleeps when idle and wakes on the first. */
+export const CONNECT_TIMEOUT_MS = 15_000
+
+/**
+ * The settings that open the agent doorway, or keep it shut. Instances share no disk, so a key each
+ * made for itself would sign tokens the others refuse. The login server's key comes from
+ * FOOTNOTE_OAUTH_SIGNING_KEY instead, and each instance writes it to a file only it reads. Without
+ * the key, neither the login server nor the MCP server runs.
+ */
+export async function agentSettings(
+  environment: Record<string, string | undefined>,
+): Promise<{ open: boolean; settings: Record<string, string> }> {
+  const key = environment.FOOTNOTE_OAUTH_SIGNING_KEY
+  if (!key) return { open: false, settings: { FOOTNOTE_LOGIN_SERVER: 'off' } }
+  const file = join(tmpdir(), 'footnote-oauth-key.pem')
+  await writeFile(file, key, { mode: 0o600 })
+  // An instance that starts again finds its own file, which keeps the mode it was made with.
+  await chmod(file, 0o600)
+  return { open: true, settings: { FOOTNOTE_OAUTH_SIGNING_KEY_FILE: file } }
+}
 
 /** What the function needs from Vercel's runtime (@vercel/functions), so tests can stand in for it. */
 export interface VercelRuntime {
@@ -56,13 +82,18 @@ export function createVercelHandler(
 ): Handler {
   let starting: Promise<{ service: Service; logger: Logger }> | undefined
   async function start() {
-    const config = loadConfig({ ...vercelDefaults, ...environment })
+    const agents = await agentSettings(environment)
+    const config = loadConfig({ ...vercelDefaults, ...environment, ...agents.settings })
     const logger = createLogger({ level: config.logLevel })
     logConfiguration(config, logger)
     const service = await createService(config, logger, {
-      mcp: false,
+      mcp: agents.open,
       ...(bundled ? { devPeople: bundled.people } : {}),
-      pool: { max: POOL_MAX, attach: (pool) => runtime.attachDatabasePool(pool) },
+      pool: {
+        max: POOL_MAX,
+        connectTimeoutMs: CONNECT_TIMEOUT_MS,
+        attach: (pool) => runtime.attachDatabasePool(pool),
+      },
     })
     await service.app.ready()
     return { service, logger }

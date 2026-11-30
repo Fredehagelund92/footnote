@@ -1,6 +1,5 @@
 import { fileURLToPath } from 'node:url'
 import type { FastifyInstance } from 'fastify'
-import type pg from 'pg'
 import type { Logger } from 'pino'
 import {
   createDevSignIn,
@@ -14,7 +13,7 @@ import { createMcpDependencies } from './mcp/runtime.ts'
 import { buildApp } from './app.ts'
 import { systemClock, type Clock } from './clock.ts'
 import { describeDatabase, type Config } from './config/env.ts'
-import { createDatabase, type Database } from './db/database.ts'
+import { createDatabase, type Database, type PoolOptions } from './db/database.ts'
 import {
   ConnectorRegistry,
   configuredSources,
@@ -79,8 +78,8 @@ export interface ServiceOptions {
   mcp?: boolean
   /** The picker's own list of people, when it is not read from FOOTNOTE_DEV_PEOPLE_FILE. */
   devPeople?: readonly DevPerson[]
-  /** The application pool's size, and a hook that is handed the pool once it exists. */
-  pool?: { max?: number; attach?: (pool: pg.Pool) => void }
+  /** The options of both pools, the application's and the MCP server's serving pool. */
+  pool?: PoolOptions
 }
 
 /** Why the service could not be composed. The message names the setting, never a secret. */
@@ -265,7 +264,10 @@ async function compose(
       )
     }
   }
-  const mcp = options.mcp === false ? undefined : await createMcpDependencies(config, logger, login)
+  const mcp =
+    options.mcp === false
+      ? undefined
+      : await createMcpDependencies(config, logger, login, options.pool)
   const sources = new ConnectorRegistry(configuredSources(config), {
     secrets,
     worker: config.cubeCompile,

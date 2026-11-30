@@ -13,11 +13,14 @@
     { "source": "/api/v1/(.*)", "destination": "/api/footnote" },
     { "source": "/health", "destination": "/api/footnote" },
     { "source": "/health/(.*)", "destination": "/api/footnote" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/mcp", "destination": "/api/footnote" },
+    { "source": "/oauth/(.*)", "destination": "/api/footnote" },
+    { "source": "/.well-known/(.*)", "destination": "/api/footnote" },
+    { "source": "/((?!api/|mcp|oauth/|\\.well-known/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
-      "source": "/((?!api/|health).*)",
+      "source": "/((?!api/|health|mcp|oauth/|\\.well-known/).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
