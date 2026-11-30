@@ -147,7 +147,7 @@ npm run docs:build     # the site in dist/docs: one HTML file per page, llms.txt
 npm run docs:preview   # serves dist/docs at http://localhost:4176/docs/
 ```
 
-Every page is drawn ahead of time, so it reads with no script; the script adds the search (Command and K) and the copy buttons. Two settings, when it is built:
+On the site, each section label of the menu wears the icon of its place in the app; the page rows have none ([the menu's icons](../../site/README.md#the-docs)). Every page is drawn ahead of time, so it reads with no script; the script adds the search (Command and K) and the copy buttons. Two settings, when it is built:
 
 - `DOCS_BASE`: the path it is served under, `/docs` by default. `DOCS_BASE=` serves it at the root of its own host.
 - `VITE_DOCS_APP_URL`: where the app is, for the links to its screens, when the site is hosted apart from it (`https://context.example.com`). By default the links stay on the site's own host, as when it is served beside the app.

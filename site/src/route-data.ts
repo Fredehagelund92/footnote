@@ -1,4 +1,5 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data'
+import { menuIconRules } from '../lib/menu-icons.ts'
 import { sitePages } from '../lib/pages.ts'
 import { repository } from '../lib/repository.ts'
 import { followsMain, readSettings } from '../lib/settings.ts'
@@ -18,4 +19,6 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
   const file = files.get(route.entry.id)
   route.editUrl = file ? new URL(`${repository}/edit/main/${file}`) : undefined
   if (banner) route.entry.data.banner = { content: banner }
+  // The icons of the sidebar's section labels, found by the places the sidebar has in this page.
+  route.head.push({ tag: 'style', attrs: {}, content: menuIconRules(route.sidebar) })
 })
