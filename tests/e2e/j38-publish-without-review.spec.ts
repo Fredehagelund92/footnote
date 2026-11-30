@@ -228,7 +228,6 @@ test("an agent's Rule publishes under the owner's policy, and the owner undoes i
 
   // Its history says who sent it and whose policy published it, with Undo for the owner.
   await page.goto(new URL(sent.url as string).pathname)
-  await page.getByRole('button', { name: /^1 change/ }).click()
   const row = page.getByRole('button', {
     name: /Published by Claude Code for Kofi Mensah with Jon's permission to publish without review/,
   })

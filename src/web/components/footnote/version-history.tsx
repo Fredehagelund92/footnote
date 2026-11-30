@@ -1,23 +1,8 @@
 import * as React from 'react'
-import {
-  ArchiveIcon,
-  CalendarIcon,
-  CheckIcon,
-  CornerUpLeftIcon,
-  FolderInputIcon,
-  GitMergeIcon,
-  LayersIcon,
-  LinkIcon,
-  RefreshCwIcon,
-  ShapesIcon,
-  TextIcon,
-  TypeIcon,
-  UsersIcon,
-  type LucideIcon,
-  SplitIcon,
-} from '@/components/icons'
+import { ArchiveIcon, CornerUpLeftIcon } from '@/components/icons'
 import { toast } from '@/lib/toast'
 import { FieldDiff, PersonAvatar } from '@/components/footnote/bits'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'
@@ -29,24 +14,24 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  monthOf,
-  relativeDate,
-  restorable,
-  VERB,
-  type Version,
-  type VersionKind,
-} from '@/model/history'
+import { dayMonthYearLong, weekdayDayMonthYearLong } from '@/lib/dates'
+import { cn } from '@/lib/utils'
+import { liveVersion, monthOf, relativeDate, restorable, VERB, type Version } from '@/model/history'
 import { useShowMore } from '@/hooks/use-show-more'
 import { publishedUnderLine } from '@/lib/policies'
 
-// A history that stays small however long it gets: one line until opened ("12 changes - last
-// edited by Jon Abara, 3 Oct"), then compact rows grouped by month, the newest five first and
-// "Show earlier" for more, so the page grows and nothing scrolls inside it. A row's tooltip says
-// what changed; a click opens that version in a sheet, with Restore for owners. Given the item,
-// the sheet compares a version agents got with any other, as the review compares a suggestion.
-// A version published under an owner's policy, without a review round (FR-421), says so on its row
-// and in its sheet, which has Undo for an owner of the domain or an admin.
+// A history that stays small however long it gets. Up to five changes are the rail itself, under
+// the heading. A longer one is a closed row (the faces of who changed it, how many changes, the
+// last one) that opens to the newest five and "Show earlier" for more, so the page grows and
+// nothing scrolls inside it. A row is two lines on a rail: who and what, with the day at the end,
+// then the sentence of what changed; the version agents get now says so. A row's tooltip gives its
+// version number and exact day; a click opens that version in a sheet, with Restore for owners.
+// Given the item, the sheet compares a version agents got with any other, as the review compares
+// a suggestion. A version published under an owner's policy, without a review round (FR-421),
+// says so on its row and in its sheet, which has Undo for an owner of the domain or an admin.
+
+/** How many rows the rail shows before "Show earlier": a history this short has no closed row. */
+const FIRST = 5
 
 /** What a row says of who did it: "Jon published a suggestion", or under a policy, who sent it. */
 const rowWords = (v: Version) =>
@@ -54,29 +39,27 @@ const rowWords = (v: Version) =>
     ? { who: '', what: publishedUnderLine(v.sentBy, v.who) }
     : { who: v.who.split(' ')[0], what: VERB[v.kind] }
 
-const KIND_ICON: Record<VersionKind, LucideIcon> = {
-  wording: TypeIcon,
-  link: LinkIcon,
-  formatting: TextIcon,
-  dates: CalendarIcon,
-  published: GitMergeIcon,
-  returned: CornerUpLeftIcon,
-  archived: ArchiveIcon,
-  moved: FolderInputIcon,
-  retyped: ShapesIcon,
-  owners: UsersIcon,
-  checked: CheckIcon,
-  synced: RefreshCwIcon,
-  conflict: SplitIcon,
-  family: LayersIcon,
-  split: SplitIcon,
-  joined: LayersIcon,
-}
+/** The sentence under a row: what the version changed, and what its first line leaves out. */
+const rowSentence = (v: Version) =>
+  [v.summary, !v.policy && v.sentBy && `Sent by ${v.sentBy}.`, v.policy?.undone && 'Undone since.']
+    .filter(Boolean)
+    .join(' ')
 
-function Row({ version, onOpen }: { version: Version; onOpen: () => void }) {
-  const Icon = KIND_ICON[version.kind]
+function Row({
+  version,
+  live,
+  last,
+  onOpen,
+}: {
+  version: Version
+  live: boolean
+  last: boolean
+  onOpen: () => void
+}) {
+  const { who, what } = rowWords(version)
   return (
-    <li>
+    <li className="relative">
+      {!last && <span aria-hidden className="absolute top-8 bottom-0 ml-4 w-px bg-border" />}
       <Tooltip>
         <TooltipTrigger
           delay={300}
@@ -84,40 +67,66 @@ function Row({ version, onOpen }: { version: Version; onOpen: () => void }) {
             <button
               type="button"
               onClick={onOpen}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex w-full items-start gap-3 rounded-md px-1.5 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           }
         >
           <PersonAvatar name={version.who} size={20} className="shrink-0" />
-          <span className="min-w-0 flex-1 truncate">
-            {rowWords(version).who && (
-              <>
-                <span className="font-medium">{rowWords(version).who}</span>{' '}
-              </>
-            )}
-            <span className="text-muted-foreground">{rowWords(version).what}</span>
-          </span>
-          <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-            {relativeDate(version.on)}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0">
+                {who && <span className="font-medium">{who} </span>}
+                <span className="text-muted-foreground">{what}</span>
+              </span>
+              {/* The eye reads "12 Sept"; a screen reader gets the day in full. */}
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <span aria-hidden>{relativeDate(version.on)}</span>
+                <span className="sr-only">{weekdayDayMonthYearLong(version.on)}</span>
+              </span>
+            </span>
+            <span className="text-muted-foreground">
+              {rowSentence(version)}{' '}
+              {live && (
+                <Badge variant="secondary" className="bg-good/8 align-middle text-good">
+                  What agents get now
+                </Badge>
+              )}
+            </span>
           </span>
         </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-64">
-          Version {version.v}:{' '}
-          {version.policy && version.sentBy
-            ? `${publishedUnderLine(version.sentBy, version.who)}, without a review round.`
-            : version.summary}
-          {!version.policy && version.sentBy && ` Sent by ${version.sentBy}.`}
-          {version.policy?.undone && ' Undone since.'}
+        <TooltipContent side="left">
+          Version {version.v}, {dayMonthYearLong(version.on)}
         </TooltipContent>
       </Tooltip>
     </li>
   )
 }
 
-/** Who changed it last and when: "last edited by Jon Abara, 3 Oct". */
-const lastLine = (latest: Version) =>
-  `last ${latest.kind === 'checked' ? 'checked' : 'edited'} by ${latest.who}, ${relativeDate(latest.on)}`
+/** Who changed it last and when: "edited by Jon Abara, 3 Oct". */
+const lastWords = (latest: Version) =>
+  `${latest.kind === 'checked' ? 'checked' : 'edited'} by ${latest.who}, ${relativeDate(latest.on)}`
+
+/** The faces of the people who changed it, newest first, overlapping; three, then how many more. */
+function Faces({ versions }: { versions: Version[] }) {
+  const people = [...new Set(versions.map((v) => v.who))]
+  return (
+    <span aria-hidden className="flex shrink-0 items-center">
+      {people.slice(0, 3).map((name, i) => (
+        <PersonAvatar
+          key={name}
+          name={name}
+          size={20}
+          className={cn('ring-2 ring-background', i > 0 && '-ml-0.5')}
+        />
+      ))}
+      {people.length > 3 && (
+        <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
+          +{people.length - 3}
+        </span>
+      )}
+    </span>
+  )
+}
 
 /** The comparison of two versions, loaded once a version is opened. */
 const HistoryComparison = React.lazy(() => import('@/components/footnote/history-comparison'))
@@ -149,9 +158,13 @@ export function VersionHistory({
 }) {
   const [open, setOpen] = React.useState(false)
   const [viewing, setViewing] = React.useState<Version | null>(null)
-  const { shown, more, next, showMore, showFewer } = useShowMore(versions, 5, 10)
+  const { shown, more, next, showMore, showFewer } = useShowMore(versions, FIRST, 10)
   const latest = versions[0]
   if (!latest) return null
+  const live = liveVersion(versions)
+  // A short history is the rail itself; a longer one, and a definition's History row, folds.
+  const folds = !!label || versions.length > FIRST
+  const count = `${versions.length} ${versions.length === 1 ? 'change' : 'changes'}`
 
   // Shown rows by month, in order: "October 2026", then the rows of that month.
   const months = shown.reduce<{ month: string; rows: Version[] }[]>((acc, v) => {
@@ -163,52 +176,73 @@ export function VersionHistory({
   }, [])
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} render={<div className="flex flex-col" />}>
-      {/* The line says who changed it last and when, so it wraps rather than cut the date. */}
+    <Collapsible
+      open={open || !folds}
+      onOpenChange={setOpen}
+      render={<div className="flex flex-col" />}
+    >
       {label ? (
         <FoldTrigger
           label={label}
-          summary={`${versions.length} ${versions.length === 1 ? 'change' : 'changes'} - ${lastLine(latest)}`}
+          summary={`${count} - last ${lastWords(latest)}`}
           className="-mx-2 w-auto rounded-md px-2"
         />
       ) : (
-        <FoldTrigger
-          label={
-            <>
-              <span className="tabular-nums">
-                {versions.length} {versions.length === 1 ? 'change' : 'changes'}
+        folds && (
+          // The closed row says who, how many and the last one, in two lines that wrap rather than
+          // cut the date; opened, only the count stays.
+          <FoldTrigger
+            lead={<Faces versions={versions} />}
+            label={
+              <span className="flex flex-col">
+                <span className="tabular-nums">{count}</span>
+                {!open && (
+                  <span className="font-normal text-pretty text-muted-foreground">
+                    Last {lastWords(latest)}
+                  </span>
+                )}
               </span>
-              <span className="font-normal text-muted-foreground"> - {lastLine(latest)}</span>
-            </>
-          }
-          className="-mx-2 w-auto rounded-md px-2"
-        />
+            }
+            className="-mx-2 w-auto gap-3 rounded-md px-2"
+          />
+        )
       )}
       <CollapsibleContent>
-        <div className="mt-1 flex flex-col">
+        <div className={cn('flex flex-col', folds && 'mt-1')}>
           {months.map((m) => (
             <section key={m.month} aria-label={m.month}>
-              <h3 className="px-1.5 pt-2 pb-1 text-xs text-muted-foreground">{m.month}</h3>
-              <ul className="-mx-1.5 flex flex-col">
-                {m.rows.map((v) => (
-                  <Row key={v.v} version={v} onOpen={() => setViewing(v)} />
+              {/* A month is named only where the rows span more than one. */}
+              {months.length > 1 && (
+                <h3 className="px-1.5 pt-2 pb-1 text-xs text-muted-foreground">{m.month}</h3>
+              )}
+              <ol className="-mx-1.5 flex flex-col">
+                {m.rows.map((v, i) => (
+                  <Row
+                    key={v.v}
+                    version={v}
+                    live={v.v === live?.v}
+                    last={i === m.rows.length - 1}
+                    onOpen={() => setViewing(v)}
+                  />
                 ))}
-              </ul>
+              </ol>
             </section>
           ))}
-          <div className="mt-1 flex items-center gap-2">
-            {more > 0 && (
-              <Button variant="ghost" className="-ml-3" onClick={showMore}>
-                Show {next} earlier
-                <span className="text-muted-foreground tabular-nums">({more} more)</span>
-              </Button>
-            )}
-            {showFewer && (
-              <Button variant="ghost" className="text-muted-foreground" onClick={showFewer}>
-                Show fewer
-              </Button>
-            )}
-          </div>
+          {(more > 0 || showFewer) && (
+            <div className="mt-1 flex items-center gap-2">
+              {more > 0 && (
+                <Button variant="ghost" className="-ml-3" onClick={showMore}>
+                  Show {next} earlier
+                  <span className="text-muted-foreground tabular-nums">({more} more)</span>
+                </Button>
+              )}
+              {showFewer && (
+                <Button variant="ghost" className="text-muted-foreground" onClick={showFewer}>
+                  Show fewer
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </CollapsibleContent>
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
@@ -218,7 +252,7 @@ export function VersionHistory({
               <SheetHeader className="border-b">
                 <SheetTitle>
                   Version {viewing.v}
-                  {viewing.v === latest.v && (
+                  {viewing.v === live?.v && (
                     <span className="font-normal text-muted-foreground">
                       {' '}
                       (what agents get now)
@@ -307,7 +341,7 @@ export function VersionHistory({
         </SheetContent>
       </Sheet>
       <span className="sr-only" aria-live="polite">
-        {open ? `${shown.length} of ${versions.length} versions shown` : ''}
+        {folds && open ? `${shown.length} of ${versions.length} versions shown` : ''}
       </span>
     </Collapsible>
   )

@@ -70,6 +70,16 @@ export const restorable = (v: Version) =>
     v.kind,
   )
 
+/**
+ * The version agents get now: the newest one they got, unless an archive came after it. A list
+ * with no mark on any version (a definition's) has its newest.
+ */
+export function liveVersion(versions: readonly Version[]): Version | undefined {
+  const newest = versions.find((v) => v.comparable || v.kind === 'archived')
+  if (!newest) return versions[0]
+  return newest.comparable ? newest : undefined
+}
+
 /** A short plain verb for each kind, as a row says it: "Jon Abara edited wording". */
 export const VERB: Record<VersionKind, string> = {
   wording: 'edited wording',
