@@ -269,7 +269,6 @@ function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => s
           scope: [card.title],
           times: card.times,
           told: card.told,
-          belongs: `context about ${card.title}`,
           // The draft is reviewed under this card's id; the review reads what it says.
           ...(card.draft
             ? { draft: { ...draftStub, id: card.draft, title: card.title, domain: card.areaId } }

@@ -998,19 +998,6 @@ function CardDetail({
             {card.look && <LookList ids={card.look.questions} />}
             {card.alert?.rule === 'disagree' && <AlertPair pair={card.alert.pair} />}
             <div className="border-b empty:hidden">
-              {card.gap && (
-                <Fold title="What agents asked">
-                  <p>
-                    {card.gap.times === 0
-                      ? `Agents asked about ${card.gap.scope.join(', ')} before this week, not since.`
-                      : `Agents asked about ${card.gap.scope.join(', ')}, ${card.gap.times ?? 'fewer than 5'} times this week.`}
-                  </p>
-                  <p>
-                    <span className="font-medium">Where the fix probably belongs:</span>{' '}
-                    {card.gap.belongs}.
-                  </p>
-                </Fold>
-              )}
               {s && (
                 <Fold title="What changes">
                   <div>

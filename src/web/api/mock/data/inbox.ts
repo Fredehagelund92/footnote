@@ -134,7 +134,6 @@ export const cards: InboxCard[] = [
     gap: {
       scope: ['Orders', 'Spain', '1 to 31 Oct 2026'],
       times: 9,
-      belongs: 'context about Orders in Spain',
       draft: spainDraft,
     },
   },
@@ -154,7 +153,6 @@ export const cards: InboxCard[] = [
     gap: {
       scope: ['Orders', 'Germany', '30 Oct to 1 Nov 2026'],
       times: 6,
-      belongs: 'context about Orders in Germany',
       acrossMonths: 'October and November 2026',
     },
   },

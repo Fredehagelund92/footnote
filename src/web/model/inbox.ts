@@ -208,7 +208,6 @@ export type InboxCard = {
     times: number | null
     /** How often people in Ask told the owners this week that it is missing (Tell the owner). */
     told?: number
-    belongs: string
     draft?: Fact
     acrossMonths?: string
   }

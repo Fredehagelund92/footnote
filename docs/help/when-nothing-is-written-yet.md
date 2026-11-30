@@ -30,7 +30,6 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 
 - How many times agents found nothing for it this week. Under 5, it says fewer than 5 times, so a count never gives a person away.
 - Whether people asked about it in Ask too.
-- What agents asked, under What agents asked, and where the fix probably belongs, such as context about the topic.
 - A draft, if someone already wrote context for it: Agents say today beside After you publish shows what changes once it is published.
 
 ## Answer it
