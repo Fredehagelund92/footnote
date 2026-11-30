@@ -16,6 +16,7 @@ import { goldenQuestionSchema, type GoldenQuestion } from '../../src/domain/gold
 import { toQuestion, type GoldenCase } from '../../src/domain/golden-set.ts'
 import type { ProofSource } from '../../src/server/run-prove.ts'
 import {
+  keepProofRun,
   openingKey,
   proofSealedFile,
   proofWords,
@@ -150,10 +151,14 @@ export async function heldOutArea(
  * The invented company's sealed proof questions as the proof's source (src/server/run-prove.ts):
  * the command plans and asks them through it, and gets back counts, a digest and the table's
  * results, never a question. Without the sealed file or the key it says why.
+ *
+ * With `kept`, every answer and the judge's grades are added to that sealed file (keepProofRun),
+ * with the same key, and the command is told only how many: a real run is always given one.
  */
 export async function sealedProofSource(
   env: NodeJS.ProcessEnv = process.env,
   file: URL | string = proofSealedFile,
+  kept: { file: URL | string; shown: string } | null = null,
 ): Promise<{ ran: false; reason: string } | { ran: true; source: ProofSource }> {
   const opened = await openingKey(env, file, proofWords)
   if (!opened.ran) return opened
@@ -163,19 +168,25 @@ export async function sealedProofSource(
     source: {
       sealed: true,
       questions: "the invented company's, sealed",
+      keeps: kept?.shown ?? null,
       plan: (database, deps, tries) =>
         silenced(async () => ({
           ...(await planProof(database, deps, questions, tries)),
           digest: await proofDigest(questions),
         })),
       run: (database, deps, options) =>
-        silenced(() =>
-          runProof(database, deps, {
+        silenced(async () => {
+          const made = await runProof(database, deps, {
             ...options,
             questions,
             logger: createLogger({ level: 'silent' }),
-          }),
-        ),
+            keep: kept !== null,
+          })
+          if (kept && made.kept?.answers.length)
+            await keepProofRun(made.kept, opened.identity, kept.file)
+          // The words stay in the sealed file: the command gets the count alone.
+          return { ...made, kept: null }
+        }),
     },
   }
 }

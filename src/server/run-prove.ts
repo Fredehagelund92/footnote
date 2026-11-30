@@ -55,8 +55,9 @@ import { createLogger } from './observability/logger.ts'
 
   It uses the scripted mock model unless --real, which needs --cap at or above the estimate and a
   yes typed before any model is called. The cap holds for the whole run: no answer starts once it
-  could be passed. Nothing of a question is kept: the run records its model calls, its cost and its
-  counts (src/server/modules/evals/proof.ts).
+  could be passed. Nothing of a question is kept in the database: the run records its model calls,
+  its cost and its counts (src/server/modules/evals/proof.ts). Only the invented company's sealed
+  run keeps its answers, sealed with the questions' key (`ProofSource.keeps`).
 */
 
 const MAX_CAP_MICROS = 10_000 * 1_000_000
@@ -79,6 +80,11 @@ export type ProofSource = {
   sealed: boolean
   /** Whose questions, in words. */
   questions: string
+  /**
+   * Where every answer and the judge's grades are kept, sealed, in words; null when none are, as
+   * for anyone's own questions.
+   */
+  keeps: string | null
   plan(database: Database, deps: EvalDeps, tries: number): Promise<ProofPlan & { digest: string }>
   run(
     database: Database,
@@ -92,6 +98,7 @@ export function fileSource(questions: readonly ProofQuestion[], whose: string): 
   return {
     sealed: false,
     questions: whose,
+    keeps: null,
     plan: async (database, deps, tries) => ({
       ...(await planProof(database, deps, questions, tries)),
       digest: await proofDigest(questions),
@@ -195,6 +202,11 @@ export async function prove(
       `Items: ${items}, edition ${plan.edition}, ${plural(plan.notes, 'note')} agents are told; as one plain file, about ${plural(plan.fileTokens, 'token')}.`,
     )
     io.stdout(`Questions: ${source.questions} (digest ${plan.digest}).`)
+    io.stdout(
+      source.keeps
+        ? `Answers: each answer and the judge's grades are kept, sealed with the questions' key, in ${source.keeps}.`
+        : 'Answers: none are kept. The run keeps its counts only.',
+    )
     if (plan.unserved.length) {
       io.stderr(
         source.sealed
@@ -259,6 +271,12 @@ export async function prove(
         `${plural(noAnswer, 'answer')} counted in no column: refused, or the judge gave no grade it could use (${run.judging.errors}).`,
       )
     if (run.stopped) io.stdout(`It stopped early: ${run.stopped}`)
+    if (source.keeps)
+      io.stdout(
+        run.keptAnswers
+          ? `Kept ${plural(run.keptAnswers, 'answer')} and the judge's grades, sealed, in ${source.keeps}.`
+          : 'No answer was made, so none was kept.',
+      )
     io.stdout(
       `Model: ${plan.model}, judged by ${plan.judge}. Items: ${items}. Questions: ${source.questions}. Spent: ${dollars(run.costMicros)}${flags.real && flags.cap !== null ? ` of a ${dollars(flags.cap)} cap` : ''}.`,
     )

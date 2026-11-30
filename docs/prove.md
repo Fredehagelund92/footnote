@@ -92,8 +92,10 @@ The command checks the file first, and refuses a question that names a note agen
 
 The result at the top of the README will be the invented company's, whatever it shows. Its 40 questions are sealed until the first funded run, so nobody who builds Footnote can tune it to them. Until then only their key holder can run that proof, with `npm run held-out -- prove`, and it prints the same table and nothing of a question.
 
-After that run the questions are published with the result. From then on, `npm run footnote -- prove` with no file asks those same 40 questions on the demo. The digest it prints next to the questions is the one under the README's table, so you can check it is the same set.
+Each run of those sealed questions also keeps every answer and the judge's grade of each one, sealed with the same key. After the first funded run, the questions and these answers are published with the result. Anyone can then read why the judge passed or failed an answer, and check the judge against their own reading. From then on, `npm run footnote -- prove` with no file asks those same 40 questions on the demo. The digest it prints next to the questions is the one under the README's table, so you can check it is the same set.
 
 ## What it keeps and sends
 
 The run is kept as one record of its model calls, what they cost and the table's counts: no question, answer or note. A real run sends the questions and the published notes to the model provider you chose, and to no one else.
+
+Your own questions (`--questions`) keep no answer, so nothing of your context stays behind. Only the invented company's sealed run keeps its answers and the judge's grades, sealed until they are published with its questions. The command says which before it starts.

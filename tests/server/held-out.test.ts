@@ -13,9 +13,12 @@ import {
   heldOutKeyGiven,
   heldOutProblems,
   heldOutUnavailable,
+  identityFrom,
+  keepProofRun,
   noKey,
   noSealedCases,
   noSealedProof,
+  parseKeptProof,
   readHeldOut,
   readHeldOutKey,
   readSealedProof,
@@ -26,6 +29,7 @@ import {
   withHeldOut,
 } from '../../db/seed/held-out.ts'
 import { countLine, editSealed, keygen, rotateSealed } from '../../scripts/held-out.ts'
+import type { ProofKeptRun } from '../../src/domain/proof.ts'
 import { goldenSetChecks } from './domain/golden-checks.ts'
 
 /*
@@ -486,6 +490,96 @@ registerHooks({
       expect(reopened.stdout.trim()).toBe(
         '2 proof questions (1 where nothing is written) are sealed.',
       )
+    },
+  )
+
+  it(
+    "keeps a sealed run's answers with the questions' key, run after run, and opens them with the questions",
+    { timeout: 60_000 },
+    async () => {
+      const identity = await key()
+      const env = { ...cleanEnv(), FOOTNOTE_HELDOUT_KEY_FILE: await keyFile(identity) }
+      const questions = file(
+        await sealProof(
+          stringify({
+            questions: [
+              {
+                id: 'orders-norway-october',
+                as_of: '2026-10-23',
+                question: `Why are orders in Norway close to nothing in October 2026? ${canary}`,
+                reasons: ['itm_norway001'],
+              },
+            ],
+          }),
+          identity,
+        ),
+      )
+      const run = (id: string): ProofKeptRun => ({
+        run: id,
+        digest: '0123456789abcdef',
+        at: '2026-11-30',
+        edition: 'e1',
+        answerModel: 'mock/scripted-answer',
+        judgeModel: 'mock/scripted-judge',
+        tries: 1,
+        state: 'finished',
+        questions: [
+          {
+            id: 'orders-norway-october',
+            checks: [{ kind: 'reason', note: 'itm_norway001' }],
+            rubrics: ['Tells this note as a reason: "Online sales to Norway stopped"'],
+          },
+        ],
+        answers: [
+          {
+            question: 'orders-norway-october',
+            arm: 'footnote',
+            try: 1,
+            answer: `Online sales to Norway stopped on 4 August 2026. ${canary}`,
+            refused: false,
+            grades: [true],
+            reason: 'Scripted judge: fixed rules, no model.',
+            judgeError: null,
+          },
+        ],
+      })
+      const kept = join(dir, 'prove-answers.age')
+      await keepProofRun(run('run-1'), identity, kept)
+      await keepProofRun(run('run-2'), identity, kept)
+      // Sealed: nothing of an answer shows, and the key opens both runs in the order made.
+      expect(readFileSync(kept, 'utf8')).toMatch(/^-----BEGIN AGE ENCRYPTED FILE-----/)
+      expect(readFileSync(kept, 'utf8')).not.toContain(canary)
+      const opened = parseKeptProof(await unseal(readFileSync(kept, 'utf8'), identity))
+      expect(opened.runs.map((r) => r.run)).toEqual(['run-1', 'run-2'])
+      expect(opened.runs[0]).toEqual(run('run-1'))
+      // A file that is not kept runs is refused without quoting it.
+      expect(() => parseKeptProof(`runs: [{ answer: "${canary}" }]`)).toThrow(/do not fit/)
+      expect(() => parseKeptProof(`runs: [{ answer: "${canary}" }]`)).not.toThrow(canary)
+
+      const next = join(dir, 'next-kept.key')
+      expect(cli(['keygen', '--out', next], cleanEnv()).status).toBe(0)
+      const rotated = cli(
+        ['rotate', '--set', 'prove', '--new-key', next, '--file', questions, '--keep', kept],
+        env,
+      )
+      expect(rotated.status, rotated.stderr).toBe(0)
+      expect(rotated.stdout).toMatch(/the old key no longer opens them\./)
+      await expect(unseal(readFileSync(kept, 'utf8'), identity)).rejects.toThrow()
+      const newKey = identityFrom(readFileSync(next, 'utf8'))
+      expect(parseKeptProof(await unseal(readFileSync(kept, 'utf8'), newKey)).runs).toHaveLength(2)
+
+      const out = join(dir, 'opened')
+      const opening = cli(
+        ['open', '--set', 'prove', '--file', questions, '--keep', kept, '--out', out],
+        { ...cleanEnv(), FOOTNOTE_HELDOUT_KEY_FILE: next },
+      )
+      expect(opening.status, opening.stderr).toBe(0)
+      expect(opening.stdout).toMatch(/^Wrote prove-questions\.yml and prove-answers\.yml opened\./)
+      expect(opening.stdout).not.toContain(canary)
+      expect(readFileSync(join(out, 'prove-questions.yml'), 'utf8')).toContain(canary)
+      expect(parseKeptProof(readFileSync(join(out, 'prove-answers.yml'), 'utf8'))).toEqual(opened)
+      // Opening is a command of its own set: without --set prove there is nothing to open.
+      expect(cli(['open', '--file', questions], env).status).toBe(2)
     },
   )
 

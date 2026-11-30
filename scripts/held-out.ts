@@ -17,12 +17,15 @@ import {
   noSealedCases,
   noSealedProof,
   parseHeldOut,
+  parseKeptProof,
   parseSealedProof,
+  proofKeptFile,
   proofSealedFile,
   proofSetProblems,
   readHeldOutKey,
   seal,
   sealedFile,
+  sealKeptProof,
   sealProof,
   unseal,
 } from '../db/seed/held-out.ts'
@@ -43,12 +46,20 @@ import {
                               runs the area's held-out agent cases through the eval area runner,
                               in memory, and prints counts by type only: no case, answer or
                               transcript is shown or kept (the run records its calls and cost)
-    prove [--tries <n>] [--real --cap <dollars>]
+    prove [--tries <n>] [--real --cap <dollars>] [--keep <file>]
                               runs the invented company's sealed proof questions as
-                              `footnote prove` does, and prints the same table: counts only
+                              `footnote prove` does, and prints the same table: counts only.
+                              Every answer and the judge's grades are added, sealed with the
+                              same key, to db/seed/prove-answers.age on a real run, and to
+                              --keep's file on any run (a scripted one keeps none without it)
+    open --set prove [--out <folder>]
+                              writes the proof questions and the kept answers opened, as
+                              prove-questions.yml and prove-answers.yml (default db/seed), to
+                              publish with the result of the first funded run, never before
 
   `edit`, `rotate` and `count` take `--set prove` for the invented company's proof questions
-  (db/seed/prove-questions.age, the format of src/domain/proof.ts) in place of the held-out cases.
+  (db/seed/prove-questions.age, the format of src/domain/proof.ts) in place of the held-out cases;
+  `rotate --set prove` seals the kept answers again with the new key too.
 
   `edit`, `rotate`, `count` and `eval` take the current key from FOOTNOTE_HELDOUT_KEY_FILE (or
   FOOTNOTE_HELDOUT_KEY), set for that command only. `--file` names another sealed file (for tests).
@@ -60,7 +71,7 @@ import {
 */
 
 const usage =
-  'Usage: npm run held-out -- keygen [--out <file>] | edit | rotate --new-key <file> | count | eval --area <id> [--real --max-cost-usd <dollars>] [--pass-rule majority|all] | prove [--tries <n>] [--real --cap <dollars>]  [--set prove] [--file <sealed file>]'
+  'Usage: npm run held-out -- keygen [--out <file>] | edit | rotate --new-key <file> | count | eval --area <id> [--real --max-cost-usd <dollars>] [--pass-rule majority|all] | prove [--tries <n>] [--real --cap <dollars>] [--keep <file>] | open --set prove [--out <folder>]  [--set prove] [--file <sealed file>]'
 
 /** Where keygen saves a key unless told otherwise: outside every repository. */
 export const defaultKeyFile = () => join(homedir(), '.footnote', 'held-out.key')
@@ -196,18 +207,53 @@ export async function editSealed(options: {
   }
 }
 
-/** Seals the cases with another key. */
+/** Seals the cases with another key, and the kept proof answers too when there are some. */
 export async function rotateSealed(options: {
   identity: string
   newIdentity: string
   file: string
   set?: SealedSet
+  /** The sealed file of kept proof answers, sealed again when it exists. */
+  keptFile?: string
 }): Promise<void> {
   if (options.identity === options.newIdentity)
     throw new HeldOutError('The new key is the current key')
   if (!existsSync(options.file)) throw new HeldOutError('There is no sealed file to seal again')
   const text = await unseal(readFileSync(options.file, 'utf8'), options.identity)
+  const kept =
+    options.keptFile && existsSync(options.keptFile)
+      ? await unseal(readFileSync(options.keptFile, 'utf8'), options.identity)
+      : null
   await writeFile(options.file, await (options.set ?? heldOutSet).seal(text, options.newIdentity))
+  if (kept !== null)
+    await writeFile(options.keptFile!, await sealKeptProof(kept, options.newIdentity))
+}
+
+/**
+ * The proof questions and their kept answers opened, as plain files in `out`, to publish with the
+ * first funded run's result: prove-questions.yml, and prove-answers.yml when answers were kept.
+ * Gives back the names it wrote.
+ */
+export async function openProof(options: {
+  identity: string
+  file: string
+  keptFile: string
+  out: string
+}): Promise<string[]> {
+  if (!existsSync(options.file))
+    throw new HeldOutError('There are no sealed proof questions to open')
+  const questions = await unseal(readFileSync(options.file, 'utf8'), options.identity)
+  parseSealedProof(questions)
+  await mkdir(options.out, { recursive: true })
+  await writeFile(join(options.out, 'prove-questions.yml'), questions)
+  const written = ['prove-questions.yml']
+  if (existsSync(options.keptFile)) {
+    const kept = await unseal(readFileSync(options.keptFile, 'utf8'), options.identity)
+    parseKeptProof(kept)
+    await writeFile(join(options.out, 'prove-answers.yml'), kept)
+    written.push('prove-answers.yml')
+  }
+  return written
 }
 
 async function ask(question: string): Promise<boolean> {
@@ -368,13 +414,14 @@ async function evalArea(options: {
 async function proveSealed(
   flags: { tries: number; real: boolean; cap: number | null },
   file: string,
+  kept: { file: string; shown: string } | null,
 ): Promise<number> {
   // Loaded here only, as for `eval`.
   const [{ sealedProofSource }, { prove }] = await Promise.all([
     import('../db/seed/held-out-runs.ts'),
     import('../src/server/run-prove.ts'),
   ])
-  const opened = await sealedProofSource(process.env, file)
+  const opened = await sealedProofSource(process.env, file, kept)
   if (!opened.ran) {
     console.log(`The invented company's proof: not run. ${opened.reason}`)
     // No sealed file is a state, not a failure; a missing key is the key holder's mistake.
@@ -414,6 +461,7 @@ async function main(): Promise<number> {
       set: { type: 'string' },
       tries: { type: 'string' },
       cap: { type: 'string' },
+      keep: { type: 'string' },
     },
   })
   if (values.set !== undefined && values.set !== 'prove') {
@@ -462,10 +510,19 @@ async function main(): Promise<number> {
     case 'rotate': {
       if (!values['new-key']) break
       const newIdentity = identityFrom(await readFile(values['new-key'], 'utf8'))
-      await rotateSealed({ identity: await currentKey(), newIdentity, file, set })
+      const keptFile = values.keep ? resolve(values.keep) : fileURLToPath(proofKeptFile)
+      const both = proof && existsSync(keptFile)
+      await rotateSealed({
+        identity: await currentKey(),
+        newIdentity,
+        file,
+        set,
+        ...(proof ? { keptFile } : {}),
+      })
+      const sealedNow = both ? `${shown} and ${values.keep ?? 'db/seed/prove-answers.age'}` : shown
       console.log(
-        `Sealed ${shown} with the key in ${values['new-key']}: the old key no longer opens it.\n` +
-          `Use FOOTNOTE_HELDOUT_KEY_FILE=${values['new-key']} from now on. ${commit}\n` +
+        `Sealed ${sealedNow} with the key in ${values['new-key']}: the old key no longer opens ${both ? 'them' : 'it'}.\n` +
+          `Use FOOTNOTE_HELDOUT_KEY_FILE=${values['new-key']} from now on. ${both ? `Commit only ${sealedNow}, in a pull request that changes nothing under src/.` : commit}\n` +
           'Delete the old key once that pull request is merged.',
       )
       return 0
@@ -485,7 +542,25 @@ async function main(): Promise<number> {
         ...(values.cap !== undefined ? ['--cap', values.cap] : []),
       ])
       if (!flags) break
-      return proveSealed(flags, file)
+      // A real run always keeps its answers; a scripted one only where --keep says.
+      const keep = values.keep ?? (flags.real ? 'db/seed/prove-answers.age' : null)
+      const kept = keep
+        ? {
+            file: values.keep ? resolve(values.keep) : fileURLToPath(proofKeptFile),
+            shown: keep,
+          }
+        : null
+      return proveSealed(flags, file, kept)
+    }
+    case 'open': {
+      if (!proof) break
+      const out = resolve(values.out ?? fileURLToPath(new URL('../db/seed/', import.meta.url)))
+      const keptFile = values.keep ? resolve(values.keep) : fileURLToPath(proofKeptFile)
+      const written = await openProof({ identity: await currentKey(), file, keptFile, out })
+      console.log(
+        `Wrote ${written.join(' and ')} opened. Commit them with the published result of the first funded run, never before it.`,
+      )
+      return 0
     }
     case 'eval': {
       const rule = values['pass-rule'] ?? 'majority'

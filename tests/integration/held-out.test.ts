@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { generateIdentity } from 'age-encryption'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { stringify } from 'yaml'
 import { loadGoldenSet } from '../../db/seed/golden-set.ts'
-import { formatHeldOut, seal, sealProof } from '../../db/seed/held-out.ts'
+import { formatHeldOut, parseKeptProof, seal, sealProof, unseal } from '../../db/seed/held-out.ts'
 import { heldOutArea, planHeldOutArea, sealedProofSource } from '../../db/seed/held-out-runs.ts'
 import { systemClock } from '../../src/server/clock.ts'
 import { createModelPort } from '../../src/server/modules/models/index.ts'
@@ -135,11 +135,19 @@ it('runs the held-out cases of an area through the eval runner, counts them and 
 it('asks the sealed proof questions three ways and gives back counts and a digest only', async () => {
   const deps = { port: createModelPort({ mode: 'mock' }), clock: systemClock('2026-11-25') }
   expect(await sealedProofSource({}, proofFile)).toMatchObject({ ran: false })
-  const opened = await sealedProofSource(env, proofFile)
+  const keptFile = join(dir, 'prove-answers.age')
+  const opened = await sealedProofSource(env, proofFile, {
+    file: keptFile,
+    shown: 'prove-answers.age',
+  })
   expect(opened.ran).toBe(true)
   if (!opened.ran) return
   const { source } = opened
-  expect(source).toMatchObject({ sealed: true, questions: "the invented company's, sealed" })
+  expect(source).toMatchObject({
+    sealed: true,
+    questions: "the invented company's, sealed",
+    keeps: 'prove-answers.age',
+  })
   const plan = await source.plan(database, deps, 1)
   expect(plan).toMatchObject({ questions: 2, nothing: 0, tries: 1, answers: 6, unserved: [] })
   expect(plan.digest).toMatch(/^[0-9a-f]{16}$/)
@@ -154,6 +162,31 @@ it('asks the sealed proof questions three ways and gives back counts and a diges
   expect(run.state).toBe('finished')
   expect(run.results.map((r) => r.arm)).toEqual(['none', 'file', 'footnote'])
   expect(run.results.every((r) => r.tries.length === 1)).toBe(true)
+  // The answers went to the sealed file, and the command got their count alone.
+  expect(run).toMatchObject({ kept: null, keptAnswers: 6 })
+  const sealedText = readFileSync(keptFile, 'utf8')
+  expect(sealedText).toMatch(/^-----BEGIN AGE ENCRYPTED FILE-----/)
+  const [kept] = parseKeptProof(await unseal(sealedText, env.FOOTNOTE_HELDOUT_KEY!)).runs
+  expect(kept).toMatchObject({ run: run.runId, digest: plan.digest, tries: 1, state: 'finished' })
+  expect(kept!.questions.map((q) => q.id)).toEqual([
+    'orders-united-kingdom-october',
+    'orders-france-may',
+  ])
+  // Each question three ways, in the order planned, each with the judge's grade of every check.
+  expect(kept!.answers.map((a) => `${a.question} ${a.arm} ${a.try}`)).toEqual([
+    'orders-united-kingdom-october none 1',
+    'orders-united-kingdom-october file 1',
+    'orders-united-kingdom-october footnote 1',
+    'orders-france-may none 1',
+    'orders-france-may file 1',
+    'orders-france-may footnote 1',
+  ])
+  for (const answer of kept!.answers) {
+    expect(answer.answer.length).toBeGreaterThan(0)
+    expect(answer.grades).toHaveLength(
+      kept!.questions.find((q) => q.id === answer.question)!.checks.length,
+    )
+  }
   const [record] = (
     await client.query<{ kind: string; cells: number }>(
       `select kind::text,(select count(*)::int from eval_cells where run_id=r.id) as cells
@@ -170,7 +203,16 @@ it('asks the sealed proof questions three ways and gives back counts and a diges
 it("prints the proof's table from the key holder's command (npm run held-out -- prove)", () => {
   const ran = spawnSync(
     process.execPath,
-    ['scripts/held-out.ts', 'prove', '--tries', '1', '--file', proofFile],
+    [
+      'scripts/held-out.ts',
+      'prove',
+      '--tries',
+      '1',
+      '--file',
+      proofFile,
+      '--keep',
+      join(dir, 'cli-answers.age'),
+    ],
     {
       encoding: 'utf8',
       env: {
@@ -193,6 +235,14 @@ it("prints the proof's table from the key holder's command (npm run held-out -- 
   )
   expect(ran.stdout).toMatch(/^No context +\d of 2 +- +-$/m)
   expect(ran.stdout).toMatch(/^Footnote +\d of 2 +\d of 2 +-$/m)
+  // A scripted run keeps its answers only where --keep says, and says where.
+  expect(ran.stdout).toMatch(
+    /^Answers: each answer and the judge's grades are kept, sealed with the questions' key, in .*cli-answers\.age\.$/m,
+  )
+  expect(ran.stdout).toMatch(
+    /^Kept 6 answers and the judge's grades, sealed, in .*cli-answers\.age\.$/m,
+  )
+  expect(readFileSync(join(dir, 'cli-answers.age'), 'utf8')).not.toContain(canary)
   for (const word of [canary, 'orders-united-kingdom-october', 'itm_'])
     expect(ran.stdout).not.toContain(word)
 }, 300_000)
