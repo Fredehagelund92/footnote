@@ -2240,12 +2240,12 @@ function Recipe({ recipe }: { recipe: NonNullable<ConnectOption['recipe']> }) {
  */
 function ServerSet({ c }: { c: Connector | undefined }) {
   return (
-    <div className="flex max-w-prose flex-col items-start gap-4 p-6 text-sm text-muted-foreground">
+    <div className="flex flex-col items-start gap-4 p-6 text-sm text-muted-foreground">
       {!c ? (
         <p>There is no such integration.</p>
       ) : c.serverSetting ? (
         <>
-          <p className="text-base font-medium text-foreground">
+          <p className="font-medium text-foreground">
             {`The server is not reading any ${c.name} folder right now.`}
           </p>
           <p>
@@ -2260,7 +2260,7 @@ function ServerSet({ c }: { c: Connector | undefined }) {
         </>
       ) : (
         <>
-          <p className="text-base font-medium text-foreground">{`${c.name} has no form here.`}</p>
+          <p className="font-medium text-foreground">{`${c.name} has no form here.`}</p>
           <p>
             Its settings are set on the server by the person who hosts this app, so only they can
             change them. Go back to see what it reads.
