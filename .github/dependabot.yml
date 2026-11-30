@@ -28,6 +28,11 @@ updates:
       # The Cube compiler major upgrade changes every change mark and needs its own plan.
       - dependency-name: '@cubejs-backend/*'
         update-types: ['version-update:semver-major']
+      # pg-boss minor and patch releases can move its queue schema version. Footnote vendors the schema in
+      # db/migrations/0001_schema.sql and runs pg-boss with migrate: false (src/server/modules/jobs/runner.ts),
+      # so a bump needs a hand-written schema migration, not a Dependabot PR.
+      - dependency-name: 'pg-boss'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       # Majors are upgraded deliberately, not by Dependabot.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
