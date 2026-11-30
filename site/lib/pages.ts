@@ -15,25 +15,41 @@ import { parse } from 'yaml'
 /** The folder `npm run build` runs in is site, whichever way it is started. */
 export const repoRoot = resolve(process.cwd(), '..')
 
-/** The sidebar's groups, in order: docs/help's, then the operators' and integrators' pages. */
+/**
+  The sidebar's groups, in order. The first half mirrors the app's own places (Get started, then
+  Ask, Context, Inbox, Definitions, Agents and Settings; docs/help's groups, src/domain/docs.ts),
+  with the reference pages last; the second half is for people who run and extend the service.
+*/
 export const siteGroups = [
-  'Start',
+  'Get started',
   'Ask',
-  'Write and review',
-  'Set up',
-  'How it works',
+  'Context',
+  'Inbox',
+  'Definitions',
+  'Agents',
+  'Settings',
   'Run the service',
+  'Configure',
   'Connectors',
   'Reference',
 ] as const
 export type SiteGroup = (typeof siteGroups)[number]
 
+/** The second half of the sidebar: one labelled group that holds these, closed until one is open. */
+export const runAndExtend = 'Run and extend'
+export const runAndExtendGroups: readonly SiteGroup[] = [
+  'Run the service',
+  'Configure',
+  'Connectors',
+  'Reference',
+]
+
 /** The published pages, by their path under docs/. */
 export const publishedPages = [
+  'help/what-it-is',
   'try-the-demo',
   'help/set-up-your-workspace',
   'help/connect-an-agent',
-  'help/words',
   'help/ask-a-question',
   'help/answer-lines',
   'help/privacy',
@@ -131,13 +147,24 @@ export function sitePages(root = repoRoot): SitePage[] {
 export const shownGroups = (pages: readonly SitePage[]) =>
   siteGroups.filter((group) => pages.some((page) => page.group === group))
 
-/** Starlight's sidebar, from each page's front matter. */
+/**
+  Starlight's sidebar, from each page's front matter: the groups of the app's places open, then
+  Run and extend, whose groups sit inside it. Starlight opens a collapsed group that holds the
+  page being read, so the second half is closed until the reader is on one of its pages.
+*/
 export function sidebar(pages: readonly SitePage[]) {
+  const group = (label: SiteGroup, collapsed?: boolean) => ({
+    label,
+    ...(collapsed ? { collapsed } : {}),
+    items: pages.filter((page) => page.group === label).map(({ slug }) => ({ slug })),
+  })
+  const shown = shownGroups(pages)
+  const half = shown.filter((label) => runAndExtendGroups.includes(label))
   return [
-    ...shownGroups(pages).map((label) => ({
-      label,
-      items: pages.filter((page) => page.group === label).map(({ slug }) => ({ slug })),
-    })),
+    ...shown.filter((label) => !half.includes(label)).map((label) => group(label)),
+    ...(half.length
+      ? [{ label: runAndExtend, collapsed: true, items: half.map((label) => group(label, true)) }]
+      : []),
     ...pages.filter((page) => !page.group).map(({ slug }) => ({ slug })),
   ]
 }

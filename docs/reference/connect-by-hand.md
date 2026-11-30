@@ -1,5 +1,5 @@
 ---
-title: Connect an agent by hand
+title: Connect by hand
 line: The MCP address, each agent's own steps, access keys for bots, and the limits on what an agent may send.
 group: Reference
 order: 3

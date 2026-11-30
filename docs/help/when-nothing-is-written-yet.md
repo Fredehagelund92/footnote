@@ -1,8 +1,8 @@
 ---
-title: When nothing is written yet
+title: Nothing written yet
 line: The Inbox card a question with no answer raises, and how to write the context, check a draft or close it.
-group: Write and review
-order: 6
+group: Inbox
+order: 3
 minutes: 4
 reviewed: 2026-11-29
 open:

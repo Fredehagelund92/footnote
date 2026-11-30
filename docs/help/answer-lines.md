@@ -36,6 +36,6 @@ Ask also reads the records, such as "what is out of date?" or "what is waiting o
 - Ask does not give advice of its own.
 - Ask keeps no numbers, so for numbers use an agent with your data tool.
 
-Each line names what the person can do next: [Write context](write-context.md) says how to write the missing part. The words the lines use, such as owner and context item, are on [Words](words.md).
+Each line names what the person can do next: [Write context](write-context.md) says how to write the missing part. The words the lines use, such as owner and context item, are on [What it is](what-it-is.md#the-words).
 
 > **One list.** Help in the app shows the same lines, from the same source. If one changes, both change.

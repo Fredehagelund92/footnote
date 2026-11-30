@@ -1,8 +1,8 @@
 ---
 title: Service settings
 line: The settings the service reads from its environment when it starts, with their defaults.
-group: Run the service
-order: 9
+group: Configure
+order: 4
 reviewed: 2026-11-10
 ---
 

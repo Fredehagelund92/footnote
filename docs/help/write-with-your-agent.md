@@ -1,7 +1,7 @@
 ---
 title: Write with your agent
 line: Tell Claude or another agent what happened, and it writes the context item with you, as your draft.
-group: Write and review
+group: Context
 order: 2
 minutes: 3
 reviewed: 2026-11-27

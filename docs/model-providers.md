@@ -1,8 +1,8 @@
 ---
-title: Choose a model provider
+title: Model providers
 line: The ways to reach a model, the models tested so far, and who receives what Ask and the test runs send.
-group: Run the service
-order: 6
+group: Configure
+order: 3
 reviewed: 2026-11-19
 ---
 

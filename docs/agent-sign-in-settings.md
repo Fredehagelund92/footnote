@@ -1,8 +1,8 @@
 ---
 title: Agent sign-in settings
 line: The login server agents sign in through, how long a sign-in lasts, and how to make and rotate its keys.
-group: Run the service
-order: 5
+group: Configure
+order: 2
 reviewed: 2026-11-20
 ---
 

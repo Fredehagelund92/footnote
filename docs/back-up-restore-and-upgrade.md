@@ -1,8 +1,8 @@
 ---
-title: Back up, restore and upgrade
+title: Backups and upgrades
 line: What to back up, how to prove a backup restores, how to restore it, and how to upgrade and roll an upgrade back.
 group: Run the service
-order: 7
+order: 5
 reviewed: 2026-11-20
 ---
 

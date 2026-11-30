@@ -1,8 +1,8 @@
 ---
 title: Integrations
 line: Connect a source of definitions or documents, and what is read from each.
-group: Set up
-order: 2
+group: Settings
+order: 1
 minutes: 4
 reviewed: 2026-11-22
 open:

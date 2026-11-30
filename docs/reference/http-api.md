@@ -2,7 +2,7 @@
 title: HTTP API overview
 line: How to call the service from a script, and where each part of the API is described.
 group: Reference
-order: 6
+order: 4
 reviewed: 2026-11-05
 ---
 

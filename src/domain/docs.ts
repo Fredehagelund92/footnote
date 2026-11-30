@@ -12,13 +12,18 @@ import type { ActionId } from './actions.ts'
 
 export const docsFolder = 'docs/help'
 
-/** The groups of the docs' tree, in order. */
+/**
+ * The groups of the docs' tree, in order: the app's own places (Get started, then Ask, Context,
+ * Inbox, Definitions, Agents and Settings), and the reference pages.
+ */
 export const docGroups = [
-  'Start',
+  'Get started',
   'Ask',
-  'Write and review',
-  'Set up',
-  'How it works',
+  'Context',
+  'Inbox',
+  'Definitions',
+  'Agents',
+  'Settings',
   'Reference',
 ] as const
 export type DocGroup = (typeof docGroups)[number]

@@ -4,30 +4,32 @@ These Markdown files are the documentation of the web app (`src/web`). The same 
 
 ## The pages
 
-| Page                                                           | Group            |
-| -------------------------------------------------------------- | ---------------- |
-| [Set up your workspace](set-up-your-workspace.md)              | Start            |
-| [Connect an agent](connect-an-agent.md)                        | Start            |
-| [Words](words.md)                                              | Start            |
-| [Ask a question](ask-a-question.md)                            | Ask              |
-| [Answer lines](answer-lines.md)                                | Ask              |
-| [Privacy](privacy.md)                                          | Ask              |
-| [Write context](write-context.md)                              | Write and review |
-| [Write with your agent](write-with-your-agent.md)              | Write and review |
-| [Write with writing help](writing-help.md)                     | Write and review |
-| [Review a suggestion](review-a-suggestion.md)                  | Write and review |
-| [Keep context up to date](keep-context-up-to-date.md)          | Write and review |
-| [When nothing is written yet](when-nothing-is-written-yet.md)  | Write and review |
-| [Decide a conflict](decide-a-conflict.md)                      | Write and review |
-| [Definitions and synonyms](definitions-and-synonyms.md)        | Write and review |
-| [Publish without review](publish-without-review.md)            | Write and review |
-| [Domains and owners](domains-and-owners.md)                    | Set up           |
-| [Integrations](integrations.md)                                | Set up           |
-| [See what agents asked](see-what-agents-asked.md)              | Set up           |
-| [Variants: a dimension, not a metric each](metric-variants.md) | Set up           |
-| [How agents use it](how-agents-use-it.md)                      | How it works     |
-| [Agent tools](tools.md)                                        | Reference        |
-| [What's new](changelog.md)                                     | (its own page)   |
+Groups follow the app's own places: Get started, then Ask, Context, Inbox, Definitions, Agents and Settings, and Reference last. The public site adds its own pages ([the site](../../site/README.md#the-docs)).
+
+| Page                                                    | Group          |
+| ------------------------------------------------------- | -------------- |
+| [What it is](what-it-is.md)                             | Get started    |
+| [Set up your workspace](set-up-your-workspace.md)       | Get started    |
+| [Ask](ask-a-question.md)                                | Ask            |
+| [Answer lines](answer-lines.md)                         | Ask            |
+| [Privacy](privacy.md)                                   | Ask            |
+| [Write context](write-context.md)                       | Context        |
+| [Write with your agent](write-with-your-agent.md)       | Context        |
+| [Writing help](writing-help.md)                         | Context        |
+| [Domains and owners](domains-and-owners.md)             | Context        |
+| [Review a suggestion](review-a-suggestion.md)           | Inbox          |
+| [Publish without review](publish-without-review.md)     | Inbox          |
+| [Nothing written yet](when-nothing-is-written-yet.md)   | Inbox          |
+| [Rechecks](keep-context-up-to-date.md)                  | Inbox          |
+| [Decide a conflict](decide-a-conflict.md)               | Inbox          |
+| [Definitions and synonyms](definitions-and-synonyms.md) | Definitions    |
+| [Variants](metric-variants.md)                          | Definitions    |
+| [Connect an agent](connect-an-agent.md)                 | Agents         |
+| [How agents use it](how-agents-use-it.md)               | Agents         |
+| [Integrations](integrations.md)                         | Settings       |
+| [Observability](see-what-agents-asked.md)               | Settings       |
+| [Agent tools](tools.md)                                 | Reference      |
+| [What's new](changelog.md)                              | (its own page) |
 
 ## How a page is made
 
@@ -37,7 +39,7 @@ A page is one file named by its slug, which is also its address: `privacy.md` op
 ---
 title: Connect an agent # at most 40 characters
 line: One prompt for Claude, Cursor or another agent, and what approving does. # at most 120
-group: Start # Start | Ask | Write and review | Set up | How it works | Reference
+group: Agents # Get started | Ask | Context | Inbox | Definitions | Agents | Settings | Reference
 order: 2 # its place in the group
 minutes: 3 # reading time: its words divided by 200, rounded up
 reviewed: 2026-10-27 # the day someone last checked it against the app
@@ -51,7 +53,7 @@ does: # optional: the quick actions a ## section explains, by the section's anch
 
 The title comes from the front matter, so the body has no `#` heading. The body opens with one paragraph, the lead, shown under the title. Sections are `##` headings, which the page's "On this page" list shows, and `###` below them.
 
-Every page about a screen has `open:`, and says early where to start: the screen to open and the control to choose there, such as "Open **Context** and choose **Write context**". The few pages about no one screen, such as Words, have none, and the docs check lists them.
+Every page about a screen has `open:`, and says early where to start: the screen to open and the control to choose there, such as "Open **Context** and choose **Write context**". The few pages about no one screen, such as What it is, have none, and the docs check lists them.
 
 `does:` names, for a `##` section that explains how to do something, the quick action it explains, one of `src/domain/actions.ts`, or a list of them, such as `families: [pick_usual_variant, family_meaning]`. Ask's help read gives them with each part it finds: when an answer says how to do it, Ask offers a button that opens that screen, or says who does it to someone who may not. The check fails when a key is no `##` heading of the page, or a value is no action.
 

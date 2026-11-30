@@ -1,8 +1,8 @@
 ---
 title: Administer the service
 line: Change settings, read the history log, import items, export an edition and use the footnote command.
-group: Run the service
-order: 10
+group: Configure
+order: 5
 reviewed: 2026-11-05
 ---
 

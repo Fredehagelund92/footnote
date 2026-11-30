@@ -1,5 +1,5 @@
 ---
-title: Use your own data
+title: Your own data
 line: Run it on one computer with your own semantic layer instead of the demo, and keep a private profile apart.
 group: Run the service
 order: 2

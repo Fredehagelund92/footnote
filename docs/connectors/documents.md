@@ -1,5 +1,5 @@
 ---
-title: Markdown in Git and Google Drive
+title: Document connectors
 line: The two document connectors, which turn new and changed documents in the folders you choose into suggestions for owners.
 group: Connectors
 order: 6

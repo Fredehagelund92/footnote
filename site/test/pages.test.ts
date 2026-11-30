@@ -29,30 +29,62 @@ describe('the pages of the site', () => {
 
   it('sit in the sidebar by group and order, with What is new last', () => {
     const groups = sidebar(pages)
-    expect(groups.slice(0, -1).map((group) => 'label' in group && group.label)).toEqual(
-      shownGroups(pages),
-    )
+    expect(groups.slice(0, -1).map((group) => 'label' in group && group.label)).toEqual([
+      'Get started',
+      'Ask',
+      'Context',
+      'Inbox',
+      'Definitions',
+      'Agents',
+      'Settings',
+      'Run and extend',
+    ])
     for (const group of groups) if ('items' in group) expect(group.items.length).toBeGreaterThan(0)
     expect(groups[0]).toMatchObject({
-      items: [
-        { slug: 'try-the-demo' },
-        { slug: 'set-up-your-workspace' },
-        { slug: 'connect-an-agent' },
-        { slug: 'words' },
-      ],
+      items: [{ slug: 'what-it-is' }, { slug: 'try-the-demo' }, { slug: 'set-up-your-workspace' }],
     })
     expect(groups.at(-1)).toEqual({ slug: 'changelog' })
+  })
+
+  it('keep the pages for running and extending in a second half, closed until one is read', () => {
+    const half = sidebar(pages).find(
+      (group) => 'label' in group && group.label === 'Run and extend',
+    )
+    expect(half).toMatchObject({ collapsed: true })
+    expect(
+      (half as { items: { label: string; collapsed?: boolean }[] }).items.map(
+        ({ label, collapsed }) => [label, collapsed],
+      ),
+    ).toEqual([
+      ['Run the service', true],
+      ['Configure', true],
+      ['Connectors', true],
+      ['Reference', true],
+    ])
+    // The first half is open: no group of it is collapsed.
+    for (const group of sidebar(pages).slice(0, 7)) expect(group).not.toHaveProperty('collapsed')
+  })
+
+  it('give every row of the sidebar a short label that names no clash', () => {
+    const labels = pages.filter((page) => page.group).map((page) => page.title)
+    expect(new Set(labels).size).toBe(labels.length)
+    // The shortened ones: the three that the report counted at four words or more are exceptions
+    // that name the app's own words.
+    const long = labels.filter((label) => label.split(' ').length > 3)
+    expect(long).toEqual(['Set up your workspace', 'Write with your agent', 'How agents use it'])
   })
 
   it('skip a group that has no published page', () => {
     expect(shownGroups(pages)).toEqual(siteGroups)
     const onlyHelp = pages.filter((page) => page.file.startsWith('docs/help/'))
     expect(shownGroups(onlyHelp)).toEqual([
-      'Start',
+      'Get started',
       'Ask',
-      'Write and review',
-      'Set up',
-      'How it works',
+      'Context',
+      'Inbox',
+      'Definitions',
+      'Agents',
+      'Settings',
       'Reference',
     ])
     const labels = sidebar(onlyHelp).map((group) => 'label' in group && group.label)
