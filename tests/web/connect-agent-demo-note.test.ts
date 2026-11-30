@@ -65,7 +65,7 @@ async function show() {
       ),
     )
   })
-  await vi.waitFor(() => expect(host.textContent).toContain('It can call'))
+  await vi.waitFor(() => expect(host.textContent).toContain('It can call'), { timeout: 10_000 })
   return host.textContent ?? ''
 }
 

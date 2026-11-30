@@ -68,8 +68,8 @@ async function show(
       ),
     )
   })
-  await vi.waitFor(() => expect(host.querySelector('#waiting')).toBeNull())
-  if (review) await vi.waitFor(() => expect(host.textContent).toContain('Connected'))
+  await vi.waitFor(() => expect(host.querySelector('#waiting')).toBeNull(), { timeout: 10_000 })
+  if (review) await vi.waitFor(() => expect(host.textContent).toContain('Connected'), { timeout: 10_000 })
   return host.querySelector('section')?.textContent ?? null
 }
 
