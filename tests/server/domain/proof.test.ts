@@ -2,12 +2,16 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import {
+  exactP,
   notesFile,
+  pairedDifference,
+  pairedTable,
   proofChecks,
   proofProblems,
   proofScore,
   proofSetSchema,
   proofTable,
+  pWords,
   scoreWords,
   servedNotes,
   type ProofNote,
@@ -190,9 +194,9 @@ describe('the table', () => {
       Array.from({ length: 3 }, () => ({ right, wrong, nothing }))
     const lines = proofTable(
       [
-        { arm: 'none', tries: tries(2, 0, 9), noAnswer: 0 },
-        { arm: 'file', tries: tries(20, 14, 3), noAnswer: 0 },
-        { arm: 'footnote', tries: tries(31, 2, 8), noAnswer: 0 },
+        { arm: 'none', tries: tries(2, 0, 9), byQuestion: [], noAnswer: 0 },
+        { arm: 'file', tries: tries(20, 14, 3), byQuestion: [], noAnswer: 0 },
+        { arm: 'footnote', tries: tries(31, 2, 8), byQuestion: [], noAnswer: 0 },
       ],
       40,
       10,
@@ -204,6 +208,114 @@ describe('the table', () => {
       'No context       2 of 40 (2, 2, 2)       -                        9 of 10 (9, 9, 9)',
       'One plain file   20 of 40 (20, 20, 20)   14 of 40 (14, 14, 14)    3 of 10 (3, 3, 3)',
       'Footnote         31 of 40 (31, 31, 31)   2 of 40 (2, 2, 2)        8 of 10 (8, 8, 8)',
+    ])
+  })
+})
+
+describe('question by question', () => {
+  /**
+   * Forty questions, three tries each: `firstOnly` right for the first way alone, `secondOnly`
+   * for the second alone, `both` for both, and the rest for neither.
+   */
+  const split = (firstOnly: number, secondOnly: number, both = 10) => {
+    const first: number[] = []
+    const second: number[] = []
+    for (let i = 0; i < 40; i++) {
+      const a = i < firstOnly || (i >= firstOnly + secondOnly && i < firstOnly + secondOnly + both)
+      const b = i >= firstOnly && i < firstOnly + secondOnly + both
+      first.push(a ? 3 : 0)
+      second.push(b ? 3 : 0)
+    }
+    return [
+      { arm: 'footnote' as const, byQuestion: first },
+      { arm: 'file' as const, byQuestion: second },
+    ] as const
+  }
+  const rounded = (firstOnly: number, secondOnly: number) => {
+    const pair = pairedDifference(...split(firstOnly, secondOnly), 3)
+    return {
+      differ: pair.firstOnly + pair.secondOnly,
+      points: Math.round(pair.points * 10) / 10,
+      low: Math.round(pair.low),
+      high: Math.round(pair.high),
+      p: pWords(pair.p),
+    }
+  }
+
+  it('gives the worked examples of the scout report', () => {
+    // 14 against 4 of 40: 25 points ahead, the interval about 6 to 44, p about 0.031. The
+    // report's interval is the plain normal one; Newcombe's sits a point or two lower.
+    expect(rounded(14, 4)).toEqual({ differ: 18, points: 25, low: 5, high: 42, p: '0.031' })
+    expect(rounded(12, 4)).toEqual({ differ: 16, points: 20, low: 1, high: 37, p: '0.077' })
+    // The interval holds 0: these questions cannot tell the two apart.
+    expect(rounded(10, 4)).toEqual({ differ: 14, points: 15, low: -3, high: 31, p: '0.18' })
+    expect(rounded(8, 4)).toEqual({ differ: 12, points: 10, low: -6, high: 26, p: '0.39' })
+    expect(rounded(7, 2)).toMatchObject({ differ: 9, points: 12.5, p: '0.18' })
+  })
+
+  it('gives an interval that says how little a few questions show', () => {
+    // Two questions, both won: ahead, but anywhere from a little to all of it.
+    const won = pairedDifference(
+      { arm: 'footnote', byQuestion: [3, 3] },
+      { arm: 'file', byQuestion: [0, 0] },
+      3,
+    )
+    expect(won).toMatchObject({ points: 100, high: 100, p: 0.5 })
+    expect(won.low).toBeGreaterThan(0)
+    expect(won.low).toBeLessThan(10)
+    // No question where they disagree: no difference, and a wide interval around it.
+    const tied = pairedDifference(
+      { arm: 'file', byQuestion: [0, 0] },
+      { arm: 'none', byQuestion: [0, 0] },
+      3,
+    )
+    expect(tied).toMatchObject({ points: 0, p: 1 })
+    expect(tied.low).toBeLessThan(-50)
+    expect(tied.high).toBeGreaterThan(50)
+  })
+
+  it('counts a question as right for a way when most of its tries were', () => {
+    const pair = pairedDifference(
+      { arm: 'footnote', byQuestion: [2, 1, 3, 0] },
+      { arm: 'file', byQuestion: [1, 2, 3, 0] },
+      3,
+    )
+    expect(pair).toMatchObject({ questions: 4, firstOnly: 1, secondOnly: 1, points: 0, p: 1 })
+    // Two tries: right in both, since one of two is not most.
+    expect(
+      pairedDifference({ arm: 'file', byQuestion: [1, 2] }, { arm: 'none', byQuestion: [0, 0] }, 2),
+    ).toMatchObject({ firstOnly: 1, secondOnly: 0 })
+  })
+
+  it('takes the exact p from the questions where the ways disagree', () => {
+    expect(exactP(0, 0)).toBe(1)
+    expect(exactP(5, 5)).toBe(1)
+    expect(exactP(5, 0)).toBeCloseTo(0.0625, 10)
+    expect(exactP(14, 4)).toBeCloseTo(exactP(4, 14), 12)
+    expect(pWords(0.0004)).toBe('under 0.001')
+    expect(pWords(0.03088)).toBe('0.031')
+  })
+
+  it('prints a row for each pair, the product against the plain file first', () => {
+    const [footnote, file] = split(14, 4)
+    const none = { arm: 'none' as const, byQuestion: Array.from({ length: 40 }, () => 0) }
+    const tries = [{ right: 0, wrong: 0, nothing: 0 }]
+    expect(
+      pairedTable(
+        [
+          { ...none, tries, noAnswer: 0 },
+          { ...file, tries, noAnswer: 0 },
+          { ...footnote, tries, noAnswer: 0 },
+        ],
+        3,
+        'Footnote',
+      ),
+    ).toEqual([
+      '                                Questions they   Right alone,   Difference,   95%          Exact',
+      '                                disagree on      each way       in points     interval     p',
+      'Footnote and one plain file     18 of 40         14 and 4       +25           +5 to +42    0.031',
+      'Footnote and no context         24 of 40         24 and 0       +60           +42 to +74   under 0.001',
+      'One plain file and no context   14 of 40         14 and 0       +35           +19 to +50   under 0.001',
     ])
   })
 })

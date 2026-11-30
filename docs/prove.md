@@ -49,6 +49,12 @@ No context       .. of 40 (..)      -                        .. of 10 (..)
 One plain file   .. of 40 (..)      .. of 40 (..)            .. of 10 (..)
 Footnote         .. of 40 (..)      .. of 40 (..)            .. of 10 (..)
 
+                                Questions they   Right alone,   Difference,   95%          Exact
+                                disagree on      each way       in points     interval     p
+Footnote and one plain file     .. of 40         .. and ..      ..            .. to ..     ..
+Footnote and no context         .. of 40         .. and ..      ..            .. to ..     ..
+One plain file and no context   .. of 40         .. and ..      ..            .. to ..     ..
+
 Model: <the answering model>, judged by <the judge>. Items: ... Questions: ... Spent: USD ..
 ```
 
@@ -56,7 +62,19 @@ Model: <the answering model>, judged by <the judge>. Items: ... Questions: ... S
 - **Told a note that had ended or was elsewhere** counts the answers that told a note the question marks wrong: one that ended before the period asked about, or one about another value. With no context there is no note to tell, so it shows a dash.
 - **Said nothing is written when true** counts, of the questions where nothing is written, the answers that said so.
 
-Each count is the middle try, out of the number of questions, with every try in brackets: `31 of 40 (29, 31, 33)`. Forty questions is a small set, so a difference between two ways means little unless it is bigger than the spread of their tries.
+Each count is the middle try, out of the number of questions, with every try in brackets: `31 of 40 (29, 31, 33)`. The tries show how much one way's answers change. They do not show whether one way is better than another: for that, read the lines under the table.
+
+## Read the comparison
+
+Under the table, each pair of ways is compared question by question, on the same questions. A way is right on a question when most of its tries were right.
+
+- **Questions they disagree on** counts the questions where one way was right and the other was not. Only these questions tell the two apart.
+- **Right alone, each way** splits them: the first number is the first way's, the second the other's.
+- **Difference, in points** is the first way's right questions less the second's, out of all the questions. 14 against 4 of 40 is 25 points.
+- **95% interval** is the range the difference could fairly take, given how few questions there are. 14 against 4 of 40 gives about 5 to 42 points. When the interval holds 0, these questions cannot tell the two ways apart.
+- **Exact p** is the chance of a split at least this uneven if the two ways were equally good. 14 against 4 gives 0.031.
+
+Forty questions can show a large gap, of about 20 points or more. They cannot show a small one, and they say nothing about another company's notes, another model or another judge.
 
 Under the table are the model and the judge, whose items and questions they were, and what the run spent. A run that stopped early says how many answers were not made. An answer the model refused, or the judge could not grade, is counted in no column, and the command says how many there were.
 

@@ -98,7 +98,7 @@ export type ProofSummary = {
   /** Questions where nothing is written. */
   nothing: number
   tries: number
-  /** Each way's counts by try, once the run ended. */
+  /** Each way's counts by try and by the question's place in the set, once the run ended. */
   result?: ProofArmResult[]
 }
 /**

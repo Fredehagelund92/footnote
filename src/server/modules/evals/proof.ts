@@ -56,9 +56,10 @@ import { LEASE } from './worker.ts'
 
   The judge reads each answer, never its tools, so every way is graded alike: for each note the
   question names, whether the answer tells it, and for a question where nothing is written,
-  whether it says so. Code turns that into the table's three counts (src/domain/proof.ts). As a
-  held-out run, nothing of a question is kept: no cell and no transcript, and the run is recorded
-  for its model calls, its cost and its counts (kind `proof`, no area). Only its command works it,
+  whether it says so. Code turns that into the table's three counts and, question by question,
+  the paired differences under it (src/domain/proof.ts). As a held-out run, nothing of a question
+  is kept: no cell and no transcript, and the run is recorded for its model calls, its cost and
+  its counts, by try and by the question's place in the set (kind `proof`, no area). Only its command works it,
   under a lease (command-run.ts).
 */
 
@@ -332,6 +333,7 @@ export async function runProof(
   const results: ProofArmResult[] = proofArms.map((arm) => ({
     arm,
     tries: Array.from({ length: tries }, () => ({ right: 0, wrong: 0, nothing: 0 })),
+    byQuestion: questions.map(() => 0),
     noAnswer: 0,
   }))
   const judging = { judged: 0, errors: 0 }
@@ -388,7 +390,10 @@ export async function runProof(
         judging.judged++
         const score = proofScore(checks[question]!.checks, grade)
         const tally = result.tries[attempt]!
-        if (score.right) tally.right++
+        if (score.right) {
+          tally.right++
+          result.byQuestion[question]!++
+        }
         if (score.wrong) tally.wrong++
         if (score.nothing) tally.nothing++
       },

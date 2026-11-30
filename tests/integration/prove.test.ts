@@ -242,12 +242,27 @@ describe('a run', () => {
     const each = (right: number, wrong: number, nothing: number) =>
       Array.from({ length: 3 }, () => ({ right, wrong, nothing }))
     // No context: the scripted agent has nothing to read and says so in no way the judge counts.
-    expect(run.results[0]).toEqual({ arm: 'none', tries: each(0, 0, 0), noAnswer: 0 })
+    expect(run.results[0]).toEqual({
+      arm: 'none',
+      tries: each(0, 0, 0),
+      byQuestion: [0, 0],
+      noAnswer: 0,
+    })
     // The plain file, read by place alone: Norway's ended campaign is told with its stop, and
     // Spain's switch in May is told for October.
-    expect(run.results[1]).toEqual({ arm: 'file', tries: each(0, 2, 0), noAnswer: 0 })
+    expect(run.results[1]).toEqual({
+      arm: 'file',
+      tries: each(0, 2, 0),
+      byQuestion: [0, 0],
+      noAnswer: 0,
+    })
     // Footnote: the stop alone for Norway, and nothing written for Spain in October.
-    expect(run.results[2]).toEqual({ arm: 'footnote', tries: each(2, 0, 1), noAnswer: 0 })
+    expect(run.results[2]).toEqual({
+      arm: 'footnote',
+      tries: each(2, 0, 1),
+      byQuestion: [3, 3],
+      noAnswer: 0,
+    })
     expect(run.judging).toEqual({ judged: 18, errors: 0 })
     expect(run.costMicros).toBeGreaterThan(0)
 
@@ -336,6 +351,17 @@ describe('the command', () => {
       'No context       0 of 2 (0, 0)   -                        0 of 1 (0, 0)',
       'One plain file   0 of 2 (0, 0)   2 of 2 (2, 2)            0 of 1 (0, 0)',
       'Footnote         2 of 2 (2, 2)   0 of 2 (0, 0)            1 of 1 (1, 1)',
+    ])
+    // Question by question, under the table: two questions can show only a direction.
+    const paired = lines.indexOf('', table) + 1
+    expect(lines.slice(paired, paired + 7)).toEqual([
+      '                                Questions they   Right alone,   Difference,   95%          Exact',
+      '                                disagree on      each way       in points     interval     p',
+      'Footnote and one plain file     2 of 2           2 and 0        +100          +7 to +100   0.5',
+      'Footnote and no context         2 of 2           2 and 0        +100          +7 to +100   0.5',
+      'One plain file and no context   0 of 2           0 and 0        0             -66 to +66   1',
+      "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
+      'When the interval holds 0, these questions cannot tell the two ways apart.',
     ])
     expect(lines.at(-1)).toMatch(
       /^Model: mock\/scripted-answer, judged by mock\/scripted-judge\. Items: this workspace's published context\. Questions: the test file\. Spent: USD \d+\.\d\d\.$/,

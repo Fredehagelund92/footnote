@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
 import {
+  pairedTable,
+  pairedWords,
   PROOF_TRIES,
   proofProblems,
   proofSetSchema,
@@ -247,6 +249,9 @@ export async function prove(
     io.stdout('')
     for (const line of proofTable(run.results, plan.questions, plan.nothing, productName))
       io.stdout(line)
+    io.stdout('')
+    for (const line of pairedTable(run.results, plan.tries, productName)) io.stdout(line)
+    for (const line of pairedWords) io.stdout(line)
     io.stdout('')
     const noAnswer = run.results.reduce((n, r) => n + r.noAnswer, 0)
     if (noAnswer)
