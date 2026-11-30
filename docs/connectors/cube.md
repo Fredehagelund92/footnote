@@ -47,6 +47,8 @@ A domain name applies before a domain is checked. With the line `paid_media → 
 
 Whoever runs the service sets these, and Integrations shows them read only:
 
+With `CUBE_MODEL_DIR` unset, Cube's page in Integrations says the server is not reading a folder, and that the person who hosts the app sets it. There is no form to fill. An admin still chooses the views it reads and the domain of each once a folder is set.
+
 | Setting                     | What it does                                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `CUBE_MODEL_DIR`            | The folder to read. Unset, the service reads two invented definitions                                                          |

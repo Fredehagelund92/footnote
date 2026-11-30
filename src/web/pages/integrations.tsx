@@ -2246,7 +2246,7 @@ function ServerSet({ c }: { c: Connector | undefined }) {
       ) : c.serverSetting ? (
         <>
           <p className="text-base font-medium text-foreground">
-            {`The server is not reading a ${c.name} folder right now.`}
+            {`The server is not reading any ${c.name} folder right now.`}
           </p>
           <p>
             A folder on the server is set by the person who hosts this app, so it has no form here.
