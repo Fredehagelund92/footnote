@@ -162,14 +162,14 @@ export function ViewAsSwitching() {
         {to ? `Switching to ${to}…` : ''}
       </div>
       {shown && (
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-12 bottom-0 z-dock grid animate-in place-items-center bg-background/70 px-4 duration-(--dur-fade) fade-in-0"
-        >
-          <p className="flex max-w-full items-center gap-2.5 rounded-frame border bg-background px-3 py-2 text-sm text-muted-foreground shadow-lift">
-            <LoaderCircleIcon className="size-4 shrink-0 animate-spin" />
-            <span className="min-w-0 text-pretty break-words">Switching to {last}…</span>
-          </p>
+        <div aria-hidden className="absolute inset-0 z-dock flex animate-in flex-col fade-in-0">
+          <div className="h-bar shrink-0" />
+          <div className="grid grow place-items-center bg-background/30 px-4">
+            <p className="flex max-w-full items-center gap-2.5 rounded-frame border bg-background px-3 py-2 text-sm text-muted-foreground shadow-lift">
+              <LoaderCircleIcon className="size-4 shrink-0 animate-spin" />
+              <span className="min-w-0 text-pretty break-words">Switching to {last}…</span>
+            </p>
+          </div>
         </div>
       )}
     </>
