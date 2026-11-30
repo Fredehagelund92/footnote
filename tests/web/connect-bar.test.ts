@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '@/api/query-client'
+import { DEMO_AGENT_NOTE } from '@/lib/connect'
 import { ConnectBar } from '@/components/footnote/connect-bar'
 
 // Connect your AI, the bar on Ask and Definitions: shown to someone with no agent of their own on a
@@ -16,7 +17,13 @@ const bindings = vi.hoisted(() => ({
   listAgentConnections: vi.fn(),
   getConnectReview: vi.fn(),
 }))
-vi.mock('@/api', () => ({ api: bindings }))
+const build = vi.hoisted(() => ({ mock: null as object | null }))
+vi.mock('@/api', () => ({
+  api: bindings,
+  get mockControls() {
+    return build.mock
+  },
+}))
 vi.mock('@/lib/workspace', () => ({ useMe: () => ({ name: 'Tomas Eriksen' }) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -27,6 +34,7 @@ let root: ReturnType<typeof createRoot> | undefined
 afterEach(() => {
   act(() => root?.unmount())
   for (const binding of Object.values(bindings)) binding.mockReset()
+  build.mock = null
 })
 
 const ADDRESS = 'https://footnote.example.com/mcp'
@@ -38,10 +46,14 @@ const agent = (kind: 'app' | 'key', who: string) => ({
 })
 
 /** The bar, once the reads are in: its text, or null where it shows nothing. */
-async function show(mcpAddress: string | null, rows: ReturnType<typeof agent>[]) {
+async function show(
+  mcpAddress: string | null,
+  rows: ReturnType<typeof agent>[],
+  review: string | null = null,
+) {
   bindings.getSettings.mockResolvedValue({ mcpAddress, tools: {}, connected: [] })
   bindings.listAgentConnections.mockResolvedValue(rows)
-  bindings.getConnectReview.mockResolvedValue(null)
+  bindings.getConnectReview.mockResolvedValue(review)
   root = createRoot(host)
   act(() => {
     root!.render(
@@ -57,6 +69,7 @@ async function show(mcpAddress: string | null, rows: ReturnType<typeof agent>[])
     )
   })
   await vi.waitFor(() => expect(host.querySelector('#waiting')).toBeNull())
+  if (review) await vi.waitFor(() => expect(host.textContent).toContain('Connected'))
   return host.querySelector('section')?.textContent ?? null
 }
 
@@ -78,5 +91,18 @@ describe('Connect your AI', () => {
 
   it('is gone where agents cannot connect, as on the online trial', async () => {
     expect(await show(null, [])).toBeNull()
+  })
+
+  describe('once an agent has signed in', () => {
+    it('says the agent is a pretend one in the demo build', async () => {
+      build.mock = {}
+      expect(await show(ADDRESS, [], 'connected')).toContain(DEMO_AGENT_NOTE)
+    })
+
+    it('never says so in a real build, which has no mock controls', async () => {
+      const text = await show(ADDRESS, [], 'connected')
+      expect(text).toContain('Connected')
+      expect(text).not.toContain(DEMO_AGENT_NOTE)
+    })
   })
 })
