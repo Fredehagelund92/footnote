@@ -4,6 +4,8 @@ import { expect, go, test } from './go.ts'
 // what its tool's structure says it is built from and what is built from it. A ratio's two inputs
 // are lines of its tree; an input's page names the columns it reads and links the metrics it is
 // used by. The same at 1440 and 390 wide, where the rows wrap and the page never scrolls sideways.
+// The context about it is one 36 px line per item, 44 px under a finger: with its scope chips from
+// 36 rem of list width (the page at 1440), the plain line below that (the page at 390).
 
 const widths = [
   { name: '1440', width: 1440, height: 900 },
@@ -44,6 +46,25 @@ for (const { name, width, height } of widths) {
       expect(sideways).toBe(0)
     })
 
+    test('lists the context about it one line each, with its scope where there is room', async ({
+      page,
+    }) => {
+      await go(page, '/definitions/First-time%20buyers')
+      const list = page
+        .getByRole('main')
+        .getByText(/^Context about First-time buyers/)
+        .locator('xpath=following-sibling::ul[1]')
+      const row = list.getByRole('button').first()
+      await expect(row).toBeVisible()
+      expect((await row.boundingBox())!.height).toBe(36)
+      // The domain's chip is the first of the scope; on a narrow list the row is the plain line.
+      const chips = row.locator('span[aria-hidden]')
+      if (width >= 1000) await expect(chips).toContainText('Customer value')
+      else await expect(chips).toBeHidden()
+      // Either way the row's name carries the scope, as the second line did.
+      await expect(row).toHaveAccessibleName(/Customer value/)
+    })
+
     test('says nothing on a metric its tool says nothing of', async ({ page }) => {
       await go(page, '/definitions/Churn%20rate')
       const main = page.getByRole('main')
@@ -53,3 +74,19 @@ for (const { name, width, height } of widths) {
     })
   })
 }
+
+test.describe('the context about it under a finger', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('is a plain line, each 44 px tall', async ({ page }) => {
+    await go(page, '/definitions/First-time%20buyers')
+    const list = page
+      .getByRole('main')
+      .getByText(/^Context about First-time buyers/)
+      .locator('xpath=following-sibling::ul[1]')
+    const row = list.getByRole('button').first()
+    await expect(row).toBeVisible()
+    expect((await row.boundingBox())!.height).toBe(44)
+    await expect(row.locator('span[aria-hidden]')).toBeHidden()
+  })
+})

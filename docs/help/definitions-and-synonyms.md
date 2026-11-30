@@ -4,7 +4,7 @@ line: Metrics and terms, other names for them, and why some are read-only.
 group: Definitions
 order: 1
 minutes: 9
-reviewed: 2026-11-28
+reviewed: 2026-11-30
 open:
   label: Open Definitions
   href: /definitions
@@ -29,7 +29,11 @@ A read makes a name for each new one, and it reaches Definitions once its owner 
 
 A definition's page leads with what it means, in large words. One line under them says where the words come from and how to change them: Read from dbt, change it there; for a term, who wrote it and when, with **Edit**; for a family, **Change the words**.
 
-Under that, **Also called** lists its other names in one line, then a metric's Built from tree and what uses it, then the context about it. The rest waits in closed rows, each with a few words on what it holds:
+Under that, **Also called** lists its other names in one line, then a metric's Built from tree and what uses it, then the context about it.
+
+The context is one line per item, with its icon and title. When the list is wide enough each line also shows the item's domain and tags, leaving out this definition's own name; in the side panel and on a phone it is the plain line.
+
+The rest waits in closed rows, each with a few words on what it holds:
 
 - **Variants**, for a family: up to ten, one a line, each with how it is converted from another and its own words. Past ten, a table.
 - **How it is built**, for a family: how it was found, and Split.

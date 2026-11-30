@@ -36,6 +36,10 @@ for (const { name, width, height } of widths) {
       await expect(
         dock.getByRole('button', { name: /^Revenue \(GBP\) store is before UK VAT/ }),
       ).toBeVisible()
+      // In the quick view the context is the plain line, 36 px, without its scope chips.
+      const line = dock.getByRole('button', { name: /^Revenue \(GBP\) store is before UK VAT/ })
+      expect((await line.boundingBox())!.height).toBe(36)
+      await expect(line.locator('span[aria-hidden]')).toBeHidden()
       await openRow(page, 'Variants', dock)
       const values = dock.getByRole('region', { name: 'Varies by' })
       await expect(values).toContainText('EUR usual')
