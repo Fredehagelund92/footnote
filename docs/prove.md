@@ -92,7 +92,11 @@ The command checks the file first, and refuses a question that names a note agen
 
 The result at the top of the README will be the invented company's, whatever it shows. Its 40 questions are sealed until the first funded run, so nobody who builds Footnote can tune it to them. Until then only their key holder can run that proof, with `npm run held-out -- prove`, and it prints the same table and nothing of a question.
 
-Where this first set comes from, as of 30 November 2026: an agent drafted it, from the notes of the demo. The owner read all 40 and kept them as a starting point for the demo, and sealed them as they were. So they are not questions written by someone who had not read the demo's notes. The owner may replace the set with his own rewrite before any result is published, and the published result will say which set it was run on. Only one question, Q30, sets two notes that disagree against each other, so the published result will say that no deliberate conflict is tested. The 10 questions where nothing is written are checked again with a read-only SQL check right before any funded run.
+This first set was drafted by an agent from the notes of the demo. The owner read all 40 and kept them as a starting point for the demo, and sealed them as they were.
+
+So they are not questions written by someone who had not read the demo's notes. The owner may replace the set with his own rewrite before any result is published, and the published result will say which set it was run on.
+
+Only one question, Q30, sets two notes that disagree against each other, so the published result will say that no deliberate conflict is tested. The 10 questions where nothing is written are checked again with a read-only SQL check right before any funded run.
 
 Each run of those sealed questions also keeps every answer and the judge's grade of each one, sealed with the same key.
 
