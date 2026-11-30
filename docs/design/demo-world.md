@@ -449,8 +449,8 @@ Android app in the United States, and the Festival Season campaign in Germany), 
 single campaign. They are spread over Sales, Marketing, Paid media and Customer value, and over
 the owners of each.
 
-- **History.** "Returns window is 60 days for Footwear and 30 days for Climbing" is in its third
-  version and replaces "Returns window is 30 days for every product", which is archived. Two more
+- **History.** "Return window is 60 days for Footwear and 30 days for Climbing" is in its third
+  version and replaces "Return window is 30 days for every product", which is archived. Two more
   items have a second version.
 - **A conflict.** "Footwear first-time buyers are final after 30 days" disagrees with the returns
   window item, so the Context page has a pair beside the United Kingdom one of section 14.

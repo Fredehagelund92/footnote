@@ -576,12 +576,12 @@ const stored: StoredFact[] = [
   // Customer value's own Footwear note says 30, and the two owners marked that they disagree.
   {
     id: 'itm_returnswindow',
-    title: 'Returns window is 60 days for Footwear and 30 days for Climbing',
+    title: 'Return window is 60 days for Footwear and 30 days for Climbing',
     summary:
       'Customers can send Footwear back for 60 days after it arrives, and Climbing gear for 30 days. A first-time buyer of Footwear is final after 60 days.',
     domain: 'sales',
     kind: 'note',
-    where: ['Returns', 'Footwear', 'Climbing'],
+    where: ['First-time buyers', 'Footwear', 'Climbing'],
     valid: { from: '2026-02-02' },
     status: 'Live',
     checkedBy: 'Sofia Brandt',
@@ -596,12 +596,12 @@ const stored: StoredFact[] = [
   },
   {
     id: 'itm_returnsall30',
-    title: 'Returns window is 30 days for every product',
+    title: 'Return window is 30 days for every product',
     summary:
       'Customers can send any product back for 30 days after it arrives. A first-time buyer is final after 30 days.',
     domain: 'sales',
     kind: 'note',
-    where: ['Returns'],
+    where: ['First-time buyers'],
     valid: { until: '2026-02-01' },
     status: 'Archived',
     checkedBy: 'Sofia Brandt',
