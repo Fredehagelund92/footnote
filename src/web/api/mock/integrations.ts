@@ -247,10 +247,15 @@ export function connectFormFor(
   id: string,
   connected: readonly string[],
   kept?: Kept,
+  query: Address['query'] = {},
 ): ConnectForm | null {
   const tool = connectorById(id)
   const manifest = tool ? manifestOf(tool.id) : undefined
   if (!tool || !manifest) return null
+  // With ?origin=server, the tool is one the person who hosts the app set up from a folder on the
+  // server; with ?folder=none besides, the server has no folder set and so no form at all.
+  const server = query.origin === 'server' && tool.serverSetting !== undefined
+  if (server && query.folder === 'none') return null
   const demo = demoTools[tool.id]
   const live = connected.includes(tool.id)
   const config = (live && kept?.config) || (demo?.config ?? {})
@@ -272,11 +277,14 @@ export function connectFormFor(
     changedBy: null,
   }
   // A tool the demo world says nothing of starts from its manifest's defaults, as on the service.
-  const form = connectFormOf(manifest, live || demo ? settings : null)
+  const form = connectFormOf(
+    manifest,
+    server ? { ...settings, origin: 'server' } : live || demo ? settings : null,
+  )
   if (!form) return null
   return {
     ...form,
-    source: live ? form.source : null,
+    source: live || server ? form.source : null,
     // The demo's key file is already uploaded.
     secrets: form.secrets.map((secret) =>
       secret.key === tool.keyFile && demo

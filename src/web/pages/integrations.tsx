@@ -2234,16 +2234,39 @@ function Recipe({ recipe }: { recipe: NonNullable<ConnectOption['recipe']> }) {
 }
 
 /**
- * A tool with no form to fill: not ready, unknown, or set where the server runs. The last says
- * which setting holds it and goes back to the tool's page, where what is set shows.
+ * A tool with no form to fill: not ready, unknown, or kept where the server runs. The last says
+ * who can change it and which setting holds it, and goes back to the tool's page. A tool whose
+ * server setting is unset has no folder to read, so there is nothing to choose either.
  */
 function ServerSet({ c }: { c: Connector | undefined }) {
-  const line = !c
-    ? 'There is no such integration.'
-    : `${c.name}'s settings are set by the person who hosts this app${c.serverSetting ? `, in ${c.serverSetting}` : ''}. They can't be changed here.`
   return (
-    <div className="flex flex-col items-start gap-4 p-6 text-sm text-muted-foreground">
-      <p>{line}</p>
+    <div className="flex max-w-prose flex-col items-start gap-4 p-6 text-sm text-muted-foreground">
+      {!c ? (
+        <p>There is no such integration.</p>
+      ) : c.serverSetting ? (
+        <>
+          <p className="text-base font-medium text-foreground">
+            {`The server is not reading a ${c.name} folder right now.`}
+          </p>
+          <p>
+            A folder on the server is set by the person who hosts this app, so it has no form here.
+            Ask them to set it, and the views it holds can then be chosen on this page.
+          </p>
+          <p className="text-xs">
+            For the person who hosts this app: set{' '}
+            <code className="font-mono">{c.serverSetting}</code> to the model folder, then restart
+            the app.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-base font-medium text-foreground">{`${c.name} has no form here.`}</p>
+          <p>
+            Its settings are set on the server by the person who hosts this app, so only they can
+            change them. Go back to see what it reads.
+          </p>
+        </>
+      )}
       <div className="flex gap-2">
         {c && (
           <a href={`/settings/integrations/${c.id}`} className={buttonVariants()}>
@@ -2577,8 +2600,14 @@ function ConnectSteps({
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{`${c.label} is set up on the server`}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {`The person who hosts this app sets where it reads from${c.serverSetting ? `, in ${c.serverSetting}` : ''}. Here you choose which ${groupOf(c).many} it reads, and the domain of each.`}
+                {`It reads from a folder on the server, which only the person who hosts this app can change. Here you choose which ${groupOf(c).many} it reads, and the domain of each.`}
               </p>
+              {c.serverSetting && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  For the person who hosts this app:{' '}
+                  <code className="font-mono">{c.serverSetting}</code>
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-3">
