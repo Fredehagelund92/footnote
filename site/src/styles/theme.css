@@ -330,6 +330,32 @@ footnote-version .caret {
   padding-block: 0.25rem;
 }
 
+/* A section label wears its icon as the app's sidebar does: 16px at the default stroke, in the
+   muted colour of the rows. The icon is the mask of a `::before` (lib/menu-icons.ts draws the
+   shape), so a screen reader meets the label alone, and the box is there at every width. */
+.sidebar-content .top-level > li > details > summary .group-label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.sidebar-content .top-level > li > details > summary .group-label::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: var(--fg-3);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+@media (forced-colors: active) {
+  .sidebar-content .top-level > li > details > summary .group-label::before {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
 /* Run and extend holds groups of its own: set apart from the rows above, a step quieter than the
    groups of the app's places. */
 .sidebar-content ul ul li:has(> details) {
