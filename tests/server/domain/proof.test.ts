@@ -15,6 +15,9 @@ import {
   pairedDifference,
   pairedTable,
   proofBatchProblems,
+  proofVerdict,
+  resultsFromKept,
+  ruleWords,
   proofChecks,
   proofProblems,
   proofScore,
@@ -507,5 +510,96 @@ describe('the second judge and the hand check', () => {
     }
     expect(ownerAgreement(marked, 'first')).toMatchObject({ answers: 2, sameScore: 2 })
     expect(ownerAgreement(marked, 'second')).toMatchObject({ answers: 2, sameScore: 1 })
+  })
+})
+
+describe('the rule for an unclear result', () => {
+  it('reads the first comparison: clear when its interval leaves out 0', () => {
+    expect(proofVerdict({ low: 5, high: 42 })).toBe('ahead')
+    expect(proofVerdict({ low: -40, high: -2 })).toBe('behind')
+    expect(proofVerdict({ low: -3, high: 31 })).toBe('unclear')
+  })
+
+  it("says which rule applies, by the invented company's batches, and none for anyone's own", () => {
+    expect(ruleWords({ low: 5, high: 42 }, 1)).toEqual([
+      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+      'By the rule set before the run, it is published as it is.',
+    ])
+    expect(ruleWords({ low: -3, high: 31 }, 1)).toEqual([
+      'Result: unclear. The interval of the first comparison holds 0.',
+      'By the rule set before the run, a second batch of about 40 questions is written after this run, and the proof runs again on both batches together.',
+    ])
+    expect(ruleWords({ low: -3, high: 31 }, 2)).toEqual([
+      'Result: unclear. The interval of the first comparison holds 0.',
+      'By the rule set before the run, it is published as unclear. A batch added later tests a later change, not this result again.',
+    ])
+    expect(ruleWords({ low: -40, high: -2 }, null)).toEqual([
+      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+    ])
+    expect(ruleWords({ low: -3, high: 31 }, null)).toEqual([
+      'Result: unclear. The interval of the first comparison holds 0.',
+      'More questions could tell the two ways apart.',
+    ])
+  })
+
+  it('counts a kept run again as the run counted it', () => {
+    const answer = (
+      question: string,
+      arm: 'none' | 'file' | 'footnote',
+      t: number,
+      g: boolean[] | null,
+    ) => ({
+      question,
+      arm,
+      try: t,
+      answer: 'words',
+      refused: g === null,
+      grades: g,
+      reason: null,
+      judgeError: null,
+    })
+    const results = resultsFromKept({
+      run: 'run-1',
+      digest: 'd',
+      at: '2026-11-30',
+      edition: 'e1',
+      answerModel: 'a',
+      judgeModel: 'b',
+      tries: 2,
+      state: 'finished',
+      questions: [
+        {
+          id: 'orders-norway-october',
+          checks: [
+            { kind: 'reason', note: 'itm_norway001' },
+            { kind: 'wrong', note: 'itm_ended0001' },
+          ],
+          rubrics: ['r', 'w'],
+        },
+        { id: 'orders-spain-october', checks: [{ kind: 'nothing' }], rubrics: ['n'] },
+      ],
+      answers: [
+        answer('orders-norway-october', 'footnote', 1, [true, false]),
+        answer('orders-norway-october', 'footnote', 2, [true, false]),
+        answer('orders-spain-october', 'footnote', 1, [true]),
+        answer('orders-spain-october', 'footnote', 2, null),
+        answer('orders-norway-october', 'file', 1, [true, true]),
+      ],
+    })
+    expect(results.find((r) => r.arm === 'footnote')).toEqual({
+      arm: 'footnote',
+      tries: [
+        { right: 2, wrong: 0, nothing: 1 },
+        { right: 1, wrong: 0, nothing: 0 },
+      ],
+      byQuestion: [2, 1],
+      noAnswer: 1,
+    })
+    expect(results.find((r) => r.arm === 'file')).toMatchObject({
+      tries: [
+        { right: 0, wrong: 1, nothing: 0 },
+        { right: 0, wrong: 0, nothing: 0 },
+      ],
+    })
   })
 })

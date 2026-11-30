@@ -90,6 +90,8 @@ Batch <a later day>     .. of 12     .. of 12         .. of 12
 
 Each count is the batch's questions that a way got right on most of its tries. A batch is named by the day it was written. Read a change to Footnote on the batches written after it: the people who made the change could not have tuned it to them. The line above the table names each batch with its digest.
 
+Last, the command says whether the result is clear. It reads the first row of the comparison, your context against the plain file: the result is clear when its interval leaves out 0, and unclear when it holds 0.
+
 Under the table are the model and the judge, whose items and questions they were, and what the run spent. A run that stopped early says how many answers were not made. An answer the model refused, or the judge could not grade, is counted in no column, and the command says how many there were.
 
 ## Write your own questions
@@ -119,6 +121,14 @@ The funded run keeps every answer and the judge's grade of each one (`--keep`), 
 
 Without `--real`, a scripted judge stands in for the second judge and spends nothing.
 
+The rule for an unclear result is set before the first funded run, and the command says which part of it applies:
+
+- **Clear** (the interval of the first comparison leaves out 0): the result is published as it is.
+- **Unclear on the first batch**: a second batch of about 40 questions is written after the run, and the proof runs again on both batches together, about 80 questions.
+- **Unclear on two batches**: the result is published as unclear. A batch added later tests a later change, not this result again.
+
+The rule is written here before the run, so the repository's history dates it, as it dates each batch. The run prints each batch's digest, so anyone can check it asked the batches as they were merged.
+
 ## Add a batch
 
 A new batch is how the proof stays honest as Footnote changes. Anyone can write one, by pull request:
@@ -129,6 +139,16 @@ A new batch is how the proof stays honest as Footnote changes. Anyone can write 
 4. Run your batch on the demo first, with the scripted model: `npm run footnote -- prove --questions <your file>`. It checks the format and that every note it names is published.
 
 A batch is never edited once it is merged, because a run may have asked it, and a result is only worth reading on the batch it says it ran. The pull request checks refuse a change to a merged batch. When a question turns out to be wrong, leave it, and say so in a new batch.
+
+## The review page
+
+`npm run footnote -- prove page --answers <file> --out proof.html` writes the review page of a run's kept answers: one HTML file that needs no server. It shows:
+
+- the table, the comparison with each interval drawn from -100 to +100 points, and each batch on its own;
+- which rule applies, and how often the judges and the hand check agree;
+- every question with each way's answers, and each judge's grade of every check.
+
+Filters show only the answers where the judges differ, or those graded by hand. A reader can mark whether they agree with the judge on each answer. The marks stay in their browser, and they can download them to share.
 
 ## What it keeps and sends
 

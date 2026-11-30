@@ -272,6 +272,8 @@ export const proofKeptRunSchema = z.strictObject({
   digest: z.string(),
   /** The dated batches the questions came in, in the order asked; none for a plain file. */
   batches: z.optional(z.array(batchSpanSchema)),
+  /** Set when they were the invented company's batches, whose result the rule decides. */
+  invented: z.optional(z.literal(true)),
   /** The day the run ended. */
   at: date,
   edition: z.string(),
@@ -287,6 +289,8 @@ export const proofKeptRunSchema = z.strictObject({
     z.strictObject({
       id: questionIdSchema,
       question: z.string(),
+      /** The day it was asked on; runs kept before it was written have none. */
+      as_of: z.optional(date),
       checks: z.array(proofCheckSchema),
       rubrics: z.array(z.string()),
     }),
@@ -547,6 +551,73 @@ export function pairedTable(
     ],
     rows,
   )
+}
+
+/** What the first comparison shows: ahead or behind when its interval leaves out 0. */
+export type ProofVerdict = 'ahead' | 'behind' | 'unclear'
+export const proofVerdict = (pair: Pick<ProofPair, 'low' | 'high'>): ProofVerdict =>
+  pair.low > 0 ? 'ahead' : pair.high < 0 ? 'behind' : 'unclear'
+
+/**
+ * Which part of the rule for an unclear result applies, in words. The rule was set before the
+ * invented company's first funded run (docs/prove.md) and reads the first comparison, the product
+ * against the plain file: a clear result is published as it is; an unclear one on the first batch
+ * gets a second batch of about 40, written after the run, and a run on both; an unclear one on two
+ * batches or more is published as unclear. `batches` is how many dated batches of the invented
+ * company's the run asked, or null for anyone's own questions, which get no rule, only what more
+ * questions could do.
+ */
+export function ruleWords(pair: Pick<ProofPair, 'low' | 'high'>, batches: number | null): string[] {
+  if (proofVerdict(pair) !== 'unclear')
+    return [
+      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+      ...(batches === null ? [] : ['By the rule set before the run, it is published as it is.']),
+    ]
+  const lead = 'Result: unclear. The interval of the first comparison holds 0.'
+  if (batches === null) return [lead, 'More questions could tell the two ways apart.']
+  return batches > 1
+    ? [
+        lead,
+        'By the rule set before the run, it is published as unclear. A batch added later tests a later change, not this result again.',
+      ]
+    : [
+        lead,
+        'By the rule set before the run, a second batch of about 40 questions is written after this run, and the proof runs again on both batches together.',
+      ]
+}
+
+/**
+ * The table's results again from a kept run: each answer's score from the first judge's grades,
+ * counted by way, try and question as the run counted them.
+ */
+export function resultsFromKept(run: ProofKeptRun): ProofArmResult[] {
+  const checks = checksOf(run)
+  const place = new Map(run.questions.map((q, i) => [q.id, i]))
+  return proofArms.map((arm) => {
+    const result: ProofArmResult = {
+      arm,
+      tries: Array.from({ length: run.tries }, () => ({ right: 0, wrong: 0, nothing: 0 })),
+      byQuestion: run.questions.map(() => 0),
+      noAnswer: 0,
+    }
+    for (const a of run.answers) {
+      if (a.arm !== arm) continue
+      if (!a.grades) {
+        result.noAnswer++
+        continue
+      }
+      const score = proofScore(checks.get(a.question) ?? [], a.grades)
+      const tally = result.tries[a.try - 1]
+      if (!tally) continue
+      if (score.right) {
+        tally.right++
+        result.byQuestion[place.get(a.question) ?? 0]!++
+      }
+      if (score.wrong) tally.wrong++
+      if (score.nothing) tally.nothing++
+    }
+    return result
+  })
 }
 
 /** What the paired lines mean, printed under them. */

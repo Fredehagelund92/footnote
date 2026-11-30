@@ -15,6 +15,7 @@ import {
   handCheckSheet,
   judgeAgreement,
   ownerAgreement,
+  pairedDifference,
   pairedTable,
   pairedWords,
   PROOF_TRIES,
@@ -24,6 +25,7 @@ import {
   proofProblems,
   proofSetSchema,
   proofTable,
+  ruleWords,
   type ProofBatch,
   type ProofBatchSpan,
   type ProofKept,
@@ -90,6 +92,7 @@ export const proveUsage = [
   'Usage: npm run footnote -- prove [--questions <file or folder>] [--tries <n>] [--real --cap <dollars>] [--keep <file>]',
   '       npm run footnote -- prove second-judge --answers <file> [--judge <provider>:<model>] [--real --cap <dollars>] [--run <id>]',
   '       npm run footnote -- prove hand-check --answers <file> (--out <file> | --marks <file>) [--run <id>]',
+  '       npm run footnote -- prove page --answers <file> --out <file> [--run <id>]',
 ].join('\n')
 
 /** The invented company's questions: one file for each dated batch. */
@@ -101,6 +104,8 @@ export type ProofSource = {
   questions: string
   /** The dated batches they came in, in the order asked; null for a plain file. */
   batches: ProofBatchSpan[] | null
+  /** Whether they are the invented company's, whose result the rule for an unclear one decides. */
+  invented: boolean
   plan(database: Database, deps: EvalDeps, tries: number): Promise<ProofPlan & { digest: string }>
   run(
     database: Database,
@@ -118,6 +123,7 @@ export function fileSource(
   return {
     questions: whose,
     batches,
+    invented: false,
     plan: async (database, deps, tries) => ({
       ...(await planProof(database, deps, questions, tries)),
       digest: await proofDigest(questions),
@@ -397,6 +403,18 @@ export async function prove(
       io.stdout(batchWords)
     }
     io.stdout('')
+    // The rule set before the run reads the first comparison: the product against the plain file.
+    const first = (arm: string) => run.results.find((r) => r.arm === arm)
+    const footnote = first('footnote')
+    const file = first('file')
+    if (footnote && file) {
+      for (const line of ruleWords(
+        pairedDifference(footnote, file, plan.tries),
+        source.invented ? (batches?.length ?? 1) : null,
+      ))
+        io.stdout(line)
+      io.stdout('')
+    }
     const noAnswer = run.results.reduce((n, r) => n + r.noAnswer, 0)
     if (noAnswer)
       io.stdout(
@@ -405,7 +423,8 @@ export async function prove(
     if (run.stopped) io.stdout(`It stopped early: ${run.stopped}`)
     if (keep && before) {
       if (run.kept?.answers.length) {
-        await writeKeptAnswers(keep, { runs: [...before.runs, run.kept] })
+        const kept = source.invented ? { ...run.kept, invented: true as const } : run.kept
+        await writeKeptAnswers(keep, { runs: [...before.runs, kept] })
         io.stdout(`Kept ${plural(run.keptAnswers, 'answer')} and the judge's grades in ${keep}.`)
       } else io.stdout('No answer was made, so none was kept.')
     }
@@ -736,8 +755,12 @@ export async function readQuestions(
     const read = await readProofBatches(path ?? batchFolder)
     if ('problems' in read) return read
     const questions = read.batches.flatMap((b) => b.questions)
-    const whose = path === undefined ? "the invented company's" : path
-    return { source: fileSource(questions, whose, await batchSpans(read.batches)) }
+    const source = fileSource(
+      questions,
+      path ?? "the invented company's",
+      await batchSpans(read.batches),
+    )
+    return { source: { ...source, invented: path === undefined } }
   }
   const read = await readProofFile(path)
   return 'problems' in read ? read : { source: fileSource(read.questions, path) }

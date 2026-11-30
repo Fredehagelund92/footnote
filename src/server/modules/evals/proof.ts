@@ -476,7 +476,12 @@ export async function runProof(
           judgeModel: models.judge.id,
           tries,
           state: row.state,
-          questions: questions.map((q, i) => ({ id: q.id, question: q.question, ...checks[i]! })),
+          questions: questions.map((q, i) => ({
+            id: q.id,
+            question: q.question,
+            as_of: q.as_of,
+            ...checks[i]!,
+          })),
           answers: answers.sort((a, b) => a.order - b.order).map(({ order: _, ...a }) => a),
         }
       : null,

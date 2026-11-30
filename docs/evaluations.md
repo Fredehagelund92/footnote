@@ -254,8 +254,8 @@ The first batch was drafted by an agent for the maintainer, who kept all 40 as t
 Footnote was tuned by people who knew their style; `docs/prove.md` says so to readers.
 
 The kept file (`proofKeptSchema` in `src/domain/proof.ts`) holds one entry for each run: the run,
-the digest and the batches, the answering model and the judge, each question with its words, its
-checks and the judge's rubric for each, and each answer with its words, the judge's grade of
+the digest and the batches (and `invented` when they were the invented company's), the answering
+model and the judge, each question with its words, the day it is asked on, its checks and the judge's rubric for each, and each answer with its words, the judge's grade of
 every check and its reason. The funded run keeps its answers, and they are published with the
 result, so a sceptic can read why the judge passed or failed an answer. The judge is checked on
 the kept answers before the result is published. `npm run footnote -- prove second-judge
@@ -271,6 +271,20 @@ those grades to the kept file and prints how often each judge agrees with them
 (`ownerAgreement`). Without `--real` the scripted judge stands in and spends nothing, so the whole
 round can be tried free on a scripted run's answers; on answers from a real model it is refused,
 and nothing is written.
+
+After the comparison, and the batches, the command prints which part of the rule for an unclear
+result applies (`ruleWords` in `src/domain/proof.ts`), read on the first comparison, the product
+against the plain file: clear when its interval leaves out 0; unclear on one of the invented
+company's batches means a second batch of about 40, written after the run, and a run on both;
+unclear on two batches or more is published as unclear. A run of anyone's own questions gets the
+verdict and no rule. The rule is in `docs/prove.md` before the funded run, so git dates it, as it
+dates each batch and the CI check keeps the batches as they were merged: that replaces the dated
+commitment line the sealed set needed. `npm run footnote -- prove page --answers <file> --out
+<file>` (`src/cli/prove-page.ts`) writes the static review page of a kept run: the table counted
+again from the kept answers (`resultsFromKept`), the comparison with its intervals, each batch on
+its own, the rule, the agreement figures, and every answer with each grader's grade of each check.
+It writes the app's tokens (`src/web/styles/tokens.css`, light and dark) and font into the file,
+escapes every word of the run, and keeps a reader's agree or disagree marks in their browser only.
 
 ## Ask's promises and the burned cases
 
