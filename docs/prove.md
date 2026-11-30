@@ -96,6 +96,6 @@ Each run of those sealed questions also keeps every answer and the judge's grade
 
 ## What it keeps and sends
 
-The run is kept as one record of its model calls, what they cost and the table's counts: no question, answer or note. A real run sends the questions and the published notes to the model provider you chose, and to no one else.
+The run is kept as one record of its model calls, what they cost and the table's counts: no question, answer or note in the database. A real run sends the questions and the published notes to the model provider you chose, and to no one else.
 
 Your own questions (`--questions`) keep no answer, so nothing of your context stays behind. Only the invented company's sealed run keeps its answers and the judge's grades, sealed until they are published with its questions. The command says which before it starts.
