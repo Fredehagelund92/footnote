@@ -333,6 +333,8 @@ export default function RunMode({
     order,
     current: runAt,
     panel: paneRef,
+    // The arrows step the run as J and K do: it is one card on show, with ‹ › on the pane's bar.
+    across: true,
     // Stepped from inside the pane, the next card's one decision takes the focus.
     onMove: (id, from) => select(id, false, from.panel),
     onOpen: () => primary()?.click(),

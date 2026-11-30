@@ -5,7 +5,9 @@ import { expect, go, test } from './go.ts'
 // Needs me one card at a time, with its place in the pane's bar. A decision opens the run's next
 // card, J passes one without deciding, a reload keeps the place, and Esc returns to the list on
 // the card the run was on. After the last card the run ends, says what is left, and offers to go
-// through it again. On a phone it is the card's own page with the same bar.
+// through it again. The arrows step a run as J and K do (Down and Right for the next card, Up and
+// Left for the previous), from nowhere or from a button on the card, never from a field. On a phone
+// it is the card's own page with the same bar.
 
 const bar = (page: Page) => page.locator('section h2').first()
 const goThrough = (page: Page) => page.getByRole('button', { name: /^Go through \d+$/ })
@@ -47,6 +49,51 @@ test('W goes through Needs me one card at a time, and a reload and Esc keep the 
   await page.keyboard.press('Escape')
   await expect(page).not.toHaveURL(/[?&]run=/)
   await expect(page.locator(`[data-row-open="${at}"]`)).toBeFocused()
+})
+
+test('the arrows go through a run as J and K do, and a field keeps its own', async ({ page }) => {
+  await go(page, '/inbox')
+  const total = Number((await goThrough(page).textContent())!.match(/\d+/)![0])
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('w')
+  await expect(page).toHaveURL(/[?&]run=[a-z0-9]+/)
+  await expect(page.getByRole('complementary', { name: 'Next up' })).toBeVisible()
+  await expect(bar(page)).toContainText(`1 of ${total}`)
+
+  // From nowhere: Down and Right go on, Up and Left go back, and the first card stays the first.
+  await page.keyboard.press('ArrowDown')
+  await expect(bar(page)).toContainText(`2 of ${total}`)
+  await page.keyboard.press('ArrowRight')
+  await expect(bar(page)).toContainText(`3 of ${total}`)
+  await page.keyboard.press('ArrowUp')
+  await expect(bar(page)).toContainText(`2 of ${total}`)
+  await page.keyboard.press('ArrowLeft')
+  await expect(bar(page)).toContainText(`1 of ${total}`)
+  await page.keyboard.press('ArrowLeft')
+  await expect(bar(page)).toContainText(`1 of ${total}`)
+
+  // From a button on the card, where a step from inside the pane leaves the focus: the card's one
+  // decision.
+  await page.locator('button[data-primary]').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(bar(page)).toContainText(`2 of ${total}`)
+  await expect(page.locator('button[data-primary]')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(bar(page)).toContainText(`3 of ${total}`)
+  await page.keyboard.press('ArrowLeft')
+  await expect(bar(page)).toContainText(`2 of ${total}`)
+  await page.keyboard.press('ArrowLeft')
+  await expect(bar(page)).toContainText(`1 of ${total}`)
+
+  // A field keeps its arrows: Left in a comment moves the cursor, not the run.
+  const box = page.getByRole('textbox', { name: 'Write a comment' })
+  await box.click()
+  await page.keyboard.type('Checking')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await expect(bar(page)).toContainText(`1 of ${total}`)
+  await expect(box).toContainText('Checking')
 })
 
 test('a run follows the search, ends, and goes through the cards passed again', async ({
