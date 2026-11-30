@@ -132,7 +132,7 @@ describe('an answer from the help', () => {
         question: 'How do I mark a context item as checked?',
         words: 'mark a context item as checked',
         text: 'Choose Still true on its card when it needs a recheck: it then counts as checked today, by you, and its next check date moves on.',
-        part: 'keep-context-up-to-date#needs-a-recheck',
+        part: 'keep-context-up-to-date#needs-a-recheck-mark-a-context-item-as-checked',
       },
     ]
     for (const { question, words, text, part } of howTo) {

@@ -111,26 +111,26 @@ async function filled(path: string, source: string) {
 describe('the docs check', () => {
   it("has the twenty-one Help pages, in their order, and What's new", () => {
     expect(DOC_PAGES.map((p) => p.slug)).toEqual([
+      'what-it-is',
       'set-up-your-workspace',
-      'connect-an-agent',
-      'words',
       'ask-a-question',
       'answer-lines',
       'privacy',
       'write-context',
       'write-with-your-agent',
       'writing-help',
+      'domains-and-owners',
       'review-a-suggestion',
-      'keep-context-up-to-date',
+      'publish-without-review',
       'when-nothing-is-written-yet',
+      'keep-context-up-to-date',
       'decide-a-conflict',
       'definitions-and-synonyms',
-      'publish-without-review',
-      'domains-and-owners',
+      'metric-variants',
+      'connect-an-agent',
+      'how-agents-use-it',
       'integrations',
       'see-what-agents-asked',
-      'metric-variants',
-      'how-agents-use-it',
       'tools',
     ])
     expect(CHANGES.changes.length).toBeGreaterThan(0)
@@ -195,10 +195,10 @@ describe('the docs check', () => {
   })
 
   it('opens its screen from every page about one, which says where to start', () => {
-    // The pages about no one screen: how agents read, what is kept, the tools and the words, and
-    // how to model metrics in the tool that defines them.
+    // The pages about no one screen: what it is and its words, what is kept, how to model metrics
+    // in the tool that defines them, how agents read, and the tools.
     expect(DOC_PAGES.filter((p) => !p.open).map((p) => p.slug)).toEqual([
-      'words',
+      'what-it-is',
       'privacy',
       'metric-variants',
       'how-agents-use-it',
@@ -222,7 +222,7 @@ describe('the docs check', () => {
         [
           {
             slug: 'privacy',
-            source: `---\ntitle: Privacy\nline: A line.\ngroup: How it works\norder: 1\nminutes: 1\nreviewed: 2026-10-01\ndoes:\n  ${does}\n---\n\nA lead.\n\n## Here\n\n### Below\n`,
+            source: `---\ntitle: Privacy\nline: A line.\ngroup: Agents\norder: 1\nminutes: 1\nreviewed: 2026-10-01\ndoes:\n  ${does}\n---\n\nA lead.\n\n## Here\n\n### Below\n`,
           },
           files.find((f) => f.slug === CHANGELOG)!,
         ],
@@ -243,7 +243,7 @@ describe('the docs check', () => {
   it('refuses a page that links to nothing, or uses what the docs do not draw', () => {
     const page = (body: string) => ({
       slug: 'privacy',
-      source: `---\ntitle: Privacy\nline: A line.\ngroup: How it works\norder: 1\nminutes: 1\nreviewed: 2026-10-01\n---\n\n${body}`,
+      source: `---\ntitle: Privacy\nline: A line.\ngroup: Agents\norder: 1\nminutes: 1\nreviewed: 2026-10-01\n---\n\n${body}`,
     })
     // What's new without its links, which name pages this one-page set does not have.
     const { source } = files.find((f) => f.slug === CHANGELOG)!
@@ -387,14 +387,15 @@ describe('the index for agents', () => {
 
 describe('the docs search', () => {
   it('finds a page by its words, at the heading that holds them', () => {
-    expect(searchDocs('synonym')[0]).toMatchObject({ slug: 'definitions-and-synonyms' })
+    // The word's own part of What it is comes first, then the page about synonyms.
+    expect(searchDocs('synonym')[0]).toMatchObject({ slug: 'what-it-is', id: 'synonym' })
+    expect(searchDocs('synonym').map((hit) => hit.slug)).toContain('definitions-and-synonyms')
     expect(searchDocs('nothing signs in')[0]).toMatchObject({
       slug: 'connect-an-agent',
       id: 'if-nothing-signs-in',
     })
     expect(searchDocs('next_cursor')[0]?.slug).toBe('tools')
-    expect(searchDocs('glossary')[0]?.slug).toBe('words')
-    expect(searchDocs('words')[0]?.slug).toBe('words')
+    expect(searchDocs('glossary')[0]?.slug).toBe('what-it-is')
     expect(searchDocs('observability')[0]?.slug).toBe('see-what-agents-asked')
     expect(searchDocs('')).toEqual([])
     expect(searchDocs('zzzzqq')).toEqual([])

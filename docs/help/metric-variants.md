@@ -1,8 +1,8 @@
 ---
-title: 'Variants: a dimension, not a metric each'
+title: Variants
 line: Why one metric with currency as a dimension works better than a metric for each currency.
-group: Set up
-order: 4
+group: Definitions
+order: 2
 minutes: 8
 reviewed: 2026-11-28
 ---

@@ -1,8 +1,8 @@
 ---
 title: Definitions and synonyms
 line: Metrics and terms, other names for them, and why some are read-only.
-group: Write and review
-order: 8
+group: Definitions
+order: 1
 minutes: 9
 reviewed: 2026-11-28
 open:

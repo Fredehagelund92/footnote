@@ -34,8 +34,7 @@ test('the home opens with what it is, Try the demo, and four doors, on the first
 for (const { words, first } of [
   { words: 'install', first: 'Try the demo' },
   { words: 'quick start', first: 'Try the demo' },
-  { words: 'words', first: 'Words' },
-  { words: 'glossary', first: 'Words' },
+  { words: 'glossary', first: 'What it is' },
 ])
   test(`search for "${words}" finds ${first} first`, async ({ page }) => {
     await page.goto(`/docs/?q=${encodeURIComponent(words)}`)

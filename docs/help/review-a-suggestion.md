@@ -1,8 +1,8 @@
 ---
 title: Review a suggestion
 line: The quick view, the review, Try it, and publishing, returning or closing.
-group: Write and review
-order: 4
+group: Inbox
+order: 1
 minutes: 6
 reviewed: 2026-11-28
 open:
@@ -10,7 +10,7 @@ open:
   href: /inbox
 ---
 
-A suggestion waits in its owner's Inbox. The quick view says what changes; the review is where you decide.
+A [suggestion](what-it-is.md#suggestion) waits in its [owner](what-it-is.md#owner)'s Inbox. The quick view says what changes; the review is where you decide.
 
 ## The quick view
 

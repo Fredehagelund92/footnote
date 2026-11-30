@@ -1,8 +1,8 @@
 ---
-title: Set up company sign-in
+title: Company sign-in
 line: Let people sign in to the web app with your company's OpenID Connect provider, and choose who may join.
-group: Run the service
-order: 4
+group: Configure
+order: 1
 reviewed: 2026-11-19
 ---
 

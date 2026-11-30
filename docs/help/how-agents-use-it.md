@@ -1,8 +1,8 @@
 ---
 title: How agents use it
 line: Published context only, one answer line first, and what happens when nothing is written down.
-group: How it works
-order: 1
+group: Agents
+order: 2
 minutes: 1
 reviewed: 2026-10-27
 ---

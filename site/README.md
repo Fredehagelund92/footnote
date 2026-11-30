@@ -50,7 +50,9 @@ The pictures of the app are real captures of the demo: the landing page's tour s
 
 ## The docs
 
-The site publishes only pages written for the people who read it. `publishedPages` in `lib/pages.ts` is the list: the 18 help pages and What's new, the Reference pages, the pages for running the service, and the connector pages. Every help page has to be on it. Each page's front matter says its group and order, and the sidebar follows them.
+The site publishes only pages written for the people who read it. `publishedPages` in `lib/pages.ts` is the list: the help pages and What's new, the Reference pages, the pages for running the service, and the connector pages. Every help page has to be on it. Each page's front matter says its group and order, and the sidebar follows them.
+
+The sidebar is concept-led. Its first half mirrors the app's own places: Get started, Ask, Context, Inbox, Definitions, Agents and Settings, one group each, always open (docs/help's groups, `docGroups` in `src/domain/docs.ts`, which the app's Docs area draws too). Its second half, Run and extend, holds the pages for people who run and extend the service: Run the service, Configure, Connectors and Reference. It is one collapsed group of collapsed groups, which Starlight opens on its own when the reader is on one of its pages (`runAndExtendGroups` in `lib/pages.ts`). A row is a page's title, so a title is kept short, mostly one to three words, and no two rows share a name; a page that names no product, in `docs/help`, cannot say Footnote, so the first row of Get started, What it is, is named without it.
 
 The rest of `docs/` stays in the repository, `docs/contributing` among it, which holds what the published pages leave out: requirement ids, design reasons and source paths. A page that is not on the list is out of the sidebar, the search, `llms.txt`, `llms-full.txt` and the sitemap, and a published page that links to it opens it on GitHub. A group with no published page is left out of the sidebar, the docs' home and `llms.txt`.
 

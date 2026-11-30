@@ -1,8 +1,8 @@
 ---
-title: Keep context up to date
+title: Rechecks
 line: The Inbox cards for a context item that needs a recheck or was reported, and the ways to answer each.
-group: Write and review
-order: 5
+group: Inbox
+order: 4
 minutes: 4
 reviewed: 2026-11-29
 open:
@@ -18,7 +18,7 @@ A published context item has a check date. When the date passes, or a definition
 
 The owners of a domain get the cards for the context items in it. Admins get them for every domain. In the Inbox they are under Needs a recheck and Reported.
 
-## Needs a recheck
+## Needs a recheck: mark a context item as checked
 
 The card says why the item is due:
 

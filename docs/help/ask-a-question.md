@@ -1,5 +1,5 @@
 ---
-title: Ask a question
+title: Ask
 line: Ask about a number, read how the answer was made, ask again at other dates, and tell the owner what is missing.
 group: Ask
 order: 1
@@ -10,7 +10,7 @@ open:
   href: /ask
 ---
 
-Ask answers a question about a number from the context your owners wrote and checked, and every answer starts with a line that says how much of it is written down. It reads published context with the same engine your agents use, and never more than you may see.
+Ask answers a question about a number from the context your [owners](what-it-is.md#owner) wrote and checked, and every answer starts with a line that says how much of it is written down. It reads published context with the same engine your agents use, and never more than you may see.
 
 Ask knows the names of the metrics, dimensions and domains you can see in Definitions. So when you name a metric another way, or in another language, it reads that metric by its own name.
 
@@ -20,7 +20,7 @@ Ask knows the names of the metrics, dimensions and domains you can see in Defini
 
 1. Open **Ask**.
 2. Type your question in the box, the way you would ask a colleague: "Why did orders in Norway drop in August?". Enter sends it, and Shift and Enter start a new line.
-3. To point the question at something, type @ and pick a domain, a definition, a value or a context item.
+3. To point the question at something, type @ and pick a [domain](what-it-is.md#domain), a definition, a value or a [context item](what-it-is.md#context-item), a short note about a number.
 
 Before your first question, the page can show what agents asked about this week, as counts only, never the words, with the answer each would get now.
 

@@ -121,9 +121,15 @@ const attribute = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)
 const appHash = /-[\w-]{8}(\.\w+)$/
 const siteHash = /\.[\w-]{8}_[\w-]+(\.\w+)$/
 
-/** A picture's file name as the page names it: `agents-light`, without the hash a build adds. */
-const pictureName = (src: string, hash: RegExp) =>
-  src.startsWith('data:') ? 'inline' : src.split('/').at(-1)!.replace(hash, '$1')
+/**
+ * A picture's file name as the page names it: `agents-light`, without the hash a build adds. A
+ * diagram is a small SVG, which the app's build writes into the page and the site's links as a
+ * file, so both read `inline`.
+ */
+export const pictureName = (src: string, hash: RegExp) =>
+  src.startsWith('data:') || src.endsWith('.svg')
+    ? 'inline'
+    : src.split('/').at(-1)!.replace(hash, '$1')
 
 function pageWords(
   slug: string,

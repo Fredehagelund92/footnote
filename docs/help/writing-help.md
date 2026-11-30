@@ -1,7 +1,7 @@
 ---
-title: Write with writing help
+title: Writing help
 line: Paste a message or a link beside the editor, and writing help writes your draft there, for you to check.
-group: Write and review
+group: Context
 order: 3
 minutes: 5
 reviewed: 2026-11-28

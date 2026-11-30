@@ -1,7 +1,7 @@
 ---
 title: Write context
 line: How to add a context item, what it is, what to put in it, its source and its check date.
-group: Write and review
+group: Context
 order: 1
 minutes: 10
 reviewed: 2026-11-28
@@ -13,7 +13,7 @@ does:
   about-our-business: about_business
 ---
 
-How to add a context item, what to put in it, and the line that stops an agent from reading a cause into it.
+How to add a [context item](what-it-is.md#context-item), a short note about a number, what to put in it, and the line that stops an agent from reading a cause into it.
 
 ## Add a context item
 

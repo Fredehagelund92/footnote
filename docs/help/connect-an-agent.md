@@ -1,8 +1,8 @@
 ---
 title: Connect an agent
 line: Connect Claude, ChatGPT, Cursor or another agent, and what approving does.
-group: Start
-order: 3
+group: Agents
+order: 1
 minutes: 7
 reviewed: 2026-11-28
 open:

@@ -1,8 +1,8 @@
 ---
 title: Set up your workspace
 line: The four steps from an empty workspace to a first checked answer, and the page for each step.
-group: Start
-order: 2
+group: Get started
+order: 3
 minutes: 5
 reviewed: 2026-11-26
 open:
@@ -12,7 +12,7 @@ does:
   publish-the-names: publish_names
 ---
 
-Here you write down what your numbers mean, so AI tools stop guessing. Your Inbox shows the four steps until you have done them, under Set up your workspace so agents can use what you know.
+Here you write down what your numbers mean, so AI tools stop guessing. You write each thing as a [context item](what-it-is.md#context-item), a short note about a number. Your Inbox shows the four steps until you have done them, under Set up your workspace so agents can use what you know.
 
 The steps run in the order it happens later: you ask, nothing is written yet, you write what you know, and the same question is answered from it.
 
@@ -42,7 +42,7 @@ Later, say what the business is about in [About our business](write-context.md#a
 
 Each time your definitions are read, a name is made for every metric and dimension that has none yet. They wait on one card in the Inbox, and nothing is published until you publish it.
 
-On a new workspace there is no domain yet. A domain is a part of the business with an owner, such as Sales.
+On a new workspace there is no domain yet. A [domain](what-it-is.md#domain) is a part of the business with an [owner](what-it-is.md#owner), such as Sales.
 
 When names have no domain, the card's **Domain** field says where they go: the domain your tool names, or one named for the view most are in. Change it if you like. Published, they go under it, a new domain is made with them and owned by you, and their views are mapped to it, so the names read later go there too. Left empty, they stay shared.
 

@@ -1,8 +1,8 @@
 ---
-title: See what agents asked
+title: Observability
 line: Observability for owners and admins - what agents asked and got, saved questions in Quality, feedback, and alerts.
-group: Set up
-order: 3
+group: Settings
+order: 2
 minutes: 5
 reviewed: 2026-11-29
 open:

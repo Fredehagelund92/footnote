@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { SitePage } from '../lib/pages.ts'
-import { checkAppDocs, wordsOf, type DocsBuild } from '../scripts/check-app-docs.ts'
+import { checkAppDocs, pictureName, wordsOf, type DocsBuild } from '../scripts/check-app-docs.ts'
 
 let root: string
 let app: DocsBuild
@@ -184,6 +184,13 @@ describe("the app's Docs area and the site", () => {
       `words: the app's Docs area has picture "A agents-light.webp", the site not`,
       `words: the site has picture "A agents.webp", the app's Docs area not`,
     ])
+  })
+
+  it('read a diagram as inline, which the app writes into the page and the site links', () => {
+    const hash = /\.[\w-]{8}_[\w-]+(\.\w+)$/
+    expect(pictureName('data:image/svg+xml,%3Csvg', hash)).toBe('inline')
+    expect(pictureName('/docs/_astro/loop-light._hSDwKKn_28cX6b.svg', hash)).toBe('inline')
+    expect(pictureName('/docs/_astro/item-light.DRMES2FA_3RDkq.webp', hash)).toBe('item-light.webp')
   })
 
   it('fail on an included list the app draws empty or not at all', () => {

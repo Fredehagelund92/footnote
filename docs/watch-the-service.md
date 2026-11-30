@@ -2,7 +2,7 @@
 title: Watch the service
 line: Check the service is healthy, read its logs, its request limits and its scheduled jobs, and serve its metrics.
 group: Run the service
-order: 8
+order: 6
 reviewed: 2026-11-20
 ---
 

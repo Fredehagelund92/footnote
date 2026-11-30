@@ -330,6 +330,16 @@ footnote-version .caret {
   padding-block: 0.25rem;
 }
 
+/* Run and extend holds groups of its own: set apart from the rows above, a step quieter than the
+   groups of the app's places. */
+.sidebar-content ul ul li:has(> details) {
+  margin-top: 0.75rem;
+}
+
+.sidebar-content ul ul summary .large {
+  color: var(--fg-3);
+}
+
 .sidebar-content .large {
   color: var(--fg);
   font-size: 13px;

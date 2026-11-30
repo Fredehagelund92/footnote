@@ -1,14 +1,14 @@
 ---
 title: Try the demo
 line: The quick start. Install the demo on your computer with Docker, ask it a question, and connect Claude Code to it.
-group: Start
-order: 1
+group: Get started
+order: 2
 reviewed: 2026-11-20
 ---
 
-The quick start: install Footnote on your own computer with its demo, ask the question the demo is built around, and connect Claude Code to it. You need Docker, and the first start can take ten minutes.
+The quick start: install Footnote on your own computer with its demo, ask the question the demo is built around, and connect Claude Code to it. You need Docker, and the first start can take ten minutes. Its words are explained in [What it is](help/what-it-is.md).
 
-> **For trying it on one computer, not for production use.** Anyone who reaches this setup can sign in as an admin, the database trusts every connection in its container network, and nothing is encrypted in transit. Keep both ports on this computer, as `compose.yaml` does, and put no company data in it that this computer may not hold.
+> **Only for trying it on one computer.** Anyone who reaches it can sign in as an admin, and nothing is encrypted. Keep both ports on this computer, and put no company data in it.
 
 ## Install and start it
 
@@ -31,11 +31,11 @@ To check it from another terminal, `docker compose ps` shows each part `healthy`
 2. Open **Ask** and ask _How did orders in Norway change in October 2026?_
 3. The answer is marked Checked and puts the customs rule first.
 
-Checked is one of six [answer lines](help/answer-lines.md): each says what an answer rests on. Here it rests on a context item that Jon Abara, the owner of Sales, checked and published. [Write context](help/write-context.md) shows that item, part by part.
+Checked is one of six [answer lines](help/answer-lines.md): each says what an answer rests on. Here it rests on a [context item](help/what-it-is.md#context-item), a short note about a number, that Jon Abara, the [owner](help/what-it-is.md#owner) of Sales, checked and published. [Write context](help/write-context.md) shows that item, part by part.
 
 ## Look around
 
-The demo is a retailer that sells in twelve countries: its people, domains and context items with their history, suggestions waiting for review, and the questions agents asked over the past weeks.
+The demo is a retailer that sells in twelve countries: its people, [domains](help/what-it-is.md#domain) and context items with their history, [suggestions](help/what-it-is.md#suggestion) waiting for review, and the questions agents asked over the past weeks.
 
 **View as**, in the top right corner, shows the same company as Jon Abara, who owns Sales, or as Maria Lindqvist, who can read and suggest. Jon's Inbox holds suggestions waiting for him: [Review a suggestion](help/review-a-suggestion.md) says what he does with them. Sign out to pick any other demo person.
 

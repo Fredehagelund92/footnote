@@ -51,6 +51,7 @@ import { NotFound } from '@/components/footnote/not-found'
 import { ThemeMenu } from '@/components/theme-menu'
 import { wordOf } from '@/lib/docs-includes'
 import { type DocBlock, type DocInline, type DocPicture, type DocTarget } from '@domain/docs'
+import { headingSlug } from '@domain/heading-anchors'
 
 // The documentation site. Its pages are the Markdown files in docs/help, read at build time
 // (lib/docs.ts), so the app's Docs area and the static docs site (npm run docs:build) show the same
@@ -866,7 +867,11 @@ function SearchDialog({
           {words.length > 0 && (
             <CommandGroup className="border-t" heading="Words">
               {words.map(([w]) => (
-                <CommandItem key={w} value={`${w} (word)`} onSelect={to(guideHref('words'))}>
+                <CommandItem
+                  key={w}
+                  value={`${w} (word)`}
+                  onSelect={to(`${guideHref('what-it-is')}#${headingSlug(w)}`)}
+                >
                   <TextQuoteIcon />
                   <span className="min-w-0 flex-1 truncate">{w}</span>
                   <span className="text-xs text-muted-foreground max-sm:hidden">Word</span>

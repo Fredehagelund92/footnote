@@ -1,5 +1,5 @@
 ---
-title: Where to run Footnote
+title: Where to run
 line: Docker Compose, a cloud host or container platform, or Vercel for the demo, and what each one asks of you.
 group: Run the service
 order: 1

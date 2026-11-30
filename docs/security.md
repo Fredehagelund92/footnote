@@ -1,8 +1,8 @@
 ---
 title: Security
 line: What is scanned on every change, what leaves the service, and where to report a security problem.
-group: Run the service
-order: 11
+group: Configure
+order: 6
 reviewed: 2026-11-20
 ---
 
