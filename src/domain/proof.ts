@@ -220,6 +220,11 @@ export type ProofTally = { right: number; wrong: number; nothing: number }
 export type ProofArmResult = {
   arm: ProofArm
   tries: ProofTally[]
+  /**
+   * For each question, in the order asked, how many of its tries told the right reason and no
+   * wrong one: a position and a count, never which question.
+   */
+  byQuestion: number[]
   /** Answers not made, refused, or the judge gave no usable grade: counted in no column. */
   noAnswer: number
 }
@@ -234,6 +239,27 @@ export function scoreWords(counts: readonly number[], of: number): string {
   return `${middle(counts)} of ${of}${spread}`
 }
 
+/** Lines of cells under a two-line head, each column as wide as its longest cell. */
+function columns(
+  head: readonly (readonly [string, string])[],
+  rows: readonly string[][],
+): string[] {
+  const first = Math.max(...rows.map((r) => r[0]!.length), 0) + 3
+  const widths = head.map(
+    (h, i) => Math.max(...h.map((w) => w.length), ...rows.map((r) => r[i + 1]!.length)) + 3,
+  )
+  const line = (cells: readonly string[]) =>
+    cells
+      .map((cell, i) => cell.padEnd(i === 0 ? first : widths[i - 1]!))
+      .join('')
+      .trimEnd()
+  return [
+    line(['', ...head.map((h) => h[0])]),
+    line(['', ...head.map((h) => h[1])]),
+    ...rows.map(line),
+  ]
+}
+
 /**
  * The table: a row for each way, and three columns. "-" where a way cannot do what the column
  * counts: with no context there is no note to tell, and with no question where nothing is
@@ -246,11 +272,6 @@ export function proofTable(
   product: string,
 ): string[] {
   const words = proofArmWords(product)
-  const head = [
-    ['Right reason,', 'no wrong one'],
-    ['Told a note that had', 'ended or was elsewhere'],
-    ['Said nothing is', 'written when true'],
-  ]
   const rows = results.map((r) => {
     const counts = (key: keyof ProofTally) => r.tries.map((t) => t[key])
     return [
@@ -260,18 +281,169 @@ export function proofTable(
       nothingQuestions ? scoreWords(counts('nothing'), nothingQuestions) : '-',
     ]
   })
-  const first = Math.max(...rows.map((r) => r[0]!.length), 0) + 3
-  const widths = head.map(
-    (h, i) => Math.max(...h.map((w) => w.length), ...rows.map((r) => r[i + 1]!.length)) + 3,
+  return columns(
+    [
+      ['Right reason,', 'no wrong one'],
+      ['Told a note that had', 'ended or was elsewhere'],
+      ['Said nothing is', 'written when true'],
+    ],
+    rows,
   )
-  const line = (cells: readonly string[]) =>
-    cells
-      .map((cell, i) => cell.padEnd(i === 0 ? first : widths[i - 1]!))
-      .join('')
-      .trimEnd()
-  return [
-    line(['', ...head.map((h) => h[0]!)]),
-    line(['', ...head.map((h) => h[1]!)]),
-    ...rows.map(line),
-  ]
 }
+
+/**
+ * Two ways compared question by question, on the same questions: a question is right for a way
+ * when most of its tries were, so the tries of one question count once.
+ */
+export type ProofPair = {
+  first: ProofArm
+  second: ProofArm
+  questions: number
+  /** Questions right for the first way and not the second, and the other way round. */
+  firstOnly: number
+  secondOnly: number
+  /** The first way's share of right questions less the second's, in points, and its 95% interval. */
+  points: number
+  low: number
+  high: number
+  /** The exact two-sided chance of a split at least this uneven if the two ways were alike. */
+  p: number
+}
+
+/** The pairs the command prints, the product against the plain file first. */
+export const proofPairs = [
+  ['footnote', 'file'],
+  ['footnote', 'none'],
+  ['file', 'none'],
+] as const satisfies readonly (readonly [ProofArm, ProofArm])[]
+
+/**
+ * The exact two-sided sign test (McNemar's) on the questions where two ways disagree: the
+ * chance of a split at least as uneven as `a` against `b` if each were as likely as the other.
+ */
+export function exactP(a: number, b: number): number {
+  const n = a + b
+  let term = 2 ** -n
+  let tail = 0
+  for (let k = 0; k <= Math.min(a, b); k++) {
+    tail += term
+    term = (term * (n - k)) / (k + 1)
+  }
+  return Math.min(1, 2 * tail)
+}
+
+/** 1.96: the normal quantile a 95% interval takes. */
+const Z95 = 1.959963984540054
+
+/** Wilson's 95% interval for `x` right of `n`: it stays inside 0 to 1 and fits small counts. */
+function wilson(x: number, n: number): [number, number] {
+  const p = x / n
+  const scale = 1 + Z95 ** 2 / n
+  const centre = (p + Z95 ** 2 / (2 * n)) / scale
+  const half = (Z95 * Math.sqrt((p * (1 - p)) / n + Z95 ** 2 / (4 * n * n))) / scale
+  return [centre - half, centre + half]
+}
+
+/**
+ * The paired difference of two ways on the same questions, with its 95% interval and the exact
+ * p. The interval is Newcombe's for paired shares (his method 10, from Wilson's intervals), which
+ * holds with few questions where the plain normal one claims too much. `byQuestion` is each way's.
+ */
+export function pairedDifference(
+  first: Pick<ProofArmResult, 'arm' | 'byQuestion'>,
+  second: Pick<ProofArmResult, 'arm' | 'byQuestion'>,
+  tries: number,
+): ProofPair {
+  const right = (count: number | undefined) => (count ?? 0) * 2 > tries
+  const questions = Math.max(first.byQuestion.length, second.byQuestion.length)
+  // Both right, the first alone, the second alone, neither.
+  let both = 0
+  let firstOnly = 0
+  let secondOnly = 0
+  for (let i = 0; i < questions; i++) {
+    const a = right(first.byQuestion[i])
+    const b = right(second.byQuestion[i])
+    if (a && b) both++
+    else if (a) firstOnly++
+    else if (b) secondOnly++
+  }
+  const neither = questions - both - firstOnly - secondOnly
+  const points = (x: number) => Math.max(-100, Math.min(100, x * 100))
+  const base = { first: first.arm, second: second.arm, questions, firstOnly, secondOnly }
+  if (!questions) return { ...base, points: 0, low: 0, high: 0, p: 1 }
+  const p1 = (both + firstOnly) / questions
+  const p2 = (both + secondOnly) / questions
+  const [l1, u1] = wilson(both + firstOnly, questions)
+  const [l2, u2] = wilson(both + secondOnly, questions)
+  const product =
+    (both + firstOnly) * (secondOnly + neither) * (both + secondOnly) * (firstOnly + neither)
+  const phi = product ? (both * neither - firstOnly * secondOnly) / Math.sqrt(product) : 0
+  const below = Math.sqrt(
+    Math.max(0, (p1 - l1) ** 2 - 2 * phi * (p1 - l1) * (u2 - p2) + (u2 - p2) ** 2),
+  )
+  const above = Math.sqrt(
+    Math.max(0, (u1 - p1) ** 2 - 2 * phi * (u1 - p1) * (p2 - l2) + (p2 - l2) ** 2),
+  )
+  return {
+    ...base,
+    points: points(p1 - p2),
+    low: points(p1 - p2 - below),
+    high: points(p1 - p2 + above),
+    p: exactP(firstOnly, secondOnly),
+  }
+}
+
+/** "+25", "-3", "0": whole points with their sign. */
+const signed = (points: number) => {
+  const whole = Math.round(points) || 0
+  return whole > 0 ? `+${whole}` : `${whole}`
+}
+
+/** "0.031", "0.18", "1", or "under 0.001": two figures are all forty questions can carry. */
+export const pWords = (p: number) =>
+  p < 0.001 ? 'under 0.001' : p >= 0.995 ? '1' : String(Number(p.toPrecision(2)))
+
+/**
+ * Under the table, each pair of ways question by question: the questions where they disagree,
+ * how many each got right alone, the difference in points with its interval, and the exact p.
+ */
+export function pairedTable(
+  results: readonly ProofArmResult[],
+  tries: number,
+  product: string,
+): string[] {
+  const words = proofArmWords(product)
+  const of = new Map(results.map((r) => [r.arm, r]))
+  const rows = proofPairs.flatMap(([a, b]) => {
+    const first = of.get(a)
+    const second = of.get(b)
+    if (!first || !second) return []
+    const pair = pairedDifference(first, second, tries)
+    return [
+      [
+        `${words[a]} and ${words[b].toLowerCase()}`,
+        `${pair.firstOnly + pair.secondOnly} of ${pair.questions}`,
+        `${pair.firstOnly} and ${pair.secondOnly}`,
+        signed(pair.points),
+        `${signed(pair.low)} to ${signed(pair.high)}`,
+        pWords(pair.p),
+      ],
+    ]
+  })
+  return columns(
+    [
+      ['Questions they', 'disagree on'],
+      ['Right alone,', 'each way'],
+      ['Difference,', 'in points'],
+      ['95%', 'interval'],
+      ['Exact', 'p'],
+    ],
+    rows,
+  )
+}
+
+/** What the paired lines mean, printed under them. */
+export const pairedWords = [
+  "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
+  'When the interval holds 0, these questions cannot tell the two ways apart.',
+]

@@ -224,9 +224,16 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   Footnote answer as an area run's cell, the plain file read from the prompt cache after one write
   for each day and each answer that can start at once, and a judge call for every answer. `--real`
   needs `--cap` at or above it and a typed yes; the cap is the run's ceiling (command-run.ts).
+- **The comparison.** Under the table, each pair of ways question by question (`pairedTable`): a
+  question is right for a way when most of its tries were, and the line gives the questions where
+  the two disagree, the paired difference in points with Newcombe's 95% interval for paired
+  shares, and the exact two-sided sign test (McNemar's) on the disagreements. The tries narrow the
+  noise within a question, never the noise of having only these questions, so the comparison is
+  the line to read for "better".
 - **What is kept.** One run of kind `proof` (migration 0018), worked only by its command under a
   lease, as a held-out run is: its model calls, its cost and, in its summary, whose questions,
-  their digest and the counts by way and try. No cell, transcript, question or answer.
+  their digest and the counts by way and try, and by the question's place in the set (how many
+  tries were right). No cell, transcript, question or answer.
 
 The invented company's questions are sealed with the held-out key in
 `db/seed/prove-questions.age` until its first funded run, guarded by the held-out seal. The key
