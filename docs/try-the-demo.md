@@ -37,7 +37,7 @@ Checked is one of six [answer lines](help/answer-lines.md): each says what an an
 
 The demo is a retailer that sells in twelve countries: its people, [domains](help/what-it-is.md#domain) and context items with their history, [suggestions](help/what-it-is.md#suggestion) waiting for review, and the questions agents asked over the past weeks.
 
-**View as**, in the top right corner, shows the same company as Jon Abara, who owns Sales, or as Maria Lindqvist, who can read and suggest. Jon's Inbox holds suggestions waiting for him: [Review a suggestion](help/review-a-suggestion.md) says what he does with them. Sign out to pick any other demo person.
+**View as**, in the top right corner, shows the same company as Jon Abara, who owns Sales, or as Maria Lindqvist, who can read and suggest. A switch can take a few seconds on the hosted demo: the page dims under "Switching to" and the person's name until it is done. Jon's Inbox holds suggestions waiting for him: [Review a suggestion](help/review-a-suggestion.md) says what he does with them. Sign out to pick any other demo person.
 
 `compose.yaml` runs the service in development mode for the demo's people picker, where anyone can sign in as anyone. The service image on its own starts in production mode, with company sign-in: see [Run in production](run-in-production.md).
 
