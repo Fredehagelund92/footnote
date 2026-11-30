@@ -57,7 +57,7 @@ export const dimensionItems: readonly DimensionItem[] = [
     title: 'Returns window is 60 days for Footwear and 30 days for Climbing',
     summary:
       'Customers can send Footwear back for 60 days after it arrives, and Climbing gear for 30 days. A first-time buyer of Footwear is final after 60 days.',
-    metrics: ['first_time_buyers'],
+    metrics: ['returns'],
     values: [
       { dimension: 'product', value: 'footwear' },
       { dimension: 'product', value: 'climbing' },
@@ -83,7 +83,7 @@ export const dimensionItems: readonly DimensionItem[] = [
     title: 'Returns window is 30 days for every product',
     summary:
       'Customers can send any product back for 30 days after it arrives. A first-time buyer is final after 30 days.',
-    metrics: ['first_time_buyers'],
+    metrics: ['returns'],
     start: '2025-01-01',
     end: '2026-02-02',
     retired: true,
