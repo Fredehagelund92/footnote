@@ -16,7 +16,9 @@ Connect the AI you already use, so it answers from your team's checked context: 
 
 ## Before you start
 
-You need to be signed in. Anyone in the workspace can connect their own agent. In Agents and access, an admin sees every agent, and anyone else sees their own. An agent reads only context an owner has published, never comments, and a draft only for the person it writes with: [Agents](agents.md).
+> **Anyone can connect their own.** Anyone signed in to the workspace can connect their own agent. In Agents and access, an admin sees every agent, and anyone else sees their own.
+
+An agent reads only context an owner has published, never comments, and a draft only for the person it writes with: [Agents](agents.md).
 
 Until you have connected one, Ask and Definitions show a quiet Connect your AI line with the logos of the agents it knows. Choose yours there and copy what it needs, the address or the prompt, and the line says when your agent has signed in. Its menu also opens every step. A workspace whose agents can't connect, such as the online trial, doesn't show it.
 
@@ -93,7 +95,11 @@ The agent stays connected for 30 days, or until it goes 7 days unused. Then it a
 
 ## If nothing signs in
 
-The page looks every few seconds. After two minutes it shows what usually helps, and after ten it stops, with Keep waiting:
+### How long does the page wait?
+
+The page looks every few seconds. After two minutes it shows what usually helps, and after ten it stops, with Keep waiting.
+
+### What usually helps?
 
 <!-- include checks -->
 

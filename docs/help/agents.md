@@ -9,6 +9,10 @@ reviewed: 2026-11-30
 
 Agents are the AI tools your people already use. Connected, they read your published context before they answer.
 
+![Connect an agent in Agents and access. A label, Choose your agent, then follow its steps, marks the choice of Claude, Claude Code, Cursor, ChatGPT and Other agents, over Claude's numbered steps.](../images/docs/hub-agents-light.webp)
+
+## Overview
+
 Claude, ChatGPT, Cursor or another agent connects once, as the person who uses it, and asks your workspace about a number the way Ask does. It gets the same answer line, from the same context.
 
 ## What an agent reads

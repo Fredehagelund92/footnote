@@ -12,6 +12,8 @@ open:
 
 Every answer, in Ask and in your own agent, starts with one of six lines. Each says what the answer rests on, and what it asks of you.
 
+![The top of an answer in Ask, its first line marked and labelled, above its first words: What is written for Units sold and Norway.](../images/docs/answer-lines-light.webp)
+
 ## The six lines
 
 <!-- include answer-lines -->

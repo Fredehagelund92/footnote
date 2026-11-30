@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { chromium, type Page } from '@playwright/test'
 import sharp from 'sharp'
@@ -11,12 +12,16 @@ import sharp from 'sharp'
 
     npm run capture                      # or BASE=http://localhost:5517 npm run capture
     npm run capture -- landing           # only the landing page's; `-- readme` or `-- docs` the same
+    npm run capture -- hubs              # only the hubs' pictures, from the docs' pictures as they are
 
   The landing page's are taken in English, in light and dark, at 1280 x 800 and twice the pixels,
   with motion reduced; its tour shows three of the docs' beside them. The README's is one wide
   picture in light, as GitHub shows a README on white. The docs' are wide, in light and dark, each
   cropped to the part of the screen its page is about. The web build's demo is the invented
-  company's.
+  company's. The pictures of the six hubs, and of Answer lines, are made from the docs' pictures
+  after them: each cut to the part that matters, with one label pointing at one thing, in the site's
+  blue. They need no running app, and their cuts are in source pixels, so look at them again after
+  taking the docs' pictures.
 */
 
 const base = process.env.BASE ?? 'http://localhost:5517'
@@ -25,8 +30,10 @@ mkdirSync(out, { recursive: true })
 const readmePicture = join(import.meta.dirname, '../../docs/images/answer.png')
 const docsOut = join(import.meta.dirname, '../../docs/images/docs')
 const only = process.argv[2]
-if (only && only !== 'landing' && only !== 'readme' && only !== 'docs')
-  throw new Error(`Take "landing", "readme", "docs" or, with nothing named, all: not "${only}".`)
+if (only && !['landing', 'readme', 'docs', 'hubs'].includes(only))
+  throw new Error(
+    `Take "landing", "readme", "docs", "hubs" or, with nothing named, all: not "${only}".`,
+  )
 const takes = (set: string) => !only || only === set
 
 type Shot = {
@@ -241,6 +248,170 @@ async function takeDocsPictures() {
   }
 }
 
+/** A point on a docs picture, in its pixels: twice the screen's. */
+type Point = { x: number; y: number }
+type Part = Point & { width: number; height: number }
+
+type HubPicture = {
+  name: string
+  /** The docs' picture it is cut from, by its name. */
+  from: string
+  /** The part to keep, in the picture's pixels. */
+  cut: { x: number; y: number; width: number; height: number }
+  /** The one label: its words, where the middle of its left edge sits, and the part it marks. */
+  label: { words: string; at: Point; marks: Part }
+}
+
+/** The pictures under the opening of each hub (docs/help/README.md, "Pictures"), and of Answer lines. */
+const hubPictures: HubPicture[] = [
+  {
+    name: 'hub-ask',
+    from: 'ask-answer',
+    cut: { x: 0, y: 0, width: 1440, height: 720 },
+    label: {
+      words: 'Where the answer comes from',
+      at: { x: 900, y: 655 },
+      marks: { x: 44, y: 620, width: 790, height: 72 },
+    },
+  },
+  {
+    name: 'answer-lines',
+    from: 'ask-answer',
+    cut: { x: 0, y: 250, width: 1200, height: 360 },
+    label: {
+      words: 'The answer line',
+      at: { x: 300, y: 303 },
+      marks: { x: 44, y: 276, width: 196, height: 56 },
+    },
+  },
+  {
+    name: 'hub-context',
+    from: 'item',
+    cut: { x: 0, y: 0, width: 1440, height: 1000 },
+    label: {
+      words: 'Who checked it, and when',
+      at: { x: 1030, y: 929 },
+      marks: { x: 104, y: 906, width: 566, height: 46 },
+    },
+  },
+  {
+    name: 'hub-inbox',
+    from: 'inbox',
+    cut: { x: 606, y: 0, width: 834, height: 940 },
+    label: {
+      words: 'A suggestion waiting for you',
+      at: { x: 900, y: 118 },
+      marks: { x: 644, y: 96, width: 222, height: 44 },
+    },
+  },
+  {
+    name: 'hub-definitions',
+    from: 'ask-answer',
+    cut: { x: 0, y: 610, width: 1440, height: 230 },
+    label: {
+      words: 'A metric, in the words of the tool that defines it',
+      at: { x: 560, y: 743 },
+      marks: { x: 70, y: 714, width: 402, height: 60 },
+    },
+  },
+  {
+    name: 'hub-agents',
+    from: 'agents',
+    cut: { x: 0, y: 0, width: 1440, height: 560 },
+    label: {
+      words: 'Choose your agent, then follow its steps',
+      at: { x: 780, y: 161 },
+      marks: { x: 56, y: 136, width: 662, height: 52 },
+    },
+  },
+  {
+    name: 'hub-settings',
+    from: 'integrations',
+    cut: { x: 0, y: 0, width: 1440, height: 510 },
+    label: {
+      words: 'When each tool was last read',
+      at: { x: 860, y: 289 },
+      marks: { x: 948, y: 350, width: 268, height: 44 },
+    },
+  },
+]
+
+/** The site's blue, and the words on it, in each theme (shared/tokens.css). */
+const labelColours = {
+  light: { blue: '#2c5dbd', words: '#ffffff', ring: 'rgba(44, 93, 189, 0.06)' },
+  dark: { blue: '#7aa2f0', words: '#08090a', ring: 'rgba(122, 162, 240, 0.08)' },
+}
+
+const inter = createRequire(import.meta.url).resolve(
+  '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+)
+
+/**
+ * Each hub's picture: its cut of a docs' picture, drawn at its screen size with the label over it
+ * in Inter, and a hairline from the label to a box round the part it marks, taken at twice the
+ * pixels again, so it is as sharp as the picture it comes from.
+ */
+async function drawHubPictures() {
+  const font = readFileSync(inter).toString('base64')
+  for (const theme of ['light', 'dark'] as const) {
+    const context = await browser.newContext({ deviceScaleFactor: 2 })
+    const page = await context.newPage()
+    const colours = labelColours[theme]
+    for (const hub of hubPictures) {
+      const { cut, label } = hub
+      const part = await sharp(join(docsOut, `${hub.from}-${theme}.webp`))
+        .extract({ left: cut.x, top: cut.y, width: cut.width, height: cut.height })
+        .png()
+        .toBuffer()
+      const at = { x: (label.at.x - cut.x) / 2, y: (label.at.y - cut.y) / 2 }
+      const marks = {
+        x: (label.marks.x - cut.x) / 2,
+        y: (label.marks.y - cut.y) / 2,
+        width: label.marks.width / 2,
+        height: label.marks.height / 2,
+      }
+      await page.setViewportSize({ width: cut.width / 2, height: cut.height / 2 })
+      await page.setContent(`<!doctype html>
+<style>
+  @font-face { font-family: Inter; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 100 900; }
+  * { margin: 0; }
+  body { position: relative; width: ${cut.width / 2}px; height: ${cut.height / 2}px; overflow: hidden; }
+  img { display: block; width: 100%; height: 100%; }
+  svg { position: absolute; inset: 0; }
+  span { position: absolute; left: ${at.x}px; top: ${at.y}px; transform: translateY(-50%);
+    padding: 3px 10px; border-radius: 999px; background: ${colours.blue}; color: ${colours.words};
+    font: 510 13px/20px Inter; white-space: nowrap; }
+</style>
+<img src="data:image/png;base64,${part.toString('base64')}" alt="">
+<svg viewBox="0 0 ${cut.width / 2} ${cut.height / 2}"><line id="line" stroke="${colours.blue}" stroke-width="1.5"/>
+<rect x="${marks.x}" y="${marks.y}" width="${marks.width}" height="${marks.height}" rx="8" fill="${colours.ring}" stroke="${colours.blue}" stroke-width="1.5"/></svg>
+<span>${label.words}</span>`)
+      await page.evaluate(() => document.fonts.ready)
+      // The hairline runs between the nearest edges of the label and the part it marks.
+      await page.evaluate((part) => {
+        const box = document.querySelector('span')!.getBoundingClientRect()
+        const clamp = (value: number, low: number, high: number) =>
+          Math.min(Math.max(value, low), high)
+        const from = {
+          x: clamp(box.left + box.width / 2, part.x, part.x + part.width),
+          y: clamp(box.top + box.height / 2, part.y, part.y + part.height),
+        }
+        const line = document.getElementById('line')!
+        line.setAttribute('x1', String(from.x))
+        line.setAttribute('y1', String(from.y))
+        line.setAttribute('x2', String(clamp(from.x, box.left, box.right)))
+        line.setAttribute('y2', String(clamp(from.y, box.top, box.bottom)))
+      }, marks)
+      const name = `${hub.name}-${theme}.webp`
+      await sharp(await page.screenshot())
+        .webp({ quality: 80 })
+        .toFile(join(docsOut, name))
+      console.log('drew', name)
+    }
+    await context.close()
+  }
+}
+
 const screen = { width: 1280, height: 800 }
 
 /**
@@ -308,6 +479,7 @@ try {
     }
   if (takes('readme')) await takeReadmePicture()
   if (takes('docs')) await takeDocsPictures()
+  if (takes('hubs')) await drawHubPictures()
 } finally {
   await browser.close()
 }

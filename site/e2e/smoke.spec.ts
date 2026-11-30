@@ -9,12 +9,14 @@ import { expect, test, type Page } from '@playwright/test'
   site, and search finds a page.
 */
 
-// A page of a hub among them, with its place open in the sidebar and the breadcrumb over its title.
+// A hub and a page of a hub among them: questions that open, its place open in the sidebar, and the
+// breadcrumb over a page's title.
 const pages = [
   '/',
   '/404.html',
   '/docs/',
   '/docs/try-the-demo/',
+  '/docs/ask-a-question/',
   '/docs/answer-lines/',
   '/docs/configuration/',
 ]

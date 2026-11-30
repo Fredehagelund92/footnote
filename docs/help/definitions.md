@@ -12,6 +12,12 @@ open:
 
 Definitions lists the metrics, dimensions and terms your workspace knows, and what each one means.
 
+![An answer in Ask that quotes a definition. A label, A metric, in the words of the tool that defines it, marks Units sold, as the tool that defines it says it, over its words: the number of units customers bought, including units paid with store credit.](../images/docs/hub-definitions-light.webp)
+
+## Overview
+
+Metrics and dimensions come from the tool where your metrics are defined, and stay as that tool says them. Terms are your business's own words, each with an owner. Ask and agents read a question by these names, so a question that names a metric finds what is written about it.
+
 ## Metrics and dimensions
 
 Open **Definitions** to see every metric, dimension and term your workspace knows.
@@ -45,7 +51,9 @@ A dimension's page lists its values, such as the markets of Market. These are th
 
 Choose **Add a value** to add one, with other names people say for it and how the data writes it, such as NO for Norway. An agent that sends that as a filter, such as Market: NO, finds the value. The words of a question never do. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
 
-An owner of the dimension's domain, or an admin, publishes them at once. Anyone else's wait for one on the Names card in the Inbox, which publishes them or leaves them out. A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a value for a dimension of dates, numbers or yes and no.
+> **Who publishes a value.** An owner of the dimension's domain, or an admin, publishes values at once. Anyone else's wait for one on the Names card in the Inbox, which publishes them or leaves them out.
+
+A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a value for a dimension of dates, numbers or yes and no.
 
 ## What a metric is built from
 

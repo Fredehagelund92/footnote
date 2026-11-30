@@ -46,7 +46,7 @@ Until the first release the install section says what is true of a checkout: `do
 
 ### The pictures
 
-The pictures of the app are real captures of the demo: the landing page's tour shows two of its own, in `landing/captures`, and three of the docs', in light and dark. The repository's README has one more, `docs/images/answer.png`: an Ask answer with the panel that says where it comes from, in light. The docs have their own, in `docs/images/docs`: each screen a page is about, cropped to that part, in light and dark ([the docs' pictures](../docs/help/README.md#pictures)). To take them all again, serve the web app on its demo data from the repository root (`npx vite build && npx vite preview --port 5517`), then run `npm run capture` here. It writes the WebP files the landing page and the docs read, and the README's PNG. `npm run capture -- landing`, `-- readme` or `-- docs` takes only one set. The demo is the invented company's.
+The pictures of the app are real captures of the demo: the landing page's tour shows two of its own, in `landing/captures`, and three of the docs', in light and dark. The repository's README has one more, `docs/images/answer.png`: an Ask answer with the panel that says where it comes from, in light. The docs have their own, in `docs/images/docs`, and each hub's picture is cut from them with one label (`npm run capture -- hubs`): each screen a page is about, cropped to that part, in light and dark ([the docs' pictures](../docs/help/README.md#pictures)). To take them all again, serve the web app on its demo data from the repository root (`npx vite build && npx vite preview --port 5517`), then run `npm run capture` here. It writes the WebP files the landing page and the docs read, and the README's PNG. `npm run capture -- landing`, `-- readme` or `-- docs` takes only one set. The demo is the invented company's.
 
 ## The docs
 
@@ -72,6 +72,8 @@ To publish a page, make it pass, then add it to `publishedPages`. Its group show
 ### Pictures and tabs
 
 A picture is written as Markdown, named by its light file in `docs/images/docs`, and `lib/remark-footnote-docs.ts` draws it as a figure with its dark file beside it: the reader's theme shows one. A screen is drawn no wider than it was on screen, as it was taken at twice the pixels.
+
+A `###` or `####` heading that asks a question, ending with a question mark, is drawn with what follows it as a question that opens to its answer (`lib/remark-footnote-docs.ts`), as a FAQ does. The heading stays a heading, so the page keeps its headings and addresses, and a link to one opens it. The app's Docs area shows the same words as plain sections.
 
 A page outside `docs/help` can hold tabs, for real alternatives such as each agent's own steps: its `###` sections between `<!-- tabs -->` and `<!-- /tabs -->` become one tab each, named by its heading (`src/components/Tabs.astro`). The arrow keys, Home and End move between them. Without the script every section shows under its name, as it does on GitHub. The help pages hold no tabs, because the app's Docs area draws them too.
 

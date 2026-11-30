@@ -3,7 +3,7 @@ title: Ask
 line: Ask about a number, read how the answer was made, ask again at other dates, and tell the owner what is missing.
 group: Ask
 order: 1
-minutes: 6
+minutes: 7
 reviewed: 2026-11-30
 open:
   label: Open Ask
@@ -12,17 +12,21 @@ open:
 
 Ask answers a question about a number from the context your [owners](what-it-is.md#owner) wrote and checked.
 
+![An answer in Ask, marked Checked, to How many test accounts does units sold leave out in Norway? A label, Where the answer comes from, marks the context item under the answer, Units sold excludes test accounts, checked 2 Jul 2026.](../images/docs/hub-ask-light.webp)
+
+## Overview
+
 Every answer starts with a line that says how much of it is written down. Ask reads published context with the same engine your agents use, and never more than you may see.
 
 Ask knows the names of the metrics, dimensions and domains you can see in Definitions. So when you name a metric another way, or in another language, it reads that metric by its own name.
 
-![An answer in Ask, marked Checked. Under the question, Read as shows Units sold, Norway and Today, assumed. Under the answer, Used 1 item says it was published and checked on 2 July 2026, followed by the definition of Units sold.](../images/docs/ask-answer-light.webp)
-
 ## Ask
 
 1. Open **Ask**.
-2. Type your question in the box, the way you would ask a colleague: "Why did orders in Norway drop in August?". Enter sends it, and Shift and Enter start a new line.
-3. To point the question at something, type @ and pick a [domain](what-it-is.md#domain), a definition, a value or a [context item](what-it-is.md#context-item), a short note about a number.
+2. Type your question in the box.
+3. Press Enter to send it.
+
+Ask the way you would ask a colleague: "Why did orders in Norway drop in August?". Shift and Enter start a new line. To point the question at something, type @ and pick a [domain](what-it-is.md#domain), a definition, a value or a [context item](what-it-is.md#context-item), a short note about a number.
 
 Before your first question, the page can show what agents asked about this week, as counts only, never the words, with the answer each would get now.
 
@@ -32,14 +36,34 @@ With no AI model connected, Ask still answers: it lists what your team wrote and
 
 The answer starts with its [answer line](answer-lines.md): Checked, Partial, Not found, Conflict, Outdated or Not looked up. Press it to see what the line means and what you do next.
 
-- **Read as**, under your question, shows what Ask read it as: the metric, the values and the dates. When the question named no dates, they read Today · assumed. **Change** puts the question back in the box, to change before you ask again.
-- A number after a sentence is the context item it comes from. Point at it to see who checked it and when, and open it from there.
-- Under the answer, its sources show by title, the first three and a count for the rest. Point at one to see which sentences it backs, and press it to open it. An item that is archived, may be out of date or needs a recheck shows on its own line under them, so you never miss it.
-- Under the answer, a closed line counts the published items on the same subject that it did not tell: "Not told for these dates and this market: 3". Open it to see up to five of them on a small strip of time, with your dates as a band.
-  - Each row has a bar where the item applies, and why it was not told, such as "ended" with its day, or "about France, you asked Norway".
-  - Press a row to open the item. Only items you may read are listed.
-- When you ask what something is, the answer is its definition card: the words of the tool that defines it, who owns it, and the context items about it, which open in the card. With none yet about a metric, its owners and admins get Write context, which starts an item about it. In other answers a definition shows as a quote, with the tool that defines it.
-- When Ask stops at its time or step limit, the answer says Stopped and shows what is written, as agents get it. Ask again tries once more. When Ask read a metric or a value in your question, Search for these words opens Search on them.
+![An answer in Ask, marked Checked. Under the question, Read as shows Units sold, Norway and Today, assumed. Under the answer, Used 1 item says it was published and checked on 2 July 2026, followed by the definition of Units sold.](../images/docs/ask-answer-light.webp)
+
+### What Ask read
+
+**Read as**, under your question, shows what Ask read it as: the metric, the values and the dates. When the question named no dates, they read Today · assumed. **Change** puts the question back in the box, to change before you ask again.
+
+### Sources
+
+A number after a sentence is the context item it comes from. Point at it to see who checked it and when, and open it from there.
+
+Under the answer, its sources show by title, the first three and a count for the rest. Point at one to see which sentences it backs, and press it to open it. An item that is archived, may be out of date or needs a recheck shows on its own line under them, so you never miss it.
+
+### What it did not tell
+
+Under the answer, a closed line counts the published items on the same subject that it did not tell: "Not told for these dates and this market: 3". Open it to see up to five of them on a small strip of time, with your dates as a band.
+
+- Each row has a bar where the item applies, and why it was not told, such as "ended" with its day, or "about France, you asked Norway".
+- Press a row to open the item. Only items you may read are listed.
+
+### Definitions
+
+When you ask what something is, the answer is its definition card: the words of the tool that defines it, who owns it, and the context items about it, which open in the card. In other answers a definition shows as a quote, with the tool that defines it.
+
+> **Owners and admins.** With no context about a metric yet, its owners and admins get Write context on its card, which starts an item about it.
+
+### When Ask stops
+
+When Ask stops at its time or step limit, the answer says Stopped and shows what is written, as agents get it. Ask again tries once more. When Ask read a metric or a value in your question, Search for these words opens Search on them.
 
 ### Numbers
 
@@ -71,9 +95,15 @@ A Not found answer means nothing is written about it yet, and a card under it sa
 
 ## When an answer is wrong
 
+### How do I say an answer is wrong?
+
 Under each answer, Good answer and Bad answer say how it went. When the answer cites a context item, Bad answer also opens Something wrong? beside the answer, or under it when Ask is itself in the right panel, and so does More.
 
+### What do I write, and who reads it?
+
 Say which part is wrong and what is wrong, and add a link if you have one. The owners see it in their Inbox as a report: [Keep context up to date](keep-context-up-to-date.md).
+
+### Can I suggest the right words?
 
 Suggest the right words starts from the item's own words, for you to change. They wait as a suggestion on the item, and agents keep the item as it is until an owner publishes it. If you own the item, or you are an admin, Edit opens it, so you can change it yourself.
 

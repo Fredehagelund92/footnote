@@ -12,11 +12,13 @@ open:
 
 The Inbox brings an owner what needs them: suggestions, questions nothing answers, rechecks and conflicts.
 
-![The Inbox with a suggestion open beside the list: Units sold excludes test accounts, sent by Ines Duarte from a chat. For the question How many test accounts does units sold leave out in Norway?, Agents say today and After you publish are side by side, both Checked, with the changed words underlined. Review is at the foot.](../images/docs/inbox-light.webp)
+![A suggestion open in the Inbox: Units sold excludes test accounts, from Ines Duarte. A label, A suggestion waiting for you, marks its kind and its domain, Sales. Under it, Agents say today and After you publish are side by side, both Checked, with the changed words underlined.](../images/docs/hub-inbox-light.webp)
+
+## Overview
+
+Each card is about one thing, and goes to the [owners](what-it-is.md#owner) of its domain and to admins. Needs me lists the cards that wait for you, and All lists every card, the ones you answered among them. Open a card to see what changes, then decide.
 
 ## The cards
-
-Each card is about one thing, and goes to the [owners](what-it-is.md#owner) of its domain and to admins.
 
 | The card            | What it is                                                         | What you do                                                   |
 | ------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------- |

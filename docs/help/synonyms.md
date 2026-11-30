@@ -22,7 +22,9 @@ A word that means the same as a metric or a dimension, such as GMV for Gross sal
 
 <!-- /include -->
 
-- A term is a word with its own meaning, such as Peak season. An owner of its domain, or an admin, adds one with **New term** in [Definitions](definitions.md).
+> **Who adds a term.** An owner of its domain, or an admin, adds one with **New term** in [Definitions](definitions.md).
+
+- A term is a word with its own meaning, such as Peak season.
 - On a definition, its other names are under **Also called**. Choose **Add a name** and type: a comma or Enter makes each one a tag, and agents read each of them as that definition. Escape closes the field. A family takes other names as a metric does, and agents read the family by them.
 - A name that was not added stays, marked, with one line under it that says why, such as when the definition was removed meanwhile. When the save did not go through, nothing changed, and Try again sends it again.
 - A name that also means something else says so in a line of its own, under the names.

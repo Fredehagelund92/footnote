@@ -16,7 +16,13 @@ How to add a [context item](context.md), a short note about a number, what to pu
 
 ## Add a context item
 
-To create one, open **Context** and choose **Write context**. The editor opens on an empty item, with writing help beside it on a computer: paste a message or a link, or say what happened, in its box, and an AI model writes the draft beside it while you watch, where an admin has turned it on. See [Write with writing help](writing-help.md). Or write in the fields yourself.
+1. Open **Context**.
+2. Choose **Write context**.
+3. Write in the fields, or ask writing help.
+
+The editor opens on an empty item, with writing help beside it on a computer: paste a message or a link, or say what happened, in its box, and an AI model writes the draft beside it while you watch. See [Write with writing help](writing-help.md). Or write in the fields yourself.
+
+> **Where it is on.** Writing help is there where an admin has turned it on, in Settings.
 
 Draft from text fills the fields by rule, with no AI model: paste a message, a link, or just say what happened. The title, the text, the kind, the dates and where it applies fill in from your words, and you check each one. A link is read from its page, which becomes the source.
 

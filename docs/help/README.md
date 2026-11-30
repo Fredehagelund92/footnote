@@ -4,7 +4,7 @@ These Markdown files are the documentation of the web app (`src/web`). The same 
 
 ## The pages
 
-Groups follow the app's own places: Get started, then Ask, Context, Inbox, Definitions, Agents and Settings. A place's first page is its hub: named as the place, it opens in one line, says what the place holds, and gives each other page of its group a line and a Read more link. The public site draws the hub as one row with its pages under it, and adds its own pages ([the site](../../site/README.md#the-docs)).
+Groups follow the app's own places: Get started, then Ask, Context, Inbox, Definitions, Agents and Settings. A place's first page is its hub: named as the place, it opens in one line of 20 words or fewer, then its picture, an Overview of two or three sentences, what the place holds, and a line and a Read more link for each other page of its group. The public site draws the hub as one row with its pages under it, and adds its own pages ([the site](../../site/README.md#the-docs)).
 
 | Page                                                  | Group          |
 | ----------------------------------------------------- | -------------- |
@@ -65,7 +65,9 @@ Every page about a screen has `open:`, and says early where to start: the screen
 The docs draw only what the pages use, and refuse the rest when the app is built:
 
 - Paragraphs, lists, tables, **bold**, _italics_ and `code`. A numbered list shows as steps.
-- A note: a quote whose first words are its title in bold, with a full stop: `> **Disconnecting.** Disconnect an agent from Connected agents.`
+- A note: a quote whose first words are its title in bold, with a full stop: `> **Disconnecting.** Disconnect an agent from Connected agents.` A page boxes one note where it says who can do something, such as `> **Owners of the domain only.**`.
+- A question a reader asks, as a `###` heading that ends with a question mark, under a `##` section such as When an answer is wrong. The docs site draws each as a question that opens to its answer, as a FAQ does; the heading and its address stay, and a link to it opens it.
+- A how-to that starts with numbered steps of four to eight words each, such as `1. Open **Context**.`, with what to know about them in the paragraph after.
 - A code block that says what it is: ` ```text title="The prompt, exactly as the app shows it" `.
 - Links to another page, as `write-context.md` or `write-context.md#the-four-kinds`; to a screen of the app, as `/settings/agents`; or to a web address, as `https://...`. A link to a page or a heading that does not exist fails the build.
 
@@ -75,7 +77,7 @@ No HTML, other than an include.
 
 ## Pictures
 
-A picture shows the screen a page is about, so a reader knows it when they see it. Screens are WebP files taken from the demo's invented company, never from real data, by `npm run capture -- docs` in `site/` ([the site](../../site/README.md#the-pictures)), which takes each in light and in dark. Take them again when the screen they show changes. A diagram is an SVG file, drawn by hand in the site's colours, one for each theme, with its words as real text.
+A picture shows the screen a page is about, so a reader knows it when they see it. Each hub, and Answer lines, has one under its opening: the part of a screen that matters, cut from the docs' own pictures, with one label in the site's blue (`hub-ask-light.webp` and the like), which `npm run capture -- hubs` in `site/` draws again. Screens are WebP files taken from the demo's invented company, never from real data, by `npm run capture -- docs` in `site/` ([the site](../../site/README.md#the-pictures)), which takes each in light and in dark. Take them again when the screen they show changes. A diagram is an SVG file, drawn by hand in the site's colours, one for each theme, with its words as real text.
 
 The docs check fails when a picture's file, or its dark one, is not there, and when a file in `docs/images/docs` is no page's picture.
 

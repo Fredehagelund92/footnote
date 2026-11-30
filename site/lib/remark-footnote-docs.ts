@@ -18,6 +18,7 @@ import { repoRoot } from './pages.ts'
   What the pages write that Markdown alone does not draw as the docs do: links as lib/links.ts
   resolves them, a note (a quote whose first words are its title in bold) as a note, tables in a
   box a keyboard can scroll and whose cells know their column, a picture in the reader's theme, tabs,
+  a heading that asks a question as a question that opens to its answer,
   and an include's markers as one element that holds what stands between them: the list as
   Markdown, so the page reads as it is, marked as the app's Docs area marks it, so the check of the
   two (scripts/check-app-docs.ts) can tell the app's own lists apart.
@@ -131,6 +132,36 @@ function drawPicture(node: Paragraph, image: Image, from: string) {
   }
 }
 
+/**
+ * A `###` or `####` heading that asks a question, and what follows it up to the next heading as
+ * deep or deeper, as one question that opens to show its answer, as a FAQ does. The heading stays
+ * a heading, in the question's line, so the page keeps its headings and their addresses, and a
+ * link to one opens it.
+ */
+function foldQuestions(tree: Root) {
+  const children = tree.children
+  for (let at = 0; at < children.length; at++) {
+    const node = children[at]!
+    if (node.type !== 'heading' || node.depth < 3 || !wordsOf(node.children).trim().endsWith('?'))
+      continue
+    let end = at + 1
+    while (end < children.length) {
+      const next = children[end]!
+      if (next.type === 'heading' && next.depth <= node.depth) break
+      end++
+    }
+    const answer = children.slice(at + 1, end)
+    children.splice(
+      at,
+      end - at,
+      element('details', { className: ['footnote-question'] }, [
+        element('summary', {}, [node]),
+        element('div', { className: ['footnote-answer'] }, answer),
+      ]),
+    )
+  }
+}
+
 const includeOpen = /^<!--\s*include\s+([a-z-]+)(?::.*?)?\s*-->$/
 const includeClose = /^<!--\s*\/include\s*-->$/
 
@@ -191,6 +222,7 @@ export function remarkFootnoteDocs(context: LinkContext) {
     const from = relative(repoRoot, file.path)
     drawTabs(tree)
     drawIncludes(tree)
+    foldQuestions(tree)
     boxTables(tree)
     visit(tree, (node, index, parent) => {
       if (node.type === 'link' && parent && index != null) {

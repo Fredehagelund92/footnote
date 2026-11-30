@@ -63,4 +63,14 @@ const parent = parentOf(route.sidebar)
     }
   }
   customElements.define('footnote-copy', FootnoteCopy)
+
+  // A link to a question that opens to its answer (lib/remark-footnote-docs.ts), from another page or
+  // from On this page, opens it: the question's heading is in view, so the browser leaves it closed.
+  const openQuestion = () => {
+    const id = decodeURIComponent(location.hash.slice(1))
+    const question = id ? document.getElementById(id)?.closest('details.footnote-question') : null
+    if (question instanceof HTMLDetailsElement) question.open = true
+  }
+  openQuestion()
+  addEventListener('hashchange', openQuestion)
 </script>
