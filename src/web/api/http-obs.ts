@@ -37,6 +37,7 @@ export const emptyObs = (range: Range, state: ObsData['state'] = 'normal'): ObsD
   domains: [],
   notFound: { subjects: [], topics: [] },
   couldNotRead: null,
+  partlyRead: { total: 0, atLeast: 0 },
   publishes: [],
   agents: [],
   feedback: null,
@@ -127,6 +128,7 @@ export function obsAgentsOf(view: ObsAgents, range: Range): ObsData {
       topics: view.notFoundTopics.map(topicOf),
     },
     couldNotRead: view.couldNotRead,
+    partlyRead: view.partlyRead,
     publishes: view.publishes.map((p) => ({
       at: Date.parse(p.at),
       title: p.title,

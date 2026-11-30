@@ -48,6 +48,7 @@ const data = (topics: Topic[], over: Partial<ObsData> = {}): ObsData => ({
   domains: [],
   notFound: { subjects: [], topics: [] },
   couldNotRead: 0,
+  partlyRead: { total: 0, atLeast: 0 },
   publishes: [],
   agents: [],
   feedback: null,

@@ -972,7 +972,10 @@ source keeps them, so a new publish or stop switch is read at once.
 What agents asked and what they got (FR-620), as topics and counts: never the words of a question
 and never who asked (FR-602, FR-613). Each `get_context` call keeps, with its topic, the answer
 state its reply gave (FR-349; none when the question could not be read) and the kind of agent
-that called, from FR-410's fixed list, never the name it gave itself.
+that called, from FR-410's fixed list, never the name it gave itself. A call whose question had
+words left over, read as no name in the definitions, is Partly read (FR-604): its topic is one of
+its own (`topics.partly_read`, its key ending in `|partly`), never the clean topic it resembles,
+and only that bit is kept, never the words.
 Administrators read every domain and the calls with no domain; an owner reads the domains they
 own, and Usage is for administrators only. Every read is in `src/contract/observability.ts`.
 
@@ -1003,7 +1006,9 @@ over its months) found nothing at least the minimum times.
   the draft written from it, a suggestion, or nothing yet), the subjects (a topic over its months)
   and the domains, `notFound` (what found nothing at least the minimum times in the last 7 days,
   its months counted together, FR-606 case 1), the calls that could not be read (no topic, so no
-  domain: an administrator's whole view only), what was published in the range, and the kinds of
+  domain: an administrator's whole view only), `partlyRead` (the calls with words left over in the
+  domains the reader sees, `{ total, atLeast }` from their topics' shown counts; those topics are
+  never in `topics`, the subjects or `notFound`), what was published in the range, and the kinds of
   agent that asked (administrators only). `filters` narrows the topics and the subjects to those
   that pass every filter (see below), and `narrowed` says what they add up to; without filters it
   is null. The numbers, the chart, the domains and `notFound` stay the view's own. A kept subject

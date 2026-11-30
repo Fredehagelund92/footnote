@@ -230,7 +230,8 @@ describe('golden questions: value words', () => {
     // A word before a metric after another word is part of what it names, not a value.
     [
       'store credit orders in norway',
-      { reads: { 'dim:country': ['val:country/norway'], 'dim:store': [] } },
+      // "store" asks for no split by Store here: no by, per, each or which before it.
+      { reads: { 'dim:country': ['val:country/norway'] } },
     ],
     ['gift card orders', { reads: {} }],
     ['loyalty scheme orders', { reads: {} }],
@@ -506,8 +507,11 @@ describe('golden questions: Larchwood, PR 180 checks', () => {
     )
   })
 
-  it('still reads "orders in online channel" as the Channel dimension', () => {
-    expect(read('orders in online channel')).toMatchObject({
+  it('reads "orders in online channel" as Orders: the Channel dimension only when split by', () => {
+    const online = read('orders in online channel')
+    expect(online).toMatchObject({ status: 'resolved', scope: { metrics: ['metric:orders'] } })
+    expect(online.status === 'resolved' && online.scope.filters).toEqual({})
+    expect(read('orders by channel')).toMatchObject({
       status: 'resolved',
       scope: { metrics: ['metric:orders'], filters: { 'dim:channel': [] } },
     })

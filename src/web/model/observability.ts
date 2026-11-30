@@ -232,6 +232,11 @@ export type ObsData = {
   notFound: { subjects: Subject[]; topics: Topic[] }
   /** Calls that could not be read: no topic, so in no domain. */
   couldNotRead: Count
+  /**
+   * Calls whose question had words left over, read as nothing in the definitions: topics of their
+   * own, never a row, added up from shown counts ("13+" when a part is hidden).
+   */
+  partlyRead: { total: Count; atLeast: number }
   publishes: Publish[]
   /** The kinds of agent that asked, for admins. */
   agents: { name: string; count: Count }[]

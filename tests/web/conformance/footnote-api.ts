@@ -2603,6 +2603,7 @@ export function describeFootnoteApi(
       const counts = [
         page.numbers.asked,
         page.couldNotRead,
+        page.partlyRead.total,
         ...page.agents.map((a) => a.count),
         ...page.bars.flatMap((b) => Object.values(b.counts)),
         ...page.topics.flatMap((t) => [t.total, ...Object.values(t.counts)]),

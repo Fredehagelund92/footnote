@@ -607,6 +607,28 @@ describe('an item about any market (FR-126, FR-316)', () => {
   })
 })
 
+describe('a question with words left over (FR-604, Partly read)', () => {
+  it('records a topic of its own, by a bit, never the words, apart from the clean topic', async () => {
+    const s = setup()
+    const asked = async (question: string) => {
+      await s.call('get_context', { response_format: 'full', question })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const last = s.records.filter((record) => record.kind === 'delivery').at(-1)
+      return last?.kind === 'delivery' ? last.value.topic : null
+    }
+    const clean = await asked('Orders August 2026')
+    // A place the definitions do not have: the reply reads every market and says so.
+    const jordan = await asked('Orders in Jordan August 2026')
+    const nordics = await asked('Orders in the Nordics August 2026')
+    expect(clean).toMatchObject({ metrics: ['metric:orders'], values: [], partly: false })
+    expect(jordan).toMatchObject({ metrics: ['metric:orders'], values: [], partly: true })
+    expect(jordan!.key).toBe(`${clean!.key}|partly`)
+    // Two different places left over read as one partly read topic, never the clean one.
+    expect(nordics!.key).toBe(jordan!.key)
+    expect(JSON.stringify(s.records)).not.toMatch(/jordan|nordics/i)
+  })
+})
+
 describe('what a model reads (FR-346)', () => {
   const machine = ['tool_schema_digest', 'overlay', 'ttlMs', 'cacheScope']
   it('keeps what serves a cache or an audit in _meta, out of the text and the structured result', async () => {

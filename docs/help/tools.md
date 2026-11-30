@@ -4,7 +4,7 @@ line: The seven tools an agent can call, what each takes and gives back, and how
 group: Reference
 order: 1
 minutes: 16
-reviewed: 2026-11-28
+reviewed: 2026-11-29
 ---
 
 The seven tools an agent can call: first the short list, then what each one takes and gives back, for anyone building on them.
@@ -74,6 +74,7 @@ Send a draft of the person's own to the owner, after the person says yes.
 
 - Takes: `question`, and `metrics`, `dimension_filters` and `window` if you have them.
 - Gives back: `status`, `say`, `context` and `reply_id`.
+- One scope per call: two questions, such as orders in Norway and returns in Spain, are two calls. One call would read every metric with every value, and count them as one topic.
 
 A short reply looks like this, cut down here to the main fields:
 

@@ -387,6 +387,7 @@ function disclosed(w: World, domain?: string) {
     })),
     notFound: { subjects: [], topics: [] },
     couldNotRead: null,
+    partlyRead: { total: 0, atLeast: 0 },
     publishes: [],
     agents: [],
     feedback: null,

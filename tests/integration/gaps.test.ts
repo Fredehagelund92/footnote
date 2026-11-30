@@ -62,16 +62,19 @@ const thisHour = () => new Date().toISOString().slice(0, 13) + ':00:00Z'
  * A topic of its own for each test, so tests sharing the database never see each other's counts:
  * case 1 counts a scope over its months, so each topic has a metric of its own too.
  */
-async function topic(options: { area?: string | null; metric?: string; month?: string } = {}) {
+async function topic(
+  options: { area?: string | null; metric?: string; month?: string; partly?: boolean } = {},
+) {
   const key = `test|${randomUUID()}`
   const result = await client.query<{ id: string }>(
-    'insert into topics (key,area_id,metric_keys,value_keys,month) values ($1,$2,$3,$4,$5) returning id',
+    'insert into topics (key,area_id,metric_keys,value_keys,month,partly_read) values ($1,$2,$3,$4,$5,$6) returning id',
     [
       key,
       options.area === undefined ? 'finance' : options.area,
       [options.metric ?? `metric:orders_${randomUUID().slice(0, 8)}`],
       ['val:market/norway'],
       options.month ?? thisMonth(),
+      options.partly ?? false,
     ],
   )
   return result.rows[0]!.id
@@ -173,6 +176,7 @@ async function asked(
           values: [],
           dimensions: [],
           month: thisMonth(),
+          partly: false,
         },
         scope: null,
         status,
@@ -246,6 +250,7 @@ describe('week counts (FR-605)', () => {
             values: [],
             dimensions: [],
             month: '2026-07-01',
+            partly: false,
           },
           scope: null,
           status: 'no_match',
@@ -283,6 +288,26 @@ describe('gap detection (FR-606, FR-609)', () => {
     await detect()
     expect(await gapsOf(reached)).toHaveLength(1)
     expect(await weekly(gap!.id)).toEqual([{ reports: 0, no_item_calls: 5 }])
+  })
+
+  it('never counts a partly read call towards a scope, nor opens one for it (FR-604)', async () => {
+    // Five questions about places Footnote does not know read as Orders with words left over:
+    // they are partly read, and add up neither to Orders nor to a card of their own.
+    const metric = `metric:partly_${randomUUID().slice(0, 8)}`
+    const clean = await topic({ metric })
+    const partly = await topic({ metric, partly: true })
+    await deliveries(partly, 5)
+    await deliveries(clean, 3)
+    await detect()
+    expect(await gapsOf(partly)).toEqual([])
+    expect(await gapsOf(clean)).toEqual([])
+    // The clean scope opens at its own five, and its weekly counts leave the partly read calls out.
+    await deliveries(clean, 2)
+    await detect()
+    const [gap] = await gapsOf(clean)
+    expect(gap).toMatchObject({ type: 'missing', status: 'open', opened_by_case: 1 })
+    expect(await weekly(gap!.id)).toEqual([{ reports: 0, no_item_calls: 5 }])
+    expect(await gapsOf(partly)).toEqual([])
   })
 
   it('counts no-item calls about one scope across a month edge as one gap (FR-606 case 1)', async () => {
@@ -325,6 +350,7 @@ describe('gap detection (FR-606, FR-609)', () => {
             values: ['val:market/norway'],
             dimensions: [],
             month: '2026-06-01',
+            partly: false,
           },
           'Missing market comparison.',
         ),

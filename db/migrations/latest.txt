@@ -1,1 +1,1 @@
-0038_card_later.sql
+0039_partly_read.sql

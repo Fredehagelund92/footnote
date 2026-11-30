@@ -3,8 +3,8 @@ title: See what agents asked
 line: Observability for owners and admins - what agents asked and got, saved questions in Quality, feedback, and alerts.
 group: Set up
 order: 3
-minutes: 4
-reviewed: 2026-11-28
+minutes: 5
+reviewed: 2026-11-29
 open:
   label: Open Observability
   href: /observability
@@ -29,6 +29,7 @@ A topic is one thing agents asked about: a metric, the values asked about, such 
 - The numbers at the top: how many questions, how many answers were Checked, how many found nothing, and how many saved questions still get the same answer. Press Checked answers or Not found to see only those topics.
 - Questions per day shows how each was answered. A dashed line marks a publish, so you see what it changed. Drag across the bars to add up some days.
 - Topics lists each topic with its domain, how often it was asked, and how it was answered.
+- Under the topics, Partly read counts questions with words that name nothing in the definitions, such as a typo or a place they do not have. They are kept out of the topics, so different questions never add up to one. Could not be read counts questions that named no metric and no value at all. Both are counts only, never the words.
 
 Pick 7, 30 or 90 days at the top. The views above the list, such as Needs a look, Not found and Reported, narrow the topics, and Filter narrows them by domain, answer, metric, the values of any dimension, month and more. Admins can filter by agent kind too. **Save this view** keeps a filter beside the others, for everyone in the workspace.
 

@@ -113741,6 +113741,28 @@
                         }
                       ]
                     },
+                    "partlyRead": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "atLeast": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "atLeast"
+                      ]
+                    },
                     "publishes": {
                       "type": "array",
                       "items": {
@@ -113840,6 +113862,7 @@
                     "notFound",
                     "notFoundTopics",
                     "couldNotRead",
+                    "partlyRead",
                     "publishes",
                     "agents"
                   ]

@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { obsData } from '@/api/mock/data/observability'
 import { groupCount, observability, total, visibleTotal } from '@/api/mock/obs-engine'
 
-const { data, couldNotRead, notFoundGroups, rollUp, topicKey, topicName, topicsOf, topicTitle } =
-  observability(obsData('normal'))
+const {
+  data,
+  couldNotRead,
+  partlyRead,
+  notFoundGroups,
+  rollUp,
+  topicKey,
+  topicName,
+  topicsOf,
+  topicTitle,
+} = observability(obsData('normal'))
 const TOPICS = data.topics
 
 // Topics as the real key has them (the topics design and its six picks): an exact scope with
@@ -73,5 +82,10 @@ describe('gaps across a month edge, and calls that could not be read', () => {
   it('counts the calls that could not be read, in no domain', () => {
     expect(couldNotRead({ range: 7 })).toBe(9)
     expect(couldNotRead({ range: 7, domain: 'sales' })).toBe(0)
+  })
+  it('counts the partly read calls in the domains a reader sees, never as a topic', () => {
+    expect(partlyRead({ range: 7 }, null)).toBe(9)
+    expect(partlyRead({ range: 7 }, ['sales'])).toBe(7)
+    expect(partlyRead({ range: 7 }, ['finance'])).toBe(0)
   })
 })

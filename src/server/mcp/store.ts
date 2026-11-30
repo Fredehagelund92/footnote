@@ -82,10 +82,10 @@ export async function writeRecords(
   ]
   if (topics.length)
     await client.query(
-      `insert into topics (key,area_id,metric_keys,value_keys,dimension_keys,month)
-         select t.key, t.area, t.metrics, t.value_keys, t.dimensions, t.month
+      `insert into topics (key,area_id,metric_keys,value_keys,dimension_keys,month,partly_read)
+         select t.key, t.area, t.metrics, t.value_keys, t.dimensions, t.month, t.partly
            from jsonb_to_recordset($1) as t(key text, area text, metrics text[], value_keys text[],
-                  dimensions text[], month date)
+                  dimensions text[], month date, partly boolean)
          on conflict (key) do nothing`,
       [JSON.stringify(topics.map(({ values, ...t }) => ({ ...t, value_keys: values })))],
     )
