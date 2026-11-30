@@ -1,4 +1,4 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Loader2Icon, SearchIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useStages } from '@/lib/stages'
