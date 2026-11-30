@@ -264,7 +264,8 @@ answer the two judges grade differently and ten more drawn the same way for the 
 (`handCheckPicks`), without the judges' grades; the key holder writes yes or no for each check, and
 `hand-check --marks <file>` seals those grades with the answers and prints how often each judge
 agrees with them (`ownerAgreement`). Without `--real` the scripted judge stands in and spends
-nothing, so the whole round can be tried free. `npm run held-out -- open --set prove` writes the
+nothing, so the whole round can be tried free on a scripted run's answers; on answers from a real
+model it is refused, and nothing is written. `npm run held-out -- open --set prove` writes the
 questions and the kept answers opened (`prove-questions.yml` and `prove-answers.yml`), to commit
 with the published result and never before; `rotate --set prove` seals the answers again with the
 new key.
