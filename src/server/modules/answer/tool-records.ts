@@ -10,8 +10,8 @@ import { isCalendarDate, shiftDate } from '../../../domain/validity.ts'
   model. It reads the items the person's own Context list gives them (published and archived,
   never a draft, a suggestion or a deleted item, never one an audience rule hides), so every
   count is one that page shows them, and each count says what it is out of: the domain's
-  published items, or all of them, never the filter itself. Pure: the items, the domains and the
-  names come in.
+  published items, or all of them when archived ones are asked for, never the filter itself.
+  Pure: the items, the domains and the names come in.
 */
 
 export const kindNames = Object.keys(kindFilters) as (keyof typeof kindFilters)[]
@@ -29,7 +29,7 @@ const statusWords: Record<(typeof statuses)[number], string> = {
   due: 'needs a recheck',
   archived: 'archived',
 }
-const dateFields = ['published', 'changed', 'checked', 'archived'] as const
+const dateFields = ['published', 'changed', 'checked', 'check_date', 'archived'] as const
 const sorts = ['last_checked', 'published', 'changed', 'review_date', 'title'] as const
 const groupings = ['domain', 'kind', 'status', 'metric', 'value'] as const
 
@@ -46,7 +46,7 @@ export const recordsInput = z.strictObject({
     .max(3)
     .optional()
     .describe(
-      'live (published and not due), due (published, its check date passed or its definition changed) or archived. Every status when left out; live and due together are the published items. The count is out of the published items of the domain asked, or of all its items when archived ones are asked for or no status is.',
+      'live (published and not due), due (published, its check date passed or its definition changed) or archived. The published items (live and due) when left out: archived ones only when asked for. The count is out of the published items of the domain asked, or of all its items when archived ones are asked for.',
     ),
   domain: z.string().min(1).max(80).optional().describe('A domain by its name, such as Sales.'),
   about: z
@@ -60,7 +60,9 @@ export const recordsInput = z.strictObject({
     .strictObject({
       field: z
         .enum(dateFields)
-        .describe('published (first published), changed, checked (last checked) or archived'),
+        .describe(
+          'published (first published), changed, checked (last checked), check_date (the day its check falls due) or archived',
+        ),
       from: day,
       to: day.describe('The last day, included.'),
     })
@@ -93,6 +95,8 @@ export type RecordsTable = {
   areas: readonly { id: string; name: string }[]
   /** A metric or value key's name, for the groups. */
   nameOf: (key: string) => string
+  /** A person's name, by id: who last checked an item. */
+  personName?: (id: string) => string
   /** Whether the person's Definitions show this key; a hidden one is never named. */
   isShown: (key: string) => boolean
   /** The keys these names name, or why one names nothing known. */
@@ -105,6 +109,7 @@ const dateOf = (i: RecordsItem, field: (typeof dateFields)[number]) =>
     published: i.publishedAt,
     changed: i.changedAt,
     checked: i.checkedAt,
+    check_date: i.reviewDate,
     archived: i.archivedAt,
   })[field]
 const sortKey = (i: RecordsItem, by: (typeof sorts)[number]) =>
@@ -122,16 +127,16 @@ const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
 
 /**
- * What a count is out of: the domain's published items when every status asked is published (live
- * or due), else its items in every status, so a status asked is counted out of the domain's items,
- * never out of itself ("3 of 21 published context items need a recheck", not "3 of 3").
+ * What a count is out of: the domain's published items (live or due), or its items in every status
+ * when archived ones are asked for. So a status asked is counted out of the domain's items, never
+ * out of itself ("3 of 21 published context items need a recheck", not "3 of 3"), and a count that
+ * asks no status counts what applies, as the Context list first shows it: an archived item applies
+ * no more ("9 of 41 context items" where 8 of the 38 published were meant).
  */
 function populationOf(
   chosen: readonly (typeof statuses)[number][] | undefined,
 ): readonly (typeof statuses)[number][] {
-  return chosen?.length && chosen.every((s) => s !== 'archived')
-    ? (['live', 'due'] as const)
-    : statuses
+  return chosen?.includes('archived') ? statuses : (['live', 'due'] as const)
 }
 
 /** What a count is out of, in words: "published context items in Sales you can see". */
@@ -155,6 +160,7 @@ const dateVerbs: Record<(typeof dateFields)[number], string> = {
   published: 'first published',
   changed: 'changed',
   checked: 'last checked',
+  check_date: 'due for a check',
   archived: 'archived',
 }
 
@@ -270,7 +276,7 @@ export function queryRecords(input: RecordsInput, table: RecordsTable) {
     filters: {
       domain: area?.name ?? null,
       kinds: input.kinds ?? [...kindNames],
-      status: input.status ?? [...statuses],
+      status: input.status ?? ['live', 'due'],
       about: keys.map(table.nameOf),
       period: window ? `${input.dated!.field} ${windowWords(window)}` : null,
     },
@@ -288,6 +294,7 @@ export function queryRecords(input: RecordsInput, table: RecordsTable) {
       published: isoDay(i.publishedAt),
       changed: isoDay(i.changedAt),
       lastChecked: isoDay(i.checkedAt),
+      lastCheckedBy: checkerOf(i, table),
       checkDate: i.reviewDate,
       archived: isoDay(i.archivedAt),
     })),
@@ -296,9 +303,15 @@ export function queryRecords(input: RecordsInput, table: RecordsTable) {
       input.show === 'list'
         ? `by ${input.sort_by.replace('_', ' ')}${input.sort_by === 'title' ? '' : `, ${input.order.replace('_', ' ')}`}`
         : null,
-    notSeen: 'Drafts, suggestions and deleted items are not context yet, so none is counted.',
+    notSeen: of.includes('archived')
+      ? 'Drafts, suggestions and deleted items are not context yet, so none is counted.'
+      : 'Drafts, suggestions and deleted items are not context yet, and archived items no longer apply, so none is counted.',
   }
 }
+
+/** Who last checked an item, by name, as its page says; null when no one has. */
+const checkerOf = (i: RecordsItem, table: RecordsTable) =>
+  i.checkedBy && table.personName ? table.personName(i.checkedBy) : null
 
 /** What an item applies to, by typed id: the metrics and values the person may see. */
 const aboutOf = (i: RecordsItem, table: RecordsTable) =>
@@ -383,6 +396,7 @@ function groupsOf(
           status: statusWords[i.status],
           why: i.status === 'due' ? dueWhy(i) : null,
           lastChecked: isoDay(i.checkedAt),
+          lastCheckedBy: checkerOf(i, table),
           checkDate: i.reviewDate,
         })),
         more: Math.max(0, g.ids.length - shown),

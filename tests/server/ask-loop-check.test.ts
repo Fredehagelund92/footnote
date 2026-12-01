@@ -15,16 +15,16 @@ import {
   checkContext,
   checkedStart,
   CHECK_REQUEST,
-  UNCHECKED,
-  withUnchecked,
+  leftOutLine,
+  withoutFailed,
 } from '../../src/server/modules/answer/loop-check.ts'
 
 /*
   The answer check of Ask's loop (FR-720.10), without a database: each sentence the model wrote
   held to what the chat read (numbers, citations and the counts of what agents asked the reader may
   not see), and on a scripted model that writes each kind of failure, the answer written again once
-  out of the person's sight, then a fixed sentence for what still fails, never a sentence left out
-  without a word.
+  out of the person's sight, then what still fails left out, with a line in the footer that says
+  so: never a sentence left out without a word, and no line about how the answer was made in it.
 */
 
 const germany = {
@@ -53,7 +53,7 @@ const asked = {
       calls: '13+',
       exact: null,
       atLeast: 13,
-      foundNothing: 'hidden: fewer than 5, may be none',
+      foundNothing: 'fewer than 5 calls found no context: the count is hidden, and may be none',
       stateNow: 'grounded',
       itemsNow: 2,
       about: [],
@@ -64,7 +64,7 @@ const asked = {
       calls: '9',
       exact: 9,
       atLeast: 9,
-      foundNothing: '2',
+      foundNothing: '2 calls found no context',
       stateNow: 'grounded',
       itemsNow: 1,
       about: [],
@@ -72,7 +72,7 @@ const asked = {
   ],
   more: 0,
   total: null,
-  callsListedAtLeast: 22,
+  listedAtLeast: 'at least 22 calls to the 2 topics listed',
   notListed: [],
   note: 'A count with + is a floor.',
   names: [],
@@ -162,9 +162,10 @@ describe('the answer check, by code', () => {
         why: 'it is written in German, where the person wrote in English; write it in English',
       },
     ])
-    expect(withUnchecked(text, findings)).toBe(
-      `Germany lags by one day, and that is what is written about it [itm_germany01].\n\n${UNCHECKED}`,
-    )
+    expect(withoutFailed(text, findings)).toEqual({
+      text: 'Germany lags by one day, and that is what is written about it [itm_germany01].',
+      left: 1,
+    })
     // A message too short to say its language is held to the answer's first paragraph that does.
     expect(answerCheck(text, checkContext([found, asked], [], idsOf, 'germany?'))).toHaveLength(1)
     // An answer in the person's own language, with an English title quoted in it, passes.
@@ -259,7 +260,7 @@ describe('the answer check, by code', () => {
     expect(read?.why).toMatch(/^its words “the read” speak as I or me/)
   })
 
-  it('replaces each sentence that failed with the fixed sentence, once for those in a row', () => {
+  it('leaves out each sentence that failed, and a list line with nothing left, counting them', () => {
     const text = [
       'Germany lags [itm_germany01]. It lags by 47 hours. And by 48 minutes.',
       '',
@@ -273,16 +274,18 @@ describe('the answer check, by code', () => {
       'And by 48 minutes.',
       'Norway: 99 items.',
     ])
-    expect(withUnchecked(text, failed)).toBe(
-      [
-        `Germany lags [itm_germany01]. ${UNCHECKED}`,
-        '',
-        '- Spain: 21 items.',
-        `- ${UNCHECKED}`,
-        '[list:r1]',
-      ].join('\n'),
+    const shown = withoutFailed(text, failed)
+    expect(shown).toEqual({
+      text: ['Germany lags [itm_germany01].', '', '- Spain: 21 items.', '[list:r1]'].join('\n'),
+      left: 3,
+    })
+    expect(answerCheck(shown.text, ctx())).toEqual([])
+    expect(leftOutLine(3)).toBe(
+      '3 sentences of this answer are not shown: they did not match what Ask read.',
     )
-    expect(answerCheck(withUnchecked(text, failed), ctx())).toEqual([])
+    expect(leftOutLine(1)).toBe(
+      'A sentence of this answer is not shown: it did not match what Ask read.',
+    )
   })
 
   it('holds the words to one voice, and keeps a sentence that only breaks the voice', () => {
@@ -295,9 +298,10 @@ describe('the answer check, by code', () => {
     expect(failed.map((f) => f.kind)).toEqual(['voice', 'claim'])
     // A sentence in Ask's own voice that is true is shown as written again; a claim no read
     // returned is not.
-    expect(withUnchecked(text, failed)).toBe(
-      `${text.split('. ')[0]}. ${UNCHECKED} Footnote keeps no order figures.`,
-    )
+    expect(withoutFailed(text, failed)).toEqual({
+      text: `${text.split('. ')[0]}. Footnote keeps no order figures.`,
+      left: 1,
+    })
     expect(
       answerCheck('Germany covers 1 Apr to 30 Jun 2026 (1 April to 30 June 2026).', ctx()),
     ).toContainEqual(expect.objectContaining({ kind: 'period' }))
@@ -332,6 +336,7 @@ const tools = {
       name === 'agent_questions' ? asked : name === 'find_context' ? found : { ids: [] },
     ),
   vague: () => Promise.resolve(null),
+  people: () => Promise.resolve([]),
   card: () => Promise.resolve(null),
   ai: () => ({}),
 } as unknown as AskTools
@@ -430,15 +435,23 @@ describe("the answer check in Ask's loop", () => {
     expect(turn!.checks.some((c) => c.kind === 'unchecked')).toBe(false)
   })
 
-  it('replaces a sentence that fails again with the fixed sentence, and keeps the rest', async () => {
+  it('leaves out a sentence that fails again, keeps the rest, and says so in the footer', async () => {
     const { decide, seen } = writer(
       'Germany lags [itm_germany01]. It lags by 47 hours. Nothing else is written.',
       { text: 'Germany lags [itm_germany01]. It lags by 46 hours. Nothing else is written.' },
     )
     const { turn } = await turnWith(decide)
     expect(seen).toHaveLength(3)
-    expect(turn!.text).toBe(`Germany lags.[1] ${UNCHECKED} Nothing else is written.`)
+    expect(turn!.text).toBe('Germany lags.[1] Nothing else is written.')
+    expect(turn!.footer.notSeen).toContain(leftOutLine(1))
     expect(turn!.checks).toContainEqual({ kind: 'unchecked', words: 'number' })
+  })
+
+  it('stops with its fixed sentence over the plain read when no sentence passes', async () => {
+    const { decide } = writer('It lags by 47 hours.', { text: 'It lags by 46 hours.' })
+    const { turn } = await turnWith(decide)
+    expect(turn).toMatchObject({ kind: 'stopped', stopped: 'check', state: null })
+    expect(turn!.text).toMatch(/^Ask's answer did not match what it read, so /)
   })
 
   it.each([
@@ -449,13 +462,15 @@ describe("the answer check in Ask's loop", () => {
       text: `Germany lags [itm_germany01]. ${sentence}`,
     })
     const { turn } = await turnWith(decide)
-    expect(turn!.text).toBe(`Germany lags.[1] ${UNCHECKED}`)
+    expect(turn!.text).toBe('Germany lags.[1]')
+    expect(turn!.footer.notSeen).toContain(leftOutLine(1))
   })
 
-  it('shows the fixed sentence when the rewrite fails or runs out of time, and logs only a failure', async () => {
+  it('leaves out what failed when the rewrite fails or runs out of time, and logs only a failure', async () => {
     const failing = writer('Germany lags [itm_germany01]. It lags by 47 hours.', { fail: true })
     const failed = await turnWith(failing.decide)
-    expect(failed.turn).toMatchObject({ kind: 'answer', text: `Germany lags.[1] ${UNCHECKED}` })
+    expect(failed.turn).toMatchObject({ kind: 'answer', text: 'Germany lags.[1]' })
+    expect(failed.turn!.footer.notSeen).toContain(leftOutLine(1))
     expect(failed.errors).toHaveLength(1)
 
     const slow = writer('Germany lags [itm_germany01]. It lags by 47 hours.', {
@@ -463,7 +478,7 @@ describe("the answer check in Ask's loop", () => {
       delay: 2_000,
     })
     const late = await turnWith(slow.decide, { timeoutMs: 300 })
-    expect(late.turn).toMatchObject({ kind: 'answer', text: `Germany lags.[1] ${UNCHECKED}` })
+    expect(late.turn).toMatchObject({ kind: 'answer', text: 'Germany lags.[1]' })
     expect(late.errors).toEqual([])
   })
 

@@ -205,21 +205,29 @@ const query = (input: object) => {
 
 describe('the records tool (FR-720.3)', () => {
   it('never names a metric or value Definitions hides, counting it as unnamed', () => {
+    const every = ['live', 'due', 'archived']
     const named = (by: 'metric' | 'value') => {
-      const groups = query({ group_by: by, show: 'count' }).groups
+      const groups = query({ group_by: by, show: 'count', status: every }).groups
       return JSON.stringify(groups)
     }
     expect(named('metric')).not.toMatch(/roas|Return on ad spend/)
-    expect(query({ group_by: 'metric', show: 'count' }).groups?.rows).toContainEqual(
+    expect(query({ group_by: 'metric', show: 'count', status: every }).groups?.rows).toContainEqual(
       expect.objectContaining({ key: null, name: 'no metric named', count: 1, more: 0 }),
     )
     expect(named('value')).not.toMatch(/sweden|Sweden/)
   })
 
   it('says what every count is out of: the domain, never the filter itself', () => {
+    // With no status asked, what applies: the published items, never an archived one.
     expect(query({ show: 'count' })).toMatchObject({
-      count: 4,
+      count: 3,
       which: null,
+      counted: '3 of 3 published context items you can see',
+      byStatus: { live: 2, due: 1, archived: 0 },
+      filters: { status: ['live', 'due'] },
+    })
+    expect(query({ show: 'count', status: ['live', 'due', 'archived'] })).toMatchObject({
+      count: 4,
       counted: '4 of 4 context items you can see',
       byStatus: { live: 2, due: 1, archived: 1 },
     })
@@ -258,22 +266,29 @@ describe('the records tool (FR-720.3)', () => {
     })
   })
 
+  it('names who last checked each item, as its page does', () => {
+    const checked = queryRecords(recordsInput.parse({ status: ['due'] }), {
+      ...table,
+      items: [item({ id: 'itm_x', title: 'Checked by Jon', status: 'due', checkedBy: 'p_jon' })],
+      personName: (id) => (id === 'p_jon' ? 'Jon Abara' : 'Someone who left'),
+    })
+    expect(checked).toMatchObject({ items: [{ id: 'itm_x', lastCheckedBy: 'Jon Abara' }] })
+  })
+
   it('ranks in code, with an item that has no date of the kind last, either way', () => {
     const ranked = (order: string) =>
       query({ sort_by: 'last_checked', order }).items.map((i) => [i.rank, i.id])
     expect(ranked('newest_first')).toEqual([
       [1, 'itm_a'],
-      [2, 'itm_c'],
-      [3, 'itm_d'],
-      [4, 'itm_b'],
+      [2, 'itm_d'],
+      [3, 'itm_b'],
     ])
     expect(ranked('oldest_first')).toEqual([
       [1, 'itm_d'],
-      [2, 'itm_c'],
-      [3, 'itm_a'],
-      [4, 'itm_b'],
+      [2, 'itm_a'],
+      [3, 'itm_b'],
     ])
-    expect(query({ limit: 2 })).toMatchObject({ more: 2, order: 'by title' })
+    expect(query({ limit: 2 })).toMatchObject({ more: 1, order: 'by title' })
   })
 
   it('counts by dates, kinds and groups, saying when groups add up to more', () => {
@@ -284,21 +299,39 @@ describe('the records tool (FR-720.3)', () => {
     const groups = query({ group_by: 'value', show: 'count' }).groups
     expect(groups).toMatchObject({
       by: 'value',
-      note: 'An item that names several counts under each, so the groups add up to more than 4 items.',
+      note: 'An item that names several counts under each, so the groups add up to more than 3 items.',
       order: 'the largest first',
     })
     // Each group by the id a typed mention writes, with its items as rows, in the list's order.
     expect(groups?.rows.map(({ key, name, count, more }) => ({ key, name, count, more }))).toEqual([
       { key: 'value:market/norway', name: 'Norway', count: 2, more: 0 },
-      { key: null, name: 'no value named', count: 2, more: 0 },
+      { key: null, name: 'no value named', count: 1, more: 0 },
     ])
     expect(groups?.rows[0]?.items.map((i) => i.id)).toHaveLength(2)
     // By status, what needs a check comes first, whatever the counts.
-    expect(query({ group_by: 'status', show: 'count' }).groups?.rows.map((r) => r.key)).toEqual([
-      'due',
-      'live',
-      'archived',
-    ])
+    expect(
+      query({
+        group_by: 'status',
+        show: 'count',
+        status: ['live', 'due', 'archived'],
+      }).groups?.rows.map((r) => r.key),
+    ).toEqual(['due', 'live', 'archived'])
+    // A check date falls due on its day: "which checks fell due in October?".
+    const due = queryRecords(
+      recordsInput.parse({ dated: { field: 'check_date', from: '2026-10-01', to: '2026-10-31' } }),
+      {
+        ...table,
+        items: [
+          item({ id: 'itm_x', title: 'Due in October', status: 'due', reviewDate: '2026-10-02' }),
+          item({ id: 'itm_y', title: 'Due in September', status: 'due', reviewDate: '2026-09-18' }),
+        ],
+      },
+    )
+    expect(due).toMatchObject({
+      count: 1,
+      items: [{ id: 'itm_x', checkDate: '2026-10-02' }],
+      which: 'was due for a check 1-31 Oct 2026',
+    })
   })
 
   it('lists at most 50 rows across its groups, whatever their number, counting the rest (F4)', () => {
@@ -1094,6 +1127,7 @@ describe('read_context in Ask', () => {
       catalogue: () => Promise.resolve({ terms: [] }),
       areas: () => Promise.resolve([]),
       people: () => Promise.resolve([]),
+      records: () => Promise.resolve([]),
       itemHistory: () => Promise.resolve([]),
     } as unknown as ToolReads
     const result = (await createAskTools(reads).run('read_context', { id: item.id })) as {

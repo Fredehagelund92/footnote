@@ -16,8 +16,10 @@ import { askToolDefinitions } from './tools.ts'
   too when it breaks Ask's one voice (src/domain/answer-voice.ts): it speaks as I or tells of the
   reads, gives the same days twice, or says what the product does not record that no read
   returned. An answer that fails is written again once, out of the person's sight, and a sentence
-  that still fails is replaced by a fixed sentence that says so, never left out without a word
-  (loop.ts); one that still breaks only the voice or the period says something true, and stays.
+  that still fails is left out of the words, with a line in the footer that says so, never left
+  out without a word (loop.ts): a fixed sentence in its place was a line about how the answer was
+  made, in the middle of it. One that still breaks only the voice or the period says something
+  true, and stays.
 
   The judges of FR-720.2, FR-720.6 and FR-720.7 do not read the answer here yet: a judge may gate
   only once it is measured on at least 60 answers labelled by hand, and the harness's labelled set
@@ -55,8 +57,11 @@ export type CheckContext = {
   refs: ReadonlyMap<string, unknown>
 }
 
-/** The sentence shown in place of one that failed the check twice. */
-export const UNCHECKED = 'This part of the answer did not match what Ask read, so it is not shown.'
+/** The footer's line for the sentences that failed the check twice and are left out. */
+export const leftOutLine = (n: number) =>
+  n === 1
+    ? 'A sentence of this answer is not shown: it did not match what Ask read.'
+    : `${n.toLocaleString('en-GB')} sentences of this answer are not shown: they did not match what Ask read.`
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -383,24 +388,35 @@ export const CHECK_REQUEST =
 const KEPT: ReadonlySet<CheckFinding['kind']> = new Set(['voice', 'period'])
 
 /**
- * The words with each sentence that failed replaced by the fixed sentence, once for sentences that
- * follow one another, so the answer says where a part is missing (FR-720.10).
+ * The words with each sentence that failed left out, and how many were (FR-720.10): the footer
+ * says so in one line, so no part is left out without a word, and the answer holds no line about
+ * how it was made. A list line left with no sentence goes with it.
  */
-export function withUnchecked(text: string, findings: readonly CheckFinding[]): string {
+export function withoutFailed(
+  text: string,
+  findings: readonly CheckFinding[],
+): { text: string; left: number } {
   const failed = new Set(findings.filter((f) => !KEPT.has(f.kind)).map((f) => f.sentence))
-  if (!failed.size) return text
-  return text
+  if (!failed.size) return { text, left: 0 }
+  let left = 0
+  const lines = text
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((line) => {
-      if (!line.trim() || LIST_LINE.test(line)) return line
-      const out: string[] = []
-      for (const said of lineSentences(line))
-        if (!failed.has(said)) out.push(said)
-        else if (out.at(-1) !== UNCHECKED) out.push(UNCHECKED)
-      return `${BULLET.exec(line)?.[0] ?? ''}${out.join(' ')}`
+    .flatMap((line) => {
+      if (!line.trim() || LIST_LINE.test(line)) return [line]
+      const said = lineSentences(line)
+      const out = said.filter((s) => !failed.has(s))
+      left += said.length - out.length
+      if (out.length === said.length) return [line]
+      return out.length ? [`${BULLET.exec(line)?.[0] ?? ''}${out.join(' ')}`] : []
     })
-    .join('\n')
+  return {
+    text: lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
+    left,
+  }
 }
 
 /**

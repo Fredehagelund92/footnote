@@ -149,7 +149,8 @@ const itemSchema = z.object({
   /** The metrics and values it applies to, by id, as `names` gives them. */
   about: z.array(z.string()),
   /** Who checked it, as a role, and on which day. */
-  checked: z.nullable(z.object({ role: z.string(), date: z.string() })),
+  /** Who last checked it, as agents get it (a role), and by name where a read gives it. */
+  checked: z.nullable(z.object({ role: z.string(), date: z.string(), by: z.optional(z.string()) })),
   /** What its writer said not to conclude from it. */
   notToConclude: z.nullable(z.string()),
   /** Why it may be out of date, or null. */
@@ -1746,10 +1747,17 @@ async function readContext(
     { url: string; quote: string } | { url: null; said_by: string } | undefined
   const ownerIds = view.areas.find((a) => a.id === item.areaId)?.ownerIds ?? []
   const changes = (await reads.itemHistory(item.id)) ?? []
+  // Who last checked it, by name, as its page and the Context list say it.
+  const checker = (await reads.records()).find((r) => r.id === item.id)?.checkedBy ?? null
+  const shown = itemOf(view, item, today)
   return {
     found: true,
     item: {
-      ...itemOf(view, item, today),
+      ...shown,
+      checked:
+        shown.checked && checker
+          ? { ...shown.checked, by: view.personName(checker) }
+          : shown.checked,
       body: item.body ?? null,
       source: !source
         ? null
@@ -1769,7 +1777,7 @@ async function readContext(
     nothing: null,
     names: itemNames(view, [item], {
       terms: linksTo.filter((l) => l.type !== 'item' && l.type !== 'area').map((l) => l.id),
-      people: ownerIds,
+      people: [...ownerIds, ...(checker ? [checker] : [])],
     }),
     ids: [
       item.id,
@@ -2290,6 +2298,8 @@ const recordsOutput = z.object({
               /** Why it needs a recheck, when it is. */
               why: z.nullable(z.string()),
               lastChecked: z.nullable(z.string()),
+              /** Who last checked it, by name. */
+              lastCheckedBy: z.nullable(z.string()),
               checkDate: z.nullable(z.string()),
             }),
           ),
@@ -2313,6 +2323,8 @@ const recordsOutput = z.object({
       published: z.nullable(z.string()),
       changed: z.nullable(z.string()),
       lastChecked: z.nullable(z.string()),
+      /** Who last checked it, by name, as its page says. */
+      lastCheckedBy: z.nullable(z.string()),
       checkDate: z.nullable(z.string()),
       archived: z.nullable(z.string()),
     }),
@@ -2335,6 +2347,7 @@ async function records(view: View, reads: ToolReads, input: z.output<typeof reco
     items,
     areas: view.areas,
     nameOf: (key) => termName(view, key),
+    personName: (id) => view.personName(id),
     isShown: (key) => isShown(view, key),
     keysOf: (names) => {
       const keys: string[] = []
@@ -2377,6 +2390,7 @@ async function records(view: View, reads: ToolReads, input: z.output<typeof reco
         ...(found.groups?.rows.flatMap((r) => (r.key ? (termKeyOf(r.key) ?? []) : [])) ?? []),
       ],
       areas: named.map((i) => i.areaId),
+      people: named.flatMap((i) => (i.checkedBy ? [i.checkedBy] : [])),
     }),
     ids: [...new Set([...found.items.map((i) => i.id), ...grouped])],
   }
@@ -2553,7 +2567,7 @@ const askedInput = z.strictObject({
     .boolean()
     .optional()
     .describe(
-      'Only topics whose count of calls that found no context is shown and more than 0; a topic whose count is hidden is left out, since it may be 0.',
+      'Only topics whose calls found no context: those with a count of them first, then those whose count is hidden (fewer than the minimum, which may be none). A topic whose every call found context is left out.',
     ),
   limit: z.number().int().min(1).max(25).default(10),
 })
@@ -2570,8 +2584,9 @@ const askedOutput = z.object({
       exact: z.nullable(z.number()),
       atLeast: z.number(),
       /**
-       * How many of those calls found no context, in words: a count, "none: every call found
-       * context", or "hidden: fewer than 5, may be none".
+       * How many of those calls found no context, in words: "9 calls found no context", "none:
+       * every call found context", or "fewer than 5 calls found no context: the count is hidden,
+       * and may be none".
        */
       foundNothing: z.string(),
       /** The state an agent's question about it gets now, and how many items it gives. */
@@ -2584,13 +2599,24 @@ const askedOutput = z.object({
   more: z.number(),
   /** Every call this week, when the person's page may show it; null when it may not. */
   total: z.nullable(z.number()),
-  /** The listed topics' calls added up, a floor when one of them is: calls, not topics. */
-  callsListedAtLeast: z.number(),
+  /**
+   * The listed topics' calls added up, in words, a floor when one of them is: "at least 123
+   * calls to the 12 topics listed".
+   */
+  listedAtLeast: z.string(),
   notListed: z.array(z.string()),
   note: z.string(),
   names: namesSchema,
   ids,
 })
+
+/** The listed topics' calls added up, in words: a floor when one of them is (FR-614). */
+function listedWords(rows: readonly { count: number | null; atLeast: number }[]) {
+  if (!rows.length) return 'no topic is listed'
+  const calls = rows.reduce((n, r) => n + (r.count ?? r.atLeast), 0)
+  const floor = rows.some((r) => r.count === null) ? 'at least ' : ''
+  return `${floor}${plural(calls, 'call', 'calls')} to the ${plural(rows.length, 'topic', 'topics')} listed`
+}
 
 async function agentQuestions(view: View, reads: ToolReads, input: z.output<typeof askedInput>) {
   const { asked, minimum } = await reads.asked()
@@ -2616,10 +2642,13 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     )
     return (
       about.every((keys) => keys.some((k) => named.has(k))) &&
-      // A hidden count may be 0: only a count shown says that calls found nothing.
-      (!input.found_nothing || (r.nothing !== null && r.nothing > 0))
+      // A hidden count is fewer than the minimum, and may be none: kept, said as such, after the
+      // counts shown, so "what keeps finding nothing?" leaves out no topic it may be.
+      (!input.found_nothing || r.nothing === null || r.nothing > 0)
     )
   })
+  if (input.found_nothing)
+    rows.sort((a, b) => Number(a.nothing === null) - Number(b.nothing === null))
   const nowOf = (scope: ResolvedScope) => {
     const now = answer(view.bundle, { scope }, { today: reads.today, person: true })
     return { stateNow: now.state, itemsNow: now.items.length }
@@ -2633,13 +2662,13 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     exact: r.count,
     atLeast: r.atLeast,
     // Under the minimum the page says so, and never zero (FR-614); words, so neither a hidden
-    // count nor a 0 reads as "came up empty".
+    // count nor a 0 reads as "came up empty", and no count reads as the topic's calls.
     foundNothing:
       r.nothing === null
-        ? `hidden: fewer than ${minimum}, may be none`
+        ? `fewer than ${minimum} calls found no context: the count is hidden, and may be none`
         : r.nothing === 0
           ? 'none: every call found context'
-          : r.nothing.toLocaleString('en-GB'),
+          : `${r.nothing.toLocaleString('en-GB')} ${r.nothing === 1 ? 'call' : 'calls'} found no context`,
     // What a question about it gets now, read on the person's own view of the edition.
     ...nowOf(r.scope),
     about: [...r.scope.metrics, ...Object.values(r.scope.filters).flat()]
@@ -2654,7 +2683,7 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     more: rows.length - topics.length,
     // A total names every call, so it is given only for the whole list, as the page gives it.
     total: input.about?.length || input.found_nothing ? null : asked.asked,
-    callsListedAtLeast: rows.reduce((n, r) => n + (r.count ?? r.atLeast), 0),
+    listedAtLeast: listedWords(rows),
     notListed: about.length && !rows.length ? [(input.about ?? []).join(' in ')] : [],
     note: `A topic is listed only when agents asked about it at least ${minimum} times in these days; one asked fewer times, or never, is not listed, and the two read the same. A count with + is a floor: the page shows no more.`,
     names: namesFor(view, {
@@ -3005,7 +3034,7 @@ const definitionsFor = {
   },
   read_context: {
     description:
-      'Read one context item the person may read, by its id: its whole text, where and when it applies, who checked it and when, its source and what not to conclude, its owners, the items it links to and that link to it, and what changed in it and when, newest first. An id the person may not read reads as one that does not exist.',
+      'Read one context item the person may read, by its id: its whole text, where and when it applies, who checked it last, by name, and when, its source and what not to conclude, its owners, the items it links to and that link to it, and what changed in it and when, newest first. An id the person may not read reads as one that does not exist.',
     input: readInput,
     output: readOutput,
   },
@@ -3017,7 +3046,7 @@ const definitionsFor = {
   },
   records: {
     description:
-      'Count, list and rank the context items the person may read, by kind, status, domain, metric, value of a dimension and date, as their Context list has them. Every count is computed here, with what it is out of and what the counted items are: a status, kind, metric, value or date asked for is counted out of the domain\'s published items (or all its items, when archived ones are asked for or no status is), never out of itself ("3 of 21 published context items you can see: those that need a recheck"). A list is ranked here. Never count or rank items yourself: ask this tool.',
+      'Count, list and rank the context items the person may read, by kind, status, domain, metric, value of a dimension and date (a check date too: when its check falls due), as their Context list has them, with who last checked each. Every count is computed here, with what it is out of and what the counted items are: a status, kind, metric, value or date asked for is counted out of the domain\'s published items (or all its items, when archived ones are asked for), never out of itself ("3 of 38 published context items you can see: those that need a recheck"). A list is ranked here. Never count or rank items yourself: ask this tool.',
     input: recordsInput,
     output: recordsOutput,
   },
@@ -3035,7 +3064,7 @@ const definitionsFor = {
   },
   agent_questions: {
     description:
-      'What AI agents asked about in the last 7 full days, as the person\'s Observability may show it: each topic with its count or a floor such as "13+", how many of its calls found no context (a count; "none" when every call found context; "hidden" when fewer than the minimum, which may be none, so never say such a topic came up empty), and the state a question about it gets now. callsListedAtLeast is the listed topics\' calls added up: calls, never a number of topics. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.',
+      "What AI agents asked about in the last 7 full days, as the person's Observability may show it: each topic with its count or a floor such as \"13+\", how many of its calls found no context, in words (a count; none, when every call found context; or fewer than the minimum where the count is hidden, which may be none, so never say such a topic came up empty), and the state a question about it gets now. total is every call of those days, to every topic, and listedAtLeast the listed topics' calls added up: calls, never topics, and never one topic's or one domain's. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.",
     input: askedInput,
     output: askedOutput,
   },
@@ -3157,6 +3186,13 @@ export function createAskTools(reads: ToolReads) {
             alone: found.alone,
           }
         : null
+    },
+    /**
+     * The names of the people in the workspace, as Context names owners: whose work a question
+     * may name (src/domain/ask-route.ts).
+     */
+    async people(): Promise<readonly string[]> {
+      return (await viewNow()).people
     },
     /**
      * The names card of Ask's prompt (FR-718.8): the names Definitions shows the person, each
