@@ -253,7 +253,19 @@ them; a run of the scripted model only with `--keep <file>`. This reverses the e
 the run keeps no answer, for this sealed set alone: counts the owner sealed cannot be audited, and
 a sceptic needs to read why the judge passed or failed an answer, and to check the judge against a
 second judge and a person. The answers are written about the invented company, so publishing them
-gives nothing of anyone's own context away. `npm run held-out -- open --set prove` writes the
+gives nothing of anyone's own context away. The judge is checked on the kept answers before they are opened.
+`npm run held-out -- second-judge --judge <provider>:<model> --real --cap <dollars>` grades every
+kept answer of the last run again (`secondJudgeRun` in `src/server/modules/evals/proof.ts`, a proof
+run of its own under a lease and the cap), with a judge refused when it is of the answering model's
+vendor or is the first judge; its grades go into the sealed answers, and it prints how often the
+two judges agree (`judgeAgreement`: the same score, the same grade of each check, and Cohen's
+kappa on the score). `hand-check --out <file>` writes a sheet outside the repository with every
+answer the two judges grade differently and ten more drawn the same way for the same run
+(`handCheckPicks`), without the judges' grades; the key holder writes yes or no for each check, and
+`hand-check --marks <file>` seals those grades with the answers and prints how often each judge
+agrees with them (`ownerAgreement`). Without `--real` the scripted judge stands in and spends
+nothing, so the whole round can be tried free on a scripted run's answers; on answers from a real
+model it is refused, and nothing is written. `npm run held-out -- open --set prove` writes the
 questions and the kept answers opened (`prove-questions.yml` and `prove-answers.yml`), to commit
 with the published result and never before; `rotate --set prove` seals the answers again with the
 new key.

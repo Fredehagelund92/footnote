@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import {
+  agreement,
+  agreementWords,
   exactP,
+  handCheckMarks,
+  handCheckPicks,
+  handCheckSheet,
+  judgeAgreement,
+  ownerAgreement,
   notesFile,
   pairedDifference,
   pairedTable,
@@ -14,6 +21,7 @@ import {
   pWords,
   scoreWords,
   servedNotes,
+  type ProofKeptRun,
   type ProofNote,
   type ProofQuestion,
 } from '../../../src/domain/proof.ts'
@@ -317,5 +325,144 @@ describe('question by question', () => {
       'Footnote and no context         24 of 40         24 and 0       +60           +42 to +74   under 0.001',
       'One plain file and no context   14 of 40         14 and 0       +35           +19 to +50   under 0.001',
     ])
+  })
+})
+
+describe('the second judge and the hand check', () => {
+  /** A kept run of `n` answers to one question with one check; `second` grades each answer. */
+  const kept = (first: boolean[], second?: (boolean | null)[]): ProofKeptRun => ({
+    run: 'run-1',
+    digest: '0123456789abcdef',
+    at: '2026-11-30',
+    edition: 'e1',
+    answerModel: 'a',
+    judgeModel: 'b',
+    tries: 1,
+    state: 'finished',
+    ...(second ? { secondJudge: 'c' } : {}),
+    questions: [
+      {
+        id: 'orders-norway-october',
+        checks: [{ kind: 'reason', note: 'itm_norway001' }],
+        rubrics: ['Tells this note as a reason: "Online sales to Norway stopped"'],
+      },
+    ],
+    answers: first.map((grade, i) => ({
+      question: 'orders-norway-october',
+      arm: 'footnote',
+      try: i + 1,
+      answer: `Answer ${i + 1}`,
+      refused: false,
+      grades: [grade],
+      reason: 'r',
+      judgeError: null,
+      ...(second
+        ? {
+            second: {
+              grades: second[i] === null ? null : [second[i]!],
+              reason: null,
+              judgeError: null,
+            },
+          }
+        : {}),
+    })),
+  })
+
+  it('counts how often two judges agree, and beyond chance', () => {
+    // 10 answers: both say right on 4, both say wrong on 4, and they differ on 2.
+    const first = [true, true, true, true, false, false, false, false, true, false]
+    const second = [true, true, true, true, false, false, false, false, false, true]
+    const a = judgeAgreement(kept(first, second))
+    expect(a).toMatchObject({ answers: 10, sameScore: 8, checks: 10, sameChecks: 8 })
+    // Seen 0.8, chance 0.5: kappa (0.8 - 0.5) / (1 - 0.5).
+    expect(a.kappa).toBeCloseTo(0.6, 10)
+    expect(agreementWords(a, 'The first judge', 'the second')).toEqual([
+      'The first judge and the second give the same score to 8 of 10 answers (80%), and the same grade to 8 of 10 checks (80%).',
+      "Agreement beyond chance (Cohen's kappa, 1 is full, 0 is chance): 0.60.",
+    ])
+    // Both say right every time: they agree, but chance alone would too.
+    expect(agreement([{ checks: [{ kind: 'nothing' }], a: [true], b: [true] }]).kappa).toBeNull()
+    expect(agreementWords(agreement([]), 'The first judge', 'you')).toEqual([
+      'The first judge and you graded no answer in common.',
+    ])
+  })
+
+  it('picks every answer the judges differ on, and ten more drawn the same way each time', () => {
+    const first = Array.from({ length: 30 }, (_, i) => i % 2 === 0)
+    const second = first.map((g, i) => (i === 3 || i === 7 ? !g : i === 11 ? null : g))
+    const run = kept(first, second)
+    const { picks, differ } = handCheckPicks(run)
+    // Two graded differently, one the second judge could not grade, then ten at random.
+    expect(differ).toBe(3)
+    expect(picks).toHaveLength(13)
+    expect(picks).toEqual(expect.arrayContaining([3, 7, 11]))
+    expect(handCheckPicks(run).picks).toEqual(picks)
+    expect(handCheckPicks({ ...run, run: 'run-2' }).picks).not.toEqual(picks)
+    // Fewer than ten to draw from: all of them.
+    expect(handCheckPicks(kept([true, false, true])).picks).toEqual([0, 1, 2])
+  })
+
+  it("gives the owner a sheet without the judges' grades, and reads their yes and no back", () => {
+    const run = kept([true, false, true], [true, true, true])
+    const sheet = handCheckSheet(
+      run,
+      [1],
+      new Map([['orders-norway-october', 'Why are orders in Norway close to nothing?']]),
+      'Footnote',
+    )
+    expect(sheet).toEqual({
+      run: 'run-1',
+      answers: [
+        {
+          n: 2,
+          question: 'orders-norway-october',
+          asked: 'Why are orders in Norway close to nothing?',
+          way: 'Footnote',
+          try: 2,
+          answer: 'Answer 2',
+          checks: [
+            {
+              rubric: 'Tells this note as a reason: "Online sales to Norway stopped"',
+              owner: null,
+            },
+          ],
+        },
+      ],
+    })
+    expect(JSON.stringify(sheet)).not.toMatch(/grades|reason"/)
+    const filled = {
+      ...sheet,
+      answers: [
+        { ...sheet.answers[0]!, checks: [{ owner: 'no' }] },
+        { n: 3, checks: [{ owner: true }] },
+        { n: 1, checks: [{ owner: null }] },
+      ],
+    }
+    const read = handCheckMarks(filled, run)
+    expect(read).toEqual({
+      marks: new Map([
+        [1, [false]],
+        [2, [true]],
+      ]),
+    })
+    expect(handCheckMarks({ ...filled, run: 'run-9' }, run)).toEqual({
+      problems: ['run: The sheet is for another run'],
+    })
+    expect(handCheckMarks({ run: 'run-1', answers: [{ n: 9, checks: [] }] }, run)).toEqual({
+      problems: ['answers.0.n: No answer has this place in the run'],
+    })
+    expect(
+      handCheckMarks({ run: 'run-1', answers: [{ n: 1, checks: [{ owner: 'yes' }, {}] }] }, run),
+    ).toEqual({ problems: ['answers.0.checks: Write yes or no for every check of the answer'] })
+
+    // Each judge against the owner, on the answers the owner graded.
+    const marked = {
+      ...run,
+      answers: run.answers.map((a, i) =>
+        i === 1 ? { ...a, owner: [false] } : i === 2 ? { ...a, owner: [true] } : a,
+      ),
+    }
+    expect(ownerAgreement(marked, 'first')).toMatchObject({ answers: 2, sameScore: 2 })
+    expect(ownerAgreement(marked, 'second')).toMatchObject({ answers: 2, sameScore: 1 })
   })
 })

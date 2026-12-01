@@ -35,12 +35,15 @@ export { createEvalsService, type EvalsService } from './service.ts'
 export { CEILING_MARGIN, workEvaluations, type WorkSummary } from './worker.ts'
 export {
   planProof,
+  planSecondJudge,
   proofDigest,
   proofSystemPrompt,
   runProof,
+  secondJudgeRun,
   type ProofOptions,
   type ProofPlan,
   type ProofRun,
+  type SecondJudgeRun,
 } from './proof.ts'
 export {
   estimateWithheld,

@@ -200,6 +200,13 @@ const proofCheckSchema = z.union([
   z.strictObject({ kind: z.literal('nothing') }),
 ])
 
+/** A second judge's grade of one answer's checks, as the first judge's is kept. */
+const proofGradeSchema = z.strictObject({
+  grades: z.nullable(z.array(z.boolean())),
+  reason: z.nullable(z.string()),
+  judgeError: z.nullable(z.string()),
+})
+
 /**
  * One answer as a sealed run of the invented company's questions keeps it: its words and the
  * judge's grade of each check, so a reader can audit the judge once the questions are opened. A
@@ -220,6 +227,10 @@ export const proofAnswerSchema = z.strictObject({
   reason: z.nullable(z.string()),
   /** Why the judge's verdict could not be used. */
   judgeError: z.nullable(z.string()),
+  /** The second judge's grade of the same checks (`secondJudge`), once it has graded them. */
+  second: z.optional(proofGradeSchema),
+  /** The owner's own grade of each check, for an answer picked for the hand check. */
+  owner: z.optional(z.array(z.boolean())),
 })
 export type ProofAnswer = z.infer<typeof proofAnswerSchema>
 
@@ -234,6 +245,8 @@ export const proofKeptRunSchema = z.strictObject({
   /** The answering model and the judge, by id. */
   answerModel: z.string(),
   judgeModel: z.string(),
+  /** The second judge, from another model family, once it has graded the answers. */
+  secondJudge: z.optional(z.string()),
   tries: z.number().check(z.int(), z.minimum(1)),
   state: z.enum(['finished', 'incomplete', 'cancelled']),
   /** Each question's checks and the judge's rubric for each, in the order asked. */
@@ -504,3 +517,221 @@ export const pairedWords = [
   "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
   'When the interval holds 0, these questions cannot tell the two ways apart.',
 ]
+
+/** How often two graders of the same answers agree. */
+export type Agreement = {
+  /** Answers both graded. */
+  answers: number
+  /** Of them, the answers both give the same score: right, or not. */
+  sameScore: number
+  /** Agreement on the score beyond what chance gives (Cohen's kappa); null when it cannot be told. */
+  kappa: number | null
+  checks: number
+  /** Checks both grade alike. */
+  sameChecks: number
+}
+
+/** The agreement of two graders, from each answer's checks and the two grades of them. */
+export function agreement(
+  graded: readonly {
+    checks: readonly ProofCheck[]
+    a: readonly boolean[]
+    b: readonly boolean[]
+  }[],
+): Agreement {
+  let sameScore = 0
+  let rightA = 0
+  let rightB = 0
+  let checks = 0
+  let sameChecks = 0
+  for (const { checks: of, a, b } of graded) {
+    const scoreA = proofScore(of, a).right
+    const scoreB = proofScore(of, b).right
+    if (scoreA === scoreB) sameScore++
+    if (scoreA) rightA++
+    if (scoreB) rightB++
+    for (let i = 0; i < of.length; i++) {
+      checks++
+      if (a[i] === b[i]) sameChecks++
+    }
+  }
+  const n = graded.length
+  const seen = n ? sameScore / n : 0
+  const chance = n ? (rightA / n) * (rightB / n) + (1 - rightA / n) * (1 - rightB / n) : 1
+  return {
+    answers: n,
+    sameScore,
+    kappa: n && chance < 1 ? (seen - chance) / (1 - chance) : null,
+    checks,
+    sameChecks,
+  }
+}
+
+/** Each kept question's checks, by its id. */
+const checksOf = (run: ProofKeptRun) => new Map(run.questions.map((q) => [q.id, q.checks]))
+
+/** The two judges of a run against each other, on the answers both could grade. */
+export function judgeAgreement(run: ProofKeptRun): Agreement {
+  const checks = checksOf(run)
+  return agreement(
+    run.answers.flatMap((a) =>
+      a.grades && a.second?.grades
+        ? [{ checks: checks.get(a.question) ?? [], a: a.grades, b: a.second.grades }]
+        : [],
+    ),
+  )
+}
+
+/** A judge against the owner's own grades, on the answers the owner graded by hand. */
+export function ownerAgreement(run: ProofKeptRun, judge: 'first' | 'second'): Agreement {
+  const checks = checksOf(run)
+  return agreement(
+    run.answers.flatMap((a) => {
+      const grades = judge === 'first' ? a.grades : a.second?.grades
+      return a.owner && grades
+        ? [{ checks: checks.get(a.question) ?? [], a: grades, b: a.owner }]
+        : []
+    }),
+  )
+}
+
+/** A number from 0 to 1 for each call, the same series for the same seed (mulberry32). */
+function seeded(seed: string): () => number {
+  let state = 2166136261
+  for (const char of seed) state = Math.imul(state ^ char.charCodeAt(0), 16777619)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** How many answers the hand check adds at random, besides those the judges disagree on. */
+export const HAND_CHECK_RANDOM = 10
+
+/**
+ * The answers the owner grades by hand, by their place in the run: every answer the two judges
+ * grade differently (or only one could grade), then `random` more of the others a judge graded,
+ * drawn the same way for the same run, so a second look picks the same ones.
+ */
+export function handCheckPicks(
+  run: ProofKeptRun,
+  random = HAND_CHECK_RANDOM,
+): { picks: number[]; differ: number } {
+  const disagree: number[] = []
+  const rest: number[] = []
+  run.answers.forEach((a, i) => {
+    if (!a.grades && !a.second?.grades) return
+    const differ =
+      !a.grades ||
+      !a.second?.grades ||
+      a.grades.length !== a.second.grades.length ||
+      a.grades.some((g, k) => g !== a.second!.grades![k])
+    if (a.second && differ) disagree.push(i)
+    else rest.push(i)
+  })
+  const next = seeded(run.run)
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j]!, rest[i]!]
+  }
+  return {
+    picks: [...disagree, ...rest.slice(0, random)].sort((a, b) => a - b),
+    differ: disagree.length,
+  }
+}
+
+/** "0.93", or "not known" when there is too little to tell. */
+const kappaWords = (kappa: number | null) => (kappa === null ? 'not known' : kappa.toFixed(2))
+const percent = (part: number, whole: number) =>
+  whole ? ` (${Math.round((part / whole) * 100)}%)` : ''
+
+/** Two lines on how often two graders agree, by name. */
+export function agreementWords(a: Agreement, first: string, second: string): string[] {
+  if (!a.answers) return [`${first} and ${second} graded no answer in common.`]
+  return [
+    `${first} and ${second} give the same score to ${a.sameScore} of ${a.answers} answers${percent(a.sameScore, a.answers)}, and the same grade to ${a.sameChecks} of ${a.checks} checks${percent(a.sameChecks, a.checks)}.`,
+    `Agreement beyond chance (Cohen's kappa, 1 is full, 0 is chance): ${kappaWords(a.kappa)}.`,
+  ]
+}
+
+/** The owner's grade of a check in the hand check: yes or no, or left blank. */
+const ownerMark = z.nullable(z.union([z.boolean(), z.enum(['yes', 'no'])]))
+
+/**
+ * The hand check's sheet, as the owner gives it back: each picked answer by its place in the run,
+ * with the owner's grade of each check. The words around them are read by people, not here.
+ */
+export const handCheckSchema = z.object({
+  run: z.string(),
+  answers: z.array(
+    z.object({
+      n: z.number().check(z.int(), z.minimum(1)),
+      checks: z.array(z.object({ owner: z._default(ownerMark, null) })),
+    }),
+  ),
+})
+
+/**
+ * The sheet the owner grades: each picked answer with its question and each check's rubric, and
+ * a blank to write yes or no in. The judges' grades are left out, so they do not lead the owner.
+ */
+export function handCheckSheet(
+  run: ProofKeptRun,
+  picks: readonly number[],
+  asked: ReadonlyMap<string, string>,
+  product: string,
+) {
+  const words = proofArmWords(product)
+  const rubrics = new Map(run.questions.map((q) => [q.id, q.rubrics]))
+  return {
+    run: run.run,
+    answers: picks.map((i) => {
+      const a = run.answers[i]!
+      return {
+        n: i + 1,
+        question: a.question,
+        asked: asked.get(a.question) ?? '',
+        way: words[a.arm],
+        try: a.try,
+        answer: a.answer,
+        checks: (rubrics.get(a.question) ?? []).map((rubric) => ({ rubric, owner: null })),
+      }
+    }),
+  }
+}
+
+/**
+ * The owner's grades from a sheet they filled in, by each answer's place in the run, or what is
+ * wrong with it. An answer left wholly blank is not graded; one graded in part is a problem.
+ */
+export function handCheckMarks(
+  value: unknown,
+  run: ProofKeptRun,
+): { marks: Map<number, boolean[]> } | { problems: string[] } {
+  const parsed = handCheckSchema.safeParse(value)
+  if (!parsed.success)
+    return {
+      problems: parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`),
+    }
+  if (parsed.data.run !== run.run) return { problems: ['run: The sheet is for another run'] }
+  const checks = checksOf(run)
+  const marks = new Map<number, boolean[]>()
+  const problems: string[] = []
+  for (const [k, sheet] of parsed.data.answers.entries()) {
+    const answer = run.answers[sheet.n - 1]
+    if (!answer) {
+      problems.push(`answers.${k}.n: No answer has this place in the run`)
+      continue
+    }
+    const owner = sheet.checks.map((c) =>
+      c.owner === null ? null : c.owner === true || c.owner === 'yes',
+    )
+    if (owner.every((m) => m === null)) continue
+    if (owner.length !== (checks.get(answer.question)?.length ?? 0) || owner.includes(null))
+      problems.push(`answers.${k}.checks: Write yes or no for every check of the answer`)
+    else marks.set(sheet.n - 1, owner as boolean[])
+  }
+  return problems.length ? { problems } : { marks }
+}
