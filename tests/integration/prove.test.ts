@@ -420,7 +420,7 @@ describe('the command', () => {
     const code = await prove(
       io,
       { tries: 1, real: false, cap: null, keep },
-      // As the invented company's batches are, which the rule for an unclear result decides.
+      // As the invented company's batches are; a scripted run still gets no rule.
       { ...fileSource(questions, 'the test batches', spans), invented: true },
       env,
     )
@@ -438,8 +438,8 @@ describe('the command', () => {
     ])
     expect(lines.slice(by + 2, by + 4)).toEqual([
       'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
-      'By the rule set before the run, it is published as it is.',
     ])
+    expect(lines).not.toContain('By the rule set before the run, it is published as it is.')
     expect(lines).toContain(`Kept 6 answers and the judge's grades in ${keep}.`)
 
     // The file is plain YAML anyone can read: each question in words, each answer and its grades.

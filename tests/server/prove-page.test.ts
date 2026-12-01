@@ -145,6 +145,16 @@ describe('the page', () => {
       ...look,
     })
     expect(scripted).toContain('Scripted model: no AI model answered or judged these.')
+    expect(scripted).toContain('Result: unclear')
+    expect(scripted).not.toContain('rule set before the run')
+    expect(scripted).not.toContain('a second batch of about 40 questions')
+  })
+
+  it('gives a run that stopped early the verdict and no rule', () => {
+    const stopped = provePage({ run: kept({ state: 'incomplete' }), product: 'Footnote', ...look })
+    expect(stopped).toContain('Result: unclear')
+    expect(stopped).not.toContain('rule set before the run')
+    expect(stopped).not.toContain('a second batch of about 40 questions')
   })
 })
 

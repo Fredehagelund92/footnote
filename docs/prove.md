@@ -121,7 +121,7 @@ The funded run keeps every answer and the judge's grade of each one (`--keep`), 
 
 Without `--real`, a scripted judge stands in for the second judge and spends nothing.
 
-The rule for an unclear result is set before the first funded run, and the command says which part of it applies:
+The rule for an unclear result is set before the first funded run, and the command says which part of it applies, on a finished real run of the invented company's questions only:
 
 - **Clear** (the interval of the first comparison leaves out 0): the result is published as it is.
 - **Unclear on the first batch**: a second batch of about 40 questions is written after the run, and the proof runs again on both batches together, about 80 questions.

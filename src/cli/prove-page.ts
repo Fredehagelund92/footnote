@@ -318,7 +318,8 @@ export function provePage(input: ProvePageInput): string {
 <tbody>${batches.join('\n')}</tbody></table></div>
 <p class="note">A batch's count is its questions each way got right on most of its tries. A batch is named by the day it was written. Read a change to ${esc(product)} on the batches written after it: the people who made the change could not have tuned it to them.</p>`
     : ''
-  const rule = pairs[0] ? ruleWords(pairs[0], run.invented ? (run.batches?.length ?? 1) : null) : []
+  const ruleApplies = run.invented && run.state === 'finished' && !run.answerModel.startsWith('mock/')
+  const rule = pairs[0] ? ruleWords(pairs[0], ruleApplies ? (run.batches?.length ?? 1) : null) : []
   const unclear = rule[0]?.startsWith('Result: unclear')
 
   const agreeLines = [
@@ -443,7 +444,7 @@ ${batchTable}
 </div>
 ${questions}
 <p id="none" class="empty" hidden>No answer is like that.</p>
-<footer><p>${place} answers, as the run kept them.${run.invented ? ' The rule for an unclear result was set before the run.' : ''} These are ${run.invented ? "one invented company's notes" : 'one set of notes'}, one answering model and one judge: they say nothing about another company's notes, another model or another judge.</p></footer>
+<footer><p>${place} answers, as the run kept them.${ruleApplies ? ' The rule for an unclear result was set before the run.' : ''} These are ${run.invented ? "one invented company's notes" : 'one set of notes'}, one answering model and one judge: they say nothing about another company's notes, another model or another judge.</p></footer>
 </main>
 <script>${script}</script>
 </body>

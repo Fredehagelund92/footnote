@@ -410,7 +410,7 @@ export async function prove(
     if (footnote && file) {
       for (const line of ruleWords(
         pairedDifference(footnote, file, plan.tries),
-        source.invented ? (batches?.length ?? 1) : null,
+        source.invented && flags.real && !run.stopped ? (batches?.length ?? 1) : null,
       ))
         io.stdout(line)
       io.stdout('')

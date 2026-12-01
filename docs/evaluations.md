@@ -276,7 +276,7 @@ After the comparison, and the batches, the command prints which part of the rule
 result applies (`ruleWords` in `src/domain/proof.ts`), read on the first comparison, the product
 against the plain file: clear when its interval leaves out 0; unclear on one of the invented
 company's batches means a second batch of about 40, written after the run, and a run on both;
-unclear on two batches or more is published as unclear. A run of anyone's own questions gets the
+unclear on two batches or more is published as unclear. A run of anyone's own questions, a scripted run or one that stopped early gets the
 verdict and no rule. The rule is in `docs/prove.md` before the funded run, so git dates it, as it
 dates each batch and the CI check keeps the batches as they were merged: that replaces the dated
 commitment line the sealed set needed. `npm run footnote -- prove page --answers <file> --out
