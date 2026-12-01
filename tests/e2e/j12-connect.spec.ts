@@ -168,6 +168,24 @@ test('the line opens every step, on the agent chosen there', async ({ page }) =>
   ).toBeVisible()
 })
 
+test('the line keeps one height whichever agent is chosen', async ({ page }) => {
+  await signInAs(page, 'Tomas Eriksen')
+  await go(page, '/ask')
+  const bar = page.getByRole('region', { name: 'Connect your AI' })
+  // A desktop, a width where the buttons wrap under the words, and a phone.
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const heights = new Set<number>()
+    for (const name of ['Claude', 'Claude Code', 'Cursor', 'ChatGPT', 'Other agents']) {
+      await bar.getByRole('button', { name: /^Your AI: / }).click()
+      await page.getByRole('menuitemradio', { name, exact: true }).click()
+      await expect(bar.getByRole('button', { name: `Your AI: ${name}` })).toBeVisible()
+      heights.add((await bar.boundingBox())!.height)
+    }
+    expect([...heights], `at ${width} px`).toHaveLength(1)
+  }
+})
+
 test('an admin makes a named access key, shown once, lists it, and revokes it', async ({
   page,
 }) => {
