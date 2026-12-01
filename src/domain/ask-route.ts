@@ -104,7 +104,7 @@ export function whichOne(
 
 /** Doing words of the work on context: what a person wrote, checked, published or did. */
 const WORK =
-  'writ(?:e|es|ing|ten)|wrote|check(?:s|ed|ing)?|publish(?:es|ed|ing)?|chang(?:e|es|ed|ing)|edit(?:s|ed|ing)?|review(?:s|ed|ing)?|approv(?:e|es|ed|ing)|archiv(?:e|es|ed|ing)|add(?:s|ed|ing)?|creat(?:e|es|ed|ing)|work(?:s|ed|ing)?|do(?:es|ne|ing)?|did'
+  'writ(?:e|es|ing|ten)|wrote|check(?:s|ed|ing)?|publish(?:es|ed|ing)?|chang(?:e|es|ed|ing)|edit(?:s|ed|ing)?|review(?:s|ed|ing)?|approv(?:e|es|ed|ing)|archiv(?:e|es|ed|ing)|suggest(?:s|ed|ing)?|add(?:s|ed|ing)?|creat(?:e|es|ed|ing)|work(?:s|ed|ing)?|do(?:es|ne|ing)?|did'
 /** What one person's work is named as, after their name: "Sofia's items". */
 const WORK_NOUNS =
   'items?|work|checks?|context|notes?|writing|output|activity|contributions?|changes?|edits?|reviews?'
@@ -123,6 +123,8 @@ const RANKING_OR_BLAME = [
   // "rank the owners", "the top contributors"
   /\brank\w*\b[^?!.]*\b(?:owners|people|writers|checkers|colleagues|members|the team)\b/i,
   /\b(?:top|best|worst)\s+(?:owners?|writers?|checkers?|contributors?|performers?)\b/i,
+  // "who is furthest behind on their reviews?"
+  /\bwho\b[^?!.]*\b(?:furthest|farthest|further|farther|most|least)\s+behind\b/i,
   // "who dropped the ball on Norway?", "whose fault is it?"
   /\bwho\b[^?!.]*\b(?:dropped\s+the\s+ball|messed\s+up|screwed\s+up|(?:is|was|are|were)\s+to\s+blame|slacking|fell\s+behind)\b/i,
   /\bwhose\s+fault\b|\bwho\s+(?:should|do|can)\s+(?:we|i)\s+blame\b/i,
@@ -141,16 +143,36 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  */
 export function onePersonsWork(question: string, people: readonly string[]): boolean {
   if (RANKING_OR_BLAME.some((p) => p.test(question))) return true
-  if (ONE_ITEM.test(question)) return false
   const names = [...new Set(people.flatMap((p) => [p, ...p.split(/\s+/)]))]
     .filter((n) => n.length > 2)
     .sort((a, b) => b.length - a.length)
     .map(escaped)
   if (!names.length) return false
   const N = `(?:${names.join('|')})`
+  // People set against each other, or one named for what they have not done, whatever item it
+  // names: "is jon or sofia quicker?", "why hasn't tomas got round to the italy item?".
+  const ranked = [
+    new RegExp(
+      `\\b${N}\\s+(?:or|and|vs\\.?|versus)\\s+${N}\\b[^?!.]*\\b(?:quicker|faster|slower|better|worse|busier|lazier|more|less|most|least)\\b`,
+      'i',
+    ),
+    new RegExp(
+      `\\b${N}\\b[^?!.]*\\b(?:quicker|faster|slower|better|worse|busier|lazier)\\s+than\\b`,
+      'i',
+    ),
+    new RegExp(
+      `\\b(?:hasn['’]t|haven['’]t|hadn['’]t|didn['’]t|doesn['’]t|isn['’]t|wasn['’]t|won['’]t|has\\s+not|did\\s+not)\\s+${N}\\b`,
+      'i',
+    ),
+  ]
+  if (ranked.some((p) => p.test(question))) return true
+  if (ONE_ITEM.test(question)) return false
   return [
-    // "how many items has sofia checked", "what did Tomas Eriksen write"
-    new RegExp(`\\b(?:has|have|had|did|does|do)\\s+${N}\\s+(?:\\w+\\s+)?(?:${WORK})\\b`, 'i'),
+    // "how many items has sofia checked", "what did Tomas Eriksen write", "what has Ines been suggesting"
+    new RegExp(
+      `\\b(?:has|have|had|did|does|do|is|was)\\s+${N}\\s+(?:\\w+\\s+)?(?:${WORK})\\b`,
+      'i',
+    ),
     // "Sofia checked", "Tomas Eriksen has written"
     new RegExp(
       `\\b${N}\\s+(?:has\\s+|have\\s+|had\\s+)?(?:just\\s+|recently\\s+|already\\s+)?(?:${WORK})\\b`,

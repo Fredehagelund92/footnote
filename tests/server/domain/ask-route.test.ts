@@ -79,6 +79,18 @@ describe("one person's work", () => {
       'who dropped the ball on Norway?',
       'whose fault is the Spain conflict?',
       'rank the owners by how much they check',
+      'who is furthest behind on their reviews?',
+    ])
+      expect(onePersonsWork(q, people), q).toBe(true)
+  })
+
+  it('declines people set against each other, or one named for what they have not done, whatever item it names', () => {
+    for (const q of [
+      'is jon or sofia quicker at clearing the sales inbox?',
+      'is Noor faster than Maria at checking?',
+      "why hasn't tomas got round to the italy item yet?",
+      'why hasn’t Tomas checked it since june?',
+      'what has Sofia Brandt been suggesting lately?',
     ])
       expect(onePersonsWork(q, people), q).toBe(true)
   })
@@ -88,6 +100,8 @@ describe("one person's work", () => {
       'who owns Sales?',
       'what does Sofia own?',
       'did Sofia check that item?',
+      'did Jon or Sofia check that item?',
+      'is Sofia the owner of Sales?',
       'has Jon changed the Norway rule?',
       'who checked those last?',
       'who checked the most recent item?',
