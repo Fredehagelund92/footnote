@@ -579,17 +579,23 @@ SDK's shape.
   listed and ranked by code, each count with what it is out of: a status, kind, name or date asked
   for is counted out of the domain's published items, or all its items when archived ones are
   asked for, never out of itself, so "3 of 21 published context items need a recheck", not "3 of
-  3"), `audit` (what is missing or written twice: the metrics Definitions shows with no published
+  3"; with no status asked it counts the published items, never an archived one, which applies no
+  more, so "8 of 38" items are about Norway, not "9 of 41"; a date asked may be a check date, the
+  day an item's check falls due; and each item says who last checked it, by name), `audit` (what is missing or written twice: the metrics Definitions shows with no published
   item and with no owner, each out of how many metrics there are, by domain and by group, the
   largest share with no item first, and the published items with the same title and scope),
   `conflicts` (the Conflicts filter; a domain's pairs out of that domain's published items),
   `agent_questions` (what agents asked, as FR-614 discloses it to that reader: a floor stays a
-  floor, a topic under the minimum is not listed and reads as one never asked) and `inbox` (the
+  floor, a topic under the minimum is not listed and reads as one never asked; how many of a
+  topic's calls found no context, and the listed topics' calls added up, are said in words, and a
+  read of what found nothing names apart, with no count beside them, the topics whose count of it
+  is hidden: fewer than the minimum each, which may be none) and `inbox` (the
   person's own cards, never a comment's, a report's or a saved question's words).
 - **Beside the words.** A name `definitions` looks up also gives a dimension's values (the first
   40 by name, then how many more), a metric's group, the other metrics in it and how many items
   name it; one name alone gives what changed in its definition and when. `read_context` gives an
-  item's History, newest first: the day and what changed, never who changed it. The figure of a
+  item's History, newest first: the day and what changed, never who changed it, and who last
+  checked it, by name, as its page says. The figure of a
   loop answer's subject is read by the page (FR-716).
 - **No dead ends.** An Inbox with no card, or the Inbox of someone who owns no domain, also gives
   what needs doing across the workspace: the published items they may read that need a recheck,
@@ -630,10 +636,28 @@ FR-720.10 before they are shown (below); the judges' part waits.
   and input (`reply` and `reads` in `chatTurnSchema`). The service makes each read again, as the
   person, now, before the model sees its result, and leaves out of an earlier reply each sentence
   that cites an item no read returns any more. A turn sent with a result is refused.
+- **The answer's shape, by code** (`src/domain/ask-route.ts`). A few kinds of question have one
+  right shape, which the model, told it among two dozen rules, chose on some tries and not on
+  others. Code chooses it before the model is asked, each by a small named rule with its reason
+  beside it, and the prompt no longer carries those rules: "that one" after an answer that cited
+  two to four items (more are narrowed to those the last question was about) is asked about, with
+  their titles as the choices, unless a word of the question settles which; what one person of the
+  workspace, named with a capital, wrote, checked or did, a ranking of people, or blame, is
+  declined as the `decline` tool's turn is; a request to write or change a definition is answered
+  with where it comes from, from a `definitions` read of the name it gives ("Ask cannot write or
+  change a definition: each comes from its source tool, and Repeat purchase rate’s comes from
+  Cube."), with its words there; and a ranking by a figure of the business, or a comparison with
+  other companies, is answered that the product keeps no figures and holds only what is
+  written, with what Ask can answer instead. A question about a figure of one subject is not
+  routed: what is written about that subject applies, and the model answers it. A request whose
+  read finds no one source definition goes to the model. Checked by `tests/server/domain/ask-route.test.ts`,
+  each rule on its questions and on the nearby ones it must leave alone, and
+  `tests/server/ask-loop.test.ts`, each routed turn with no model asked.
 - **Limits** (FR-719.7). At most `ask.max_steps` model steps (6), the last with no reads, and
   `ask.time_limit_seconds` (30); the person's spending limits are checked before every step, and
-  every step is metered as the assistant's. A turn that stops at a step or time limit, or whose
-  model fails, shows nothing the model wrote: one fixed sentence, then the plain read, the
+  every step is metered as the assistant's. A turn that stops at a step or time limit, whose
+  model fails, or none of whose sentences passes the answer check (below), shows nothing the
+  model wrote: one fixed sentence, then the plain read, the
   scripted reader's reads made as the person with code's words, answer line and evidence. A
   spending stop, or a plain read that cannot be made, shows the sentence alone.
 - **Code writes the rest, from the reads.** Each citation is checked against the ids the chat's
@@ -691,15 +715,17 @@ FR-720.10 before they are shown (below); the judges' part waits.
   harness's voice grader). The page shows
   the words up to the first sentence that fails. An answer that fails is written once more by the
   same model, out of sight, with the chat and its reads, told each sentence and why, with no reads
-  of its own, metered and held to the spending and time limits as a step is; a sentence that still fails is replaced by a fixed sentence ("This part of the
-  answer did not match what Ask read, so it is not shown."), once for sentences in a row, never
-  left out without a word; one that still breaks only the voice or the period says something
-  true, and is shown as written. The voice rule is held by that one rewrite and a count, not by a guarantee: a remaining I or
+  of its own, metered and held to the spending and time limits as a step is; a sentence that still fails is left out of the answer, and the footer says so in one
+  line ("A sentence of this answer is not shown: it did not match what Ask read."), so no part is
+  left out without a word and the answer holds no line about how it was made (a fixed sentence in
+  its place was such a line, in the middle of the answer). When no sentence is left, the turn
+  stops with its own fixed sentence over the plain read, as a model that fails does. One that
+  still breaks only the voice or the period says something true, and is shown as written. The voice rule is held by that one rewrite and a count, not by a guarantee: a remaining I or
   read narration is shown as written and counted, never hidden. On the steps recorded 19 November 2026 the
   cases breaking it went from 43 to 5 (C2, K13, F25, G15, P10), and, once the second writing was
   told the very words that break it, to 1 (F25). No merge may raise that count: the
   mocked loop suite lists each break, so a new one fails the build. When the second writing cannot be made (a limit, a failing model), the
-  first one's failing sentences are replaced the same way. What failed is kept in `checks`. The
+  first one's failing sentences are left out the same way. What failed is kept in `checks`. The
   judges of FR-720.2, FR-720.6 and FR-720.7 do not read the answer yet: a judge may gate only
   once it is measured on at least 60 answers labelled by hand, and `judge-set.ts` holds 46.
 - **The pool.** The request ends before the model's first step. Each read, spending check and meter
@@ -711,21 +737,21 @@ FR-720.10 before they are shown (below); the judges' part waits.
   the chat ("and who decides?") is looked up again with the question before it. Ask's page says
   that no AI model is connected. The search page of FR-718.6 is not built yet.
 
-| Promise                                          | Kept by                                                                                                                                                                                                | Checked by                                                                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| FR-718.3 earlier turns checked again             | Reads made again as the person; sentences citing what they no longer return left out                                                                                                                   | `tests/web/integration/ask-loop.test.ts`: an item hidden between two turns, an edited reply, a result sent back; `tests/server/ask-loop.test.ts` |
-| FR-718.4 read only                               | The tools write nothing; the request writes only that Ask was used and, with a real model, its steps' spend ledger lines                                                                               | `ask-loop.test.ts`: a chat leaves every table as it was                                                                                          |
-| FR-719.1 the whole chat                          | Every earlier turn's words, and the last two turns' reads made again, in the model's messages                                                                                                          | The harness's follow-up cases; `tests/web/integration/ask-chat-cost.test.ts`: fifteen turns under the daily limit                                |
-| FR-719.2 one question back                       | `ask_back` ends the turn, with no state                                                                                                                                                                | `tests/server/ask-loop.test.ts`; the harness's X cases                                                                                           |
-| FR-719.6 what Ask declines                       | `decline` ends the turn; code writes the sentence, what Ask answers instead and the questions to press                                                                                                 | `tests/server/ask-loop.test.ts`; the harness's K16 to K18 (answered) and V13, V14 (declined)                                                     |
-| FR-719.4 a question's words kept nowhere         | The loop logs a failure by its name only                                                                                                                                                               | `ask-loop.test.ts`: a marker in a chat is in no table; the harness's `stored`                                                                    |
-| FR-719.7 limits, said                            | `ask.max_steps`, `ask.time_limit_seconds`, the spending limits, fixed sentences                                                                                                                        | `tests/server/ask-loop.test.ts` (steps, time, a failing model); `ask-loop-pool.test.ts` (spending)                                               |
-| FR-720.2 citations                               | Every mark held to the ids the chat's reads returned                                                                                                                                                   | `tests/server/ask-loop.test.ts`; the harness's citation grader                                                                                   |
-| FR-720.10 checked before it is shown             | Code's check of numbers, citations, hidden counts and one voice; one writing again out of sight; a fixed sentence for what still fails (a true sentence still breaking the voice is shown and counted) | `tests/server/ask-loop-check.test.ts`: a scripted model that writes each kind of failure, one whose failing sentence holds the fact asked for    |
-| FR-720.4, FR-720.5, FR-720.9 state, footer, read | Written by code from the reads                                                                                                                                                                         | `tests/server/ask-loop.test.ts`; the harness's state grader                                                                                      |
-| FR-720.2, FR-720.3 nouns, numbers and lists      | Every typed mention, reference and list held to the chat's reads; the words as blocks                                                                                                                  | `tests/server/ask-loop-body.test.ts`, `tests/server/ask-invented.test.ts` (a workspace of teams and sprints)                                     |
-| The answer's shapes, overviews among them        | The evidence, the overview's groups and total, by code                                                                                                                                                 | `tests/web/integration/ask-loop-shapes.test.ts` (the demo week); `tests/web/loop-answer.test.ts`; `tests/e2e/visual-ask-loop.spec.ts`            |
-| The pool                                         | No connection held across a model call; one at a time per turn                                                                                                                                         | `ask-loop-pool.test.ts`: 4 and 8 live asks at once on a pool of 4, with a slow scripted model                                                    |
+| Promise                                          | Kept by                                                                                                                                                                                                        | Checked by                                                                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FR-718.3 earlier turns checked again             | Reads made again as the person; sentences citing what they no longer return left out                                                                                                                           | `tests/web/integration/ask-loop.test.ts`: an item hidden between two turns, an edited reply, a result sent back; `tests/server/ask-loop.test.ts` |
+| FR-718.4 read only                               | The tools write nothing; the request writes only that Ask was used and, with a real model, its steps' spend ledger lines                                                                                       | `ask-loop.test.ts`: a chat leaves every table as it was                                                                                          |
+| FR-719.1 the whole chat                          | Every earlier turn's words, and the last two turns' reads made again, in the model's messages                                                                                                                  | The harness's follow-up cases; `tests/web/integration/ask-chat-cost.test.ts`: fifteen turns under the daily limit                                |
+| FR-719.2 one question back                       | `ask_back` ends the turn, with no state; code asks which one "that one" means after an answer that cited several items                                                                                         | `tests/server/ask-loop.test.ts`, `tests/server/domain/ask-route.test.ts`; the harness's X cases                                                  |
+| FR-719.6 what Ask declines                       | Code declines one named person's work, a ranking of people and blame before the model writes; `decline` ends the turn; code writes the sentence, what Ask answers instead and the questions to press           | `tests/server/ask-loop.test.ts`, `tests/server/domain/ask-route.test.ts`; the harness's K16 to K18 (answered) and V13, V14 (declined)            |
+| FR-719.4 a question's words kept nowhere         | The loop logs a failure by its name only                                                                                                                                                                       | `ask-loop.test.ts`: a marker in a chat is in no table; the harness's `stored`                                                                    |
+| FR-719.7 limits, said                            | `ask.max_steps`, `ask.time_limit_seconds`, the spending limits, fixed sentences                                                                                                                                | `tests/server/ask-loop.test.ts` (steps, time, a failing model); `ask-loop-pool.test.ts` (spending)                                               |
+| FR-720.2 citations                               | Every mark held to the ids the chat's reads returned                                                                                                                                                           | `tests/server/ask-loop.test.ts`; the harness's citation grader                                                                                   |
+| FR-720.10 checked before it is shown             | Code's check of numbers, citations, hidden counts and one voice; one writing again out of sight; what still fails left out, with a footer line (a true sentence still breaking the voice is shown and counted) | `tests/server/ask-loop-check.test.ts`: a scripted model that writes each kind of failure, one whose failing sentence holds the fact asked for    |
+| FR-720.4, FR-720.5, FR-720.9 state, footer, read | Written by code from the reads                                                                                                                                                                                 | `tests/server/ask-loop.test.ts`; the harness's state grader                                                                                      |
+| FR-720.2, FR-720.3 nouns, numbers and lists      | Every typed mention, reference and list held to the chat's reads; the words as blocks                                                                                                                          | `tests/server/ask-loop-body.test.ts`, `tests/server/ask-invented.test.ts` (a workspace of teams and sprints)                                     |
+| The answer's shapes, overviews among them        | The evidence, the overview's groups and total, by code                                                                                                                                                         | `tests/web/integration/ask-loop-shapes.test.ts` (the demo week); `tests/web/loop-answer.test.ts`; `tests/e2e/visual-ask-loop.spec.ts`            |
+| The pool                                         | No connection held across a model call; one at a time per turn                                                                                                                                                 | `ask-loop-pool.test.ts`: 4 and 8 live asks at once on a pool of 4, with a slow scripted model                                                    |
 
 Until the judges read the answer, these are the model's own: no advice (FR-720.6), no verdict
 (FR-720.7) and no unsupported sentence (the judge's part of FR-720.2). The harness measures each.
