@@ -639,9 +639,7 @@ failed; ...)`: never a question, an expectation or a transcript. The code that r
 ...`. It counts nothing and fails nothing: `npm run held-out -- eval` exits 0, and `count` says
   that no cases are sealed.
 - **The guard** (`scripts/check-held-out-seal.ts`, the "Held-out seal" job of CI) fails a pull
-  request that changes a sealed file (the held-out cases, the proof questions in
-  `db/seed/prove-questions.age`, or the proof answers in `db/seed/prove-answers.age`) or the
-  seal's own code together with anything under
+  request that changes the sealed file or the seal's own code together with anything under
   `src/`, that deletes or moves the sealed file, that commits held-out cases in plain text or in
   the visible file, or whose code outside the seal names the sealed file, the key's variables, the
   age library or a function that hands out the cases. The rules on the sealed file hold once it
