@@ -39,6 +39,8 @@ The demo is a retailer that sells in twelve countries: its people, [domains](hel
 
 **View as**, in the top right corner, shows the same company as Jon Abara, who owns Sales, or as Maria Lindqvist, who can read and suggest. Jon's Inbox holds suggestions waiting for him: [Review a suggestion](help/review-a-suggestion.md) says what he does with them. Sign out to pick any other demo person.
 
+Switching person can take a few seconds on the hosted demo: the page dims under "Switching to" and the person's name until it is done.
+
 `compose.yaml` runs the service in development mode for the demo's people picker, where anyone can sign in as anyone. The service image on its own starts in production mode, with company sign-in: see [Run in production](run-in-production.md).
 
 ## Connect Claude Code
