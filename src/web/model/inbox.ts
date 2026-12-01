@@ -235,8 +235,12 @@ export type InboxCard = {
     reason: 'wrong' | 'unclear'
     note: string
     when: string
+    /** Who sent it, by name; empty for an agent's report, and for a person whose name is not known. */
     by: string
+    /** Where it was sent from: Ask, for a person's report; an agent's report says "an agent". */
     via: string
+    /** The kind of agent that sent an agent's report, as people know it ("Claude Code"), when known. */
+    agent?: string
     question?: string
     /** The words it should say, as the sender wrote them. */
     correction?: string

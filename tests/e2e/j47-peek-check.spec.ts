@@ -65,7 +65,7 @@ test('a reported item whose read fails says it is not checked, and Try again che
 }) => {
   test.skip(mode !== 'mock', 'Opens a mock item with the mock report beside it')
   await go(page, `/context?dock=context.${flagged}&flag=${card('flag-germany')}&state=failed`)
-  await expect(peek(page).getByText(/Reported unclear/)).toBeVisible()
+  await expect(peek(page).getByText(/Maria Lindqvist reported it as unclear/)).toBeVisible()
   await expect(peek(page).getByText(/isn't known yet whether one disagrees/)).toBeVisible()
   await expect(peek(page).getByRole('button', { name: 'Not a problem' })).toBeDisabled()
   await peek(page).getByRole('button', { name: 'Try again' }).click()

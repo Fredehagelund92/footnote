@@ -11,6 +11,7 @@ import {
   type RaiseSubject,
 } from '../../../domain/alerts.ts'
 import { topicScope, topicWords } from '../../../domain/answer.ts'
+import { reportingFamily } from '../../../domain/app-family.ts'
 import { monthWords } from '../../../domain/dates.ts'
 import { listWords } from '../../../domain/proposal-attributes.ts'
 import { askedWeeks, visibleCount } from '../../../domain/gaps.ts'
@@ -332,11 +333,13 @@ export function createInboxFeedService(
       area: string
       verdict: 'wrong' | 'unclear'
       note: string | null
+      family: string | null
+      client: string
       items: { id: string; title: string }[]
     }>(
       `select f.id::text, f.created_hour::text as at, f.area_id as area, f.verdict::text as verdict, f.note,
-              ${reportedItems('f')} as items
-         from feedback f
+              dv.app_family as family, f.client_label as client, ${reportedItems('f')} as items
+         from feedback f left join deliveries dv on dv.id = f.delivery_id
         where f.verdict in ('wrong','unclear') and f.area_id=any($1::text[])
           and f.created_hour > now() - interval '90 days'
           and not exists (select 1 from card_states c where c.card='feedback:'||f.id::text)
@@ -355,6 +358,7 @@ export function createInboxFeedService(
       verdict: row.verdict,
       note: row.note,
       by: null,
+      agent: reportingFamily(row.family, row.client),
       question: null,
       correction: null,
       link: null,
@@ -412,6 +416,7 @@ export function createInboxFeedService(
       verdict: 'wrong',
       note: row.what,
       by: row.by,
+      agent: null,
       question: row.question,
       correction: row.correction,
       link: row.link,
@@ -604,11 +609,14 @@ export function createInboxFeedService(
       at: string
       verdict: string
       note: string | null
+      family: string | null
+      client: string
       items: { id: string; title: string }[]
     }>(
       `select c.card, c.area_id as area, c.decided_at::text as at, f.verdict::text as verdict, f.note,
-              ${reportedItems('f')} as items
+              dv.app_family as family, f.client_label as client, ${reportedItems('f')} as items
          from card_states c join feedback f on 'feedback:'||f.id::text=c.card
+         left join deliveries dv on dv.id = f.delivery_id
         where c.area_id=any($1::text[]) and c.decided_at > now() - make_interval(days => $2)
         order by c.decided_at desc limit 100`,
       [areas, doneDays],
@@ -626,6 +634,7 @@ export function createInboxFeedService(
         verdict: row.verdict === 'wrong' ? 'wrong' : 'unclear',
         note: row.note,
         by: null,
+        agent: reportingFamily(row.family, row.client),
         question: null,
         correction: null,
         link: null,

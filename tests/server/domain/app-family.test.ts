@@ -4,6 +4,7 @@ import {
   appFamilyNames,
   appFamilyOf,
   friendlyAgentName,
+  reportingFamily,
 } from '../../../src/domain/app-family.ts'
 
 it('maps the names agents send to a family from the fixed list (FR-410)', () => {
@@ -103,4 +104,15 @@ describe('the name people know an agent by', () => {
       expect(friendlyAgentName(once), name).toBe(once)
     }
   })
+})
+
+it('names the agent of a report by the answer it got, else by its client', () => {
+  // The family recorded with the answer wins: a signed-in agent's label says nothing of its kind.
+  expect(reportingFamily('cursor', 'signed-in')).toBe('cursor')
+  // An answer of no known kind, or none kept, falls back to the client's label.
+  expect(reportingFamily('unknown', 'claude-code')).toBe('claude_code')
+  expect(reportingFamily(null, 'claude-code')).toBe('claude_code')
+  expect(reportingFamily(null, 'signed-in')).toBe('other')
+  // Only a family from the fixed list counts.
+  expect(reportingFamily('not-a-family', 'cursor')).toBe('cursor')
 })

@@ -924,7 +924,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     const byId: Domains = Object.fromEntries(workspace.domains.map((d) => [d.id, d]))
     readGaps(feed)
     const name = new Map(listed.people.map((p) => [p.id, p.name]))
-    const shown = inboxOf(feed, who.name, byId, new Date(), (id) => name.get(id) ?? 'Someone')
+    const shown = inboxOf(feed, who.name, byId, new Date(), (id) => name.get(id) ?? '')
     // What this visit sent waits as it was sent, until an owner decides; the rest as the feed says.
     const open = new Set(
       feed.waiting.filter((w) => !w.returned && !w.closed).map((w) => w.proposalId),

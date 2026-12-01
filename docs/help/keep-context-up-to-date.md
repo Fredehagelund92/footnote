@@ -45,7 +45,7 @@ Until someone answers, an answer that uses the item starts with Outdated: see [A
 
 ## Reported
 
-Someone said an item is wrong or unclear, from Ask or from a chat with an agent. The card shows what they wrote, who sent it and from where. Agents keep getting the item until it changes.
+Someone said an item is wrong or unclear, from Ask or from a chat with an agent. The card starts with who sent it, from where and when, and quotes what they wrote under their name. A report from an agent names the kind of agent, such as Claude Code, never the person it answered. Agents keep getting the item until it changes.
 
 A report from Ask shows the question they asked. Try this question opens Ask beside the Inbox with it typed in, so you see the answer as it is for you before you change anything. It also shows the words they suggest and the link they sent, if they gave them. Their words wait as a suggestion on the item, and Review the suggestion opens it, to publish or not.
 

@@ -33,6 +33,7 @@ import {
 } from '@/components/footnote/peek'
 import { Button } from '@/components/ui/button'
 import { ownersOf } from '@/model/people'
+import { reportLine } from '@/model/review'
 import { DetailsBody, detailsSummary } from '@/components/footnote/details-body'
 import { countComments } from '@/components/templates/comment-box/utils'
 import { askInDock, closeDock, openDock } from '@/lib/dock'
@@ -161,7 +162,7 @@ export function FactPeek({ id }: { id: string }) {
         </span>
       }
     >
-      Reported {flag.flag!.reason}, {flag.flag!.when}: “{flag.flag!.note}”
+      {reportLine(flag.flag!)}
       {unchecked && " The other items didn't load, so it isn't known yet whether one disagrees."}
     </PeekAttention>
   ) : overlap ? (

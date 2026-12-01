@@ -66,6 +66,15 @@ export function appFamilyOf(name: unknown): AppFamily {
   return rules.find(([, pattern]) => pattern.test(normal))?.[0] ?? 'other'
 }
 
+/**
+ * The kind of agent that reported an answer: the family recorded when it got the answer, else its
+ * client's label, for a report whose answer is not kept. Observability and the Inbox name it alike.
+ */
+export function reportingFamily(answered: string | null, client: string): AppFamily {
+  const family = appFamilies.find((f) => f === answered)
+  return family && family !== 'unknown' ? family : appFamilyOf(client)
+}
+
 /** A name a program gave itself, not one a person would say: one word with a separator, or lower case. */
 const looksTechnical = (name: string) =>
   !/\s/.test(name) && (/[-_/.:@]/.test(name) || name === name.toLowerCase())

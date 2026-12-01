@@ -13,6 +13,7 @@ import type { Area } from '@domain/item'
 import type { ClashRelation } from '@domain/clash-relations'
 import { andList, keepLabel, splitCardLine } from '@domain/family-split'
 import { alertCardWords, alertRule, lookTitle, type RaiseSubject } from '@domain/alerts'
+import { appFamilyNames } from '@domain/app-family'
 import { cardKey } from '@domain/inbox'
 import { parseMentions } from '@domain/mentions'
 import { answerText, savedWhy } from '@domain/saved-check'
@@ -305,6 +306,10 @@ function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => s
           when: dayWords(card.at),
           by: card.by ? person(card.by) : '',
           via: card.source === 'ask' ? 'Ask' : 'an agent',
+          // A kind the fixed list has no name for is just an agent.
+          ...(card.agent && card.agent !== 'other' && card.agent !== 'unknown'
+            ? { agent: appFamilyNames[card.agent] }
+            : {}),
           ...(card.question ? { question: card.question } : {}),
           ...(card.correction ? { correction: card.correction } : {}),
           ...(card.link ? { link: card.link } : {}),
@@ -458,8 +463,8 @@ export function inboxOf(
   me: string,
   domains: Domains,
   now: Date,
-  /** A person's name by their id: who sent a named report. */
-  person: (id: string) => string = () => 'Someone',
+  /** A person's name by their id: who sent a named report. Empty when the name is not known. */
+  person: (id: string) => string = () => '',
 ): Omit<Inbox, 'sent'> {
   const drafts = new Set(feed.cards.flatMap((c) => (c.group === 'gap' && c.draft ? [c.draft] : [])))
   const cards = feed.cards.filter(

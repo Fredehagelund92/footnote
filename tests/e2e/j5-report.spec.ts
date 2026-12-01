@@ -5,9 +5,11 @@ test('an owner answers a report', async ({ page }) => {
   await go(page, '/inbox?demo=week&card=flag-germany')
   // A named report keeps who sent it: a person sends one from Ask, while an agent's report keeps
   // nobody (docs/product.md, section 9).
-  await expect(page.getByText(/Reported by Maria Lindqvist from Ask,/)).toBeVisible()
+  await expect(
+    page.getByText(/^Maria Lindqvist reported it as (unclear|wrong), from Ask,/),
+  ).toBeVisible()
   // The owners read the words she would write, and the link she sent.
-  await expect(page.getByText('Maria Lindqvist suggests these words')).toBeVisible()
+  await expect(page.getByText('The words they suggest')).toBeVisible()
   await expect(
     page.getByText(/^Every market's payment files arrive the morning after/),
   ).toBeVisible()

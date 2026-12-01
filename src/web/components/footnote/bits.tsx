@@ -84,6 +84,17 @@ export function AgentAvatar({ size = 28 }: { size?: 28 | 32 }) {
   )
 }
 
+/** A person whose name is not known, beside the word that says so. */
+export function UnnamedAvatar() {
+  return (
+    <Avatar className="size-7">
+      <AvatarFallback className="bg-muted text-muted-foreground">
+        <UserRoundIcon className="size-4" aria-hidden />
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
 /* ---------- layout ---------- */
 
 /**
