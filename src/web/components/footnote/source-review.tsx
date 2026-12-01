@@ -137,7 +137,13 @@ const stop =
 /* ---------- words ---------- */
 
 /** Words that go, struck through, or words that come, underlined; said so to a screen reader. */
-export function Marked({ side, children }: { side: 'before' | 'after'; children: React.ReactNode }) {
+export function Marked({
+  side,
+  children,
+}: {
+  side: 'before' | 'after'
+  children: React.ReactNode
+}) {
   return side === 'before' ? (
     <del className="rounded-xs bg-mark-del-word text-foreground decoration-[var(--mark-del-line)] decoration-2">
       <span className="sr-only">[removed: </span>
