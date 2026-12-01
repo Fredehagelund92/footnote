@@ -5,9 +5,9 @@ import { askToolDefinitions } from './tools.ts'
 
 /*
   The answer check of Ask's loop (FR-720.10), by code: before an answer is shown, each sentence
-  the model wrote is held to what the chat read. A sentence fails when it gives a number in digits
-  of its own that no read returned, the person did not write and no tool says of itself ("the last
-  7 full days") (FR-720.3), cites an item no read
+  the model wrote is held to what the chat read. A sentence fails when it gives a number of its own,
+  in digits or in words ("twelve of the 22"), that no read returned, the person did not write and
+  no tool says of itself ("the last 7 full days") (FR-720.3), cites an item no read
   returned (FR-720.2), or gives a count of what agents asked that the reader may not see: a floor
   ("13+") as an exact count, or any count of a topic the reader sees none of (FR-614). It fails
   too when it breaks Ask's one voice (src/domain/answer-voice.ts): it speaks as I or tells of the
@@ -57,19 +57,45 @@ const MARKUP = /\[@[^\]\n]{1,200}\]|\[#r\d+(?:\.[A-Za-z0-9_]+)+\]|\[list:r\d+\]/
 const MARK = /\[([^[\]\n]{1,200})\]|\b(itm_[a-z0-9]{8,16})\b/g
 /** A number the words give in digits, not part of a word: "4", "1,240", "2.5", "13+". */
 const NUMBER = /(?<![\p{L}\p{N}_])\d(?:[\d,]*\d)?(?:\.\d+)?\+?/gu
+const UNITS = 'one two three four five six seven eight nine'.split(' ')
+const TEENS =
+  'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+/**
+ * A count the words give in words, from two to ninety-nine: "twelve", "twenty-two". "One" alone is
+ * left out, as often a pronoun ("which one") as a count.
+ */
+const NUMBER_WORD_SOURCE = `\\b(?:(?:${TENS.join('|')})(?:[- ](?:${UNITS.join('|')}))?|${[...UNITS.slice(1), ...TEENS].join('|')})\\b`
+const NUMBER_WORD = new RegExp(NUMBER_WORD_SOURCE, 'gi')
 const BULLET = /^\s*(?:[-*•]|\d{1,2}[.)])\s+/
 const LIST_LINE = /^\s*\[list:r\d+\]\s*$/
 
-/** A number by its value, so "07" is 7 and "1,240" is 1240. */
-const valueOf = (n: string) => String(Number(n.replace(/[,+]/g, '')))
+/** A number by its value, so "07" is 7, "1,240" is 1240 and "twenty-two" is 22. */
+function valueOf(n: string): string {
+  if (/\d/.test(n)) return String(Number(n.replace(/[,+]/g, '')))
+  const [tens = '', unit] = n.toLowerCase().split(/[- ]/)
+  const word = (w: string) =>
+    TENS.includes(w) ? (TENS.indexOf(w) + 2) * 10 : [...UNITS, ...TEENS].indexOf(w) + 1
+  return String(word(tens) + (unit ? word(unit) : 0))
+}
 
-/** Every number in some text, by value, and each part of one written with commas or a point. */
+/** The numbers some words give, in digits and in words, as written. */
+const numbersOf = (text: string) => [
+  ...[...text.matchAll(NUMBER)].map(([n]) => n),
+  ...[...text.matchAll(NUMBER_WORD)].map(([n]) => n),
+]
+
+/**
+ * Every number in some text, by value, in digits and in words, and each part of one written with
+ * commas or a point.
+ */
 function valuesIn(text: string): Set<string> {
   const values = new Set<string>()
   for (const [n] of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
     values.add(valueOf(n))
     for (const part of n.split(/[,.]/)) if (part) values.add(valueOf(part))
   }
+  for (const [n] of text.matchAll(NUMBER_WORD)) values.add(valueOf(n))
   return values
 }
 
@@ -127,7 +153,7 @@ const WHEN = new RegExp(
     `\\b${MONTH}\\s+\\d{1,2}\\b(?:,?\\s+\\d{4})?`,
     '\\b\\d{4}-\\d{2}-\\d{2}\\b',
     '\\b(?:19|20)\\d{2}\\b',
-    '\\b\\d+\\s+(?:full\\s+)?(?:days?|weeks?|months?|years?)\\b',
+    `(?:\\b\\d+|${NUMBER_WORD_SOURCE})\\s+(?:full\\s+)?(?:days?|weeks?|months?|years?)\\b`,
   ].join('|'),
   'gi',
 )
@@ -164,15 +190,13 @@ export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
         sentence,
         why: `it cites ${unknown.join(', ')}, which no read in this chat returned`,
       })
-    const numbers = [...plain.replace(MARK, (m) => ' '.repeat(m.length)).matchAll(NUMBER)].map(
-      ([n]) => n,
-    )
+    const numbers = numbersOf(plain.replace(MARK, (m) => ' '.repeat(m.length)))
     const own = numbers.filter((n) => !ctx.grounded.has(valueOf(n)))
     if (own.length)
       findings.push({
         kind: 'number',
         sentence,
-        why: `it gives ${own.join(', ')} in digits of its own, which no read returned and the person did not write`,
+        why: `it gives ${own.join(', ')} of its own, which no read returned and the person did not write`,
       })
     const voice = voiceBreakOf(plain, productName)
     if (voice)
@@ -185,12 +209,9 @@ export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
             : VOICE[voice.kind],
       })
     const lower = sentence.toLowerCase()
-    const counts = [
-      ...plain
-        .replace(MARK, (m) => ' '.repeat(m.length))
-        .replace(WHEN, (m) => ' '.repeat(m.length))
-        .matchAll(NUMBER),
-    ].map(([n]) => n)
+    const counts = numbersOf(
+      plain.replace(MARK, (m) => ' '.repeat(m.length)).replace(WHEN, (m) => ' '.repeat(m.length)),
+    )
     for (const topic of ctx.hidden) {
       if (!lower.includes(topic.title.toLowerCase())) continue
       const over = counts.filter(

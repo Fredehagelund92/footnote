@@ -98,9 +98,34 @@ describe('the answer check, by code', () => {
       {
         kind: 'number',
         sentence: 'It lags by 47 hours.',
-        why: 'it gives 47 in digits of its own, which no read returned and the person did not write',
+        why: 'it gives 47 of its own, which no read returned and the person did not write',
       },
     ])
+  })
+
+  it('holds a count in words to the reads as one in digits', () => {
+    expect(answerCheck('Fourteen of the 21 published items cover Germany.', ctx())).toEqual([
+      {
+        kind: 'number',
+        sentence: 'Fourteen of the 21 published items cover Germany.',
+        why: 'it gives Fourteen of its own, which no read returned and the person did not write',
+      },
+    ])
+    const [own] = answerCheck('Germany lags by forty-seven hours.', ctx())
+    expect(own?.why).toMatch(/^it gives forty-seven of its own/)
+    // A count in words a read returned, or the person wrote, is grounded as its digits are.
+    expect(answerCheck('Twenty-one items are published.', ctx())).toEqual([])
+    expect(answerCheck('Here are seventeen of them.', ctx(['give me seventeen']))).toEqual([])
+    // "One" is as often a pronoun as a count, and is left alone.
+    expect(answerCheck('Germany is the one that lags [itm_germany01].', ctx())).toEqual([])
+    const [hidden] = answerCheck('Agents asked about Orders in Norway thirteen times.', ctx())
+    expect(hidden).toMatchObject({
+      kind: 'hidden',
+      why: 'it gives Orders in Norway as thirteen, where the person sees only 13+',
+    })
+    expect(
+      answerCheck('In the last seven days, Orders in Norway was asked 13+ times.', ctx()),
+    ).toEqual([])
   })
 
   it('fails a citation of an item no read returned, or a number in brackets', () => {
@@ -314,7 +339,7 @@ describe("the answer check in Ask's loop", () => {
     const request = seen.at(-1)!
     expect(request.canRead).toBe(false)
     expect(request.question).toContain(
-      '- "It lags by 47 hours.": it gives 47 in digits of its own, which no read returned and the person did not write.',
+      '- "It lags by 47 hours.": it gives 47 of its own, which no read returned and the person did not write.',
     )
     expect(JSON.stringify(request.prompt)).toContain("Germany's source lags by one day.")
     expect(turn).toMatchObject({
