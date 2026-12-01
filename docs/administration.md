@@ -166,7 +166,9 @@ npm run footnote -- audit --format csv --as per_ravi@example.test
 
 ### Check that it is ready
 
-`footnote check` says an install is ready only once it has answered a real question. Through the address people open, it signs in as Ravi Kapoor, asks the README's question, _How did orders in Norway change in October 2026?_, and needs Checked with the customs rule first. Then the address agents connect to must ask an agent to sign in, and name that same address. It prints each step with its time:
+`footnote check` says an install is ready only once it has answered a real question. Through the address people open, it signs in as Ravi Kapoor, asks the README's question, _How did orders in Norway change in October 2026?_, and needs Checked with the customs rule first.
+
+Then the address agents connect to must ask an agent to sign in, and name that same address. It prints each step with its time:
 
 ```text
 ok    Service   http://localhost:8080 answers: the demo, with its people picker (0.1 s)
