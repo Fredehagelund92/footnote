@@ -19,7 +19,7 @@ import type {
   ObsView,
   ObsViewFilters,
 } from '../../../contract/observability.ts'
-import { appFamilyOf, type AppFamily } from '../../../domain/app-family.ts'
+import { reportingFamily, type AppFamily } from '../../../domain/app-family.ts'
 import { visibleCount } from '../../../domain/gaps.ts'
 import {
   byName,
@@ -1238,6 +1238,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
         at: string
         note: string | null
         client: string
+        family: string | null
         item: string | null
         title: string | null
         topic: string | null
@@ -1247,7 +1248,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
         closed: boolean
       }>(
         `select f.id::text, f.verdict::text as kind, coalesce(f.area_id, t.area_id) as area,
-                f.created_hour::text as at, f.note, f.client_label as client,
+                f.created_hour::text as at, f.note, f.client_label as client, d.app_family as family,
                 coalesce(named.id, first.id) as item, coalesce(named.title, first.title) as title,
                 d.topic_id::text as topic,
                 t.metric_keys as metrics, t.value_keys as values, t.dimension_keys as dimensions,
@@ -1378,7 +1379,7 @@ export function createObservabilityService(tx: Queryable, clock: Clock) {
           topicId: r.topic,
           note: r.note,
           from: 'agent' as const,
-          agent: appFamilyOf(r.client),
+          agent: reportingFamily(r.family, r.client),
           by: null,
           at: r.at,
           state:

@@ -32,15 +32,22 @@ import { FreshDot, StatusIcon, TimeGlyph } from '@/components/footnote/columns'
 import { kindIcons } from '@/components/footnote/kind-icons'
 import { DetailsBody } from '@/components/footnote/details-body'
 import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
+import { AgentAvatar, PersonAvatar, UnnamedAvatar } from '@/components/footnote/bits'
 import { DifferingWords } from '@/components/footnote/differing-words'
 import { StateEdge, StateLine } from '@/components/footnote/state-line'
 import { useDomains } from '@/lib/workspace'
 import { kindLabel, type DomainId, type Fact } from '@/model/items'
 import { ownersOf } from '@/model/people'
+import { reportedWords, reporterOf } from '@/model/review'
 import { plainText } from '@/lib/mentions'
 import { parseWhen, timeLong } from '@/lib/timeframe'
 import { ANSWER_SIDES, askedHistoryWords, type Answers, type PaneState } from '@/model/inbox-pane'
-import { ASK_SOMEONE, MORE_LINES, type AskedHistory as History } from '@/model/inbox'
+import {
+  ASK_SOMEONE,
+  MORE_LINES,
+  type AskedHistory as History,
+  type InboxCard,
+} from '@/model/inbox'
 
 // The Inbox pane's own parts, shared with the review's quick view in the dock: a head that says
 // what the card is (its state as a chip, the domain, a 24 px title, the point in one sentence, then
@@ -119,6 +126,50 @@ export function PaneHead({
       {summary && <p className="text-base leading-relaxed text-pretty">{summary}</p>}
       {from && <div className="text-sm text-muted-foreground">{from}</div>}
     </header>
+  )
+}
+
+/**
+ * Who sent a report, from where and when, then the words they sent, as theirs: their face and their
+ * name in full ink, as a suggestion's sender is, and their words quoted under the name. An agent's
+ * report names the kind of agent, never a person, whom it does not keep.
+ */
+export function ReportedBy({
+  flag,
+  when,
+}: {
+  flag: NonNullable<InboxCard['flag']>
+  /** When it came in, mid-sentence: "yesterday, 11:05". */
+  when: string
+}) {
+  const who = reporterOf(flag)
+  const words = flag.note.trim()
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="flex items-center gap-2 text-sm text-muted-foreground">
+        {/* The name is beside it, so a screen reader hears the name once, not the initials too. */}
+        <span aria-hidden className="shrink-0">
+          {who.kind === 'person' ? (
+            <PersonAvatar name={who.name} />
+          ) : who.kind === 'agent' ? (
+            <AgentAvatar />
+          ) : (
+            <UnnamedAvatar />
+          )}
+        </span>
+        <span className="min-w-0 break-words">
+          <span className="font-medium text-foreground">{who.name}</span> {reportedWords(flag)},{' '}
+          {/* "28 Nov" stays on one line where the sentence wraps. */}
+          <span className="whitespace-nowrap">{when}</span>
+        </span>
+      </figcaption>
+      {words && (
+        // Under the name, past the face, so the words read as said by the person above them.
+        <blockquote className="ml-9 border-l-2 pl-3 text-base leading-relaxed text-pretty text-foreground">
+          {words}
+        </blockquote>
+      )}
+    </figure>
   )
 }
 

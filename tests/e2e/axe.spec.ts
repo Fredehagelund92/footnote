@@ -23,6 +23,10 @@ const places = [
   '/inbox?card=check-returns',
   // A report from Ask with the words its sender would write and their link.
   '/inbox?card=flag-germany',
+  // Who reported it: Maria with only her question, an agent with its words, and Someone.
+  '/inbox?demo=reports&card=flag-norway',
+  '/inbox?demo=reports&card=flag-agent',
+  '/inbox?demo=reports&card=flag-unnamed',
   '/inbox?dock=review.sug-sofia-clash',
   '/inbox?demo=setup',
   '/inbox?demo=names',

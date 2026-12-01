@@ -8,6 +8,7 @@
  */
 import * as z from 'zod/mini'
 import { alertCardRules } from '../domain/alerts.ts'
+import { appFamilies } from '../domain/app-family.ts'
 import { cardGroups, cardActions, setupSteps } from '../domain/inbox.ts'
 import { familyFoundKinds } from '../domain/family-found.ts'
 import { familyMeaningSources } from '../domain/family-meaning-line.ts'
@@ -128,6 +129,8 @@ export const cardSchema = z.union([
     note: z.nullable(z.string()),
     /** Who sent a named report; null for an agent's feedback, which keeps nobody. */
     by: z.nullable(z.string()),
+    /** The kind of agent that sent an agent's feedback (FR-410), never a person; null for a named report. */
+    agent: z.nullable(z.enum(appFamilies)),
     /** A named report's question, right words and link, as its sender wrote them. */
     question: z.nullable(z.string()),
     correction: z.nullable(z.string()),

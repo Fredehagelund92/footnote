@@ -473,3 +473,83 @@ export const demoQuestions: Record<string, string> = {
   'demo-question-orders-in-germany': 'gap-germany',
   'demo-question-returns-check': 'check-returns',
 }
+
+/**
+ * `?demo=reports`: reports of every kind of sender beside the week's one from Ask, for the Reported
+ * pane. Maria's from Ask with only her question, as the service's demo sends it; Claude Code's with
+ * its words; an agent the fixed list has no name for, with none; and a person whose name is gone.
+ */
+export const reportCards: InboxCard[] = [
+  {
+    id: 'flag-norway',
+    type: 'flag',
+    domain: 'sales',
+    when: '28 Nov',
+    title: 'Online sales to Norway stopped on 4 August 2026',
+    line: 'Reported wrong: “It should say that parcels already on their way still arrived in the first days.”',
+    detail: 'Agents keep getting the context item until it is changed.',
+    primary: 'Open the context item',
+    secondary: ['Not a problem'],
+    factId: 'itm_norway_stop',
+    flag: {
+      reason: 'wrong',
+      note: 'It should say that parcels already on their way still arrived in the first days.',
+      when: '28 Nov 2026',
+      by: 'Maria Lindqvist',
+      via: 'Ask',
+      question: 'How did orders in Norway change in October 2026?',
+    },
+  },
+  {
+    id: 'flag-agent',
+    type: 'flag',
+    domain: 'sales',
+    when: '27 Nov',
+    title: 'Returns changed definition on 28 April 2026',
+    line: 'Reported unclear: “Is this the whole month or the days so far?”',
+    detail: 'Agents keep getting the context item until it is changed.',
+    primary: 'Open the context item',
+    secondary: ['Not a problem'],
+    factId: 'itm_ra39ow6c',
+    flag: {
+      reason: 'unclear',
+      note: 'Is this the whole month or the days so far?',
+      when: '27 Nov 2026',
+      by: '',
+      via: 'an agent',
+      agent: 'Claude Code',
+    },
+  },
+  {
+    id: 'flag-agent-quiet',
+    type: 'flag',
+    domain: 'sales',
+    when: '26 Nov',
+    title: 'An answer was reported as wrong',
+    line: 'Reported wrong.',
+    detail: 'Agents keep getting the same answer until its context is changed.',
+    primary: 'Not a problem',
+    secondary: [],
+    flag: { reason: 'wrong', note: '', when: '26 Nov 2026', by: '', via: 'an agent' },
+  },
+  {
+    id: 'flag-unnamed',
+    type: 'flag',
+    domain: 'sales',
+    when: '25 Nov',
+    title: 'Units sold excludes test accounts',
+    line: 'Reported wrong: “The test accounts were closed in October.”',
+    detail: 'Agents keep getting the context item until it is changed.',
+    primary: 'Open the context item',
+    secondary: ['Not a problem'],
+    factId: 'itm_s90n5xps',
+    flag: {
+      reason: 'wrong',
+      note: 'The test accounts were closed in October.',
+      when: '25 Nov 2026',
+      by: '',
+      via: 'Ask',
+      question: 'Does Units sold leave out test accounts?',
+    },
+  },
+]

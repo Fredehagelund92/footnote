@@ -25,7 +25,7 @@ import { familyHistoryOf } from '../http-family-meaning'
 import { connectorById, oneOnWords } from '@/model/catalogue'
 import { DEMO_DEFINITIONS, demoTool, demoTools } from './data/integrations'
 import { linksOf } from '@/lib/links'
-import { cards, demoQuestions, questionDays, waiting, week } from './data/inbox'
+import { cards, demoQuestions, questionDays, reportCards, waiting, week } from './data/inbox'
 import { norwayDraft } from './data/drafts'
 import { obsData } from './data/observability'
 import { obsPage } from './obs-page'
@@ -355,8 +355,14 @@ export function createMockApi() {
         }
       : card
   }
+  /** `?demo=reports`: reports from every kind of sender, beside the demo's own. */
+  let reportsShown = false
   /** The cards of the domains, whoever's Inbox they land in: none of the demo's on a new install. */
-  const domainCards = () => [...splitCards, ...(state.fresh ? [] : cards)]
+  const domainCards = () => [
+    ...splitCards,
+    ...(state.fresh ? [] : cards),
+    ...(reportsShown ? reportCards : []),
+  ]
   /**
    * The card a link is for, and the link. Anyone signed in may read it, as on the service: the
    * person who answers is seldom one whose Inbox holds the card.
@@ -2442,6 +2448,7 @@ export function createMockApi() {
             if (!factsOf(state).some((f) => f.id === fact.id)) dispatch({ type: 'addFact', fact })
         if (demo === 'setup' || demo === 'done' || demo === 'week' || demo === 'last')
           dispatch({ type: 'demo', mode: demo })
+        if (demo === 'reports') reportsShown = true
         // A new install before anyone is in it: signed out, and the sign-in page asks who is first.
         if (demo === 'first' && !firstPeople.length) {
           firstVisit = true
@@ -2463,7 +2470,8 @@ export function createMockApi() {
           demo === 'names' ||
           demo === 'variants' ||
           demo === 'dbt' ||
-          demo === 'families',
+          demo === 'families' ||
+          demo === 'reports',
       }
     },
     offline: scenario.offline,

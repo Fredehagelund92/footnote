@@ -464,10 +464,11 @@ test("Feedback: what was said about answers, reports by state, and nobody's name
     panel.getByRole('link', { name: 'Orders lags by one day in the source tool' }),
   ).toHaveAttribute('href', `/inbox?card=${card('flag-germany')}`)
   await tabs.getByRole('radio', { name: /^All/ }).click()
-  // An agent's report carries its kind, never a person's name.
+  // An agent's report carries its kind, never a person's name: the kind its answer went to, which
+  // the service's demo records as the Claude app for a client labelled Claude Code.
   await expect(
     panel.getByRole('listitem').filter({ hasText: 'From an agent' }).first(),
-  ).toContainText('Claude Code')
+  ).toContainText(/Claude (Code|app)/)
   await expect(page.getByText('Agents never read them.')).toBeVisible()
   await go(page, '/observability/feedback?state=empty')
   await expect(page.getByText('Nothing said about answers yet')).toBeVisible()

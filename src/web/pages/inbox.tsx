@@ -26,6 +26,7 @@ import {
   PaneFoot,
   PaneHead,
   PrimaryAction,
+  ReportedBy,
 } from '@/components/footnote/inbox-pane'
 import { ListSkeleton, Loadable } from '@/components/footnote/load-state'
 import { Mark } from '@/components/footnote/mark'
@@ -840,7 +841,8 @@ const Decide = React.createContext<(card: InboxCard, d: Decision) => void>(() =>
 
 /**
  * Where a card came from, in one short line after its summary: who or what raised it, and when.
- * A suggestion's line is its sender's (Sender), so it is not here.
+ * A suggestion's line is its sender's (Sender), and a report's its reporter's (ReportedBy), so
+ * neither is here.
  */
 function from(card: InboxCard) {
   const when = midSentence(card.when)
@@ -848,10 +850,6 @@ function from(card: InboxCard) {
   if (card.source) return `From ${card.source.tool}, ${card.source.folder}, ${when}`
   if (s)
     return s.agent ? `From ${s.agent}, with ${s.from}'s OK, ${when}` : `From ${s.from}, ${when}`
-  if (card.flag)
-    return card.flag.by
-      ? `Reported by ${card.flag.by} from ${card.flag.via === 'Ask' ? 'Ask' : 'a chat with an agent'}, ${when}`
-      : `Reported from a chat with an agent, ${when}`
   // What agents asked says its own days, under the line: only a card people raised from Ask says so.
   if (card.gap)
     return card.gap.times === 0 && card.gap.told
@@ -959,8 +957,11 @@ function CardDetail({
           state={paneState(card)}
           domain={card.domain}
           title={card.title}
-          summary={card.line}
-          from={from(card)}
+          // A report's words are its reporter's, so they are quoted under their name, not the summary.
+          summary={card.flag ? undefined : card.line}
+          from={
+            card.flag ? <ReportedBy flag={card.flag} when={midSentence(card.when)} /> : from(card)
+          }
         />
       )}
       {/* J and K move between cards often: the next card is there at once. */}
@@ -980,13 +981,11 @@ function CardDetail({
             <p className="text-muted-foreground">
               {card.detail}
               {card.flag &&
-                (card.flag.by
+                (card.flag.via === 'Ask'
                   ? ' Only what was sent is kept: their words and the question.'
-                  : ' Only the words that were sent are kept, not who sent them.')}
+                  : ' Only the words it sent are kept, not the person it answered.')}
             </p>
-            {card.flag?.question && (
-              <ReportedQuestion by={card.flag.by} question={card.flag.question} />
-            )}
+            {card.flag?.question && <ReportedQuestion question={card.flag.question} />}
             {card.flag && <ReportedWords flag={card.flag} title={card.title} />}
             {card.changed && card.changed.length > 0 && (
               <React.Suspense fallback={null}>
@@ -1044,10 +1043,11 @@ function CardDetail({
  * again: Ask opens beside the Inbox with it typed in, not yet sent, as the owner, who may see more
  * than the sender did. The question goes to Ask in memory, never in the address.
  */
-function ReportedQuestion({ by, question }: { by: string; question: string }) {
+function ReportedQuestion({ question }: { question: string }) {
   return (
     <figure className="flex flex-col items-start gap-2">
-      <figcaption className="font-medium">{by ? `${by} asked` : 'The question'}</figcaption>
+      {/* Who asked is named once, above their words in the head. */}
+      <figcaption className="font-medium">The question they asked</figcaption>
       <blockquote className="border-l-2 pl-3 text-pretty">{question}</blockquote>
       <Button variant="outline" className="mt-1" onClick={() => askInDock(question)}>
         <MessageSquareIcon data-icon="inline-start" />
@@ -1068,9 +1068,7 @@ function ReportedWords({ flag, title }: { flag: NonNullable<InboxCard['flag']>; 
     <div className="flex flex-col items-start gap-2">
       {flag.correction && (
         <figure className="flex flex-col gap-2">
-          <figcaption className="font-medium">
-            {flag.by ? `${flag.by} suggests these words` : 'The right words'}
-          </figcaption>
+          <figcaption className="font-medium">The words they suggest</figcaption>
           <blockquote className="border-l-2 pl-3 text-pretty">{flag.correction}</blockquote>
         </figure>
       )}

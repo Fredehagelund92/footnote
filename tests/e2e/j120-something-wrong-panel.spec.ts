@@ -98,10 +98,10 @@ test('someone who owns nothing suggests the right words, and the owners read the
     await go(page, '/inbox')
     await page
       .getByRole('button', {
-        name: /Reported as wrong: “There were 316 test accounts in October\.”/,
+        name: /Ines Duarte reported it as wrong: “There were 316 test accounts in October\.”/,
       })
       .click()
-    await expect(page.getByText('Ines Duarte suggests these words')).toBeVisible()
+    await expect(page.getByText('The words they suggest')).toBeVisible()
     await expect(
       page.getByText(
         'Units sold in Norway leaves out the 316 accounts our teams use to test the webshop.',

@@ -1209,6 +1209,9 @@ describe('the Inbox (docs/product.md, section 5)', () => {
       note: 'Is this Germany only?',
       // A report with no answer it names says nothing about context.
       items: [],
+      // The kind of agent that sent it, from its client's label when no answer is kept: never a person.
+      by: null,
+      agent: 'claude_code',
     })
     expect(f.cards.find((c) => c.id === `check:${dueItem}`)).toMatchObject({
       group: 'check',
@@ -1278,8 +1281,8 @@ describe('the Inbox (docs/product.md, section 5)', () => {
       await client.query('select cl_ensure_delivery_partitions(2)')
       const [delivery] = (
         await client.query<{ id: string }>(
-          `insert into deliveries (client_label, caller, edition_seq, overlay_seq, tool_schema_digest, scope, status, delivered)
-           select 'claude-code', 'agent', seq, 0, 'test', '{}'::jsonb, 'matched', $1::jsonb from live_edition
+          `insert into deliveries (client_label, caller, edition_seq, overlay_seq, tool_schema_digest, scope, status, delivered, app_family)
+           select 'claude-code', 'agent', seq, 0, 'test', '{}'::jsonb, 'matched', $1::jsonb, 'cursor' from live_edition
            returning id::text`,
           [JSON.stringify([{ id: itemId, v: 1, rank: 1, label: 'Hungary orders lag a day' }])],
         )
@@ -1296,6 +1299,8 @@ describe('the Inbox (docs/product.md, section 5)', () => {
       group: 'flag',
       verdict: 'wrong',
       items: [{ id: itemId, title: 'Hungary orders lag a day' }],
+      // The kind of agent the answer went to, as it was recorded then, over its client's label.
+      agent: 'cursor',
     })
     // A report that names the item itself shows that item, by its published title (finding 5).
     const named = await transaction(
@@ -1694,6 +1699,8 @@ describe('named reports from Ask (FR-622)', () => {
       suggestion: report.suggestion,
       items: [{ id: item, title: 'Latvia orders count gift cards' }],
       done: null,
+      // A person's report names the person, never an agent.
+      agent: null,
     })
     expect(await card(report.id, 'admin')).toBeDefined()
     // Nobody else sees it: not a member's Inbox, not their reports, not by a query of their own.

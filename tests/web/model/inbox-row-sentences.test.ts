@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askedWords, changeWords, flagRowWords, gapRowWords } from '@/model/review'
+import { askedWords, changeWords, flagRowWords, gapRowWords, reportLine } from '@/model/review'
 import { cardTypeLabel, namesWords } from '@/model/inbox'
 
 // The Inbox's suggestion rows say what happened in whole short sentences, not in labels
@@ -47,13 +47,36 @@ describe('a suggestion row in sentences', () => {
     )
   })
 
-  it('quotes the words of a report, and writes no empty quotes when it has none', () => {
-    expect(flagRowWords({ reason: 'wrong', note: 'The source link opens the wrong page.' })).toBe(
-      'Reported as wrong: “The source link opens the wrong page.”',
-    )
+  it('says who reported it, quotes their words, and writes no empty quotes when it has none', () => {
+    const maria = { by: 'Maria Lindqvist', via: 'Ask' }
+    expect(
+      flagRowWords({ ...maria, reason: 'wrong', note: 'The source link opens the wrong page.' }),
+    ).toBe('Maria Lindqvist reported it as wrong: “The source link opens the wrong page.”')
     // It once read: Reported as wrong: “”.
-    expect(flagRowWords({ reason: 'wrong', note: '' })).toBe('Reported as wrong')
-    expect(flagRowWords({ reason: 'unclear', note: '  ' })).toBe('Reported as unclear')
+    expect(flagRowWords({ ...maria, reason: 'wrong', note: '' })).toBe(
+      'Maria Lindqvist reported it as wrong',
+    )
+    // An agent by the name people know it by, else "An agent"; a person whose name is gone, Someone.
+    const agent = { by: '', via: 'an agent' }
+    expect(flagRowWords({ ...agent, agent: 'Claude Code', reason: 'unclear', note: '  ' })).toBe(
+      'Claude Code reported it as unclear',
+    )
+    expect(flagRowWords({ ...agent, reason: 'wrong', note: '' })).toBe(
+      'An agent reported it as wrong',
+    )
+    expect(flagRowWords({ by: '', via: 'Ask', reason: 'wrong', note: '' })).toBe(
+      'Someone reported it as wrong',
+    )
+  })
+
+  it('says a report on its item with who sent it and the day, and no empty quotes', () => {
+    const flag = { reason: 'unclear', by: 'Maria Lindqvist', via: 'Ask', when: '21 Oct 2026' }
+    expect(reportLine({ ...flag, note: 'Is this Germany only?' })).toBe(
+      'Maria Lindqvist reported it as unclear, 21 Oct 2026: “Is this Germany only?”',
+    )
+    expect(reportLine({ ...flag, by: '', via: 'an agent', note: '' })).toBe(
+      'An agent reported it as unclear, 21 Oct 2026.',
+    )
   })
 
   it('names new metrics and dimensions, not "names"', () => {

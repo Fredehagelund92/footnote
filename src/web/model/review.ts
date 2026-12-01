@@ -78,13 +78,41 @@ export function askedWords(times: number | null) {
   return `Agents asked about this ${times === 1 ? 'once' : `${times ?? 'fewer than 5'} times`} this week.`
 }
 
+/** A report as the Inbox has it: what it was reported as, the words sent, and who sent it from where. */
+type Reported = { reason: string; note: string; by: string; via: string; agent?: string }
+
 /**
- * A reported row's line: what it was reported as, then the reporter's words in quotes. A report
- * sent with no words ends at what it was reported as, with no empty quotes after it.
+ * Who sent a report: a person by name, from Ask; an agent by the name people know it by, and "An
+ * agent" when the kind is not one people know; and "Someone" for a person whose name is not known.
  */
-export function flagRowWords(flag: { reason: string; note: string }) {
+export function reporterOf(flag: Reported): { kind: 'person' | 'agent' | 'unnamed'; name: string } {
+  if (flag.by) return { kind: 'person', name: flag.by }
+  if (flag.via === 'Ask') return { kind: 'unnamed', name: 'Someone' }
+  return { kind: 'agent', name: flag.agent ?? 'An agent' }
+}
+
+/** What the reporter did, after their name: "reported it as wrong, from Ask". */
+export const reportedWords = (flag: Reported) =>
+  `reported it as ${flag.reason}${flag.via === 'Ask' ? ', from Ask' : ''}`
+
+/**
+ * A report on the item it is about: who reported it, as what and on which day, then their words.
+ * "Maria Lindqvist reported it as unclear, 21 Oct 2026: “Is this Germany only?”"
+ */
+export function reportLine(flag: Reported & { when: string }) {
   const note = flag.note.trim()
-  return note ? `Reported as ${flag.reason}: “${note}”` : `Reported as ${flag.reason}`
+  const said = `${reporterOf(flag).name} reported it as ${flag.reason}, ${flag.when}`
+  return note ? `${said}: “${note}”` : `${said}.`
+}
+
+/**
+ * A reported row's line: who reported it and as what, then their words in quotes. A report sent
+ * with no words ends at what it was reported as, with no empty quotes after it.
+ */
+export function flagRowWords(flag: Reported) {
+  const note = flag.note.trim()
+  const said = `${reporterOf(flag).name} reported it as ${flag.reason}`
+  return note ? `${said}: “${note}”` : said
 }
 
 /**

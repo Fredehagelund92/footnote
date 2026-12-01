@@ -368,6 +368,7 @@ describe('the Inbox', () => {
       verdict: 'unclear',
       note: 'Is this Germany only, or every market?',
       by: null,
+      agent: 'claude_code',
       question: null,
       correction: null,
       link: null,
@@ -380,7 +381,8 @@ describe('the Inbox', () => {
       line: 'Reported unclear: “Is this Germany only, or every market?”',
       primary: 'Not a problem',
       secondary: [],
-      flag: { reason: 'unclear', by: '' },
+      // The kind of agent that sent it, as people know it, never a person.
+      flag: { reason: 'unclear', by: '', via: 'an agent', agent: 'Claude Code' },
     })
   })
 
@@ -394,6 +396,7 @@ describe('the Inbox', () => {
       verdict: 'wrong',
       note: null,
       by: null,
+      agent: 'other',
       question: null,
       correction: null,
       link: null,
@@ -413,6 +416,10 @@ describe('the Inbox', () => {
       factId: 'itm_lag0001',
       flag: { reason: 'wrong', note: '', by: '' },
     })
+    // A kind the fixed list has no name for is just an agent: the pane says "An agent".
+    expect(inboxOf(feed([flag]), 'Jon Abara', domains, now).cards[0]?.flag).not.toHaveProperty(
+      'agent',
+    )
   })
 
   it('names who sent a named report from Ask, by their name, with the question they asked', () => {
@@ -425,6 +432,7 @@ describe('the Inbox', () => {
       verdict: 'wrong',
       note: 'Gift cards are paid out separately since October.',
       by: 'per_maria',
+      agent: null,
       question: 'Do Norway orders include gift-card money?',
       correction: null,
       link: null,
@@ -459,6 +467,7 @@ describe('the Inbox', () => {
       verdict: 'wrong',
       note: 'Gift cards are paid out separately since October.',
       by: 'per_maria',
+      agent: null,
       question: 'Do Norway orders include gift-card money?',
       correction: 'Norway orders leave gift cards out since October.',
       link: 'https://wiki.example/norway-orders',
