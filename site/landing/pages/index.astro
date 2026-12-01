@@ -16,6 +16,7 @@ import Header from '../components/Header.astro'
 import Said from '../components/Said.astro'
 import Sprite from '../components/Sprite.astro'
 import { released, releaseWords } from '../release.ts'
+import { ownPrompt, places } from '../belongs.ts'
 import * as meaning from '../meaning.ts'
 // The tour's screens: two of the landing page's own captures and three of the docs' pictures, all
 // taken by scripts/capture.ts.
@@ -274,6 +275,27 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
         </div>
       </section>
 
+      <section class="sec" id="belongs" aria-labelledby="h-belongs">
+        <div class="wrap">
+          <div class="sec-head rv">
+            <h2 id="h-belongs">Fix the model first. Write down what happened</h2>
+            <p>A note should not patch a model that is unclear. Before anyone writes one, ask where the thing they know belongs. Most of it belongs in one of three places.</p>
+          </div>
+          <ul class="belongs">
+            {
+              places.map((place, i) => (
+                <li class="rv" style={`--d:${i * 60}ms`}>
+                  <p class="bl-what">{place.what}</p>
+                  <p><b>{place.where}</b> {place.why}</p>
+                  <p class="bl-eg">{place.example}</p>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="small">A note that never ends and only explains the model is a sign the model needs the fix. Footnote reads your definitions and never changes them. <a href={docs('context-or-model')}>Context or model</a></p>
+        </div>
+      </section>
+
       <section class="sec" id="definitions" aria-labelledby="h-def">
         <div class="wrap">
           <div class="sec-head rv">
@@ -309,6 +331,26 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
           </div>
           <Agents />
           <p class="small">Footnote reads the names of your metrics and dimensions from Cube or dbt. A document from Google Drive or Git arrives as a suggestion, and its owner decides whether to publish it. <a href={docs('connectors')}>Connectors</a>, <a href={docs('connect-an-agent')}>Connect an agent</a></p>
+        </div>
+      </section>
+
+      <section class="sec" id="yours" aria-labelledby="h-yours">
+        <div class="wrap">
+          <div class="sec-head rv">
+            <h2 id="h-yours">Ask your own agent first</h2>
+            <p>Before you install anything, paste this into the agent you use today, the one that reads your data.</p>
+          </div>
+          <div class="own rv" style="--d:120ms">
+            <p class="own-q" id="own-prompt">{ownPrompt}</p>
+            <button type="button" class="btn btn-line btn-sm" data-copy="own-prompt" hidden>Copy prompt</button>
+            <span class="sr-only" aria-live="polite"></span>
+          </div>
+          <ul class="true rv">
+            <li>Count the reasons that come with a name and a date.</li>
+            <li>Count the ones it had to guess, or read from the numbers alone.</li>
+            <li>Then run the demo and connect your agent. Each reason it gives from Footnote comes with the owner who checked it and the date.</li>
+          </ul>
+          <p class="small">The docs say what it gave when it was tried, and what each check proves. <a href={docs('try-the-demo#test-your-own-agent')}>Test your own agent</a>, <a href={docs('what-checks-prove')}>What checks prove</a></p>
         </div>
       </section>
 

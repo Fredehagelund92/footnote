@@ -106,3 +106,17 @@ The proxy in front of the containers is now in [Run in production](run-in-produc
 
 This runs Footnote's demo only. [Run the demo on Vercel and Neon](vercel.md) has the whole setup. It is
 not a way to run Footnote for your own team.
+
+## How you leave
+
+Wherever it runs, it runs on machines you choose, and what people wrote can leave with you:
+
+- **What agents read.** In Settings, Import and export, Export context saves what is published as one JSON file, which an import reads back ([Export an edition](administration.md#export-an-edition)). In Context, select items and choose Export, as Markdown or as a spreadsheet (CSV).
+- **What happened.** In Settings, History log, Export saves every change, who made it and when, as JSON Lines.
+- **Everything.** A database backup keeps it all, with every earlier version of each item ([Back up](back-up-restore-and-upgrade.md#back-up)).
+
+It sends nothing about how it is used, and it checks for no licence and no update. It calls a model provider only when you set one up, reads the tools you connect without writing to them, and opens a public page only when someone pastes its link ([What leaves the service](security.md#what-leaves-the-service)).
+
+The code is under the Apache License 2.0, so the copy you run stays yours to run and change.
+
+With Docker Compose, `docker compose down --volumes` then removes it and its data.

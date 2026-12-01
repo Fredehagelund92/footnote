@@ -10,6 +10,7 @@ import { ownCaveat } from '../../src/domain/proposal-rules.ts'
 import { ownerRole } from '../../src/domain/served-review.ts'
 import { contextSaid, contextVoice, scopeWords } from '../../src/domain/say.ts'
 import * as agents from '../landing/agents.ts'
+import { ownPrompt, places } from '../landing/belongs.ts'
 import { answers, lines } from '../landing/demo.ts'
 import { metrics } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
@@ -264,5 +265,19 @@ describe('the exchange with an agent', () => {
       'Google Drive',
     ])
     expect(JSON.stringify(agents)).not.toContain('Notion')
+  })
+})
+
+describe('where a thing belongs, and the prompt for your own agent', () => {
+  it("gives the demo's own words for what a metric means and for what happened", () => {
+    const orders = demoDefinitions.find((definition) => definition.name.endsWith('.orders'))!
+    expect(orders.descriptionCopy?.startsWith(places[0].example.replace(/\.$/, ''))).toBe(true)
+    expect(world.includes(places[2].example.replace(/\.$/, '')), places[2].example).toBe(true)
+  })
+
+  it('gives the same prompt as the docs, which say what it gave when it was tried', () => {
+    const demo = words('docs/try-the-demo.md')
+    expect(demo).toContain(ownPrompt)
+    expect(demo).toContain('Tried in')
   })
 })

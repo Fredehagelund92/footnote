@@ -2188,6 +2188,35 @@ button.ref:focus-visible,
   color: var(--fg);
 }
 
+/* Where a thing belongs: one row each for the semantic layer, the data model and Footnote, set as
+   the six lines are, with an example in the last column. */
+.belongs {
+  margin-top: 72px;
+  border-top: 1px solid var(--line);
+}
+.belongs li {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: center;
+  min-height: 64px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.belongs p {
+  color: var(--fg-2);
+}
+.belongs .bl-what,
+.belongs b {
+  font-weight: 510;
+  color: var(--fg);
+}
+.belongs .bl-eg {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--fg-3);
+}
+
 /* Agents: one exchange between the person's agent and Footnote, over MCP. The agent's side, the
    wire on the dot field, and what Footnote sends back; each sentence of the answer is marked to
    the field it comes from (landing/components/Agents.astro). */
@@ -2748,6 +2777,30 @@ button.ref:focus-visible,
   text-decoration-color: currentColor;
 }
 
+/* Your own agent: the prompt to paste, with a button that copies it once the script runs. */
+.own {
+  margin-top: 72px;
+  display: flex;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 16px 16px 16px 20px;
+  border-radius: 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+.own-q {
+  flex: 1;
+  font: 400 14px/24px var(--mono);
+  letter-spacing: 0;
+  color: var(--fg);
+}
+.own .btn {
+  flex: none;
+}
+.own .btn[hidden] {
+  display: none;
+}
+
 /* Run it */
 .go {
   margin-top: 72px;
@@ -3110,10 +3163,13 @@ button.ref:focus-visible,
     content: 'Notes about it';
   }
   .lines,
+  .belongs,
+  .own,
   .go {
     margin-top: 48px;
   }
-  .lines li {
+  .lines li,
+  .belongs li {
     grid-template-columns: 1fr;
     row-gap: 8px;
     justify-items: start;
@@ -3142,6 +3198,11 @@ button.ref:focus-visible,
   }
   .close .cta .btn {
     flex: 1;
+  }
+  .own {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
   }
   .xw .kv > div,
   .xw .kv.sm > div {

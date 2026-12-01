@@ -6,7 +6,13 @@ order: 2
 reviewed: 2026-11-20
 ---
 
-The quick start: install Footnote on your own computer with its demo, ask the question the demo is built around, and connect Claude Code to it. You need Docker, and the first start can take ten minutes. Its words are explained in [What it is](help/what-it-is.md).
+The quick start: install Footnote on your own computer with its demo, ask the question the demo is built around, and connect Claude Code to it. Its words are explained in [What it is](help/what-it-is.md).
+
+## What you will see
+
+Ask how orders in Norway changed in October 2026. The answer is marked Checked and puts the customs rule first: online sales to Norway stopped in August 2026, and Jon Abara, the owner of Sales, checked that. Connected to the demo, Claude Code gives the same reason, says the owner of Sales checked it and when, and gives no figure, as Footnote holds none.
+
+It takes Docker, two commands to start it, one question in the browser, and one command to connect Claude Code. The first start builds the images and loads the demo, which can take ten minutes.
 
 > **Only for trying it on one computer.** Anyone who reaches it can sign in as an admin, and nothing is encrypted. Keep both ports on this computer, and put no company data in it.
 
@@ -52,6 +58,24 @@ claude mcp add --transport http footnote http://localhost:3000/mcp
 ```
 
 Then run `/mcp` in Claude Code, choose **footnote**, and choose **Authenticate**. Your browser opens Footnote: choose a demo person and **Allow**. Ask it how orders in Norway changed in October 2026. Other agents are in [Connect an agent](help/connect-an-agent.md).
+
+> **Tried in December 2026.** Once, on the demo, with Claude Code and Claude Sonnet 5.5. Check that the answer names the customs rule, says the owner of Sales checked it and gives the date, and makes up no figure. If it asks for Norway by a name the demo does not use, it is told the names it may use, and asks again.
+
+## Test your own agent
+
+Before you install anything, ask the agent you use today, the one that reads your data:
+
+```text title="The prompt"
+Orders in our biggest market fell last month. Explain why, and for each reason say who confirmed it and when.
+```
+
+Count the reasons that come with a name and a date, and the ones it had to guess. Then connect it to the demo, as above, and ask about Norway again.
+
+> **Tried in December 2026.** Once each, with Claude Code and Claude Sonnet 5.5. With no tools it said it had no data and did not guess. With the demo connected, it gave each context item that applied with the owner who checked it and the date, and asked for the figures to know which market is the biggest. The demo holds context, not figures.
+
+## How you leave
+
+Ctrl+C stops it, and `docker compose down --volumes` removes it with its data. On the demo nothing leaves your computer: it calls no AI service, and it sends nothing about how it is used. A team that runs it for real takes its context with it, as [Where to run](where-to-run.md#how-you-leave) says.
 
 ## What next
 

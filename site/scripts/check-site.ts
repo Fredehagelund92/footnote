@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { lists } from '../lib/lists.ts'
 import { sitePages, unlistedHelpPages, type SitePage } from '../lib/pages.ts'
 import { checkPages } from '../lib/reader-ready.ts'
 import { checkReviewed } from '../lib/reviewed.ts'
@@ -9,9 +10,9 @@ import { docsPath, readSettings, type Settings } from '../lib/settings.ts'
   The last step of `npm run build`, over the landing page and the docs. On the pages as they were
   built: every link and every heading a link names goes somewhere, every file a page loads is in
   the build and none comes from another host, the page body holds no tag that came through as raw
-  HTML, the landing page and the 404 page are there, and every page of the docs is there and in
-  llms.txt, and is no island: its words link to another page, and another page's words link to it.
-  On their Markdown: every published page is written for its readers
+  HTML, the landing page and the 404 page are there, every page of the docs is there and in
+  llms.txt, as is each of the app's lists as JSON beside it, and each page is no island: its words
+  link to another page, and another page's words link to it. On their Markdown: every published page is written for its readers
   (lib/reader-ready.ts), no help page was left off the list, and a page checked against the app
   more than 90 days ago is named, failing when it names what the app no longer has
   (lib/reviewed.ts).
@@ -105,6 +106,10 @@ export function checkSite(
   const listed = existsSync(index) ? readFileSync(index, 'utf8') : ''
   if (!listed) problems.push('no llms.txt')
   if (!existsSync(join(dist, docs, 'llms-full.txt'))) problems.push('no llms-full.txt')
+  for (const { file } of lists) {
+    if (!existsSync(join(dist, docs, file))) problems.push(`no ${file}`)
+    if (!listed.includes(`/${file})`)) problems.push(`llms.txt does not link ${file}`)
+  }
   if (!existsSync(join(dist, docs, 'pagefind/pagefind.js'))) problems.push('no search index')
   for (const { slug, title } of pages) {
     if (!fileOf(dist, `${docs}/${slug}`)) problems.push(`${slug}: the page was not built`)

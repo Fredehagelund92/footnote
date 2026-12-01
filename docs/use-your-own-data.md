@@ -77,3 +77,4 @@ Run the profile on its own database, with its own settings file:
 
 - [Choose a model provider](model-providers.md), to answer Ask on a real model.
 - [Back up, restore and upgrade](back-up-restore-and-upgrade.md), before the data matters.
+- [How you leave](where-to-run.md#how-you-leave): what you can take out, and what it never sends.

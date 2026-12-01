@@ -7,7 +7,7 @@ import { releaseWords } from '../landing/release.ts'
   The landing page on the built site: the first screen's four questions by mouse, keyboard and
   typing, what a reader with reduced motion gets, the leaders ending on their marks, the week
   picked along the Orders line by keys and by a drag, the definitions window and the tour, the
-  exchange with an agent and its marks by pointer and keyboard, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
+  exchange with an agent and its marks by pointer and keyboard, the prompt for your own agent and its copy button, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
   its own baselines (Playwright's default path ends in the platform's name). Where a platform has
   none yet the check says so and skips; `npm run test:smoke -- e2e/landing.spec.ts
   --update-snapshots` on that platform writes them, for review by eye in a pull request.
@@ -288,6 +288,39 @@ test.describe('below the first screen', () => {
       await weekPicked(page).focus()
       await page.keyboard.press('Home')
       await expect(scrubber(page).locator('.sb-res .badge:visible')).toHaveText('Not found')
+      await expectAxeClean(page)
+    })
+
+  test('the prompt for your own agent copies with its button, and says so', async ({ page }) => {
+    // The browser's clipboard, kept in the page, so the test reads what the button wrote.
+    await page.addInitScript(() => {
+      const clipboard = {
+        writeText: async (text: string) => {
+          ;(window as unknown as { copied: string }).copied = text
+        },
+      }
+      Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => clipboard })
+    })
+    await open(page)
+    const own = page.locator('#yours')
+    // By what it copies, since its name changes when it is pressed.
+    const button = own.locator('button[data-copy="own-prompt"]')
+    await expect(button).toHaveAccessibleName('Copy prompt')
+    await button.click()
+    await expect(button).toHaveText('Copied')
+    await expect(own.locator('[aria-live]')).toHaveText('Copied the prompt.')
+    expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(
+      await own.locator('#own-prompt').innerText(),
+    )
+    await expect(button).toHaveText('Copy prompt', { timeout: 5000 })
+  })
+
+  for (const theme of ['light', 'dark'] as const)
+    test(`where a thing belongs and the prompt for your own agent pass axe at AA, in ${theme}`, async ({
+      page,
+    }) => {
+      await open(page, theme)
+      await page.locator('#yours').scrollIntoViewIfNeeded()
       await expectAxeClean(page)
     })
 

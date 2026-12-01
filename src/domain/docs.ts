@@ -205,11 +205,15 @@ export type DocIndex = {
   changelog: { title: string; line: string }
 }
 
-/** How llms.txt lists a site's pages: its one line, its groups, and where a page opens. */
+/**
+ * How llms.txt lists a site's pages: its one line, its groups, and where a page opens; and the files
+ * beside it that are not pages, such as the public site's lists as JSON.
+ */
 export type DocListing = {
   summary: string
   groups: readonly string[]
   path: (base: string, slug: string) => string
+  files?: readonly { file: string; title: string; line: string }[]
 }
 
 const appListing: DocListing = {
@@ -237,6 +241,7 @@ export function llmsTxt(docs: DocIndex, base: string, listing = appListing): str
     '',
     `- [${docs.changelog.title}](${listing.path(base, CHANGELOG)}): ${docs.changelog.line}`,
     `- [Every page in one file](${base}/llms-full.txt): the pages above as Markdown, in order.`,
+    ...(listing.files ?? []).map((f) => `- [${f.title}](${base}/${f.file}): ${f.line}`),
     '',
   ].join('\n')
 }

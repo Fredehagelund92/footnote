@@ -64,6 +64,8 @@ export const publishedPages = [
   'help/what-it-is',
   'try-the-demo',
   'help/set-up-your-workspace',
+  'what-checks-prove',
+  'context-or-model',
   'help/ask-a-question',
   'help/answer-lines',
   'help/privacy',

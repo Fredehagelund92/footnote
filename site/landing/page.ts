@@ -4,8 +4,8 @@ import * as meaning from './meaning.ts'
 /*
   The landing page below its first screen (landing/pages/index.astro): the definitions window, the
   tour of real screens, the week picked along the Orders line, the thread that becomes a note, the
-  exchange between an agent and Footnote, what arrives as it scrolls into view, and the light that
-  follows the pointer over a window. With reduced motion nothing arrives, walks or plays:
+  exchange between an agent and Footnote, the prompt a reader copies for their own agent, what
+  arrives as it scrolls into view, and the light that follows the pointer over a window. With reduced motion nothing arrives, walks or plays:
   everything is there, the tour and the doors wait for a press, the line waits for a drag or a key,
   and the exchange's leader is drawn.
 */
@@ -17,6 +17,7 @@ export function page() {
   const tour = walk(moving)
   said(moving)
   exchange(moving)
+  copy()
   arrive(moving, tour)
   if (moving) glow()
 }
@@ -500,4 +501,37 @@ function glow() {
       el.style.setProperty('--mx', `${e.clientX - box.left}px`)
       el.style.setProperty('--my', `${e.clientY - box.top}px`)
     })
+}
+
+/**
+ * A button that copies the words it names: shown only where the browser can copy, so without the
+ * script the words are there to select. It says Copied for a moment, and a screen reader hears it.
+ */
+function copy() {
+  if (!navigator.clipboard) return
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    const words = document.getElementById(button.dataset.copy!)?.textContent?.trim()
+    if (!words) continue
+    const label = button.textContent
+    const said = button.nextElementSibling
+    let timer = 0
+    button.hidden = false
+    button.addEventListener('click', () => {
+      navigator.clipboard.writeText(words).then(
+        () => {
+          button.textContent = 'Copied'
+          if (said) said.textContent = 'Copied the prompt.'
+        },
+        () => {
+          button.textContent = 'Select it and copy'
+          if (said) said.textContent = 'Could not copy. Select the prompt and copy it.'
+        },
+      )
+      clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        button.textContent = label
+        if (said) said.textContent = ''
+      }, 2000)
+    })
+  }
 }

@@ -42,7 +42,13 @@ describe('the pages of the site', () => {
     ])
     for (const group of groups) if ('items' in group) expect(group.items.length).toBeGreaterThan(0)
     expect(groups[0]).toMatchObject({
-      items: [{ slug: 'what-it-is' }, { slug: 'try-the-demo' }, { slug: 'set-up-your-workspace' }],
+      items: [
+        { slug: 'what-it-is' },
+        { slug: 'try-the-demo' },
+        { slug: 'set-up-your-workspace' },
+        { slug: 'what-checks-prove' },
+        { slug: 'context-or-model' },
+      ],
     })
     expect(groups.at(-1)).toEqual({ slug: 'changelog' })
   })

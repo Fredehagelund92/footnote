@@ -8,8 +8,8 @@ import whereDark from '../../../docs/images/docs/where-it-sits-dark.svg?url'
 import whereLight from '../../../docs/images/docs/where-it-sits-light.svg?url'
 
 /*
-  The docs' home: what the product is, in the README's words, the way in for a newcomer, a door for
-  each kind of reader, two diagrams of how it works and where it sits, then every page by its group.
+  The docs' home: what the product is, in the README's words, the way in for a newcomer, a route
+  for each kind of reader and the page it starts on, two diagrams of how it works and where it sits, then every page by its group.
   Each diagram has a file for each theme (docs/help/README.md, "Pictures"), and the theme shows one.
 */
 const pages = sitePages()
@@ -36,7 +36,18 @@ const diagrams = [
   },
 ]
 const line = 'What it is, where to start, and every page: writing context, agents, and running it.'
-const doors = [
+/* Choose a route: who the reader is, and the page to start on. */
+const routes = [
+  {
+    who: 'I want to try it',
+    slug: 'try-the-demo',
+    what: 'Run the demo on your computer, ask its question, and connect Claude Code.',
+  },
+  {
+    who: 'I set up our workspace',
+    slug: 'set-up-your-workspace',
+    what: 'From an empty workspace to a first checked answer, in four steps.',
+  },
   {
     who: 'I own numbers',
     slug: 'write-context',
@@ -53,9 +64,14 @@ const doors = [
     what: 'One prompt for Claude, Cursor or another agent, and the tools it calls.',
   },
   {
-    who: 'I run it',
+    who: 'I run it in production',
     slug: 'where-to-run',
-    what: 'Where to run it, how to install it, back it up and upgrade it.',
+    what: 'Where to run it, how to install it, back it up, upgrade it and leave.',
+  },
+  {
+    who: 'I need to trust it',
+    slug: 'what-checks-prove',
+    what: 'What each check proves, what it does not, and what only an owner can check.',
   },
 ]
 ---
@@ -80,12 +96,13 @@ const doors = [
     <a class="btn btn-main" href={path('try-the-demo')}>Try the demo</a>
     <span>On your own computer, with Docker. The first start can take ten minutes.</span>
   </p>
-  <nav class="footnote-doors" aria-label="Where to start">
+  <h2 id="choose-a-route">Choose a route</h2>
+  <nav class="footnote-doors" aria-labelledby="choose-a-route">
     {
-      doors.map((door) => (
-        <a href={path(door.slug)}>
-          <strong>{door.who}</strong>
-          <span>{door.what}</span>
+      routes.map((route) => (
+        <a href={path(route.slug)}>
+          <strong>{route.who}</strong>
+          <span>{route.what}</span>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 12h14" />
             <path d="m13 6 6 6-6 6" />

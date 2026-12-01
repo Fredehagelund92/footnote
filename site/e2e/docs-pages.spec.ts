@@ -4,14 +4,14 @@ import { repository } from '../lib/repository.ts'
 
 /*
   The docs as a newcomer meets them, on the built site: the home says what the product is and
-  holds its way in and its four doors on the first screen, the sidebar shows each of the app's
+  holds its way in and a route for each kind of reader on the first screen, the sidebar shows each of the app's
   places as one row with its pages under it while one is read, search finds the page a newcomer
   asks for first, and every page can be edited on GitHub and copied as Markdown.
 */
 
 const pages = sitePages()
 
-test('the home opens with what it is, Try the demo, and four doors, on the first screen', async ({
+test('the home opens with what it is, Try the demo, and a route for each reader, on the first screen', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -19,12 +19,15 @@ test('the home opens with what it is, Try the demo, and four doors, on the first
   const main = page.locator('main')
   await expect(main.getByRole('link').first()).toHaveText('Try the demo')
   await expect(main.getByRole('link').first()).toHaveAttribute('href', '/docs/try-the-demo/')
-  const doors = main.getByRole('navigation', { name: 'Where to start' }).getByRole('link')
+  const doors = main.getByRole('navigation', { name: 'Choose a route' }).getByRole('link')
   await expect(doors).toHaveText([
+    /^I want to try it/,
+    /^I set up our workspace/,
     /^I own numbers/,
     /^I ask questions/,
     /^I connect an agent/,
-    /^I run it/,
+    /^I run it in production/,
+    /^I need to trust it/,
   ])
   for (const shown of [main.locator('.footnote-lead'), ...(await doors.all())]) {
     const box = (await shown.boundingBox())!

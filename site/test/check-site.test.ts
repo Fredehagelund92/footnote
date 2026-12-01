@@ -2,12 +2,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { lists } from '../lib/lists.ts'
 import type { SitePage } from '../lib/pages.ts'
 import { checkIslands, checkSite } from '../scripts/check-site.ts'
 
 let dist: string
 const pages = [{ slug: 'privacy', title: 'Privacy' }] as SitePage[]
 const settings = { root: '/footnote', version: '0.1' }
+const listLinks = lists
+  .map((l) => `- [${l.title}](/footnote/docs/0.1/${l.file}): ${l.line}`)
+  .join('\n')
 
 function write(path: string, text: string) {
   mkdirSync(dirname(join(dist, path)), { recursive: true })
@@ -22,9 +26,10 @@ beforeEach(() => {
   write('index.html', body('<a href="/footnote/docs/privacy/">Privacy</a>'))
   write('404.html', body('<a href="/footnote/">Home</a>'))
   write('docs/0.1/privacy/index.html', body('<h2 id="kept">Kept</h2>'))
-  write('docs/0.1/llms.txt', '- [Privacy](/footnote/docs/0.1/privacy/): what is kept')
+  write('docs/0.1/llms.txt', `- [Privacy](/footnote/docs/0.1/privacy/): what is kept\n${listLinks}`)
   write('docs/0.1/llms-full.txt', 'Privacy')
   write('docs/0.1/pagefind/pagefind.js', '')
+  for (const { file } of lists) write(`docs/0.1/${file}`, '{}')
 })
 afterEach(() => rmSync(dist, { recursive: true }))
 
@@ -96,10 +101,22 @@ describe('the built site', () => {
   it('fails on a page missing from the docs or from llms.txt', () => {
     rmSync(join(dist, 'docs/0.1/privacy'), { recursive: true })
     write('index.html', body('Home'))
-    write('docs/0.1/llms.txt', 'nothing')
+    write('docs/0.1/llms.txt', listLinks)
     expect(checkSite(dist, settings, pages)).toEqual([
       'privacy: the page was not built',
       'privacy: llms.txt does not list Privacy',
+    ])
+  })
+
+  it("fails on one of the app's lists missing beside llms.txt, or from it", () => {
+    rmSync(join(dist, 'docs/0.1/kinds.json'))
+    write('docs/0.1/llms.txt', '- [Privacy](/footnote/docs/0.1/privacy/): what is kept')
+    expect(checkSite(dist, settings, pages)).toEqual([
+      'llms.txt does not link tools.json',
+      'llms.txt does not link answer-states.json',
+      'no kinds.json',
+      'llms.txt does not link kinds.json',
+      'llms.txt does not link glossary.json',
     ])
   })
 })

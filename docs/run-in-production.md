@@ -6,7 +6,7 @@ order: 3
 reviewed: 2026-11-20
 ---
 
-Run the service image and the web image for real people, beside a PostgreSQL 18 database and behind a TLS proxy. [Where to run Footnote](where-to-run.md) says what a host must offer.
+Run the service image and the web image for real people, beside a PostgreSQL 18 database and behind a TLS proxy. [Where to run Footnote](where-to-run.md) says what a host must offer, and [how you leave](where-to-run.md#how-you-leave): what a team can take out, and what the service never sends.
 
 ![Production layout. People and agents reach your TLS proxy over https. The proxy sends /api/v1/, /mcp, /oauth/ and /.well-known/oauth-* to the service image directly, and every other path to the web image. The service uses a PostgreSQL 18 database and keeps its keys and secrets in a volume at /var/lib/footnote.](images/docs/production-light.svg)
 
