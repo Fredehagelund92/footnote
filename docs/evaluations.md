@@ -361,8 +361,9 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   the next recording.
   On 30 November 2026 the demo gained 18 items about Product, Channel, Platform and Campaign
   (`docs/design/demo-world.md`, section 10.3), which raised the published items from 21 to 38, and
-  every step was recorded again (Haiku 5.5, one try, USD 0.34). Today Ask's loop passes 10 of the
-  30: a real run moves both ways, and the owner approved the lowering from 11 to 10.
+  every step was recorded again (Haiku 5.5, one try, USD 0.34). Today Ask's loop passes 11 of the
+  30, as before. A real run moves both ways: one case expected the 21 published items of the old
+  demo and now expects 38, and one passed that failed where another failed that passed.
 - **The report** prints scores by class and by promise, then the held-back counts.
 
 | Run    | When                                                                 | What it does                                                                                                                                                                                                                                           |

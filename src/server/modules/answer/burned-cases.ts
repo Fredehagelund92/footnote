@@ -390,7 +390,7 @@ const panel2: DemoCase[] = [
     expect: {
       read: 'records',
       state: null,
-      must: ['Payment provider switched in France on 12 May 2026', /21/, NOT_SEEN],
+      must: ['Payment provider switched in France on 12 May 2026', /38/, NOT_SEEN],
     },
   },
   {

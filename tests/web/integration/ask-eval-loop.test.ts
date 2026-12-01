@@ -72,8 +72,10 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   As many steps go unrecorded as on main's code, and the lists below did not move.
   On 30 November 2026 the demo gained 18 context items about Product, Channel, Platform and
   Campaign (docs/design/demo-world.md, section 10.3), so every step was recorded again (Haiku 5.5,
-  one try, USD 0.34). The lists below moved both ways, as a real run does, and the held count fell
-  from 11 to 10, which the owner approved (held-count-approval.json).
+  one try, USD 0.34). The lists below moved both ways, as a real run does. The held count stays at
+  11, though its cases moved: one that must say how many items are published now says 38 and no
+  longer 21 (burned-cases.ts), and, as a real run does, one passed that failed and one failed that
+  passed. The held-back cases are not named here.
 */
 
 askEvalSuite({
@@ -151,5 +153,5 @@ askEvalSuite({
     'P10',
     'P13',
   ],
-  heldPassingToday: 10,
+  heldPassingToday: 11,
 })
