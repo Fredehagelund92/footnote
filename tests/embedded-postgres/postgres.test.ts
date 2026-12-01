@@ -207,18 +207,22 @@ describe('footnote db on the real PostgreSQL 18', () => {
     if ('unsupported' in build) throw new Error(build.unsupported)
     const programs = await findPrograms(cacheDir(process.env), build)
     if (!('dir' in programs)) throw new Error(programs.missing)
-    const pgCtl = join(programs.dir, 'bin', 'pg_ctl')
-    execFileSync(pgCtl, [
-      'start',
-      '-D',
-      cluster.data,
-      '-l',
-      join(scratch, 'foreign.log'),
-      '-w',
-      '-s',
-      '-o',
-      `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`,
-    ])
+    const pgCtl = join(programs.dir, 'bin', process.platform === 'win32' ? 'pg_ctl.exe' : 'pg_ctl')
+    execFileSync(
+      pgCtl,
+      [
+        'start',
+        '-D',
+        cluster.data,
+        '-l',
+        join(scratch, 'foreign.log'),
+        '-w',
+        '-s',
+        '-o',
+        `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`,
+      ],
+      { stdio: 'ignore' },
+    )
     try {
       for (const action of ['start', 'stop']) {
         const refused = await footnote(checkout, 'db', action)
@@ -229,7 +233,7 @@ describe('footnote db on the real PostgreSQL 18', () => {
       }
       expect(await query(port, 'select 1 as one')).toEqual([{ one: 1 }])
     } finally {
-      execFileSync(pgCtl, ['stop', '-D', cluster.data, '-m', 'fast', '-s'])
+      execFileSync(pgCtl, ['stop', '-D', cluster.data, '-m', 'fast', '-s'], { stdio: 'ignore' })
     }
   })
 })
