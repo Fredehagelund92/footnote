@@ -2240,8 +2240,20 @@ export function turnOf(
   const block = drafts
     ? draftsBlock(drafts, draftSentence(apart.sentence, made, earlier, question, words.checks))
     : undefined
+  // The page links each name the words hold, so a definition's own words naming another metric
+  // ("Gross sales after returns...") do not turn the answer to another subject.
+  const spoken = bodyWords(words.body, ctx.nouns, ctx.items, words.cited)
+  const given = [...definitionsRead(definitionReads(made).map((m) => m.result)).values()].filter(
+    (d) => d.words && gives(spoken, d.words),
+  )
   const named = new Set(
-    words.body.flatMap((b) => blockRuns(b).flatMap((r) => (r.t === 'noun' ? [r.id] : []))),
+    words.body.flatMap((b) =>
+      blockRuns(b).flatMap((r) =>
+        r.t === 'noun' && !given.some((d) => d.words!.includes(ctx.nouns.get(r.id)?.name ?? '\0'))
+          ? [r.id]
+          : [],
+      ),
+    ),
   )
   const evidence = evidenceOf(made, earlier, words.cited, true, named)
   const { items, about, aside } = evidence
