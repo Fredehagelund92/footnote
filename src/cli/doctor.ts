@@ -134,7 +134,7 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
 
   if (state.state === 'running')
     try {
-      const server = await ask(state.owner.port)
+      const server = await ask(cluster, state.owner.port)
       lines.push({
         check: 'database',
         ok: true,

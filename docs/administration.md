@@ -211,12 +211,12 @@ npm run footnote -- db reset     # delete every database in it, after a yes; if 
 
 ```text
 Started this checkout's PostgreSQL 18.6 on 127.0.0.1:55142 (process 68399) in 0.4 s.
-Address: postgres://postgres@127.0.0.1:55142/postgres
+Address: postgres://postgres@127.0.0.1:55142/postgres, its password in /Users/you/footnote/.footnote/dev/postgres.password
 footnote db stop stops it.
 ```
 
 - **The programs** are the npm packages `@embedded-postgres/<platform>`, at one pinned version: PostgreSQL 18.6, the version the image's database uses. The first start downloads the package for this computer (128 MB on macOS, 24 MB on Linux) once, checks it against the registry's digest written in `src/cli/postgres.ts`, and unpacks it only when they match. They are kept in the user's cache, outside the checkout: `~/Library/Caches/footnote` on macOS, `~/.cache/footnote` on Linux, or the folder `FOOTNOTE_CACHE_DIR` names.
-- **The cluster** is the checkout's own, in `.footnote/dev/postgres`, which git ignores. Each checkout and worktree has its own, and its own port, chosen on the first start and kept: `--port <port>` keeps another. It listens on `127.0.0.1` only, with no Unix socket. Its superuser is `postgres`, with no password, as in `docker compose up`, so anyone on this computer can connect to it: it is for development and the demo, never for real data.
+- **The cluster** is the checkout's own, in `.footnote/dev/postgres`, which git ignores. Each checkout and worktree has its own, and its own port, chosen on the first start and kept: `--port <port>` keeps another. It listens on `127.0.0.1` only, with no Unix socket. Every sign-in needs a password. The superuser is `postgres`, and its password is made at random with the cluster and kept in `.footnote/dev/postgres.password`, which only you can read, so no one else on this computer can connect. The address `footnote db` prints leaves the password out. It is for development and the demo, never for real data.
 - **It touches only what it started.** A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three. After a crash the next start or stop clears what was left. A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
 - **Windows** is not supported yet. The PostgreSQL build exists, but `footnote db` has not been proven with it: run the demo with `docker compose up`, or run `footnote db` inside WSL.
 

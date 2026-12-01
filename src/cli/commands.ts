@@ -488,7 +488,7 @@ async function dbCommand(
       print(
         [
           `PostgreSQL ${owner.server}, this checkout's own, runs on 127.0.0.1:${owner.port} (process ${owner.pid}).`,
-          `Address: ${addressOf(owner.port)}`,
+          `Address: ${addressOf(owner.port)}, its password in ${cluster.password}`,
           `Data: ${cluster.data}`,
         ],
         {
@@ -497,6 +497,7 @@ async function dbCommand(
           pid: owner.pid,
           server: owner.server,
           address: addressOf(owner.port),
+          passwordFile: cluster.password,
           data: cluster.data,
         },
       )
@@ -574,10 +575,15 @@ async function dbCommand(
       started.already
         ? `This checkout's PostgreSQL ${started.server} runs already on 127.0.0.1:${started.port} (process ${started.pid}).`
         : `Started this checkout's PostgreSQL ${started.server} on 127.0.0.1:${started.port} (process ${started.pid}) in ${seconds(started.ms)}${started.initialised ? ', with a new, empty cluster' : ''}.`,
-      `Address: ${addressOf(started.port)}`,
+      `Address: ${addressOf(started.port)}, its password in ${cluster.password}`,
       'footnote db stop stops it.',
     ],
-    { ...started, address: addressOf(started.port), data: cluster.data },
+    {
+      ...started,
+      address: addressOf(started.port),
+      passwordFile: cluster.password,
+      data: cluster.data,
+    },
   )
   return 0
 }
