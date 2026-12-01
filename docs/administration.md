@@ -224,7 +224,10 @@ footnote db stop stops it.
   - The superuser is `postgres`. Its password is made at random with the cluster and kept in `.footnote/dev/postgres.password`, which only you can read, so no one else on this computer can connect.
   - The address `footnote db` prints leaves the password out. It is for development and the demo, never for real data.
 - **It touches only what it started.** A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three. After a crash the next start or stop clears what was left. A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
-- **Windows** is not supported yet. The PostgreSQL build exists, but `footnote db` has not been proven with it: run the demo with `docker compose up`, or run `footnote db` inside WSL.
+- **Windows** is not tested yet. `footnote db` warns of it and goes on, with conservative process handling:
+  - It follows the server by its process id, checked against the recorded start time and command, and never sends a signal.
+  - It stops the server with `pg_ctl stop`, only after that check, and says so when it cannot prove a clean stop.
+  - CI runs it on Windows in a leg that may fail without failing the build. Until that leg is green, `docker compose up` or WSL are the proven ways.
 
 `db status` exits with 1 when it is not running. `db reset` asks for a yes at a terminal. Without a terminal it needs `--yes`.
 
@@ -246,6 +249,7 @@ Before the first `db start` the PostgreSQL line fails, because nothing is downlo
 
 - The default run is fast: it checks that the install marker matches the pinned build, and that the programs run.
 - `footnote doctor --verify` also re-hashes every installed file against the digests the download recorded. It says "digest verified" only when all match; a missing, changed or added file fails the line with the file named.
+- On Windows it adds a `warn` line, "Windows: not tested yet", which does not fail the run.
 - The doctor downloads, starts and keeps nothing, and prints no secret.
 
 ### Run the proof

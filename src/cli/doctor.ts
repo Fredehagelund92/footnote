@@ -15,14 +15,17 @@ import {
   inspect,
   keptPort,
   nearestFolder,
+  notTestedOnWindows,
   portFree,
   programsDir,
   verifyPrograms,
 } from './postgres.ts'
 
 export type DoctorLine = {
-  check: 'node' | 'postgres' | 'port' | 'folder' | 'database' | 'disk'
+  check: 'node' | 'platform' | 'postgres' | 'port' | 'folder' | 'database' | 'disk'
   ok: boolean
+  /** Passes, but says something to read: Windows, which is not tested yet. */
+  warning?: boolean
   said: string
 }
 
@@ -82,6 +85,9 @@ async function folderLine(cluster: Cluster): Promise<DoctorLine> {
 export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
   const { cluster } = input
   const lines: DoctorLine[] = [await nodeLine(input)]
+  const untested = notTestedOnWindows(input.platform)
+  if (untested)
+    lines.push({ check: 'platform', ok: true, warning: true, said: `not tested yet. ${untested}` })
 
   const build = buildFor(input.platform, input.arch)
   let installed = false
@@ -204,6 +210,7 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
 export function describeDoctor(lines: readonly DoctorLine[]): string[] {
   const names = {
     node: 'Node',
+    platform: 'Windows',
     postgres: 'PostgreSQL',
     port: 'Port',
     folder: 'Data folder',
@@ -213,7 +220,8 @@ export function describeDoctor(lines: readonly DoctorLine[]): string[] {
   const failed = lines.filter((line) => !line.ok).length
   return [
     ...lines.map(
-      (line) => `${(line.ok ? 'ok' : 'fail').padEnd(6)}${names[line.check].padEnd(13)}${line.said}`,
+      (line) =>
+        `${(!line.ok ? 'fail' : line.warning ? 'warn' : 'ok').padEnd(6)}${names[line.check].padEnd(13)}${line.said}`,
     ),
     failed ? `${failed} of ${lines.length} checks failed.` : 'Every check passed.',
   ]

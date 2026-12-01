@@ -302,16 +302,18 @@ jobs:
     # footnote db on the PostgreSQL it downloads itself, with no service container: the pinned
     # build fetched and its digest checked, started on loopback, a doctor with every check ok, a
     # port another program holds left alone, a crash cleaned up and a clean stop
-    # (tests/embedded-postgres). On Linux and macOS, the two it runs on.
+    # (tests/embedded-postgres). On Linux and macOS, the two it is proven on; the Windows leg may fail
+    # without failing the build, until it has had its first end-to-end run.
     name: 'footnote db on its own PostgreSQL 18 (${{ matrix.os }})'
     needs: scope
     if: needs.scope.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
