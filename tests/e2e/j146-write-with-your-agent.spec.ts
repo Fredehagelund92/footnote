@@ -24,6 +24,8 @@ test.beforeEach(async ({ page }) => {
 test("Write with Claude opens Claude's app with the prompt, and the editor names what it is about", async ({
   page,
 }) => {
+  // Two editor visits and a draft in one test: 26 s alone, so a loaded runner passes the 30 s mark.
+  test.slow()
   await onMockOnly('Ines Duarte, with Claude connected', async () => {
     await signInAs(page, 'Ines Duarte')
     await opened(page)
