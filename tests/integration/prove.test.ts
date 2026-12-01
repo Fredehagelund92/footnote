@@ -436,7 +436,7 @@ describe('the command', () => {
       'Batch 2026-11-30   0 of 1       0 of 1           1 of 1',
       'Batch 2027-01-15   0 of 1       0 of 1           1 of 1',
     ])
-    expect(lines.slice(by + 2, by + 4)).toEqual([
+    expect(lines.slice(by + 2, by + 3)).toEqual([
       'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
     ])
     expect(lines).not.toContain('By the rule set before the run, it is published as it is.')

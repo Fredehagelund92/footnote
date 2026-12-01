@@ -318,7 +318,8 @@ export function provePage(input: ProvePageInput): string {
 <tbody>${batches.join('\n')}</tbody></table></div>
 <p class="note">A batch's count is its questions each way got right on most of its tries. A batch is named by the day it was written. Read a change to ${esc(product)} on the batches written after it: the people who made the change could not have tuned it to them.</p>`
     : ''
-  const ruleApplies = run.invented && run.state === 'finished' && !run.answerModel.startsWith('mock/')
+  const ruleApplies =
+    run.invented && run.state === 'finished' && !run.answerModel.startsWith('mock/')
   const rule = pairs[0] ? ruleWords(pairs[0], ruleApplies ? (run.batches?.length ?? 1) : null) : []
   const unclear = rule[0]?.startsWith('Result: unclear')
 
