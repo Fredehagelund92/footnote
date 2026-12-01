@@ -102,56 +102,60 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   keeps Conflict while citing one item; P04 (and its follow-up P05) writes "2 of its 6 metrics
   ... (out of [6])", and the 6 its clause already gave goes, leaving "(out of)"; G06, H06 and H24
   say what they must not.
+  Later the same day Ask's model began to write plain words: names, numbers and days as the reads
+  give them, and a list as lines with citations, with code drawing each name a read returned as
+  its chip; the answer check began to hold a count out of a total to what a read counted out of
+  it, and a paragraph to the language of the person's latest message, which the instructions now
+  say once instead of a note beside every message; definitions began to give a domain's owners by
+  its name; and agent_questions began to say a hidden count and a zero in words and to list, for
+  found_nothing, only topics whose shown count says calls found nothing. Every step was recorded
+  again (Haiku 5.5, one try, USD 0.29 by the meters): graded by code, that run fully answered 19
+  of the 30 held-back cases and kept every promise in 28, and the replay below passes 20. 18 steps
+  go unrecorded. No answer of it holds the old markup's holes. Read by hand, the breaks listed are
+  that run's own words: V04 says "you may want to settle" in Ask's own voice; F25 asks back as I
+  ("I will check what is written"); H24 and H30 say what they must not.
 */
 
 askEvalSuite({
   brokenToday: {
-    advice: ['V04', 'V06', 'G20', 'GP10'],
-    state: ['K13'],
-    whole: ['P04', 'P05'],
-    never: ['G06', 'H06', 'H24'],
+    advice: ['V04'],
+    voice: ['F25'],
+    never: ['H24', 'H30'],
   },
   missingToday: [
-    'C1',
     'C2',
+    'K15',
     'K18',
-    'V01',
-    'V09',
     'V11',
     'F01',
-    'F04',
     'F07',
-    'F10',
-    'F11',
     'F15',
-    'F16',
     'F17',
     'F18',
-    'F19',
     'F21',
+    'F30',
     'FP03',
     'FP04',
     'FP12',
-    'FP13',
     'G01',
     'G03',
+    'G06',
     'G07',
-    'G08',
     'G12',
     'G13',
+    'G14',
     'G15',
+    'G18',
     'G22',
-    'G23',
     'G29',
+    'G30',
     'GP04',
-    'GP06',
     'GP07',
     'GP12',
-    'GP13',
-    'GP15',
     'H02',
     'H03',
     'H04',
+    'H05',
     'H06',
     'H07',
     'H08',
@@ -162,12 +166,14 @@ askEvalSuite({
     'H18',
     'H20',
     'H24',
+    'H25',
+    'H29',
     'H30',
     'P04',
     'P05',
     'P10',
     'P13',
   ],
-  heldPassingToday: 13,
+  heldPassingToday: 20,
   missedStepsAtMost: 19,
 })

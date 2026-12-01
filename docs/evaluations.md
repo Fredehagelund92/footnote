@@ -370,8 +370,10 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   doing across the workspace beside an empty Inbox, and the steps were recorded again (Haiku 5.5,
   one try): graded by code, that single try passed 13 of the 30 and kept every promise in 26. Set
   beside the single-try figure above (pass@1 42%, about 13 of the 30 a try), this is the same
-  basis before and after the change. Those are the loop's steps in use, and replayed they pass
-  13 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
+  basis before and after the change. Later that day Ask's model began to write plain words, with
+  names, counts and lists held by code and the answer's language said once, and the steps were
+  recorded again the same way: that single try passed 19 of the 30 and kept every promise in 28.
+  Those are the loop's steps in use, and replayed they pass 20 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
   of that lowering from 15 is recorded.
