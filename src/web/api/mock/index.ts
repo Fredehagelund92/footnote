@@ -2173,7 +2173,9 @@ export function createMockApi() {
         ),
       ),
     connectForm: ({ id }) =>
-      read('connectForm', id, () => connectFormFor(id, settings.read().connected, kept.get(id))),
+      read('connectForm', id, () =>
+        connectFormFor(id, settings.read().connected, kept.get(id), scenario.address().query),
+      ),
     // The checks take a moment, as a tool's do.
     testIntegration: ({ connector, config, secrets }) =>
       new Promise((resolve) => setTimeout(resolve, MOCK_TEST_MS)).then(() =>

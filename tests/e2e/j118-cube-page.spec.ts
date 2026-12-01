@@ -8,7 +8,10 @@ import { expect, go, test } from './go.ts'
 // connection on the Connection section tests the tool as it is saved, for a Cube connected from
 // Git and one the person who hosts the app set up from a folder on the server, which has no other
 // way to be tested: each step, the views it reads against the model, a file it skipped by name,
-// and a failure in plain words with what to do. Nothing on the page or in Ask speaks of figures.
+// and a failure in plain words with what to do. Cube's Connect page says in plain words whether a
+// server folder is set and who changes it (?origin=server, and with &folder=none no folder is set),
+// with the setting's name in a small line for the person who hosts the app. Nothing on the page or
+// in Ask speaks of figures.
 // At 390 and 1440 wide, in light and dark, nothing is wider than the screen and axe finds nothing.
 
 const widths = [
@@ -112,6 +115,62 @@ for (const { name, width, height } of widths) {
         await expect(page.getByText(/set in CUBE_MODEL_DIR\./)).toBeVisible()
         expect(await sideways(page)).toBe(0)
         expect(await axe(page)).toEqual([])
+      })
+
+      test('a Cube on the server says who changes the folder, and what an admin chooses', async ({
+        page,
+      }) => {
+        await go(page, '/settings/integrations/cube/connect?origin=server')
+        const main = page.getByRole('main')
+        await expect(
+          main.getByRole('heading', { name: 'Cube is set up on the server' }),
+        ).toBeVisible()
+        await expect(
+          main.getByText(
+            'It reads from a folder on the server, which only the person who hosts this app can change. Here you choose which views it reads, and the domain of each.',
+          ),
+        ).toBeVisible()
+        // The setting's name is for the person who hosts the app: a small line, not the sentence.
+        await expect(main.getByText('For the person who hosts this app:')).toContainText(
+          'CUBE_MODEL_DIR',
+        )
+        await expect(main.getByText(/They can't be changed here/)).toHaveCount(0)
+        expect(await sideways(page)).toBe(0)
+        expect(await axe(page)).toEqual([])
+      })
+
+      test('a Cube whose server folder is not set says so, with who can set it', async ({
+        page,
+      }) => {
+        await go(page, '/settings/integrations/cube/connect?origin=server&folder=none')
+        const main = page.getByRole('main')
+        await expect(
+          main.getByText('The server is not reading any Cube folder right now.'),
+        ).toBeVisible()
+        await expect(
+          main.getByText(
+            'A folder on the server is set by the person who hosts this app, so it has no form here. Ask them to set it, and the views it holds can then be chosen on this page.',
+          ),
+        ).toBeVisible()
+        await expect(main.getByText(/For the person who hosts this app: set/)).toContainText(
+          'CUBE_MODEL_DIR to the model folder, then restart the app.',
+        )
+        await expect(main.getByText(/They can't be changed here/)).toHaveCount(0)
+        await expect(main.getByRole('link', { name: 'Back to Cube' })).toBeVisible()
+        await expect(main.getByRole('link', { name: 'Integrations' }).last()).toBeVisible()
+        expect(await sideways(page)).toBe(0)
+        expect(await axe(page)).toEqual([])
+      })
+
+      test('a Cube connected from Git has its own form, with nothing about a server folder', async ({
+        page,
+      }) => {
+        await go(page, '/settings/integrations/cube/connect')
+        const main = page.getByRole('main')
+        await expect(main.getByText(/Change settings/).first()).toBeVisible()
+        await expect(main.getByText(/the person who hosts this app/)).toHaveCount(0)
+        await expect(main.getByText('CUBE_MODEL_DIR')).toHaveCount(0)
+        expect(await sideways(page)).toBe(0)
       })
     })
   }
