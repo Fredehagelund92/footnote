@@ -14,6 +14,7 @@ import {
   type WordsContext,
 } from '../../src/server/modules/answer/loop-body.ts'
 import { overviewTurn, turnOf, type MadeRead } from '../../src/server/modules/answer/index.ts'
+import { linkedNames } from '../../src/server/modules/answer/loop-body.ts'
 
 /*
   What code writes of an answer of Ask's loop from the model's words and the reads (FR-720), on a
@@ -337,7 +338,9 @@ describe("the model's words, checked against the reads", () => {
       {
         t: 'p',
         runs: [
-          { t: 'text', text: 'Billing counts once.' },
+          // A name a read returned, written in plain words, is drawn as its chip by code.
+          { t: 'noun', id: 'value:team/billing' },
+          { t: 'text', text: ' counts once.' },
           { t: 'cite', n: 1 },
           { t: 'text', text: ' It is owned by ' },
           { t: 'noun', id: 'person:p_ada' },
@@ -556,7 +559,8 @@ describe("the model's words, checked against the reads", () => {
       'Its owners are Ada Okafor and the Support team [@person:p_ada] [@domain:area_support].',
     )
     expect(owners.text).toBe('Its owners are Ada Okafor and the Support team.')
-    expect(owners.said).toBe('Its owners are [@person:p_ada] and the [@domain:area_support] team.')
+    // What the chat sends back says the names in plain words, as the model now writes them.
+    expect(owners.said).toBe('Its owners are Ada Okafor and the Support team.')
     // One between commas leaves one of them behind.
     expect(
       said('Billing is a value of the Team dimension, [@dimension:team], and counts once.').text,
@@ -654,18 +658,21 @@ describe('the words as the page shows them, beside the evidence', () => {
         runs: [
           { t: 'text', text: 'Nothing covers tickets closed for Billing. The ' },
           { t: 'noun', id: 'metric:tickets_closed' },
-          { t: 'text', text: ' metric is in Support, and nothing applies to the ' },
+          { t: 'text', text: ' metric is in ' },
+          // A name a read returned, in plain words, is drawn as its chip by code.
+          { t: 'noun', id: 'domain:area_support' },
+          { t: 'text', text: ', and nothing applies to the ' },
           { t: 'noun', id: 'value:team/billing' },
           { t: 'text', text: ' team.' },
         ],
       },
     ])
-    // What is graded, and what the chat sends back, say each name once, the mention on its name.
+    // What is graded, and what the chat sends back, say each name once, in plain words.
     expect(t.text).toContain(
       'The Tickets closed metric is in Support, and nothing applies to the Billing team.',
     )
     expect(t.said).toContain(
-      'The [@metric:tickets_closed] metric is in Support, and nothing applies to the [@value:team/billing] team.',
+      'The Tickets closed metric is in Support, and nothing applies to the Billing team.',
     )
   })
 
@@ -681,7 +688,9 @@ describe('the words as the page shows them, beside the evidence', () => {
       { t: 'noun', id: 'metric:tickets_closed' },
       { t: 'text', text: ', and ' },
       { t: 'noun', id: 'metric:tickets_closed' },
-      { t: 'text', text: ' for Billing counts once.' },
+      { t: 'text', text: ' for ' },
+      { t: 'noun', id: 'value:team/billing' },
+      { t: 'text', text: ' counts once.' },
     ])
   })
 
@@ -729,8 +738,50 @@ describe('the words as the page shows them, beside the evidence', () => {
     expect(t.state).toBe('missing')
     const words =
       'Nothing written covers tickets closed for Billing. Other teams each have their own items. Sprints are counted apart. Platform closes merged tickets once, so it counts them once.'
-    expect(t.body).toEqual([{ t: 'p', runs: [{ t: 'text', text: words }] }])
+    // Only the citations go; the names a read returned are their chips.
+    expect(t.body).toEqual([
+      {
+        t: 'p',
+        runs: [
+          { t: 'text', text: 'Nothing written covers tickets closed for ' },
+          { t: 'noun', id: 'value:team/billing' },
+          {
+            t: 'text',
+            text: '. Other teams each have their own items. Sprints are counted apart. ',
+          },
+          { t: 'noun', id: 'value:team/platform' },
+          { t: 'text', text: ' closes merged tickets once, so it counts them once.' },
+        ],
+      },
+    ])
     expect(t.text).toBe(words)
+  })
+
+  it('draws each name a read returned as its chip where the plain words first give it', () => {
+    const t = turnOf(
+      'Ada Okafor owns Tickets closed. Ada Okafor checked “Billing tickets closed twice” for Billing [itm_aaaa1111].',
+      made,
+      [],
+    )
+    expect(runs(t)).toEqual([
+      { t: 'noun', id: 'person:p_ada' },
+      { t: 'text', text: ' owns ' },
+      { t: 'noun', id: 'metric:tickets_closed' },
+      // The first time only, and never inside quoted words, which are a title.
+      { t: 'text', text: '. Ada Okafor checked “Billing tickets closed twice” for ' },
+      { t: 'noun', id: 'value:team/billing' },
+      { t: 'text', text: '.' },
+      { t: 'cite', n: 1 },
+    ])
+    // A name two nouns share is no one noun's: it stays words.
+    const twice = linkedNames(
+      [{ t: 'p', runs: [{ t: 'text', text: 'Sales owns Sales.' }] }],
+      new Map([
+        ['domain:area_sales', { id: 'domain:area_sales', name: 'Sales', of: null, type: null }],
+        ['group:sales', { id: 'group:sales', name: 'Sales', of: null, type: null }],
+      ]),
+    )
+    expect(twice).toEqual([{ t: 'p', runs: [{ t: 'text', text: 'Sales owns Sales.' }] }])
   })
 
   it('keeps a mention the words lead into where it is, not on the same name earlier', () => {
@@ -740,7 +791,9 @@ describe('the words as the page shows them, beside the evidence', () => {
       [],
     )
     expect(runs(t)).toEqual([
-      { t: 'text', text: 'Platform paused the merge, so both items are about Tickets closed in ' },
+      { t: 'text', text: 'Platform paused the merge, so both items are about ' },
+      { t: 'noun', id: 'metric:tickets_closed' },
+      { t: 'text', text: ' in ' },
       { t: 'noun', id: 'value:team/platform' },
       { t: 'text', text: '.' },
     ])

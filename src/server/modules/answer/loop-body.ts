@@ -406,7 +406,7 @@ function valueAt(result: unknown, path: readonly string[]): unknown {
  * gives none, how many items it gives; else at a path of two or more parts one level in, when
  * only one part of the result holds it (`days.from` for get_context's `read.days.from`).
  */
-function readValue(result: unknown, path: readonly string[]): unknown {
+export function readValue(result: unknown, path: readonly string[]): unknown {
   const at = valueAt(result, path)
   if (at !== undefined || !isObj(result)) return at
   if (path.length === 1)
@@ -694,13 +694,18 @@ function withoutClause(runs: readonly LoopRun[]): LoopRun[] | null {
     if (next) end = { run: i, char: from + next.index }
   }
   if (start) {
-    // To the next clause, or else to the sentence's stop, which stays.
+    // To the next clause, or else to the stop of the sentence it is in, which stays: the first
+    // after the hole, since a line of a list may go on with another sentence.
     let stop: At = { run: runs.length, char: 0 }
-    for (let i = runs.length - 1; i >= hole && !end; i--) {
+    for (let i = hole; i < runs.length && !end; i++) {
       const r = runs[i]!
-      const at = r.t === 'text' ? /[.!?]+\s*$/.exec(r.text) : null
-      if (at && (i > hole || at.index > holeAt)) stop = { run: i, char: at.index }
-      if (at) break
+      if (r.t !== 'text') continue
+      const from = i === hole ? holeAt : 0
+      const at = /[.!?]+(?=\s|$)/.exec(r.text.slice(from))
+      if (at) {
+        stop = { run: i, char: from + at.index }
+        break
+      }
     }
     return cutOut(runs, start, end ?? stop)
   }
@@ -759,7 +764,10 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
     for (const d of text.match(/\d+(?:[.,]\d+)*/g) ?? [])
       if (!ctx.digits.has(d.replace(/,/g, ''))) check('digits', d)
   }
-  /** One sentence's runs; `listed`, a line of a list, which keeps its clauses as they are. */
+  /**
+   * One sentence's runs; `listed`, a line of a list, which may hold several sentences: a clause
+   * left with a hole goes from it as from a sentence, and the line is kept when it is all clause.
+   */
   const sentence = (written: string, listed = false): LoopRun[] => {
     // A "()" the model wrote itself ("refresh()") is no bracket a reference left empty: set aside.
     const words = written.replace(/\(\)/g, LITERAL_BRACKETS)
@@ -809,7 +817,7 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
           check('number', whole)
           const last = runs.at(-1)
           const needed = !path.endsWith('.id') && last?.t === 'text' && leadsToValue(last.text)
-          if (!listed) pushRun(runs, { t: 'text', text: needed ? HOLE : SPARE })
+          pushRun(runs, { t: 'text', text: needed ? HOLE : SPARE })
         } else if (saidAlready(runs, run)) check('twice', whole)
         else if (strayAtEnd(runs, run, words.slice(at), `${earlier} ${runWords(runs, ctx.nouns)}`))
           check('twice', whole)
@@ -836,8 +844,9 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
       }
     }
     pushRun(runs, { t: 'text', text: words.slice(at) })
-    // A clause left with a hole goes; a sentence that was only that clause, too, unless it is all.
-    const holed = withoutClause(runs) ?? (alone ? [...runs] : [])
+    // A clause left with a hole goes; a sentence that was only that clause, too, unless it is all
+    // or a line of a list, which keeps its line ("out of metrics" was left on one, nothing cut).
+    const holed = withoutClause(runs) ?? (alone || listed ? [...runs] : [])
     runs.length = 0
     for (const r of holed)
       pushRun(
@@ -987,7 +996,77 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
   }
   endProse()
   endBullets()
-  return { body, cited, marked, does, checks }
+  return { body: linkedNames(body, ctx.nouns), cited, marked, does, checks }
+}
+
+/** Quoted words, such as an item's title: a name inside them is the title's, not a chip. */
+const QUOTED = /“[^”\n]*”|"[^"\n]*"/g
+
+/**
+ * The blocks with each noun a read returned drawn as its chip where the words first name it, in
+ * plain words as the model writes them (FR-718.8): the page links names, the model writes none
+ * of the markup it used to. A name two nouns share, a name inside quoted words (a title) and a
+ * noun the words already mark are left as they are. Only words in the case the reads give them.
+ */
+export function linkedNames(blocks: readonly LoopBlock[], nouns: ReadonlyMap<string, Noun>) {
+  const byName = new Map<string, string | null>()
+  for (const n of nouns.values())
+    if (n.name.trim().length > 1)
+      byName.set(n.name, byName.has(n.name) && byName.get(n.name) !== n.id ? null : n.id)
+  const runsOf = (b: LoopBlock) =>
+    b.t === 'p' ? [b.runs] : b.t === 'ul' ? b.items : b.t === 'table' ? b.rows.flat() : []
+  const seen = new Set(
+    blocks.flatMap((b) =>
+      runsOf(b)
+        .flat()
+        .flatMap((r) => (r.t === 'noun' ? [r.id] : [])),
+    ),
+  )
+  // Longer names first, so "Net revenue" is drawn before a "Revenue" inside it.
+  const names = [...byName]
+    .filter((x): x is [string, string] => x[1] !== null)
+    .sort((a, b) => b[0].length - a[0].length)
+    .map(([name, id]) => ({
+      id,
+      re: new RegExp(
+        `(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+        'gu',
+      ),
+    }))
+  const link = (runs: readonly LoopRun[]): LoopRun[] =>
+    runs.flatMap((r): LoopRun[] => {
+      if (r.t !== 'text' || r.link) return [r]
+      const quoted = [...r.text.matchAll(QUOTED)].map((q) => [q.index, q.index + q[0].length])
+      const free = (at: number, end: number) => !quoted.some(([a, b]) => at < b! && end > a!)
+      const hits: { at: number; end: number; id: string }[] = []
+      for (const { id, re } of names) {
+        if (seen.has(id)) continue
+        for (const m of r.text.matchAll(re)) {
+          const at = m.index
+          const end = at + m[0].length
+          if (!free(at, end) || hits.some((h) => at < h.end && end > h.at)) continue
+          hits.push({ at, end, id })
+          seen.add(id)
+          break
+        }
+      }
+      if (!hits.length) return [r]
+      const out: LoopRun[] = []
+      let from = 0
+      for (const h of hits.sort((a, b) => a.at - b.at)) {
+        if (h.at > from) out.push({ ...r, text: r.text.slice(from, h.at) })
+        out.push({ t: 'noun', id: h.id })
+        from = h.end
+      }
+      if (from < r.text.length) out.push({ ...r, text: r.text.slice(from) })
+      return out
+    })
+  return blocks.map((b): LoopBlock => {
+    if (b.t === 'p') return { ...b, runs: link(b.runs) }
+    if (b.t === 'ul') return { ...b, items: b.items.map(link) }
+    if (b.t === 'table') return { ...b, rows: b.rows.map((row) => row.map(link)) }
+    return b
+  })
 }
 
 /** A table's row as the words of its cells: between its pipes, but not one a backslash or code holds. */
@@ -1331,9 +1410,9 @@ export function overviewWords(
 }
 
 /**
- * The blocks as the model writes them: each noun as its typed mention, each citation as the id it
- * cites, each number and day in words. What the chat sends back as Ask's earlier reply, so the
- * model reads its own words as it wrote them.
+ * The blocks as the model writes them: each noun by its name in plain words, each citation as the
+ * id it cites, each number and day in words. What the chat sends back as Ask's earlier reply, so
+ * the model reads its own words as it wrote them.
  */
 export function bodyMarkup(
   body: readonly LoopBlock[],
@@ -1345,13 +1424,11 @@ export function bodyMarkup(
   const marked = (runs: readonly LoopRun[]) =>
     runWords(
       runs.map((r) =>
-        r.t === 'noun'
-          ? { t: 'text' as const, text: `[@${r.id}]` }
-          : r.t === 'cite'
-            ? { t: 'text' as const, text: mark(r.n) }
-            : r.t === 'text'
-              ? { t: 'text' as const, text: markdownOf(r) }
-              : r,
+        r.t === 'cite'
+          ? { t: 'text' as const, text: mark(r.n) }
+          : r.t === 'text'
+            ? { t: 'text' as const, text: markdownOf(r) }
+            : r,
       ),
       nouns,
     )

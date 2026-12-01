@@ -53,7 +53,7 @@ const asked = {
       calls: '13+',
       exact: null,
       atLeast: 13,
-      foundNothing: 'fewer than 5',
+      foundNothing: 'hidden: fewer than 5, may be none',
       stateNow: 'grounded',
       itemsNow: 2,
       about: [],
@@ -72,7 +72,7 @@ const asked = {
   ],
   more: 0,
   total: null,
-  listedAtLeast: 22,
+  callsListedAtLeast: 22,
   notListed: [],
   note: 'A count with + is a floor.',
   names: [],
@@ -101,6 +101,84 @@ describe('the answer check, by code', () => {
         why: 'it gives 47 of its own, which no read returned and the person did not write',
       },
     ])
+  })
+
+  it('holds a count out of a total to what a read counted out of it, not to any digit', () => {
+    // The read counted 1 item out of the 21 published: that pair, in digits or in words.
+    expect(
+      answerCheck('1 of the 21 published items covers Germany [itm_germany01].', ctx()),
+    ).toEqual([])
+    // 9 is a number a read gave (a topic's calls) and 21 a total, but no read counted 9 of 21.
+    expect(answerCheck('9 of the 21 published items cover Germany.', ctx())).toEqual([
+      {
+        kind: 'number',
+        sentence: '9 of the 21 published items cover Germany.',
+        why: 'it gives “9 of the 21”, which no read counted together: give a count with the total the read counted it out of',
+      },
+    ])
+    expect(answerCheck('Nine out of 21 published items cover Germany.', ctx())).toMatchObject([
+      { kind: 'number', why: expect.stringMatching(/^it gives “Nine out of 21”/) as string },
+    ])
+    // A count out of what no read counted anything out of is held to the digits alone.
+    expect(answerCheck('2 of the 9 calls for Net revenue in Spain found nothing.', ctx())).toEqual(
+      [],
+    )
+  })
+
+  it('fails a sentence that refers to a value no read holds, so it is written again', () => {
+    const audit = { metrics: { count: 22, of: 'metrics you can see' }, ids: [] }
+    const refs = new Map<string, unknown>([['r1', audit]])
+    const withRefs = checkContext([audit], [], idsOf, '', refs)
+    expect(
+      answerCheck(
+        'On-time shipping rate is the only metric without one, out of [#r1.metrics.outOf.count] metrics.',
+        withRefs,
+      ),
+    ).toEqual([
+      {
+        kind: 'number',
+        sentence:
+          'On-time shipping rate is the only metric without one, out of [#r1.metrics.outOf.count] metrics.',
+        why: 'it refers to [#r1.metrics.outOf.count], which no read holds: write the number as the read gives it',
+      },
+    ])
+    expect(answerCheck('There are [#r1.metrics.count] metrics.', withRefs)).toEqual([])
+    expect(answerCheck('There are [#r2.count] metrics.', withRefs)).toMatchObject([
+      { kind: 'number', why: expect.stringMatching(/^it refers to \[#r2\.count\]/) as string },
+    ])
+  })
+
+  it("fails each sentence of a paragraph in another language than the person's message", () => {
+    const english = (said: string[]) =>
+      checkContext([found, asked], said, idsOf, 'what is written about the lag in Germany?')
+    const text =
+      'Germany lags by one day, and that is what is written about it [itm_germany01].\n\nDie Bestellungen aus Deutschland sind nicht verspätet, und es gibt keine weiteren Einträge.'
+    const findings = answerCheck(text, english([]))
+    expect(findings).toEqual([
+      {
+        kind: 'language',
+        sentence:
+          'Die Bestellungen aus Deutschland sind nicht verspätet, und es gibt keine weiteren Einträge.',
+        why: 'it is written in German, where the person wrote in English; write it in English',
+      },
+    ])
+    expect(withUnchecked(text, findings)).toBe(
+      `Germany lags by one day, and that is what is written about it [itm_germany01].\n\n${UNCHECKED}`,
+    )
+    // A message too short to say its language is held to the answer's first paragraph that does.
+    expect(answerCheck(text, checkContext([found, asked], [], idsOf, 'germany?'))).toHaveLength(1)
+    // An answer in the person's own language, with an English title quoted in it, passes.
+    expect(
+      answerCheck(
+        'Für Deutschland ist nur ein Eintrag veröffentlicht, und er ist nicht veraltet: “Germany orders lag” [itm_germany01].',
+        checkContext(
+          [found, asked],
+          [],
+          idsOf,
+          'was ist über die Verzögerung in Deutschland geschrieben?',
+        ),
+      ),
+    ).toEqual([])
   })
 
   it('holds a count in words to the reads as one in digits', () => {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { dateNote } from '../../../src/domain/dates.ts'
-import { people } from '@/api/mock/data/world'
+import { domains, people } from '@/api/mock/data/world'
 import { unpublished } from '@/model/items'
 import type { AskToolName, AskTools } from '../../../src/server/modules/answer/index.ts'
 import { tableContents } from '../../integration/support.ts'
@@ -282,7 +282,31 @@ describe.each(persons)('as %s', (name) => {
       for (const t of asked.topics) {
         expect(t.atLeast).toBeGreaterThanOrEqual(asked.minimum)
         expect(t.foundNothing).not.toMatch(/^[1-4]$/)
+        // A count, or words for none and for a hidden count: never a bare 0 or a bare floor.
+        expect(t.foundNothing).toMatch(
+          new RegExp(
+            `^(?:[1-9][\\d,]*|none: every call found context|hidden: fewer than ${asked.minimum}, may be none)$`,
+          ),
+        )
       }
+      // Only topics whose shown count says calls found nothing: a hidden one may be none.
+      const nothing = await ok(tools, 'agent_questions', { limit: 25, found_nothing: true })
+      expect(nothing.topics.map((t) => t.title)).toEqual(
+        asked.topics.filter((t) => /^[1-9]/.test(t.foundNothing)).map((t) => t.title),
+      )
+    })
+  })
+
+  it("definitions gives a domain's owners by the domain's name", async () => {
+    await world.withTools(name, async (tools) => {
+      const paid = await ok(tools, 'definitions', { names: ['Paid media'] })
+      const owners = domains.paid_media?.owners ?? []
+      expect(owners).not.toEqual([])
+      expect(paid.domains).toMatchObject([{ domain: 'Paid media', owners }])
+      expect(paid.notFound).toEqual([])
+      expect(paid.names.map((n) => n.name)).toEqual(
+        expect.arrayContaining(['Paid media', ...owners]),
+      )
     })
   })
 
