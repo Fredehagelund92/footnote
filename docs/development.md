@@ -223,7 +223,7 @@ browser, by invite, by group, and not at all for an unverified address or someon
 `bash tests/image/quick-start.sh` types the README's Try it as written, on a computer with
 Docker and nothing else on its ports: the clone, `docker compose up` in the foreground until its
 `ready` service says `Footnote is ready` (the check of
-[The footnote command](administration.md#check-that-it-is-ready)), the demo in a browser, the
+[Check that it is ready](administration.md#check-that-it-is-ready)), the demo in a browser, the
 same check from the computer, Ctrl+C, `docker compose down --volumes` and the ports moved. It
 prints how long the first start took, and `node scripts/time-demo.ts` times the first page, the
 Context list and a scripted answer. CI runs it on Ubuntu in its own job, after `npm ci` on Node 22 has refused and named the
