@@ -225,12 +225,13 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   Footnote answer as an area run's cell, the plain file read from the prompt cache after one write
   for each day and each answer that can start at once, and a judge call for every answer. `--real`
   needs `--cap` at or above it and a typed yes; the cap is the run's ceiling (command-run.ts).
-- **The comparison.** Under the table, each pair of ways question by question (`pairedTable`): a
-  question is right for a way when most of its tries were, and the line gives the questions where
-  the two disagree, the paired difference in points with Newcombe's 95% interval for paired
-  shares, and the exact two-sided sign test (McNemar's) on the disagreements. The tries narrow the
-  noise within a question, never the noise of having only these questions, so the comparison is
-  the line to read for "better".
+- **The comparison.** Each pair of ways question by question (`proofComparisons`): a question is
+  right for a way when most of its tries were. The command prints one plain line for each pair
+  first (`verdictWords`): how many questions each alone got right, and "a clear difference" or
+  "too close to call", chosen by the exact test (`proofVerdict`). `--detail` adds the table of
+  the paired difference in points, its interval and the exact p (`pairedTable`), and Cohen's
+  kappa to `second-judge` and `hand-check`. [For statisticians](#for-statisticians) has the
+  methods.
 - **The batches.** Questions in dated batches are also counted batch by batch (`batchTable`): a
   batch's questions right for each way on most of its tries, so a batch written after a change to
   Footnote reads apart from the ones its makers could see.
@@ -272,19 +273,60 @@ those grades to the kept file and prints how often each judge agrees with them
 round can be tried free on a scripted run's answers; on answers from a real model it is refused,
 and nothing is written.
 
-After the comparison, and the batches, the command prints which part of the rule for an unclear
+After the table, and the batches, the command prints which part of the rule for an unclear
 result applies (`ruleWords` in `src/domain/proof.ts`), read on the first comparison, the product
-against the plain file: clear when its interval leaves out 0; unclear on one of the invented
-company's batches means a second batch of about 40, written after the run, and a run on both;
-unclear on two batches or more is published as unclear. A run of anyone's own questions, a scripted run or one that stopped early gets the
+against the plain file: clear when the exact p is under 0.05; too close to call on one of the
+invented company's batches means a second batch of about 40, written after the run, and a run on
+both; too close to call on two batches or more is published as it is. A run of anyone's own questions, a scripted run or one that stopped early gets the
 verdict and no rule. The rule is in `docs/prove.md` before the funded run, so git dates it, as it
 dates each batch and the CI check keeps the batches as they were merged: that replaces the dated
 commitment line the sealed set needed. `npm run footnote -- prove page --answers <file> --out
-<file>` (`src/cli/prove-page.ts`) writes the static review page of a kept run: the table counted
-again from the kept answers (`resultsFromKept`), the comparison with its intervals, each batch on
-its own, the rule, the agreement figures, and every answer with each grader's grade of each check.
+<file>` (`src/cli/prove-page.ts`) writes the static review page of a kept run: the plain line for
+each pair of ways, the table counted again from the kept answers (`resultsFromKept`), each batch
+on its own, the rule, how often the graders agree, the comparison with its intervals and kappa
+folded under "For statisticians", and every answer with each grader's grade of each check.
 It writes the app's tokens (`src/web/styles/tokens.css`, light and dark) and font into the file,
 escapes every word of the run, and keeps a reader's agree or disagree marks in their browser only.
+
+The proof's machinery is frozen until the first funded result is published: no new statistics or
+judge features. What a reader sees says three numbers and shows every answer; the methods are
+here and in the code.
+
+### For statisticians
+
+What the proof's plain words stand on. `--detail` prints these numbers; the review page folds them
+under "For statisticians".
+
+- **Right on a question.** A way is right on a question when most of its tries were. The tries
+  show how much one way's answers change; they do not show whether one way is better.
+- **The pairs.** Each pair of ways is compared on the same questions. Only the questions where one
+  was right and the other was not tell them apart: "Questions they disagree on" counts them, and
+  "Right alone, each way" splits them.
+- **Difference, in points.** The first way's right questions less the second's, out of all the
+  questions. 14 against 4 of 40 is 25 points.
+- **95% interval.** Newcombe's interval for a difference of paired shares (his method 10, from
+  Wilson's intervals), which holds with few questions where the plain normal one claims too much.
+  14 against 4 of 40 gives about 5 to 42 points.
+- **Exact p.** The exact two-sided sign test (McNemar's) on the questions they disagree on: the
+  chance of a split at least this uneven if the two ways were equally good. 14 against 4 gives
+  0.031.
+- **Clear or too close to call.** The words come from the exact p: clear under 0.05, too close
+  to call at or above it. On 40 questions that is about three to one: 14 against 4 is clear, 13
+  against 5 (0.096) is not. The exact test decides rather than the interval because it holds at
+  any count; at 12 against 4 the interval leaves out 0 while p is 0.077, and the words say too
+  close to call.
+- **What 40 questions can show.** A large gap, of about 20 points or more. Not a small one, and
+  nothing about another company's notes, another model or another judge.
+- **The second judge.** A model from another vendor than the answering model grades the same
+  answers with the same checks, because a judge may favour answers from its own vendor's models.
+  It is a maintainer's tool, run before a result is published.
+- **Agreement and Cohen's kappa.** How often two graders give the same score and the same grade of
+  each check, and kappa, the agreement on the score beyond what chance gives (1 is full, 0 is
+  chance). Kappa is printed with `--detail` and is not part of the published result.
+- **The hand check.** A person grades every answer the two judges grade differently and ten more
+  drawn the same way for the same run, without the judges' grades, so they do not lead the
+  person. The published result says it in one sentence: how many grades the person read and agreed
+  with.
 
 ## Ask's promises and the burned cases
 

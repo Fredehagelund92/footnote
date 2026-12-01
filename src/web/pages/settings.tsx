@@ -598,17 +598,8 @@ function AdvancedSections({ page }: { page: AdvancedPage }) {
             },
             {
               label: 'With and without context',
-              hint: 'Runs the saved questions twice, with context and without, and a model judges whether context helps. It is run once from the command line first; this comes after, with a key.',
-              value: (
-                <Button
-                  variant="outline"
-                  aria-disabled
-                  aria-description="Run it once from the command line first. A model key turns this on later."
-                  title="Run it once from the command line first. A model key turns this on later."
-                >
-                  Run with and without
-                </Button>
-              ),
+              hint: 'Asks your saved questions twice, with your context and without it, and shows the two answers side by side. Not here yet: for now it runs only from the command line.',
+              value: <span className="text-xs text-muted-foreground">Coming</span>,
             },
           ]}
         />

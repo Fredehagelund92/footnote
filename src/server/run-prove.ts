@@ -15,9 +15,9 @@ import {
   handCheckSheet,
   judgeAgreement,
   ownerAgreement,
-  pairedDifference,
   pairedTable,
   pairedWords,
+  proofComparisons,
   PROOF_TRIES,
   proofBatchProblems,
   proofBatchSchema,
@@ -26,6 +26,7 @@ import {
   proofSetSchema,
   proofTable,
   ruleWords,
+  verdictWords,
   type ProofBatch,
   type ProofBatchSpan,
   type ProofKept,
@@ -66,9 +67,11 @@ import { createLogger } from './observability/logger.ts'
 /*
   `npm run footnote -- prove`: the proof. The same questions about a period and a value asked
   three ways through one agent (no context, the same facts as one plain file, Footnote), each try
-  of each question, then a table of what each way got right, the model, whose items and questions
-  they were, and what it spent. It runs on the live edition of the database in DATABASE_URL: the
-  invented company's, or a team's own.
+  of each question, then a plain line for each pair of ways (how many questions each alone got
+  right, and whether that is a clear difference or too close to call, by the exact test), a table
+  of what each way got right, the model, whose items and questions they were, and what it spent.
+  The interval, the exact p and Cohen's kappa are printed only with --detail. It runs on the live
+  edition of the database in DATABASE_URL: the invented company's, or a team's own.
 
   The questions come from a file (--questions, the format of docs/templates/prove-questions.yaml),
   or a folder of dated batches. Without one it asks the invented company's questions, which are
@@ -89,9 +92,9 @@ import { createLogger } from './observability/logger.ts'
 const MAX_CAP_MICROS = 10_000 * 1_000_000
 
 export const proveUsage = [
-  'Usage: npm run footnote -- prove [--questions <file or folder>] [--tries <n>] [--real --cap <dollars>] [--keep <file>]',
-  '       npm run footnote -- prove second-judge --answers <file> [--judge <provider>:<model>] [--real --cap <dollars>] [--run <id>]',
-  '       npm run footnote -- prove hand-check --answers <file> (--out <file> | --marks <file>) [--run <id>]',
+  'Usage: npm run footnote -- prove [--questions <file or folder>] [--tries <n>] [--real --cap <dollars>] [--keep <file>] [--detail]',
+  '       npm run footnote -- prove second-judge --answers <file> [--judge <provider>:<model>] [--real --cap <dollars>] [--run <id>] [--detail]',
+  '       npm run footnote -- prove hand-check --answers <file> (--out <file> | --marks <file>) [--run <id>] [--detail]',
   '       npm run footnote -- prove page --answers <file> --out <file> [--run <id>]',
 ].join('\n')
 
@@ -277,7 +280,13 @@ async function keptBefore(file: string): Promise<ProofKept | { problem: string }
  */
 export async function prove(
   io: ProveIo,
-  flags: { tries: number; real: boolean; cap: number | null; keep?: string | undefined },
+  flags: {
+    tries: number
+    real: boolean
+    cap: number | null
+    keep?: string | undefined
+    detail?: boolean
+  },
   source: ProofSource,
   env: Record<string, string | undefined>,
 ): Promise<number> {
@@ -391,26 +400,31 @@ export async function prove(
       logger,
       keep: keep !== null,
     })
+    // The plain verdict of each pair of ways first; the interval and p only with --detail.
+    const pairs = proofComparisons(run.results, plan.tries)
+    io.stdout('')
+    for (const pair of pairs) io.stdout(verdictWords(pair, productName))
     io.stdout('')
     for (const line of proofTable(run.results, plan.questions, plan.nothing, productName))
       io.stdout(line)
-    io.stdout('')
-    for (const line of pairedTable(run.results, plan.tries, productName)) io.stdout(line)
-    for (const line of pairedWords) io.stdout(line)
     if (batches) {
       io.stdout('')
       for (const line of batchTable(run.results, batches, plan.tries, productName)) io.stdout(line)
       io.stdout(batchWords)
     }
+    if (flags.detail) {
+      io.stdout('')
+      for (const line of pairedTable(run.results, plan.tries, productName)) io.stdout(line)
+      for (const line of pairedWords) io.stdout(line)
+    }
     io.stdout('')
     // The rule set before the run reads the first comparison: the product against the plain file.
-    const first = (arm: string) => run.results.find((r) => r.arm === arm)
-    const footnote = first('footnote')
-    const file = first('file')
-    if (footnote && file) {
+    const first = pairs[0]
+    if (first?.first === 'footnote' && first.second === 'file') {
       for (const line of ruleWords(
-        pairedDifference(footnote, file, plan.tries),
+        first,
         source.invented && flags.real && !run.stopped ? (batches?.length ?? 1) : null,
+        productName,
       ))
         io.stdout(line)
       io.stdout('')
@@ -445,6 +459,7 @@ export function proveFlags(argv: readonly string[]): {
   tries: number
   real: boolean
   cap: number | null
+  detail: boolean
   questions?: string
   keep?: string
 } | null {
@@ -458,6 +473,7 @@ export function proveFlags(argv: readonly string[]): {
         real: { type: 'boolean', default: false },
         cap: { type: 'string' },
         keep: { type: 'string' },
+        detail: { type: 'boolean', default: false },
       },
       strict: true,
     }).values
@@ -472,6 +488,7 @@ export function proveFlags(argv: readonly string[]): {
     tries,
     real: values.real,
     cap,
+    detail: values.detail,
     ...(values.questions !== undefined ? { questions: values.questions } : {}),
     ...(values.keep !== undefined ? { keep: values.keep } : {}),
   }
@@ -494,6 +511,7 @@ export function reviewFlags(
   judge?: string
   real: boolean
   cap: number | null
+  detail: boolean
   out?: string
   marks?: string
 } | null {
@@ -509,6 +527,7 @@ export function reviewFlags(
         cap: { type: 'string' },
         out: { type: 'string' },
         marks: { type: 'string' },
+        detail: { type: 'boolean', default: false },
       },
       strict: true,
     }).values
@@ -529,6 +548,7 @@ export function reviewFlags(
     answers,
     real: values.real,
     cap,
+    detail: values.detail,
     ...(run !== undefined ? { run } : {}),
     ...(judge !== undefined ? { judge } : {}),
     ...(out !== undefined ? { out } : {}),
@@ -565,7 +585,14 @@ async function keptRun(
  */
 export async function secondJudge(
   io: ProveIo,
-  flags: { answers: string; run?: string; judge?: string; real: boolean; cap: number | null },
+  flags: {
+    answers: string
+    run?: string
+    judge?: string
+    real: boolean
+    cap: number | null
+    detail?: boolean
+  },
   env: Record<string, string | undefined>,
 ): Promise<number> {
   const found = await keptRun(io, flags.answers, flags.run)
@@ -655,7 +682,12 @@ export async function secondJudge(
     run.secondJudge = made.judge
     await writeKeptAnswers(flags.answers, kept)
     io.stdout('')
-    for (const line of agreementWords(judgeAgreement(run), 'The first judge', 'the second'))
+    for (const line of agreementWords(
+      judgeAgreement(run),
+      'The first judge',
+      'the second',
+      flags.detail,
+    ))
       io.stdout(line)
     if (made.judging.errors)
       io.stdout(`${plural(made.judging.errors, 'answer')} had no grade the second judge could use.`)
@@ -683,7 +715,7 @@ const handCheckNote = `# The proof's hand check. For each answer, read the quest
  */
 export async function handCheck(
   io: ProveIo,
-  flags: { answers: string; run?: string; out?: string; marks?: string },
+  flags: { answers: string; run?: string; out?: string; marks?: string; detail?: boolean },
 ): Promise<number> {
   const found = await keptRun(io, flags.answers, flags.run)
   if (!found) return 1
@@ -722,10 +754,20 @@ export async function handCheck(
   for (const [i, owner] of marked.marks) run.answers[i]!.owner = owner
   await writeKeptAnswers(flags.answers, kept)
   io.stdout(`Kept your grades of ${plural(marked.marks.size, 'answer')} in ${flags.answers}.`)
-  for (const line of agreementWords(ownerAgreement(run, 'first'), 'The first judge', 'you'))
+  for (const line of agreementWords(
+    ownerAgreement(run, 'first'),
+    'The first judge',
+    'you',
+    flags.detail,
+  ))
     io.stdout(line)
   if (run.secondJudge)
-    for (const line of agreementWords(ownerAgreement(run, 'second'), 'The second judge', 'you'))
+    for (const line of agreementWords(
+      ownerAgreement(run, 'second'),
+      'The second judge',
+      'you',
+      flags.detail,
+    ))
       io.stdout(line)
   return 0
 }

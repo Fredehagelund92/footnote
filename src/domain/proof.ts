@@ -515,8 +515,8 @@ export const pWords = (p: number) =>
   p < 0.001 ? 'under 0.001' : p >= 0.995 ? '1' : String(Number(p.toPrecision(2)))
 
 /**
- * Under the table, each pair of ways question by question: the questions where they disagree,
- * how many each got right alone, the difference in points with its interval, and the exact p.
+ * With --detail, each pair of ways question by question: the questions where they disagree, how
+ * many each got right alone, the difference in points with its interval, and the exact p.
  */
 export function pairedTable(
   results: readonly ProofArmResult[],
@@ -524,23 +524,14 @@ export function pairedTable(
   product: string,
 ): string[] {
   const words = proofArmWords(product)
-  const of = new Map(results.map((r) => [r.arm, r]))
-  const rows = proofPairs.flatMap(([a, b]) => {
-    const first = of.get(a)
-    const second = of.get(b)
-    if (!first || !second) return []
-    const pair = pairedDifference(first, second, tries)
-    return [
-      [
-        `${words[a]} and ${words[b].toLowerCase()}`,
-        `${pair.firstOnly + pair.secondOnly} of ${pair.questions}`,
-        `${pair.firstOnly} and ${pair.secondOnly}`,
-        signed(pair.points),
-        `${signed(pair.low)} to ${signed(pair.high)}`,
-        pWords(pair.p),
-      ],
-    ]
-  })
+  const rows = proofComparisons(results, tries).map((pair) => [
+    `${words[pair.first]} and ${words[pair.second].toLowerCase()}`,
+    `${pair.firstOnly + pair.secondOnly} of ${pair.questions}`,
+    `${pair.firstOnly} and ${pair.secondOnly}`,
+    signed(pair.points),
+    `${signed(pair.low)} to ${signed(pair.high)}`,
+    pWords(pair.p),
+  ])
   return columns(
     [
       ['Questions they', 'disagree on'],
@@ -553,32 +544,75 @@ export function pairedTable(
   )
 }
 
-/** What the first comparison shows: ahead or behind when its interval leaves out 0. */
+/** Under this exact p a difference is clear; at it or above, too close to call. */
+export const CLEAR_P = 0.05
+
+/**
+ * What a comparison shows, read by the exact test, which works however few the questions are:
+ * ahead or behind when the split of the questions they disagree on is clear, unclear otherwise.
+ * About three to one is clear on forty questions: 14 against 4 is, 13 against 5 is not.
+ */
 export type ProofVerdict = 'ahead' | 'behind' | 'unclear'
-export const proofVerdict = (pair: Pick<ProofPair, 'low' | 'high'>): ProofVerdict =>
-  pair.low > 0 ? 'ahead' : pair.high < 0 ? 'behind' : 'unclear'
+export const proofVerdict = (
+  pair: Pick<ProofPair, 'firstOnly' | 'secondOnly' | 'p'>,
+): ProofVerdict =>
+  pair.p >= CLEAR_P ? 'unclear' : pair.firstOnly > pair.secondOnly ? 'ahead' : 'behind'
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+const questionWords = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`
+
+/**
+ * The plain line for a pair of ways, printed first: how many questions each alone got right, and
+ * whether that is a clear difference or too close to call. The interval and p stay behind it.
+ */
+export function verdictWords(
+  pair: Pick<ProofPair, 'first' | 'second' | 'firstOnly' | 'secondOnly' | 'p'>,
+  product: string,
+): string {
+  const words = proofArmWords(product)
+  const said = proofVerdict(pair) === 'unclear' ? 'too close to call' : 'a clear difference'
+  return `${capital(words[pair.first])} alone was right on ${questionWords(pair.firstOnly)}, ${words[pair.second].toLowerCase()} alone on ${pair.secondOnly}: ${said}.`
+}
+
+/** Each pair of ways the command compares, the product against the plain file first. */
+export function proofComparisons(
+  results: readonly Pick<ProofArmResult, 'arm' | 'byQuestion'>[],
+  tries: number,
+): ProofPair[] {
+  const of = new Map(results.map((r) => [r.arm, r]))
+  return proofPairs.flatMap(([a, b]) => {
+    const first = of.get(a)
+    const second = of.get(b)
+    return first && second ? [pairedDifference(first, second, tries)] : []
+  })
+}
 
 /**
  * Which part of the rule for an unclear result applies, in words. The rule was set before the
  * invented company's first funded run (docs/prove.md) and reads the first comparison, the product
- * against the plain file: a clear result is published as it is; an unclear one on the first batch
- * gets a second batch of about 40, written after the run, and a run on both; an unclear one on two
- * batches or more is published as unclear. `batches` is how many dated batches of the invented
- * company's the run asked, or null for anyone's own questions, which get no rule, only what more
- * questions could do.
+ * against the plain file: a clear result is published as it is; one too close to call on the
+ * first batch gets a second batch of about 40, written after the run, and a run on both; one too
+ * close to call on two batches or more is published as it is. `batches` is how many dated batches
+ * of the invented company's the run asked, or null for anyone's own questions, which get no rule,
+ * only what more questions could do.
  */
-export function ruleWords(pair: Pick<ProofPair, 'low' | 'high'>, batches: number | null): string[] {
+export function ruleWords(
+  pair: Pick<ProofPair, 'firstOnly' | 'secondOnly' | 'p'>,
+  batches: number | null,
+  product: string,
+): string[] {
+  const between = `between ${product} and the plain file`
   if (proofVerdict(pair) !== 'unclear')
     return [
-      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+      `Result: a clear difference ${between}.`,
       ...(batches === null ? [] : ['By the rule set before the run, it is published as it is.']),
     ]
-  const lead = 'Result: unclear. The interval of the first comparison holds 0.'
+  const lead = `Result: too close to call ${between}.`
   if (batches === null) return [lead, 'More questions could tell the two ways apart.']
   return batches > 1
     ? [
         lead,
-        'By the rule set before the run, it is published as unclear. A batch added later tests a later change, not this result again.',
+        'By the rule set before the run, it is published as too close to call. A batch added later tests a later change, not this result again.',
       ]
     : [
         lead,
@@ -620,10 +654,10 @@ export function resultsFromKept(run: ProofKeptRun): ProofArmResult[] {
   })
 }
 
-/** What the paired lines mean, printed under them. */
+/** What the paired lines mean, printed under them with --detail. */
 export const pairedWords = [
   "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
-  'When the interval holds 0, these questions cannot tell the two ways apart.',
+  `A difference is clear when the exact p is under ${CLEAR_P}, and too close to call when it is not.`,
 ]
 
 /**
@@ -790,12 +824,19 @@ const kappaWords = (kappa: number | null) => (kappa === null ? 'not known' : kap
 const percent = (part: number, whole: number) =>
   whole ? ` (${Math.round((part / whole) * 100)}%)` : ''
 
-/** Two lines on how often two graders agree, by name. */
-export function agreementWords(a: Agreement, first: string, second: string): string[] {
+/** How often two graders agree, by name; with `detail`, also Cohen's kappa. */
+export function agreementWords(
+  a: Agreement,
+  first: string,
+  second: string,
+  detail = false,
+): string[] {
   if (!a.answers) return [`${first} and ${second} graded no answer in common.`]
   return [
     `${first} and ${second} give the same score to ${a.sameScore} of ${a.answers} answers${percent(a.sameScore, a.answers)}, and the same grade to ${a.sameChecks} of ${a.checks} checks${percent(a.sameChecks, a.checks)}.`,
-    `Agreement beyond chance (Cohen's kappa, 1 is full, 0 is chance): ${kappaWords(a.kappa)}.`,
+    ...(detail
+      ? [`Agreement beyond chance (Cohen's kappa, 1 is full, 0 is chance): ${kappaWords(a.kappa)}.`]
+      : []),
   ]
 }
 

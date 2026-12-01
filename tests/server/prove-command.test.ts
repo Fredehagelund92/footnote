@@ -25,10 +25,12 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 describe('the options', () => {
   it('asks three tries on the scripted model unless told otherwise', () => {
-    expect(proveFlags([])).toEqual({ tries: 3, real: false, cap: null })
+    expect(proveFlags([])).toEqual({ tries: 3, real: false, cap: null, detail: false })
     expect(
       proveFlags(['--questions', 'mine.yaml', '--tries', '1', '--real', '--cap', '25']),
-    ).toEqual({ tries: 1, real: true, cap: 25_000_000, questions: 'mine.yaml' })
+    ).toEqual({ tries: 1, real: true, cap: 25_000_000, detail: false, questions: 'mine.yaml' })
+    // The interval, p and kappa only when asked for.
+    expect(proveFlags(['--detail'])).toMatchObject({ detail: true })
     expect(proveFlags(['--cap', '0.5'])).toMatchObject({ cap: 500_000 })
     expect(proveFlags(['--keep', 'answers.yaml'])).toMatchObject({ keep: 'answers.yaml' })
   })
@@ -55,6 +57,7 @@ describe('the options', () => {
       answers: 'a.yaml',
       real: false,
       cap: null,
+      detail: false,
     })
     expect(
       reviewFlags('second-judge', [
@@ -68,12 +71,25 @@ describe('the options', () => {
         '--run',
         'r1',
       ]),
-    ).toEqual({ answers: 'a.yaml', judge: 'openai:gpt-5.5', real: true, cap: 2_000_000, run: 'r1' })
+    ).toEqual({
+      answers: 'a.yaml',
+      judge: 'openai:gpt-5.5',
+      real: true,
+      cap: 2_000_000,
+      detail: false,
+      run: 'r1',
+    })
     expect(reviewFlags('hand-check', ['--answers', 'a.yaml', '--out', 'sheet.yaml'])).toEqual({
       answers: 'a.yaml',
       real: false,
       cap: null,
+      detail: false,
       out: 'sheet.yaml',
+    })
+    expect(
+      reviewFlags('hand-check', ['--answers', 'a.yaml', '--marks', 's.yaml', '--detail']),
+    ).toMatchObject({
+      detail: true,
     })
     for (const [command, args] of [
       ['second-judge', []],

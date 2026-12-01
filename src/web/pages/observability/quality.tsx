@@ -54,8 +54,9 @@ import { ObsPage } from '@/pages/observability'
 // Quality: the one list of saved questions and how each answers after the last change. Needs a look
 // first, then Changed, then Same; before and now in place; Open the item or Keep the new answer. The
 // check is free and the same every time: it runs after a publish, an archive, a restore, a sync or
-// a check date passing, or on Run now. The answer tests (wording, with and without context, other
-// models) need a model key and live in Settings, Advanced. Drift is announced by Alerts, not here.
+// a check date passing, or on Run now. The answer tests (wording, other models) need a model key
+// and live in Settings, Advanced; with and without context is still to come there. Drift is
+// announced by Alerts, not here.
 
 /** A number cell's way to its group of questions further down, when the group has any. */
 const toGroup = (result: SavedResult, n: number) => (n ? `#saved-${result}` : undefined)
@@ -333,9 +334,7 @@ function Quality({ first }: { first: SavedCheck }) {
           <div className="flex items-start gap-3 border-t px-4 py-4 md:px-5">
             <KeyRoundIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <div className="min-w-0 flex-1 text-sm">
-              <p className="font-medium">
-                Check the wording, with and without context, and compare models
-              </p>
+              <p className="font-medium">Check the wording and compare models</p>
               <p className="text-xs text-muted-foreground">
                 {mayAddKey
                   ? 'Needs a model key.'

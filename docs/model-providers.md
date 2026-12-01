@@ -67,6 +67,8 @@ The log, and Settings, Advanced under Models, say what each check found. `docker
 
 ## Tested models
 
+**This is Ask's own promise test, not how much Footnote helps.** It measures how well each model keeps Ask's promises. [Run the proof](prove.md) measures how much better an agent answers with Footnote.
+
 Each row is one run of Ask's evaluation harness on the demo: 156 cases, 128 open and 28 held back, each asked once. Code grades every promise, and Claude Haiku 5.5 judges every sentence a model wrote. Measured in November 2026.
 
 | Model            | Reached through                    | Passes every check | Keeps every promise | Says what it must |
