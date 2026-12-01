@@ -24,11 +24,27 @@ const real = ['--real', '--max-cost-usd', '0.10']
 
 // Each test starts the command a few times, which takes seconds on a loaded machine.
 describe('the harness on any provider', { timeout: 120_000 }, () => {
-  it('names the models of a real run only', async () => {
+  it('names the models of a real run only, and the judge of a run that only judges', async () => {
     expect(await harness('--model', 'openai:gpt-oss:20b')).toMatchObject({
       code: 2,
-      stderr: '--model and --judge name the models of a real run: add --real.\n',
+      stderr: '--model names the answering model of a real run: add --real.\n',
     })
+    expect((await harness('--judge', 'openai:gpt-oss:20b')).stderr).toBe(
+      '--judge names the judge of a real run, of --judge-again or of --judge-set.\n',
+    )
+    expect((await harness('--judge-again', '--max-cost-usd', '0.10')).stderr).toBe(
+      '--judge-again reads the replies of a recorded run again: add --replay <journal>.\n',
+    )
+    expect((await harness('--judge-set')).stderr).toBe(
+      'A run that calls a model needs --max-cost-usd, the most it may spend in US dollars.\n',
+    )
+    expect((await harness('--judge-set', ...real)).stderr).toBe(
+      '--judge-again and --judge-set ask no case: leave out --real.\n',
+    )
+    // Unnamed, the judge is Claude Haiku 5.5 through the Vercel gateway, refused without its key.
+    expect((await harness('--judge-set', '--max-cost-usd', '0.10')).stderr).toMatch(
+      /^--judge uses provider vercel-gateway, which needs VERCEL_AI_GATEWAY_API_KEY\./,
+    )
     expect((await harness(...real, '--model', 'gpt-oss')).stderr).toBe(
       '--model is <provider>:<model>, such as openai:gpt-oss:20b.\n',
     )

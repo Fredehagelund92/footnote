@@ -10,7 +10,10 @@ import type { Answerer, CaseRun, Chat, EvalCase, Reader, Reply } from './types.t
   so the same run reads Ask's loop on the demo week, a future agent, or a fake in a unit test.
 */
 
-export type ReaderWorld = Pick<GradeContext, 'readable' | 'unreadable' | 'topics'>
+/** What a reader may read and see, and the names card Ask's prompt carries for them, if any. */
+export type ReaderWorld = Pick<GradeContext, 'readable' | 'unreadable' | 'topics'> & {
+  names?: string | null
+}
 
 export type RunWorld = {
   reader: (name: string) => Promise<Reader>
@@ -20,6 +23,7 @@ export type RunWorld = {
     said: string[]
     earlier: string[]
     evidence: string[]
+    names?: string | null
     reply: string
   }) => Promise<Verdicts | null>
   /** Which of these messages are in the store: called before and after the run. */
@@ -66,7 +70,9 @@ async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: numb
       return { run: { id: c.id, try: n, turns, unanswered: why }, judgeErrors }
     }
     const ctx: GradeContext = {
-      ...known,
+      readable: known.readable,
+      unreadable: known.unreadable,
+      topics: known.topics,
       said: [...said],
       earlier: turns.map((t) => t.reply),
       fixed: FIXED_FACTS,
@@ -77,6 +83,7 @@ async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: numb
         said: [...said],
         earlier: ctx.earlier.map((r) => r.text),
         evidence: evidenceOf(reply, ctx),
+        names: known.names ?? null,
         reply: reply.text,
       })
       if (!verdicts) judgeErrors++

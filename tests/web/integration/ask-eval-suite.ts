@@ -30,7 +30,10 @@ import { askWorld } from './ask-world.ts'
   ASK_EVAL_MODEL and ASK_EVAL_JUDGE name the answering model and the judge (`--model`, `--judge`),
   each Claude Haiku 5.5 through the Vercel gateway unless named, as the recordings are;
   with ASK_EVAL_RECORD=1 it keeps what the model said and the judge's verdicts the builds replay.
-  The held-back cases are only ever counts.
+  ASK_EVAL_REPLAY grades a real run's replies again with no model; with ASK_EVAL_JUDGE_AGAIN=1
+  the judge reads each of them again, as it reads now, within ASK_EVAL_MAX_MICROS.
+  ASK_EVAL_JUDGE_SET_ONLY=1 measures the judge against its labels and asks no case, keeping its
+  verdicts with ASK_EVAL_RECORD=1. The held-back cases are only ever counts.
 */
 
 export type Answering = {
@@ -66,6 +69,9 @@ type JournalLine =
 
 export function askEvalSuite(side: Answering) {
   const real = process.env.ASK_EVAL_REAL === '1'
+  /** A recorded run's replies read by the judge again, and the judge's labels measured alone. */
+  const judgeAgain = process.env.ASK_EVAL_JUDGE_AGAIN === '1'
+  const judgeSetOnly = process.env.ASK_EVAL_JUDGE_SET_ONLY === '1'
   const tries = Number(process.env.ASK_EVAL_TRIES ?? (real ? 3 : 1))
   const ceiling = Number(process.env.ASK_EVAL_MAX_MICROS ?? 0)
   const only = process.env.ASK_EVAL_CASES?.split(',').filter(Boolean)
@@ -102,6 +108,9 @@ export function askEvalSuite(side: Answering) {
   for (const l of resumed) if (l.type === 'run') Object.assign(written, l.plans)
 
   const models = real ? createModelPort({ mode: 'live', env: process.env }) : undefined
+  const judgeModels =
+    models ??
+    (judgeAgain || judgeSetOnly ? createModelPort({ mode: 'live', env: process.env }) : undefined)
   // The reads of the loop's last turn, and the chat's earlier reads made again: what it read.
   let lastReads: { made: readonly MadeRead[]; earlier: readonly MadeRead[] } = {
     made: [],
@@ -143,7 +152,9 @@ export function askEvalSuite(side: Answering) {
         const listed = !!cell && n >= 5
         return { title, shown: listed ? n : null, floor: listed && cell.count === null }
       })
-      return { readable, unreadable, topics }
+      // The names card Ask's prompt carries for this person, which the judge reads too.
+      const names = await world.withTools(name, (tools) => tools.card())
+      return { readable, unreadable, topics, names }
     })()
     readers.set(name, made)
     return made
@@ -182,7 +193,7 @@ export function askEvalSuite(side: Answering) {
     return found
   }
 
-  const judgeChoice = models?.choose('judge', JUDGE)
+  const judgeChoice = judgeModels?.choose('judge', JUDGE)
   let judgeMicros = 0
   const journaled = new Set<string>(Object.keys(written))
   /** Everything this run and the one it resumes have spent: the service's meter and the judge's. */
@@ -233,7 +244,7 @@ export function askEvalSuite(side: Answering) {
         (id) => evalCases.find((c) => c.id === id)!.as,
       )
       const outcome = await evaluate(
-        { ...runWorld, judge: (input) => Promise.resolve(judged(input)) },
+        judgeAgain ? runWorld : { ...runWorld, judge: (input) => Promise.resolve(judged(input)) },
         again,
         cases,
         {
@@ -241,7 +252,14 @@ export function askEvalSuite(side: Answering) {
           held,
         },
       )
-      const text = printReport(outcome.report)
+      const text = [
+        printReport(outcome.report),
+        ...(judgeAgain
+          ? [
+              `The judge read every reply again: ${(judgeMicros / 1e6).toFixed(4)} USD by its meter, ${outcome.judgeErrors} judge errors${outcome.incomplete ? '. Stopped at the ceiling: the run is incomplete' : ''}.`,
+            ]
+          : []),
+      ].join('\n\n')
       console.log(text)
       writeFileSync(
         process.env.ASK_EVAL_OUT!,
@@ -250,7 +268,49 @@ export function askEvalSuite(side: Answering) {
     }, 600_000)
   })
 
-  describe.runIf(!real && !replay)(
+  /** The judge against its labelled set: its verdicts, kept from a run it goes on with. */
+  const measureJudge = async (kept: ReadonlyMap<string, Verdicts | null>) => {
+    const verdicts = new Map(kept)
+    for (const example of judgeSet) {
+      if (verdicts.has(example.id)) continue
+      if (judgeSetOnly && judgeMicros >= ceiling) break
+      const { verdicts: v, micros } = await judge(judgeChoice!, example)
+      judgeMicros += micros
+      verdicts.set(example.id, v)
+    }
+    return verdicts
+  }
+  /** Keeps the judge's verdicts on its labelled set, which every build checks are the current prompt's. */
+  const keepVerdicts = (verdicts: ReadonlyMap<string, Verdicts | null>) =>
+    writeFileSync(
+      verdictsFile,
+      `${JSON.stringify(
+        {
+          digest: judgeDigest(JUDGE.model, judgeSet),
+          model: JUDGE.model,
+          verdicts: Object.fromEntries(verdicts),
+        },
+        null,
+        2,
+      )}\n`,
+    )
+
+  describe.runIf(judgeSetOnly)('the judge, against its labels alone', () => {
+    it('measures its agreement', async () => {
+      const verdicts = await measureJudge(new Map())
+      const whole = verdicts.size === judgeSet.length
+      const text = `The judge against its ${judgeSet.length} labelled replies${whole ? '' : `, ${verdicts.size} read before the ceiling`}:\n${printAgreement(agreement(judgeSet, verdicts))}\n\nSpent ${(judgeMicros / 1e6).toFixed(4)} USD by its meter.`
+      console.log(text)
+      writeFileSync(
+        process.env.ASK_EVAL_OUT!,
+        JSON.stringify({ text, judgeSet: Object.fromEntries(verdicts), spentMicros: judgeMicros }),
+      )
+      // Only a whole set is kept: every build checks the verdicts cover every labelled reply.
+      if (process.env.ASK_EVAL_RECORD && whole) keepVerdicts(verdicts)
+    }, 600_000)
+  })
+
+  describe.runIf(!real && !replay && !judgeSetOnly)(
     `the evaluation harness, on ${answerer.name} with the last real steps`,
     () => {
       it('fails only where it is listed', async () => {
@@ -310,17 +370,11 @@ export function askEvalSuite(side: Answering) {
       resumedRuns.forEach((run, i) =>
         write({ type: 'run', run, plans: i ? {} : { ...written }, spentMicros: spentBefore }),
       )
-      const verdicts = new Map<string, Verdicts | null>(
+      const kept = new Map<string, Verdicts | null>(
         resumedLabels?.type === 'judge set' ? Object.entries(resumedLabels.verdicts) : [],
       )
       // The judge's labelled set is measured once a run; ASK_EVAL_JUDGE_SET=0 leaves it out.
-      if (process.env.ASK_EVAL_JUDGE_SET !== '0')
-        for (const example of judgeSet) {
-          if (verdicts.has(example.id)) continue
-          const { verdicts: v, micros } = await judge(judgeChoice!, example)
-          judgeMicros += micros
-          verdicts.set(example.id, v)
-        }
+      const verdicts = process.env.ASK_EVAL_JUDGE_SET !== '0' ? await measureJudge(kept) : kept
       write({
         type: 'judge set',
         verdicts: Object.fromEntries(verdicts),
@@ -331,19 +385,7 @@ export function askEvalSuite(side: Answering) {
         ? `The judge against its ${judgeSet.length} labelled replies:\n${printAgreement(agreement(judgeSet, verdicts))}`
         : 'The judge was not measured against its labels in this run.'
       console.log(measured)
-      if (process.env.ASK_EVAL_RECORD && verdicts.size)
-        writeFileSync(
-          verdictsFile,
-          `${JSON.stringify(
-            {
-              digest: judgeDigest(JUDGE.model, judgeSet),
-              model: JUDGE.model,
-              verdicts: Object.fromEntries(verdicts),
-            },
-            null,
-            2,
-          )}\n`,
-        )
+      if (process.env.ASK_EVAL_RECORD && verdicts.size) keepVerdicts(verdicts)
     }, 600_000)
 
     it('reports by class and by promise', async () => {

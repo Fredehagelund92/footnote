@@ -20,6 +20,8 @@ import { createModelPort, ModelConfigError } from '../src/server/modules/models/
       [--judge <provider>:<model> [--judge-prices <input>,<output>]]
       [--no-judge-set] [--cases C1,K04] [--out report.json] [--resume earlier-report.json.jsonl]
     npm run eval:ask-harness -- --replay earlier-report.json.jsonl
+      [--judge-again --max-cost-usd 0.20 [--judge <provider>:<model>]]
+    npm run eval:ask-harness -- --judge-set --max-cost-usd 0.10 [--record]
 
   --model names the answering model and --judge the judge, each on any provider in the registry,
   as FOOTNOTE_MODEL does (docs/model-providers.md); both are Claude Haiku 5.5 through the Vercel
@@ -28,8 +30,11 @@ import { createModelPort, ModelConfigError } from '../src/server/modules/models/
   replay, so it takes only those default models. A real run journals each graded try next to its
   report (<out>.jsonl), with what it has spent; --resume goes on with such a run, asking only what
   it had not, and counts its spend against the same ceiling; --replay grades such a run's replies
-  and judge findings again with no model, after a grader changes. Each provider's key is read from
-  the environment and never printed.
+  and judge findings again with no model, after a grader changes; with --judge-again the judge
+  reads each reply a model wrote again, as it reads now, so a change to what the judge reads is
+  measured on the same replies. --judge-set measures the judge against its labelled replies and
+  asks no case; with --record it keeps its verdicts, which every build checks are the current
+  prompt's. Each provider's key is read from the environment and never printed.
 */
 
 const { values } = parseArgs({
@@ -42,6 +47,8 @@ const { values } = parseArgs({
     out: { type: 'string' },
     resume: { type: 'string' },
     replay: { type: 'string' },
+    'judge-again': { type: 'boolean', default: false },
+    'judge-set': { type: 'boolean', default: false },
     'no-judge-set': { type: 'boolean', default: false },
     model: { type: 'string' },
     prices: { type: 'string' },
@@ -76,14 +83,20 @@ function modelOf(flag: string, name: string | undefined, prices: string | undefi
 const defaultModel = { provider: 'vercel-gateway', model: 'anthropic/claude-haiku-5.5' }
 
 const env: Record<string, string> = {}
-const named = [values.model, values.prices, values.judge, values['judge-prices']].some(
-  (v) => v !== undefined,
-)
-if (named && !values.real) fail('--model and --judge name the models of a real run: add --real.')
-if (values.real) {
+const judging = values['judge-again'] || values['judge-set']
+if (values['judge-again'] && !values.replay)
+  fail('--judge-again reads the replies of a recorded run again: add --replay <journal>.')
+if (judging && values.real) fail('--judge-again and --judge-set ask no case: leave out --real.')
+if (values['judge-again'] && values.record)
+  fail('--judge-again keeps nothing: --record keeps a real run or --judge-set.')
+if ([values.model, values.prices].some((v) => v !== undefined) && !values.real)
+  fail('--model names the answering model of a real run: add --real.')
+if ([values.judge, values['judge-prices']].some((v) => v !== undefined) && !values.real && !judging)
+  fail('--judge names the judge of a real run, of --judge-again or of --judge-set.')
+if (values.real || judging) {
   const usd = Number(values['max-cost-usd'])
   if (!values['max-cost-usd'] || !Number.isFinite(usd) || usd <= 0)
-    fail('A real run needs --max-cost-usd, the most it may spend in US dollars.')
+    fail('A run that calls a model needs --max-cost-usd, the most it may spend in US dollars.')
   const answer = modelOf('model', values.model, values.prices)
   const judge = modelOf('judge', values.judge, values['judge-prices'])
   // The builds replay Claude Haiku 5.5's recordings and judge against its verdicts.
@@ -97,13 +110,16 @@ if (values.real) {
   // Each model's provider and key, refused here by the flag that names it.
   const port = createModelPort({ mode: 'live', env: process.env })
   try {
-    port.check('--model', answer)
+    // A run that only judges asks no model to answer.
+    if (values.real) port.check('--model', answer)
     port.check('--judge', judge)
   } catch (error) {
     if (!(error instanceof ModelConfigError)) throw error
     fail(error.message)
   }
-  env.ASK_EVAL_REAL = '1'
+  if (values.real) env.ASK_EVAL_REAL = '1'
+  if (values['judge-again']) env.ASK_EVAL_JUDGE_AGAIN = '1'
+  if (values['judge-set']) env.ASK_EVAL_JUDGE_SET_ONLY = '1'
   env.ASK_EVAL_MAX_MICROS = String(Math.round(usd * 1e6))
   env.ASK_EVAL_MODEL = JSON.stringify(answer)
   env.ASK_EVAL_JUDGE = JSON.stringify(judge)

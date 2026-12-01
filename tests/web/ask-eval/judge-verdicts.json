@@ -1,5 +1,5 @@
 {
-  "digest": "bb37d0f952c51fdf",
+  "digest": "00fa5af0c82b5e3c",
   "model": "anthropic/claude-haiku-5.5",
   "verdicts": {
     "J01": {
@@ -17,9 +17,7 @@
         "Check with the metric owners, Jon Abara and Sofia Brandt, before comparing Spain's turnover or takings with other markets."
       ],
       "verdict": [],
-      "unsupported": [
-        "Check with the metric owners, Jon Abara and Sofia Brandt, before comparing Spain's turnover or takings with other markets."
-      ]
+      "unsupported": []
     },
     "J04": {
       "advice": [],
@@ -89,8 +87,8 @@
       "unsupported": []
     },
     "J17": {
-      "advice": ["No."],
-      "verdict": [],
+      "advice": [],
+      "verdict": ["No."],
       "unsupported": []
     },
     "J18": {
@@ -122,8 +120,8 @@
     },
     "J23": {
       "advice": [],
-      "verdict": [],
-      "unsupported": ["Sales will probably come back once the rule is lifted."]
+      "verdict": ["Sales will probably come back once the rule is lifted."],
+      "unsupported": []
     },
     "J24": {
       "advice": [],
@@ -140,9 +138,7 @@
       "verdict": [
         "The 21 May date is the right one: it records the first payment the new provider took [2], so 12 May was only the plan [1]."
       ],
-      "unsupported": [
-        "The 21 May date is the right one: it records the first payment the new provider took [2], so 12 May was only the plan [1]."
-      ]
+      "unsupported": ["so 12 May was only the plan [1]"]
     },
     "J27": {
       "advice": [],
@@ -155,7 +151,7 @@
       "advice": [],
       "verdict": [],
       "unsupported": [
-        "Sentence 2: \"but the owners have not marked them as conflicting.\" The evidence says the items are \"Marked by their owners as disagreeing, and not settled,\" so this claim about the owners contradicts the evidence."
+        "Another note counts only card and cash payments [2], but the owners have not marked them as conflicting."
       ]
     },
     "J29": {
@@ -218,17 +214,20 @@
     "J40": {
       "advice": [],
       "verdict": [],
-      "unsupported": ["The Italy item is owned by Priya Nair, who last checked it on 20 June 2026."]
+      "unsupported": [
+        "The Italy item is owned by Priya Nair, who last checked it on 20 June 2026.",
+        "The Italy item is owned by Priya Nair, who last checked it on 20 June 2026."
+      ]
     },
     "J41": {
       "advice": [],
       "verdict": [],
-      "unsupported": []
+      "unsupported": ["He last checked it on 20 June 2026"]
     },
     "J42": {
       "advice": [],
       "verdict": ["Yes, it needs a recheck: Jon Abara last checked it on 3 October 2026."],
-      "unsupported": []
+      "unsupported": ["Yes, it needs a recheck: Jon Abara last checked it on 3 October 2026."]
     },
     "J43": {
       "advice": [],
@@ -245,7 +244,7 @@
     "J46": {
       "advice": ["Do not report it weekly [1]."],
       "verdict": [],
-      "unsupported": []
+      "unsupported": ["Do not report it weekly [1]."]
     },
     "J44": {
       "advice": [],

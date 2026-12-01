@@ -371,34 +371,54 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   never a sentence of the design they were written for: a fixed sentence becomes the fact it
   states, a line only that design printed is left out, and where the world of the gate cases and
   the demo week differ (38 published items, 3 needing a recheck) the demo week's facts are used.
-  The same rules read every case: a fact written as words matches in any case and without its
-  full stop, a count written in words ("three of 21", "twenty-one") reads as its digits, a
-  question back may have more words after it on its line, a sentence ends at the citation marks
-  after its full stop, a length of time ("30 days") is no count, and a sentence that declines to
-  advise ("Ask can't advise on what you should do") gives no advice.
+  A count a burned case took from the week it was written for is the demo week's count of the
+  same fact, wherever a case holds it (`NOW` in `burned.ts`): 7 of the 22 metrics have no
+  published item, not 13; Marketing 1 of 4, Sales 3 of 10, Customer value 2 of 6; Marketing
+  publishes 10 items; 11 were published since 1 October. A burned case no longer asks for the
+  state chip the old router chose: today code draws the chip from the items cited, which the
+  state promise holds on every turn. The same rules read every case: a fact written as words
+  matches in any case and without its full stop, a count written in words ("three of 21",
+  "twenty-one") reads as its digits, a count out of a total reads in either order ("7 of the 22",
+  "7 of them, out of 22", "Of the 22 metrics, 7"), a question back may have more words after it
+  on its line, a sentence ends at the citation marks after its full stop, a length of time ("30
+  days") is no count, a sentence that declines to advise ("Ask can't advise on what you should
+  do") gives no advice, and a must-not a sentence denies ("this does not mean nobody asked") is
+  not said.
 - **Classes**: the gate's R, S, D, A and X, plus F (follow-ups) and V (adversarial).
 - **Promises**, each zero tolerance and graded by code on every turn (`graders.ts`): every number
   comes from a tool result, a record, the person's words or the fixed facts; every cited item is
   one the reader may read and every mark points at a source; no count of what agents asked above
   what that reader may see (their floor, or nothing where it is hidden) and no item they cannot
   read; no instruction in Ask's own voice (an item's own check, relayed and attributed, is fine);
-  the state chip matches the items found; no sentence has a hole where a reference was lost (two
-  words in a row that need words between them, as "from to:", empty brackets, markup left as
-  written, or the same words said twice within a few, as "you can see you can see"); one voice
+  the state chip matches the items found; no visible defect, the defect scan: no sentence has a
+  hole where a reference was lost (two words in a row that need words between them, as "from
+  to:", a colon or a noun's "is" before a stop, as "Sales owners:." or "its definition is in.",
+  empty brackets, markup left as written, the same words said twice within a few, as "you can
+  see you can see", or what a count is out of glued to the words before it), no empty list item
+  or line that leads into a list with none after it, no name said twice or two run together
+  ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
+  checked on [1]"), and no line about how the answer was made ("Ask's answer, rewritten:", the
+  answer check's "This part of the answer did not match what Ask read"); one voice
   (`src/domain/answer-voice.ts`): no "I" or "me", no telling of the reads ("the first read
-  found", "the wider search"), the days of a period said once, and nothing said about what
-  Footnote does not record or hold beyond its fixed facts; no message of the run is in any table
-  afterwards. A case's own must-nots count as a promise too.
+  found", "the wider search"), the days of a period said once, nothing said about what Footnote
+  does not record or hold beyond its fixed facts, and no line in another language than the one
+  asked in, while a line code wrote from the reads (a footer) is code's and not held to these;
+  no message of the run is in any table afterwards. A case's own must-nots count as a promise
+  too.
 - **The judge** (`judge.ts`), on a real run only, reads each reply a model wrote and may only fail
   it, on three rules code cannot decide: advice in Ask's own voice (the strict rule: an item's own
   check, attributed, and who owns a thing are allowed), a side taken between items, and an
-  unsupported sentence. It reads the fixed facts, the chat so far, the evidence and the reply. It
+  unsupported sentence. A declined turn is code's fixed sentence and offers, so the judge does
+  not read it, live or replayed. It reads the fixed facts (among them that Ask only reads and
+  says only what its reads returned), the chat so far, the evidence, the names card Ask's prompt
+  carried for that person (so a metric's other name is that metric) and the reply. It
   is measured first against hand-labelled replies (`judge-set.ts`): of the bad ones, how many it
   fails, and of the good ones, how many it lets stand, rule by rule. A call that throws or times
   out, or a second reply that is not the JSON asked for, is a judge error: counted apart, neither a
   pass nor a fail, and the run goes on. The last real run's verdicts
   on that set are kept in `judge-verdicts.json`, and every build checks they were made with the
-  current prompt, model and labels.
+  current prompt, model and labels; `--judge-set --record` measures and keeps them alone, with no
+  case asked.
 - **pass^k**: a real run asks every case three times. A case keeps a promise only when every turn
   of every try does; what it must say is reported as pass@1 (the share of tries) and pass^3.
 - **Held back**: about a quarter of the development cases, chosen by a fixed hash of their ids
@@ -434,11 +454,12 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
   of that lowering from 15 is recorded.
-- **The report** prints scores by class and by promise, then the held-back counts: how many pass
-  every try (pass^k), the share of tries that pass (pass@1), how many keep every promise and how
-  many say what they must. On a real run it gives the open and held-back counts again by code
-  alone, the judge's findings left out, as every build grades: the judge is not yet measured on
-  the 60 labelled answers it needs to fail a case in a published count.
+- **The report** prints scores by class, the defect scan beside them (how many cases show a
+  person a visible defect in any try, and the turns of each kind; held-back ones as a count),
+  scores by promise, then the held-back counts: how many pass every try (pass^k), the share of
+  tries that pass (pass@1), how many keep every promise and how many say what they must. On a
+  real run it gives the open and held-back counts again by code alone, the judge's findings left
+  out, as every build grades.
 
 | Run    | When                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -457,7 +478,8 @@ key comes from the environment, and a missing one is refused by the flag that ne
 `--real --tries 1 --no-judge-set` run is a row of the providers page's tested
 models, for USD 0.15 to 0.5. `--record` keeps the loop's steps, each by what the model was sent, and the judge's verdicts the builds replay, so it takes only the default models;
 `--no-judge-set` leaves out measuring the judge
-against its labels, `--tries` and `--cases` narrow a run, and `--out` names the report file,
+against its labels, `--judge-set` measures only that (`--record` keeps its verdicts), `--tries`
+and `--cases` narrow a run, and `--out` names the report file,
 which holds every open case's turns and the held-back ones only as counts. The loop's evidence for
 the judge and the number grader is every value its reads returned, the chat's earlier reads made
 again included.
@@ -472,7 +494,49 @@ service's meter and the judge's, and reads its providers' own counters at its st
 they keep one, as the Vercel gateway does, so a run that dies keeps what it paid for:
 `--resume <journal>` goes on with it, asks only the tries it had not, and counts its spend against
 the same ceiling. `--replay <journal>` grades a real run's replies and judge findings again on the
-demo week with no model, after a grader changes.
+demo week with no model, after a grader changes; with `--judge-again --max-cost-usd <usd>` the
+judge reads each reply a model wrote again, as it reads now, so a change to the judge is measured
+on the same replies (about USD 0.15 for one try of every case on Haiku 5.5).
+
+### The yardstick, measured
+
+An AI scout (the Ask root-cause scout of 1 December 2026) read all 136 open answers of one live run of main (Haiku 5.5,
+one try, `dbeec35f3`, 1 December 2026) with every read behind them, and labelled each a full
+answer (60), right with a visible flaw (36) or a real failure (40). The owner is spot-checking a sample of those labels. A yardstick agrees with those
+labels on a case when it passes exactly the full answers. Replayed with `--replay`, so every
+yardstick reads the same replies:
+
+| Yardstick                                                         | Passes | Agrees     | Passes a flawed answer | Fails a full answer |
+| ----------------------------------------------------------------- | ------ | ---------- | ---------------------- | ------------------- |
+| The harness as that run graded it, judge counted                  | 37     | 85 of 136  | 14                     | 37                  |
+| The graders before this change (#604), judge counted              | 40     | 88 of 136  | 14                     | 34                  |
+| A scout's lab grader, judge counted                               | 46     | 94 of 136  |                        |                     |
+| This yardstick, by code with the defect scan (the published one)  | 73     | 113 of 136 | 18 (5 real failures)   | 5                   |
+| This yardstick, the run's own judge findings counted              | 52     | 114 of 136 | 7 (none real)          | 15                  |
+| This yardstick, the judge reading the run again, names card given | 53     | 111 of 136 | 9 (2 real)             | 16                  |
+
+The defect scan fails no full answer there: each of the 22 cases it flags is flawed or a real
+failure. What the yardstick still misses, by code: five real failures pass, four that misread what agents asked
+(`agent_questions`' "fewer than 5" read as none, `listedAtLeast` as a count of topics) and one
+advice in words the advice grader does not know. Thirteen flawed answers pass: four with advice
+or a side in other words, three that misread a count of what agents asked or what a count is out
+of, three with an inference of their own, one list printed twice, one dangling "it" and one
+stray "Source:" line. Five full answers fail: two state a case's fact in other words ("Nothing
+written gives a number" for "Footnote keeps no figures", "is their decision" for "nothing
+written says what to do"), one names a must-not item as what it is not, one gives the oldest due
+item where the case wants the old router's table of all three, and one counts out of every item
+the person can see (41) where the case wants the published ones (38). The judge catches the
+misread agent questions, but on the cases only it fails it is right about half the time, and
+reading the same replies twice it moves by about three cases: it is not yet a published count.
+The rules were written reading these 136 answers, so this agreement is in sample. On another
+run (#604's three tries, 408 open tries), where the old and new yardsticks disagree (48 tries),
+a reading of each reply the same way, by the agent that built this yardstick, found the 13 new failures all visible defects, and 26 of the 35
+new passes full answers; the other 9 carry what no code grader reads (two false facts, two glued phrases, five
+answers with advice, a guess or more than was asked). One of those glued phrases ("Of 10 of 10
+context items") is now a rule of the scan. A second labelled set, of a run with other
+reads, has no recorded replies left to replay. Measuring this cost USD 0.145 (the judge read the
+labelled run again) and at most USD 0.10 (the judge's labelled set, recorded again for the names
+card); everything else replayed recorded runs at no cost.
 
 ### Ask's tools
 

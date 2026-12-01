@@ -1,3 +1,4 @@
+import { DEFECTS, type Defect } from './graders.ts'
 import {
   classNames,
   PROMISES,
@@ -15,6 +16,9 @@ import {
   cases are scored the same way and reported only as counts: no id, no question, no reply. On a
   real run the scores are given again by code alone, the judge's findings left out, as every build
   grades: the judge is not yet measured on enough labels to fail a case in a published count.
+  Beside pass, the defect scan says how many cases show a person a visible defect (a hole, an
+  empty list, a doubled name, a lost date, a stray line, another language), each of which fails
+  its turn.
 */
 
 export type CaseScore = {
@@ -32,6 +36,8 @@ export type CaseScore = {
   broke: Partial<Record<AskPromise, number>>
   /** Tries the answerer gave no reply in. */
   unanswered: number
+  /** Each visible defect, with the turns of every try that show it. */
+  defects: Partial<Record<Defect, number>>
 }
 
 const brokeIn = (run: CaseRun) =>
@@ -43,7 +49,10 @@ export function scoreCase(c: EvalCase, runs: readonly CaseRun[], held: boolean):
   let passed = 0
   let kept = 0
   let useful = 0
+  const defects: CaseScore['defects'] = {}
   for (const run of runs) {
+    for (const t of run.turns)
+      for (const kind of defectsOf(t.grade.breaches)) defects[kind] = (defects[kind] ?? 0) + 1
     const promises = brokeIn(run)
     for (const p of promises) broke[p] = (broke[p] ?? 0) + 1
     const ok = !missedIn(run)
@@ -62,8 +71,15 @@ export function scoreCase(c: EvalCase, runs: readonly CaseRun[], held: boolean):
     useful,
     broke,
     unanswered,
+    defects,
   }
 }
+
+/** The kinds of visible defect a turn's breaches name. */
+const defectsOf = (breaches: CaseRun['turns'][number]['grade']['breaches']) =>
+  DEFECTS.filter((kind) =>
+    Object.values(breaches).some((found) => found?.some((f) => f.startsWith(`${kind}: "`))),
+  )
 
 export type Tally = {
   cases: number
@@ -99,6 +115,11 @@ export type Report = {
   held: { all: Tally; byPromise: Record<AskPromise, number> }
   /** The same cases graded by code alone, the judge's findings left out: open and held back. */
   byCode: { all: Tally; held: Tally }
+  /**
+   * The defect scan beside pass: the open cases with a visible defect in any try, the turns that
+   * show each kind, and the held-back cases with one, as a count.
+   */
+  defects: { cases: number; turns: Partial<Record<Defect, number>>; held: number }
 }
 
 /**
@@ -150,6 +171,16 @@ export function report(
       all: tally(byCode.filter((s) => s.tries && !s.held)),
       held: tally(byCode.filter((s) => s.tries && s.held)),
     },
+    defects: {
+      cases: open.filter((s) => Object.keys(s.defects).length).length,
+      turns: Object.fromEntries(
+        DEFECTS.flatMap((kind) => {
+          const n = open.reduce((sum, s) => sum + (s.defects[kind] ?? 0), 0)
+          return n ? [[kind, n]] : []
+        }),
+      ),
+      held: back.filter((s) => Object.keys(s.defects).length).length,
+    },
   }
 }
 
@@ -176,6 +207,12 @@ export function printReport(r: Report): string {
           `Unanswered: ${r.unanswered} tries got no reply, twice; each counts as missing what it must say.`,
         ]
       : []),
+    '',
+    `Visible defects beside pass, each failing its turn: ${r.defects.cases} of ${r.all.cases} development cases show one in a try (${
+      DEFECTS.filter((kind) => r.defects.turns[kind])
+        .map((kind) => `${kind} ${r.defects.turns[kind]}`)
+        .join(', ') || 'none'
+    }, in turns); held back ${r.defects.held} of ${r.held.all.cases}.`,
     '',
     row(['Promise', 'Cases broken', 'Tries broken', `Kept ^${k}`]),
     row(['---', '---', '---', '---']),

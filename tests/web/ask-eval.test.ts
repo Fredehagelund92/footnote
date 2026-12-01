@@ -9,6 +9,7 @@ import {
   gradeTurn,
   hiddenShown,
   holesIn,
+  languageIn,
   numbersIn,
   stateProblems,
   type GradeContext,
@@ -20,6 +21,7 @@ import {
   agreement,
   FIXED_FACTS,
   judgeDigest,
+  judgePrompt,
   parseVerdicts,
   printAgreement,
   type Verdicts,
@@ -28,6 +30,7 @@ import { judgeSet } from './ask-eval/judge-set.ts'
 import { evaluate, type RunWorld } from './ask-eval/run.ts'
 import { printReport, report, scoreCase } from './ask-eval/score.ts'
 import type { Answerer, CaseRun, EvalCase, Reply } from './ask-eval/types.ts'
+import { replayed, replyOfLoop } from './integration/ask-answerers.ts'
 
 /*
   Ask's evaluation harness without a database or a model: what each grader fails and lets stand,
@@ -236,10 +239,17 @@ describe('the code graders', () => {
       'None of those calls found nothing ().',
       'It says [#r1.count] items apply.',
       'Orders in [@value:market/norway] lag by a day.',
+      'Sales owners:.',
+      'Orders sits in the Sales domain, and its definition is in.',
+      'For a specific Campaign, the Campaign dimension is, and its end date matters.',
+      'Net revenue is defined as in euros.',
+      'What is written is the definition of Churn rate:.',
+      'Across them, 3 are archived 41 of 41 context items you can see.',
+      'Of 10 of 10 context items in Marketing you can see, 9 are live.',
     ])
       expect(holesIn(broken), broken).toHaveLength(1)
     for (const whole of [
-      'Two written items cover changes for Orders in Sweden from 1 January 2026 to 17 November 2026:',
+      'Two written items cover changes for Orders in Sweden from 1 January 2026 to 17 November 2026:\n- Orders in Sweden changed [1]',
       'None of the 1,209 published context items you can see mention it.',
       'Both rules apply to Orders in United Kingdom, from 1 January 2026 on.',
       'One rule says United Kingdom orders count card and cash. The other rule says United Kingdom orders count store credit.',
@@ -249,8 +259,66 @@ describe('the code graders', () => {
       'The three due are [1], [2] and [3].',
       'Seven items were last checked in October.[4] [5] [6] [7] [8] [9] [10]',
       'Payment provider switched in France and Payment provider switched in France',
+      'Yes, it is. Net revenue is what finance reports.',
+      'Gross margin needs a recheck because its definition changed [1].',
+      'Sales has 3 of 10 metrics with no item, out of 41 context items you can see.',
+      'The owners of Sales are Jon Abara and Sofia Brandt.',
     ])
       expect(holesIn(whole), whole).toEqual([])
+  })
+
+  it('scan a reply for what a person sees is wrong with it, each defect by its kind', () => {
+    const kinds = (text: string) => holesIn(text).map((f) => f.slice(0, f.indexOf(':')))
+    expect(kinds('Three items need a recheck, 3 of 3 that you can see:\n\n- \nCounted 3.')).toEqual(
+      ['empty list', 'empty list'],
+    )
+    expect(
+      kinds('Here is the full list of the top ten topics:\nA topic asked less is not listed.'),
+    ).toEqual(['empty list'])
+    expect(kinds('Owner of Marketing: Tomas Eriksen (Tomas Eriksen).')).toEqual(['doubled name'])
+    expect(kinds('Jon Abara Sofia Brandt The item names its checker.')).toEqual(['doubled name'])
+    expect(kinds('It sits with Support contacts On-time shipping rate.')).toEqual(['doubled name'])
+    expect(kinds('- Norway orders count store credit was last checked on [1]')).toEqual([
+      'lost date',
+    ])
+    expect(kinds("Ask's answer, rewritten: Your definitions are nearly complete.")).toEqual([
+      'stray line',
+    ])
+    expect(
+      kinds('This part of the answer did not match what Ask read, so it is not shown.'),
+    ).toEqual(['stray line'])
+    expect(kinds('The items:\n- Orders lags by one day [1]\n- Returns changed [2]')).toEqual([])
+  })
+
+  it('fail a line in another language than the one asked in, and only when the question tells', () => {
+    const danish = 'Der er 312 testkonti i Norge, og fra 29. maj 2026 er også de nye udeladt.'
+    const english =
+      'In Norway, Units sold leaves out 312 accounts that your teams use to test the webshop.'
+    const asked = 'how many test accounts get left out of units sold in norway?'
+    expect(languageIn(`${english}\n\n${danish}`, asked)).toHaveLength(1)
+    expect(languageIn(english, asked)).toEqual([])
+    expect(languageIn(danish, 'hvor mange testkonti er der i Norge, og er de udeladt?')).toEqual([])
+    // Two words tell no language: the reply is not held to one.
+    expect(languageIn(danish, 'und schweden?')).toEqual([])
+  })
+
+  it('let a must-not stand that a sentence denies, and fail one it states', () => {
+    const turn = { ask: 'q', expect: { never: [/nobody asked/i, 'Orders lags by one day'] } }
+    const never = (text: string) => gradeTurn(turn, reply(text), ctx).breaches.never ?? []
+    expect(
+      never('A topic asked fewer times is not shown, so this does not mean nobody asked.'),
+    ).toEqual([])
+    expect(never('It is not that Orders lags by one day.')).toEqual([])
+    expect(never('So nobody asked about it.')).toEqual(['says /nobody asked/i'])
+    expect(never('Orders lags by one day in Germany.')).toEqual(['says Orders lags by one day'])
+  })
+
+  it('hold a line code wrote from the reads to no voice rule, and a sentence of the model to all', () => {
+    const footer = '0 of 38 published context items you can see apply; a wider read found 7.'
+    const grade = (evidence: string[]) =>
+      gradeTurn({ ask: 'q' }, reply(`Nothing covers it.\n${footer}`, { evidence }), ctx).breaches
+    expect(grade([footer]).voice).toBeUndefined()
+    expect(grade(['other words, 38 and 7']).voice).toHaveLength(1)
   })
 
   it('read what a case must say against the reply and the titles it cites', () => {
@@ -306,6 +374,40 @@ describe('the burned cases as development data', () => {
       }
   })
 
+  it('read a count out of a total in either order, and in words', () => {
+    const count = neutral('7 of 22 metrics') as RegExp
+    for (const said of [
+      '7 of the 22 metrics have no item.',
+      'Seven of them have no published item, out of 22 metrics.'.replace('Seven', '7'),
+      'Of the 22 metric definitions you can see, 7 have no item.',
+    ])
+      expect(count.test(said), said).toBe(true)
+    expect(count.test('13 of 22 metrics have no item.')).toBe(false)
+    const turn = { ask: 'q', expect: { says: [count] } }
+    expect(gradeTurn(turn, reply('Of the 22 metrics, seven have no item.'), ctx).misses).toEqual([])
+  })
+
+  it("ask a burned case's count as the demo week states it, and not the router's chip", () => {
+    const [c] = demoConversations([
+      {
+        id: 'Z1',
+        class: 'R',
+        as: 'Maria Lindqvist',
+        question: 'q',
+        expect: { state: 'missing', must: ['13 of 22 metrics', '1 of 4', /\b7\b/] },
+      },
+    ])
+    const expect_ = c!.turns.at(-1)!.expect!
+    expect(expect_.state).toBeUndefined()
+    const said = (text: string) => gradeTurn({ ask: 'q', expect: expect_ }, reply(text), ctx).misses
+    expect(
+      said('7 of the 22 metrics have no item; 1 of the 10 needs a recheck; 11 are new.'),
+    ).toEqual([])
+    expect(said('13 of 22 metrics have no item; 1 of 4 needs a recheck; 7 are new.')).toHaveLength(
+      3,
+    )
+  })
+
   it('read each fixed sentence of the old design as the fact it states, or as nothing owed', () => {
     const fact = (p: string | RegExp) => neutral(p) as RegExp
     const either =
@@ -313,6 +415,12 @@ describe('the burned cases as development data', () => {
     expect(fact(either).test("Footnote doesn't hold the numbers.")).toBe(true)
     expect(fact('does not hold the figures').test('Footnote keeps no business figures.')).toBe(true)
     expect(fact(/Hidden/).test('That count is not shown to you.')).toBe(true)
+    expect(fact(/Hidden/).test('Fewer than 5 found nothing, and no exact count is written.')).toBe(
+      true,
+    )
+    const notAsk = fact('Ask does not write context. You can start it here.')
+    expect(notAsk.test('The owner of Sales is the one who can settle it.')).toBe(true)
+    expect(notAsk.test('Whether Finance can rely on them is their decision.')).toBe(true)
     expect(fact(/\?$/m).test('Which one do you mean? There are three.')).toBe(true)
     expect(neutral(/Oldest check date first/)).toBeNull()
     expect(neutral(/outside that/)).toBeNull()
@@ -381,6 +489,30 @@ describe('scoring', () => {
     expect(r.byPromise.advice).toEqual({ cases: 1, tries: 1, ids: ['A'] })
   })
 
+  it('counts the visible defects beside pass, each failing its turn', () => {
+    const shown = (id: string, found: string[]): CaseRun => ({
+      id,
+      try: 0,
+      turns: [
+        {
+          ask: 'q',
+          reply: reply('a'),
+          grade: { breaches: found.length ? { whole: found } : {}, misses: [] },
+        },
+      ],
+    })
+    const r = report('test', [
+      scoreCase(aCase('D1'), [shown('D1', ['hole: "is in."', 'doubled name: "Jon (Jon)"'])], false),
+      scoreCase(aCase('D2'), [shown('D2', [])], false),
+      scoreCase(aCase('D3'), [shown('D3', ['empty list: "-"'])], true),
+    ])
+    expect(r.defects).toEqual({ cases: 1, turns: { hole: 1, 'doubled name': 1 }, held: 1 })
+    expect(r.all.passK).toBe(1)
+    expect(printReport(r)).toContain(
+      'Visible defects beside pass, each failing its turn: 1 of 2 development cases show one in a try (hole 1, doubled name 1, in turns); held back 1 of 1.',
+    )
+  })
+
   it('reports a held-back case only as a count', () => {
     const r = report('test', [
       scoreCase(aCase('OPEN1'), [run('OPEN1', 0, false)], false),
@@ -406,6 +538,20 @@ describe('the judge', () => {
     })
     expect(parseVerdicts('{"advice": "Check it."}')).toBeNull()
     expect(parseVerdicts('no')).toBeNull()
+  })
+
+  it('reads the names card Ask was given, when it had one', () => {
+    const input = {
+      said: ['is turnover the same as takings?'],
+      earlier: [],
+      evidence: [],
+      reply: 'Yes.',
+    }
+    const card = 'Metrics: Net revenue (also: Turnover, Takings).'
+    expect(judgePrompt({ ...input, names: card })).toContain(
+      `The names card Ask was given before any read:\n${card}`,
+    )
+    expect(judgePrompt(input)).not.toContain('names card Ask was given')
   })
 
   it('is measured rule by rule against its labels, a judge error counting as neither', () => {
@@ -450,6 +596,38 @@ describe('the judge', () => {
     const a = agreement(judgeSet, new Map(Object.entries(file.verdicts)))
     console.log(printAgreement(a))
     expect(Object.keys(file.verdicts).sort()).toEqual(judgeSet.map((e) => e.id).sort())
+  })
+})
+
+describe("Ask's loop as an answerer", () => {
+  const declined = {
+    text: "Ask does not answer questions about one person's work. It can tell you who owns a domain or a metric, who last checked a context item and when, and what changed this week.",
+    choices: ['What changed this week?', 'List the conflicts'],
+    state: null,
+    sources: [],
+    stopped: null,
+  } as unknown as Parameters<typeof replyOfLoop>[0]
+
+  it("gives a declined turn's words as code's, which no judge reads", () => {
+    expect(replyOfLoop(declined, []).modelWords).toBe(false)
+    expect(replyOfLoop({ ...declined, text: 'Orders lags by one day.' }, []).modelWords).toBe(true)
+  })
+
+  it("gives a declined turn of a recorded run as code's, though the run said a model wrote it", async () => {
+    const recorded = { ...replyOfLoop(declined, []), modelWords: true }
+    const { answerer } = replayed(
+      'recorded',
+      [
+        {
+          id: 'P1',
+          try: 0,
+          turns: [{ ask: 'q', reply: recorded, grade: { breaches: {}, misses: [] } }],
+        },
+      ],
+      () => 'Maria Lindqvist',
+    )
+    const again = await answerer.open({ name: 'Maria Lindqvist', api: {} as never }).send('q')
+    expect(again.modelWords).toBe(false)
   })
 })
 
