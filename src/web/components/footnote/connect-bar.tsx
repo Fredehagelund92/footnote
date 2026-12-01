@@ -119,8 +119,22 @@ function Bar({ address, className }: { address: string; className?: string }) {
                 <Button variant="ghost" aria-label={`Your AI: ${chosen.name}`} className="px-2" />
               }
             >
-              {LOGOS[client] && <ToolLogo c={{ logo: LOGOS[client] }} size="sm" />}
-              {chosen.name}
+              {/* Every agent shares the button's place, so the bar keeps one height whichever is chosen. */}
+              <span className="grid">
+                {CLIENTS.map((c) => (
+                  <span
+                    key={c.id}
+                    aria-hidden={c.id !== client || undefined}
+                    className={cn(
+                      'col-start-1 row-start-1 flex items-center gap-1.5',
+                      c.id !== client && 'invisible',
+                    )}
+                  >
+                    {LOGOS[c.id] && <ToolLogo c={{ logo: LOGOS[c.id] }} size="sm" />}
+                    {c.name}
+                  </span>
+                ))}
+              </span>
               <ChevronDownIcon aria-hidden className="size-3.5 opacity-60" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
@@ -141,7 +155,22 @@ function Bar({ address, className }: { address: string; className?: string }) {
           </DropdownMenu>
           <Button variant="outline" onClick={copy}>
             <CopiedIcon copied={copied} data-icon="inline-start" />
-            {copied ? 'Copied' : chosen.copies === 'prompt' ? 'Copy prompt' : 'Copy address'}
+            <span className="grid">
+              {['Copy prompt', 'Copy address', 'Copied'].map((label) => {
+                const shown =
+                  label ===
+                  (copied ? 'Copied' : chosen.copies === 'prompt' ? 'Copy prompt' : 'Copy address')
+                return (
+                  <span
+                    key={label}
+                    aria-hidden={!shown || undefined}
+                    className={cn('col-start-1 row-start-1', !shown && 'invisible')}
+                  >
+                    {label}
+                  </span>
+                )
+              })}
+            </span>
           </Button>
           {stalled && (
             <Button variant="ghost" onClick={() => open('connect')}>
