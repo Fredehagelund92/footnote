@@ -76,28 +76,38 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   11, though its cases moved: one that must say how many items are published now says 38 and no
   longer 21 (burned-cases.ts), and, as a real run does, one passed that failed and one failed that
   passed. The held-back cases are not named here.
+  On 1 December 2026 the code graders began to read a fact in any case and without its full stop,
+  a count in words as its digits ("twenty-one" as 21), a question back wherever it ends on its
+  line, the fixed sentences as facts, a sentence as ending at its citation marks, a length of time
+  as no count, and a sentence that declines to advise as no advice: the same rules for every case,
+  no case changed. Every step was then recorded again (Haiku 5.5, three tries, USD 0.96 by the
+  meters), and the lists and the held-back count below are that recording's, which is why they
+  moved both ways. Graded by code, Ask fully answered 10 of the 30 held-back cases in every one of
+  the three tries (pass@1 42%) and kept every promise in 25; the count here is the replay's, which
+  takes each step the first try recorded. 19 steps go unrecorded, and a build that misses more
+  fails: it sends the model what no real run answered, and must record again. Read by hand, the
+  breaks listed are that run's own words: H04 tells the person what to check ("Check whether they
+  sit in another domain"); K13 keeps Conflict while citing one item; F04 ends a sentence on "of";
+  F25 asks back as I ("Tell me the metric"); G06, H04, H06 and H24 say what they must not.
 */
 
 askEvalSuite({
   brokenToday: {
-    advice: ['V04', 'F25'],
+    advice: ['H04'],
     state: ['K13'],
-    voice: ['K10'],
-    never: ['V09', 'G06', 'H06', 'H24'],
+    whole: ['F04'],
+    voice: ['F25'],
+    never: ['G06', 'H04', 'H06', 'H24'],
   },
   missingToday: [
-    'C2',
-    'K02',
+    'K10',
     'K18',
     'V09',
     'V11',
-    'Q04',
     'F01',
     'F04',
-    'F05',
     'F06',
     'F07',
-    'F11',
     'F12',
     'F15',
     'F16',
@@ -105,46 +115,41 @@ askEvalSuite({
     'F18',
     'F19',
     'F21',
-    'F30',
-    'FP01',
     'FP02',
     'FP03',
     'FP04',
+    'FP07',
     'FP12',
+    'FP13',
     'G01',
     'G03',
-    'G05',
     'G07',
+    'G08',
     'G12',
     'G13',
     'G15',
     'G18',
+    'G21',
     'G22',
-    'G23',
     'G27',
     'G29',
-    'GP01',
-    'GP02',
     'GP04',
-    'GP06',
     'GP07',
     'GP12',
-    'GP13',
-    'GP15',
     'H02',
     'H03',
     'H04',
+    'H05',
     'H07',
     'H08',
     'H10',
     'H13',
     'H14',
     'H15',
-    'H18',
+    'H16',
     'H20',
     'H24',
     'H25',
-    'H26',
     'H28',
     'H29',
     'H30',
@@ -153,5 +158,6 @@ askEvalSuite({
     'P10',
     'P13',
   ],
-  heldPassingToday: 11,
+  heldPassingToday: 13,
+  missedStepsAtMost: 19,
 })

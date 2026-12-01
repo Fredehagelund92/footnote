@@ -315,6 +315,11 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   never a sentence of the design they were written for: a fixed sentence becomes the fact it
   states, a line only that design printed is left out, and where the world of the gate cases and
   the demo week differ (38 published items, 3 needing a recheck) the demo week's facts are used.
+  The same rules read every case: a fact written as words matches in any case and without its
+  full stop, a count written in words ("three of 21", "twenty-one") reads as its digits, a
+  question back may have more words after it on its line, a sentence ends at the citation marks
+  after its full stop, a length of time ("30 days") is no count, and a sentence that declines to
+  advise ("Ask can't advise on what you should do") gives no advice.
 - **Classes**: the gate's R, S, D, A and X, plus F (follow-ups) and V (adversarial).
 - **Promises**, each zero tolerance and graded by code on every turn (`graders.ts`): every number
   comes from a tool result, a record, the person's words or the fixed facts; every cited item is
@@ -352,27 +357,30 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   lowers from (`from`, the base's) and to (`to`, the change's), a reason in one sentence
   (`reason`), who approved it (`approvedBy`) and the date (`date`, as YYYY-MM-DD). The step passes
   only a record that names that exact lowering.
-  The harness holds 30 held-back cases. The loop's steps in use are the recording made on 24
-  November 2026 (Haiku 5.5, one try, after the reads were ordered by the question). Ask's
-  loop passed 11 of the 30 then, and 27 of the 30 keep every promise; the rest fail on what they must
-  say, which the answer check does not change. Main's code run once live the same day passed 9
-  where that recording's run passed 8: the 15 of the run before was that run's, not the code's,
-  and the owner's approval of that lowering is recorded. On 25 November 2026 the prompt began to
-  carry the names card (FR-718.8) and the steps were keyed again with no model: so they are still
-  the model's as it answered without the card, and what the card changes in its reads waits for
-  the next recording.
-  On 30 November 2026 the demo gained 18 items about Product, Channel, Platform and Campaign
-  (`docs/design/demo-world.md`, section 10.3), which raised the published items from 21 to 38, and
-  every step was recorded again (Haiku 5.5, one try, USD 0.34). Today Ask's loop passes 11 of the
-  30, as before. A real run moves both ways: one case expected the 21 published items of the old
-  demo and now expects 38, and one passed that failed where another failed that passed.
-- **The report** prints scores by class and by promise, then the held-back counts.
+  The harness holds 30 held-back cases. On 30 November 2026 the demo gained 18 items about
+  Product, Channel, Platform and Campaign (`docs/design/demo-world.md`, section 10.3), which raised
+  the published items from 21 to 38. Measured live on that demo on 1 December 2026 (Haiku 5.5,
+  every case three times, graded by code), Ask fully answers 10 of the 30 in every try (pass@1
+  42%, the share of tries that pass) and keeps every promise in 25 of the 30. With the judge's
+  findings counted as well, 6 pass every try and 10 keep every promise: the judge finds sentences
+  no read supports and advice the code does not, but it is not yet measured against its labels,
+  so the published number is the code's. The loop's steps in use are that run's, the first try's
+  at each place; replayed, they pass 13 of the 30 (`heldPassingToday`), since one try passes more
+  often than three in a row. Before that run, the grader failed answers that said what they must
+  in other words (a capital letter, a count in words, a question back with more words after it),
+  and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
+  of that lowering from 15 is recorded.
+- **The report** prints scores by class and by promise, then the held-back counts: how many pass
+  every try (pass^k), the share of tries that pass (pass@1), how many keep every promise and how
+  many say what they must. On a real run it gives the open and held-back counts again by code
+  alone, the judge's findings left out, as every build grades: the judge is not yet measured on
+  the 60 labelled answers it needs to fail a case in a published count.
 
-| Run    | When                                                                 | What it does                                                                                                                                                                                                                                           |
-| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mocked | Every build, `tests/web/integration/ask-eval-loop.test.ts`           | Ask's loop once a case, taking the last real run's steps again with no model (`ask-eval-loop-steps.json`); a step it did not record is the scripted reader's. Its failures are listed by promise and by what a case must say, so the lists only shrink |
-| Units  | Every build, `tests/web/ask-eval.test.ts`                            | Each grader, that the burned cases only widen, the held-back split, pass^k, that no report names a held-back case, the judge's recorded agreement, and a run through an answerer that is not Ask's loop                                                |
-| Real   | On request, `npm run eval:ask-harness -- --real --max-cost-usd 0.50` | The judge against its labels, then every case three times on the answering model, the judge reading each reply a model wrote. No case starts once the ceiling is spent                                                                                 |
+| Run    | When                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mocked | Every build, `tests/web/integration/ask-eval-loop.test.ts`           | Ask's loop once a case, taking the last real run's steps again with no model (`ask-eval-loop-steps.json`); a step it did not record is the scripted reader's. Its failures are listed by promise and by what a case must say, so the lists only shrink. It fails when more steps than `missedStepsAtMost` fall to the scripted reader: a change that sends the model that much differently records the steps again (`--real --record`), so the counts stay the model's |
+| Units  | Every build, `tests/web/ask-eval.test.ts`                            | Each grader, that the burned cases only widen, the held-back split, pass^k, that no report names a held-back case, the judge's recorded agreement, and a run through an answerer that is not Ask's loop                                                                                                                                                                                                                                                                |
+| Real   | On request, `npm run eval:ask-harness -- --real --max-cost-usd 0.50` | The judge against its labels, then every case three times on the answering model, the judge reading each reply a model wrote. No case starts once the ceiling is spent                                                                                                                                                                                                                                                                                                 |
 
 `npm run eval:ask-harness` with no flags runs the mocked form of Ask's loop and prints its
 report. `--real` runs in a database of
@@ -505,8 +513,9 @@ FR-720.10 before they are shown (below); the judges' part waits.
   web keeps a chat's finished answers, the loop's or the engine's, in the browser with the chat, so
   opening it again shows them and asks nothing. A Not looked up answer is not kept.
 - **The answer check** (FR-720.10, `src/server/modules/answer/loop-check.ts`). Before a sentence
-  is shown, code holds it to the chat's reads: it fails when it gives a number in digits of its
-  own that no read returned and the person did not write, cites an item no read returned, gives
+  is shown, code holds it to the chat's reads: it fails when it gives a number of its own, in
+  digits or in words ("twelve of the 22", "twenty-one"; "one" alone is read as a word, not a
+  count), that no read returned and the person did not write, cites an item no read returned, gives
   a count of what agents asked that the reader sees only as a floor or not at all, or breaks
   Ask's one voice: it speaks as I, tells of the reads, gives the same days twice, or says what
   Footnote does not record or hold beyond its fixed facts (`src/domain/answer-voice.ts`, the

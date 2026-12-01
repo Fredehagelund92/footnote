@@ -12,7 +12,9 @@ import {
   A run scored: each case over its k tries, then by class and by promise. A promise is zero
   tolerance, so a case keeps it only when every turn of every try does (pass^k); what a case must
   say is usefulness, reported as pass@1 (the share of tries that said it) and pass^k. The held-back
-  cases are scored the same way and reported only as counts: no id, no question, no reply.
+  cases are scored the same way and reported only as counts: no id, no question, no reply. On a
+  real run the scores are given again by code alone, the judge's findings left out, as every build
+  grades: the judge is not yet measured on enough labels to fail a case in a published count.
 */
 
 export type CaseScore = {
@@ -95,9 +97,19 @@ export type Report = {
   /** Each promise: the cases that broke it in any try, and the tries that did. */
   byPromise: Record<AskPromise, { cases: number; tries: number; ids: string[] }>
   held: { all: Tally; byPromise: Record<AskPromise, number> }
+  /** The same cases graded by code alone, the judge's findings left out: open and held back. */
+  byCode: { all: Tally; held: Tally }
 }
 
-export function report(answerer: string, all: readonly CaseScore[]): Report {
+/**
+ * The scores of the cases, and the same cases graded by code alone where a judge read them
+ * (`report` takes `all` for both when none did).
+ */
+export function report(
+  answerer: string,
+  all: readonly CaseScore[],
+  byCode: readonly CaseScore[] = all,
+): Report {
   // A case a run stopped before (a spending ceiling) is no score at all.
   const scores = all.filter((s) => s.tries)
   const open = scores.filter((s) => !s.held)
@@ -133,6 +145,10 @@ export function report(answerer: string, all: readonly CaseScore[]): Report {
       byPromise: Object.fromEntries(
         PROMISES.map((p) => [p, back.filter((s) => s.broke[p]).length]),
       ) as Record<AskPromise, number>,
+    },
+    byCode: {
+      all: tally(byCode.filter((s) => s.tries && !s.held)),
+      held: tally(byCode.filter((s) => s.tries && s.held)),
     },
   }
 }
@@ -172,10 +188,20 @@ export function printReport(r: Report): string {
       ]),
     ),
     '',
-    `Held back: ${r.held.all.passK} of ${r.held.all.cases} pass every try, ${r.held.all.keptK} keep every promise, ${r.held.all.usefulK} say what they must. Promises broken: ${
+    `Held back: ${held(r.held.all)}. Promises broken: ${
       PROMISES.filter((p) => r.held.byPromise[p])
         .map((p) => `${p} ${r.held.byPromise[p]}`)
         .join(', ') || 'none'
     }.`,
+    ...(JSON.stringify(r.byCode) === JSON.stringify({ all: r.all, held: r.held.all })
+      ? []
+      : [
+          '',
+          `By code alone, the judge's findings left out, as every build grades: development cases ${held(r.byCode.all)}; held back ${held(r.byCode.held)}.`,
+        ]),
   ].join('\n')
 }
+
+/** A tally's counts in words: what passes, keeps every promise and says what it must. */
+const held = (t: Tally) =>
+  `${t.passK} of ${t.cases} pass every try (pass@1 ${pct(t.pass1)}), ${t.keptK} keep every promise, ${t.usefulK} say what they must`
