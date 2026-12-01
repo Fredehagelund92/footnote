@@ -40,6 +40,18 @@ describe('which one', () => {
     expect(whichOne('when did that one end?', five)).toBeNull()
   })
 
+  it('narrows more titles than a question back offers to those the last question was about', () => {
+    const cited = [
+      ...switches,
+      'What to rule out before explaining a jump in Orders',
+      'Spain card outage in October',
+      'Orders lag in Germany',
+    ]
+    const before = 'what do we have on payment provider switches?'
+    expect(whichOne('when did that one end?', cited, before)).toEqual(switches)
+    expect(whichOne('when did that one end?', cited)).toBeNull()
+  })
+
   it('never asks when nothing points at one of them', () => {
     expect(whichOne('when did they end?', switches)).toBeNull()
     expect(whichOne('the france one', switches)).toBeNull()

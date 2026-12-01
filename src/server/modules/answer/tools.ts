@@ -2567,7 +2567,7 @@ const askedInput = z.strictObject({
     .boolean()
     .optional()
     .describe(
-      'Only topics whose calls found no context: those with a count of them first, then those whose count is hidden (fewer than the minimum, which may be none). A topic whose every call found context is left out.',
+      'Only topics whose calls found no context: each with a count of them, and in nothingHidden the topics whose count of them is hidden (fewer than the minimum each, which may be none). A topic whose every call found context is left out.',
     ),
   limit: z.number().int().min(1).max(25).default(10),
 })
@@ -2604,6 +2604,12 @@ const askedOutput = z.object({
    * calls to the 12 topics listed".
    */
   listedAtLeast: z.string(),
+  /**
+   * With found_nothing, the topics whose count of calls that found no context is hidden: fewer
+   * than the minimum each, which may be none. Named apart, with no count beside them, so none is
+   * read as one of theirs.
+   */
+  nothingHidden: z.optional(z.object({ topics: z.array(z.string()), count: z.string() })),
   notListed: z.array(z.string()),
   note: z.string(),
   names: namesSchema,
@@ -2634,21 +2640,21 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
         .join(' '),
     )
   const about = (input.about ?? []).map(keysOf)
-  const rows = asked.rows.filter((r) => {
+  const matching = asked.rows.filter((r) => {
     const named = new Set(
       [...r.scope.metrics, ...Object.values(r.scope.filters).flat()].map(
         (k) => view.familyOf.get(k) ?? k,
       ),
     )
-    return (
-      about.every((keys) => keys.some((k) => named.has(k))) &&
-      // A hidden count is fewer than the minimum, and may be none: kept, said as such, after the
-      // counts shown, so "what keeps finding nothing?" leaves out no topic it may be.
-      (!input.found_nothing || r.nothing === null || r.nothing > 0)
-    )
+    return about.every((keys) => keys.some((k) => named.has(k)))
   })
-  if (input.found_nothing)
-    rows.sort((a, b) => Number(a.nothing === null) - Number(b.nothing === null))
+  // Only a count shown says calls found nothing. A hidden one is fewer than the minimum and may be
+  // none: what keeps finding nothing names those topics too, apart and as such (nothingHidden),
+  // so it leaves out no topic it may be, and gives none of them a count.
+  const rows = input.found_nothing
+    ? matching.filter((r) => r.nothing !== null && r.nothing > 0)
+    : matching
+  const hidden = input.found_nothing ? matching.filter((r) => r.nothing === null) : []
   const nowOf = (scope: ResolvedScope) => {
     const now = answer(view.bundle, { scope }, { today: reads.today, person: true })
     return { stateNow: now.state, itemsNow: now.items.length }
@@ -2684,13 +2690,23 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     // A total names every call, so it is given only for the whole list, as the page gives it.
     total: input.about?.length || input.found_nothing ? null : asked.asked,
     listedAtLeast: listedWords(rows),
-    notListed: about.length && !rows.length ? [(input.about ?? []).join(' in ')] : [],
+    ...(input.found_nothing
+      ? {
+          nothingHidden: {
+            topics: hidden.map((r) => r.title),
+            count: `fewer than ${minimum} calls about each found no context: the count is hidden, and may be none`,
+          },
+        }
+      : {}),
+    notListed:
+      about.length && !rows.length && !hidden.length ? [(input.about ?? []).join(' in ')] : [],
     note: `A topic is listed only when agents asked about it at least ${minimum} times in these days; one asked fewer times, or never, is not listed, and the two read the same. A count with + is a floor: the page shows no more.`,
     names: namesFor(view, {
-      terms: rows
-        .slice(0, input.limit)
-        .flatMap((r) => [...r.scope.metrics, ...Object.values(r.scope.filters).flat()]),
-      areas: rows.slice(0, input.limit).map((r) => r.area),
+      terms: [...rows.slice(0, input.limit), ...hidden].flatMap((r) => [
+        ...r.scope.metrics,
+        ...Object.values(r.scope.filters).flat(),
+      ]),
+      areas: [...rows.slice(0, input.limit), ...hidden].map((r) => r.area),
     }),
     ids: topics.map((t) => t.title),
   }
@@ -3064,7 +3080,7 @@ const definitionsFor = {
   },
   agent_questions: {
     description:
-      "What AI agents asked about in the last 7 full days, as the person's Observability may show it: each topic with its count or a floor such as \"13+\", how many of its calls found no context, in words (a count; none, when every call found context; or fewer than the minimum where the count is hidden, which may be none, so never say such a topic came up empty), and the state a question about it gets now. total is every call of those days, to every topic, and listedAtLeast the listed topics' calls added up: calls, never topics, and never one topic's or one domain's. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.",
+      "What AI agents asked about in the last 7 full days, as the person's Observability may show it: each topic with its count or a floor such as \"13+\", how many of its calls found no context, in words (a count; none, when every call found context; or fewer than the minimum where the count is hidden, which may be none, so never say such a topic came up empty), and the state a question about it gets now. With found_nothing, nothingHidden names the topics whose count of calls that found nothing is hidden: say it of them as it gives it, never with a count. total is every call of those days, to every topic, and listedAtLeast the listed topics' calls added up: calls, never topics, and never one topic's or one domain's. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.",
     input: askedInput,
     output: askedOutput,
   },

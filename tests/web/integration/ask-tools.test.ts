@@ -308,16 +308,18 @@ describe.each(persons)('as %s', (name) => {
       expect(asked.listedAtLeast).toMatch(
         /^(?:at least )?[\d,]+ calls? to the [\d,]+ topics? listed$/,
       )
-      // Topics whose calls found nothing: a count shown first, then a hidden one, which may be
-      // none and is said as fewer than the minimum; never a topic whose every call found context.
+      // Topics whose shown count says calls found nothing, and apart, with no count beside them,
+      // those whose count is hidden: fewer than the minimum, which may be none (FR-614).
       const nothing = await ok(tools, 'agent_questions', { limit: 25, found_nothing: true })
-      const shownFirst = (t: { foundNothing: string }) => Number(!/^[1-9]/.test(t.foundNothing))
       expect(nothing.topics.map((t) => t.title)).toEqual(
-        asked.topics
-          .filter((t) => !t.foundNothing.startsWith('none'))
-          .sort((a, b) => shownFirst(a) - shownFirst(b))
-          .map((t) => t.title),
+        asked.topics.filter((t) => /^[1-9]/.test(t.foundNothing)).map((t) => t.title),
       )
+      expect(nothing.nothingHidden).toEqual({
+        topics: asked.topics
+          .filter((t) => t.foundNothing.startsWith('fewer than'))
+          .map((t) => t.title),
+        count: `fewer than ${asked.minimum} calls about each found no context: the count is hidden, and may be none`,
+      })
     })
   })
 

@@ -878,6 +878,7 @@ export async function* askLoop(
   // whose shape one rule settles is answered as the rule says, and no model is asked.
   const route = routeOf(input.question, {
     cited: citedOf(turns.at(-1), earlier.map(readOf)),
+    ...(turns.length ? { before: turns.at(-1)!.question } : {}),
     people: await reads.people(),
   })
   const shaped = route ? await routedTurn(route, input.question, earlier, reads) : null

@@ -21,20 +21,22 @@ export type Route =
   /** Say Footnote keeps no figures: a ranking by a figure, or a comparison with other companies. */
   | { rule: 'no_figures'; asked: 'ranking' | 'others' }
 
-/** What the rules read beside the question: what the last answer cited, and who is in the workspace. */
+/** What the rules read beside the question: the chat's last turn, and who is in the workspace. */
 export type RouteChat = {
   /**
    * The titles of the context items the chat's last answer cited, in its order; null when the
    * last turn was no answer, or a cited item is not one the reads gave again.
    */
   cited: readonly string[] | null
+  /** The chat's last question, when there is one. */
+  before?: string
   /** The names of the people in the workspace. */
   people: readonly string[]
 }
 
 /** The shape code chooses for a question, or null when the model chooses. */
 export function routeOf(question: string, chat: RouteChat): Route | null {
-  const choices = whichOne(question, chat.cited)
+  const choices = whichOne(question, chat.cited, chat.before)
   if (choices) return { rule: 'which_one', choices }
   if (onePersonsWork(question, chat.people)) return { rule: 'one_persons_work' }
   const name = definitionAsked(question)
@@ -51,15 +53,31 @@ const MOST_CHOICES = 4
 const POINTING = /\b(?:that|this)\s+one\b/i
 /** Words that say nothing about which item is meant. */
 const NO_NARROWING = new Set(
-  'a an the that this one ones it its of in on at to for from and or is was were be been did does do when what which who how why end ended ending start started about there then'.split(
+  'a an the that this one ones it its of in on at to for from and or is was were be been did does do when what which who how why end ended ending start started about there then we our us i me my you your have has had got any anything all written write context item items know tell show give'.split(
     ' ',
   ),
 )
 
+/** A word without the ending its forms differ by: "switches" and "switched" are "switch". */
+const stemOf = (word: string) => (word.length > 4 ? word.replace(/(?:ing|es|ed|s)$/, '') : word)
 const wordsOf = (text: string) =>
   normalizeName(text)
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w.length > 1)
+    .filter((w) => w.length > 1 && !NO_NARROWING.has(w))
+    .map(stemOf)
+
+/** The titles that hold every word of `words` that some titles hold and others do not. */
+function narrowed(titles: readonly string[], words: readonly string[], every = true): string[] {
+  const held = titles.map((t) => new Set(wordsOf(t)))
+  const telling = words.filter((w) => {
+    const holding = held.filter((h) => h.has(w)).length
+    return holding > 0 && holding < titles.length
+  })
+  if (!telling.length) return [...titles]
+  return titles.filter((_, i) =>
+    every ? telling.every((w) => held[i]!.has(w)) : telling.some((w) => held[i]!.has(w)),
+  )
+}
 
 /**
  * Rule `which_one`: after an answer that cited several items, "that one" points at one of them
@@ -67,17 +85,18 @@ const wordsOf = (text: string) =>
  * model, told to answer a follow-up the chat settles, answered about all of them or picked one;
  * the chat does not settle it, so code asks which, with the items' titles as the choices. A word
  * of the question that some titles hold and others do not narrows the choices to those that hold
- * it, and one only one title holds settles it: the model answers. Null when it does not apply.
+ * it, and one only one title holds settles it: the model answers. More titles than a question
+ * back offers are narrowed to those the last question was about ("what do we have on payment
+ * provider switches?" cited a guide beside the switches). Null when it does not apply.
  */
-export function whichOne(question: string, cited: readonly string[] | null): string[] | null {
+export function whichOne(
+  question: string,
+  cited: readonly string[] | null,
+  before = '',
+): string[] | null {
   if (!cited || cited.length < 2 || !POINTING.test(question)) return null
-  const titles = [...new Set(cited)]
-  const held = titles.map((t) => new Set(wordsOf(t)))
-  const narrowing = wordsOf(question).filter((w) => {
-    const holding = held.filter((h) => h.has(w)).length
-    return !NO_NARROWING.has(w) && holding > 0 && holding < titles.length
-  })
-  const left = titles.filter((_, i) => narrowing.every((w) => held[i]!.has(w)))
+  let left = narrowed([...new Set(cited)], wordsOf(question))
+  if (left.length > MOST_CHOICES) left = narrowed(left, wordsOf(before), false)
   return left.length >= 2 && left.length <= MOST_CHOICES ? left : null
 }
 
