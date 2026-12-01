@@ -297,7 +297,11 @@
   pointer-events: none;
 }
 
+/* The moving rows go under any other picture, whatever order the transition drew them in: a row
+   that comes into sight with the move has a picture of the new list only, drawn after every
+   picture of the old one, so its title would paint over an open menu (components/ui). */
 ::view-transition-group(.move) {
+  z-index: -1;
   animation-duration: var(--dur-3);
   animation-timing-function: var(--ease-move);
 }

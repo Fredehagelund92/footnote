@@ -42,6 +42,9 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
+          // Takes a picture of its own in a view transition, drawn over the moving rows', so rows
+          // moving under an open popover never paint over it (a pick in Overview's filters).
+          style={{ viewTransitionName: 'match-element' }}
           className={cn(
             'z-overlay flex w-72 origin-(--transform-origin) pop-motion flex-col gap-2.5 rounded-frame bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden',
             className,
