@@ -1,28 +1,39 @@
 ---
 title: What it is
-line: The loop in one picture, and a glossary of its words, one line each, with the page that explains it.
+line: What it does in two pictures, who it is for, what you can count on, and a glossary of its words, one line each.
 group: Get started
 order: 1
-minutes: 4
-reviewed: 2026-11-30
+minutes: 5
+reviewed: 2026-12-01
 ---
 
-This is where the people who know why a number moved write it down, and its owner checks it.
+Your team writes down why a number moved, its owner checks it, and AI agents answer with it instead of guessing.
 
-![The loop. A person writes down why a number moved. The owner checks and publishes it. An agent asks with get_context and reads what applies, and the answer starts with its line, such as Checked. When nothing is written, the answer says Not found, and the question comes back to the owner as a card in the Inbox, under Nothing written yet.](../images/docs/loop-light.svg)
+![An example of an agent answering the same question twice: How did orders in Norway change in October 2026? On its own, it guesses: This may reflect weaker marketing performance. With checked context, the answer starts with Checked: a new customs rule stopped all online sales to Norway from 4 August, so orders there fell to almost nothing. Under it is the note it read: written by Maria Lindqvist, and checked by Jon Abara, owner of Sales.](../images/docs/what-it-does-light.svg)
 
-## Overview
+> **Try it on your own computer.** [Run the demo](https://getfootnote.vercel.app/docs/try-the-demo/) with Docker, then [try its two questions](https://getfootnote.vercel.app/docs/try-the-demo/#ask-the-question). One answer comes back Checked, and one comes back Not found.
 
-The owner is the person who publishes and checks the context of that part of the business, such as Sales. When someone asks an AI agent about the number, the answer says who checked it and when. When nothing is written down, the answer says so instead of guessing.
+## Who it is for
 
-## The loop
+| For                                                      | What it gives them                                                                       | Start with                              |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------- |
+| People who own a number, in sales, finance or marketing  | You write down once why it moved. Agents answer with your words, checked by you.         | [Write context](write-context.md)       |
+| People who ask about numbers, in Ask or through an agent | Each answer says how far to trust it, and which owner checked it and when.               | [Ask](ask-a-question.md)                |
+| Data leads who run the definitions and the agents        | It reads your metric names from where they are defined, and keeps no numbers of its own. | [Connect an agent](connect-an-agent.md) |
 
-1. A person writes down why a number moved, as a context item: a short note about the number.
-2. The owner of that part of the business checks it and publishes it.
-3. An agent, or a person in Ask, asks about the number and reads what applies.
-4. The answer starts with a line that says how far to trust it, such as Checked.
+## How it works
 
-When nothing is written, the answer says so, and the question comes back to the owner as a card in the [Inbox](inbox.md). The loop starts again from step 1.
+![How it works, in four steps. 1: a person writes down why a number moved, as a short note. 2: the owner checks and publishes it, with a date to check it again. 3: an agent asks, and the answer starts with its line, such as Checked. 4: when nothing is written, the answer says Not found, and the question goes back to the owner's Inbox, so someone writes it down.](../images/docs/how-it-works-light.svg)
+
+The note is a context item: what happened, where it applies, from when, and who checked it. Here is the one the agent read above, as its page shows it.
+
+![The context item Online sales to Norway stopped on 4 August 2026, as its page shows it. A label, Who checked it, and when, marks the line at its foot: Sales, owned by Jon Abara and Sofia Brandt, checked 3 Oct 2026.](../images/docs/hub-context-light.webp)
+
+## What you can count on
+
+- Agents read only what an owner has published. See [Domains and owners](domains-and-owners.md#owners).
+- Every answer starts with how far to trust it, such as Checked or Not found. See [Answer lines](answer-lines.md).
+- When nothing is written, the answer says so instead of guessing, and the question comes back to the owner in the [Inbox](inbox.md). See [Nothing written yet](when-nothing-is-written-yet.md).
 
 ## The words
 
@@ -146,5 +157,6 @@ Read more in [What to put in it](write-context.md#what-to-put-in-it).
 
 ## Where to go next
 
+- To see it answer, [run the demo](https://getfootnote.vercel.app/docs/try-the-demo/) and try its two questions.
 - To start with your own metrics, [set up your workspace](set-up-your-workspace.md).
 - To ask a question, open [Ask](ask-a-question.md).

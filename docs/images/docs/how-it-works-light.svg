@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 427" width="720" height="427" role="img" aria-labelledby="title desc">
+  <title id="title">How it works</title>
+  <desc id="desc">The loop, in four steps. 1: a person writes down why a number moved, as a short note. 2: the owner checks and publishes it, with a date to check it again. 3: an agent asks and reads what applies, and the answer starts with its line, such as Checked. 4: when nothing is written, the answer says Not found, and the question comes back to the owner in the Inbox, so someone writes it down.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .box { fill: #f4f5f6; stroke: #d3d4d5; stroke-width: 1.5; }
+    .card { fill: #ffffff; stroke: #d3d4d5; stroke-width: 1.5; }
+    .ok { fill: #e8f2ed; stroke: #16794c; stroke-width: 1.5; }
+    .warn { fill: #ffffff; stroke: #656b74; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .rule { fill: none; stroke: #d3d4d5; stroke-width: 1.5; }
+    .line { fill: none; stroke: #656b74; stroke-width: 1.5; }
+    .back { fill: none; stroke: #656b74; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .head { fill: #656b74; }
+    .num { fill: #eaeff8; }
+    .chip { fill: none; stroke: #d3d4d5; stroke-width: 1.5; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #101113; }
+    .t { font-size: 17px; font-weight: 600; }
+    .s { font-size: 15px; fill: #2f3338; }
+    .l { font-size: 14px; fill: #5a6069; }
+    .n { font-size: 13px; font-weight: 600; fill: #2c5dbd; }
+    .okt { font-size: 15px; font-weight: 600; fill: #16794c; }
+    .okmark { fill: none; stroke: #16794c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .q { font-size: 16px; }
+    .a { font-size: 18px; }
+    .guess { font-size: 17px; fill: #5a6069; }
+    .strike { fill: none; stroke: #be2f37; stroke-width: 1.5; }
+    .fn { font-size: 12px; font-weight: 600; fill: #2c5dbd; }
+    .nt { font-size: 16px; font-weight: 600; }
+    .tag { font-size: 13px; fill: #2f3338; }
+    .who { font-size: 15px; fill: #5a6069; }
+    .name { fill: #101113; }
+    .face { font-size: 10px; font-weight: 700; fill: #ffffff; }
+  </style>
+  <rect class="bg" width="720" height="427"/>
+  <g transform="scale(1.285714)">
+<rect class="box" x="24" y="24" width="236" height="112" rx="12"/>
+<rect class="num" x="40" y="40" width="22" height="22" rx="6"/>
+<text class="n" x="51" y="55.5" text-anchor="middle">1</text>
+<text class="t" x="72" y="57">A person writes</text>
+<text class="s" x="40" y="88">why a number moved, as</text>
+<text class="s" x="40" y="110">a short note about it</text>
+<rect class="box" x="300" y="24" width="236" height="112" rx="12"/>
+<rect class="num" x="316" y="40" width="22" height="22" rx="6"/>
+<text class="n" x="327" y="55.5" text-anchor="middle">2</text>
+<text class="t" x="348" y="57">The owner checks</text>
+<text class="s" x="316" y="88">and publishes it, with a</text>
+<text class="s" x="316" y="110">date to check it again</text>
+<rect class="ok" x="300" y="184" width="236" height="124" rx="12"/>
+<rect class="num" x="316" y="200" width="22" height="22" rx="6"/>
+<text class="n" x="327" y="215.5" text-anchor="middle">3</text>
+<text class="t" x="348" y="217">An agent asks</text>
+<text class="s" x="316" y="248">and the answer starts with</text>
+<rect class="ok" x="316" y="262" width="104" height="30" rx="8"/>
+<circle class="okmark" cx="335" cy="277" r="7"/><path class="okmark" d="M331.5 277.2 L334 279.6 L338.6 274.6"/>
+<text class="okt" x="349" y="282.5">Checked</text>
+<rect class="warn" x="24" y="184" width="236" height="124" rx="12"/>
+<rect class="num" x="40" y="200" width="22" height="22" rx="6"/>
+<text class="n" x="51" y="215.5" text-anchor="middle">4</text>
+<text class="t" x="72" y="217">Nothing is written</text>
+<text class="s" x="40" y="248">The answer says Not found,</text>
+<text class="s" x="40" y="270">and the question goes</text>
+<text class="s" x="40" y="292">back to the owner’s Inbox</text>
+<path class="line" d="M260 80 H289"/><path class="head" d="M298 80 L289 75 L289 85 Z"/>
+<path class="line" d="M418 136 V173"/><path class="head" d="M418 182 L413 173 L423 173 Z"/>
+<path class="back" d="M300 246 H271"/><path class="head" d="M262 246 L271 241 L271 251 Z"/>
+<path class="back" d="M142 184 V147"/><path class="head" d="M142 138 L137 147 L147 147 Z"/>
+  </g>
+</svg>

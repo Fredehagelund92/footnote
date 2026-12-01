@@ -32,6 +32,43 @@ test('the home opens with what it is, Try the demo, and four doors, on the first
   }
 })
 
+test('What it is shows what it does and the way to the demo on the first screen, and on a phone', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/docs/what-it-is/')
+    const main = page.locator('main')
+    // The two answers to one question, in the reader's theme: one file shows, the other is hidden.
+    const answers = main.getByRole('img', { name: /^An example of an agent answering/ })
+    await expect(answers).toHaveCount(1)
+    await expect(answers).toBeVisible()
+    const top = (await answers.boundingBox())!
+    expect(top.y, 'the picture starts on the first screen').toBeLessThan(viewport.height)
+    expect(top.x + top.width).toBeLessThanOrEqual(viewport.width)
+    const note = main.getByRole('note').filter({ hasText: 'Try it on your own computer.' })
+    for (const [name, hash] of [
+      ['Run the demo', ''],
+      ['try its two questions', '#ask-the-question'],
+    ])
+      await expect(note.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        new RegExp(`/docs/try-the-demo/${hash}$`),
+      )
+    await expect(main.getByRole('img', { name: /^How it works, in four steps/ })).toHaveCount(1)
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+      'Who it is for',
+      'How it works',
+      'What you can count on',
+      'The words',
+      'Where to go next',
+    ])
+  }
+})
+
 test("the sidebar shows each of the app's places as one row, and its pages while one is read", async ({
   page,
 }) => {

@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 /*
   The docs on the built site: no dot ground on any page, the home's nor a reading page's, a table
-  that keeps the width of the page, and screenshot baselines of the home. As with the landing page (e2e/landing.spec.ts), each platform
+  that keeps the width of the page, and screenshot baselines of the home and of the first screen of
+  What it is, the first page a newcomer reads. As with the landing page (e2e/landing.spec.ts), each platform
   keeps its own baselines, and one with none skips them:
   `npm run test:smoke -- e2e/docs-home.spec.ts --update-snapshots` writes them.
 */
@@ -45,11 +46,18 @@ test('a table is as wide as the page, in a box the keyboard can reach', async ({
 })
 
 const shots = [
-  { name: 'docs-home-1440-light', viewport: { width: 1440, height: 900 }, theme: 'light' },
-  { name: 'docs-home-1440-dark', viewport: { width: 1440, height: 900 }, theme: 'dark' },
-  { name: 'docs-home-390-light', viewport: { width: 390, height: 844 }, theme: 'light' },
-  { name: 'docs-home-390-dark', viewport: { width: 390, height: 844 }, theme: 'dark' },
-] as const
+  ['docs-home', '/docs/'],
+  ['what-it-is', '/docs/what-it-is/'],
+].flatMap(([page, path]) =>
+  [1440, 390].flatMap((width) =>
+    themes.map((theme) => ({
+      name: `${page}-${width}-${theme}`,
+      path: path!,
+      viewport: { width, height: width === 1440 ? 900 : 844 },
+      theme,
+    })),
+  ),
+)
 
 test.describe('screenshots', () => {
   for (const shot of shots)
@@ -61,7 +69,7 @@ test.describe('screenshots', () => {
         `No baseline of ${file} for ${process.platform} yet: write one with --update-snapshots`,
       )
       await page.setViewportSize(shot.viewport)
-      await open(page, '/docs/', shot.theme)
+      await open(page, shot.path, shot.theme)
       await expect(page).toHaveScreenshot(file, { caret: 'hide', maxDiffPixelRatio: 0.01 })
     })
 })
