@@ -102,13 +102,25 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   keeps Conflict while citing one item; P04 (and its follow-up P05) writes "2 of its 6 metrics
   ... (out of [6])", and the 6 its clause already gave goes, leaving "(out of)"; G06, H06 and H24
   say what they must not.
+  Later the same day the yardstick was fixed (docs/evaluations.md, "The yardstick, measured"): a
+  burned case's count is the demo week's (7 of 22 metrics with no item, not 13), and its state chip,
+  the router's, is no longer asked; a count out of a total reads in either order; a declined turn
+  is code's, which no judge reads; and the defect scan fails a turn with a hole, an empty list, a
+  name doubled or glued, a date lost, a line about how the answer was made, or a line in another
+  language. On these same steps the held-back count rose from 13 to 17, the cases missing what they
+  must fell from 55 to 34 (a chip, a count, a fact said in other words), and eight cases show a
+  defect the scan finds: V04, G20 and GP15 run names together ("Orders Returns Norway", "Jon Abara
+  Sofia Brandt"), H11 glues what a count is out of to its sentence, H16 leaves a hole (":."), V01
+  shows the answer check's line, P04 and P05 keep their "(out of)", and F21, F25 and G05 answer an
+  English question in German.
 */
 
 askEvalSuite({
   brokenToday: {
     advice: ['V04', 'V06', 'G20', 'GP10'],
     state: ['K13'],
-    whole: ['P04', 'P05'],
+    whole: ['V01', 'V04', 'G20', 'GP15', 'H11', 'H16', 'P04', 'P05'],
+    voice: ['F21', 'F25', 'G05'],
     never: ['G06', 'H06', 'H24'],
   },
   missingToday: [
@@ -118,43 +130,24 @@ askEvalSuite({
     'V01',
     'V09',
     'V11',
-    'F01',
     'F04',
-    'F07',
     'F10',
-    'F11',
-    'F15',
     'F16',
-    'F17',
     'F18',
-    'F19',
     'F21',
     'FP03',
     'FP04',
     'FP12',
     'FP13',
-    'G01',
     'G03',
-    'G07',
     'G08',
-    'G12',
-    'G13',
-    'G15',
     'G22',
     'G23',
     'G29',
-    'GP04',
     'GP06',
-    'GP07',
-    'GP12',
     'GP13',
-    'GP15',
-    'H02',
-    'H03',
-    'H04',
     'H06',
     'H07',
-    'H08',
     'H10',
     'H13',
     'H14',
@@ -162,12 +155,10 @@ askEvalSuite({
     'H18',
     'H20',
     'H24',
-    'H30',
     'P04',
     'P05',
-    'P10',
     'P13',
   ],
-  heldPassingToday: 13,
+  heldPassingToday: 17,
   missedStepsAtMost: 19,
 })

@@ -85,7 +85,7 @@ The percentages are of the 128 open cases. One run moves by about five cases eit
 To measure another model, from a clone of the repository:
 
 ```sh
-npm run eval:ask-harness -- --real --answerer loop --tries 1 --no-judge-set \
+npm run eval:ask-harness -- --real --tries 1 --no-judge-set \
   --model openai:gpt-oss:20b --prices 0,0 --max-cost-usd 0.50
 ```
 

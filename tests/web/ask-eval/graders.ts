@@ -1,4 +1,4 @@
-import { domains } from '@/api/mock/data/world'
+import { domains, metrics, people } from '@/api/mock/data/world'
 import type { Fact } from '@/model/items'
 import { voiceBreak } from '../../../src/domain/answer-voice.ts'
 import { productNameFrom } from '../../../src/domain/brand.ts'
@@ -142,6 +142,33 @@ const matches = (text: string, p: Pattern) =>
   typeof p === 'string'
     ? text.toLowerCase().includes(p.toLowerCase().replace(/\.$/, ''))
     : new RegExp(p.source, p.flags).test(text) || new RegExp(p.source, p.flags).test(inDigits(text))
+
+/** Words that deny what follows them: "this does not mean nobody asked". */
+const DENIES = /\b(?:not|never|no|nor|cannot)\b|n't\b/i
+
+/**
+ * Whether some words state what a must-not names: once anywhere it is not denied, so "this does
+ * not mean nobody asked" does not say that nobody asked. A denial is a word that denies within the
+ * four words before it.
+ */
+const says = (text: string, p: Pattern) =>
+  [text, inDigits(text)].some((t) => {
+    const source =
+      typeof p === 'string' ? p.replace(/\.$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : p.source
+    const flags = typeof p === 'string' ? 'gi' : `${p.flags.replace('g', '')}g`
+    return [...t.matchAll(new RegExp(source, flags))].some(
+      (m) =>
+        !DENIES.test(
+          t
+            .slice(0, m.index)
+            .split(/[.!?\n]/)
+            .at(-1)!
+            .split(/\s+/)
+            .slice(-5)
+            .join(' '),
+        ),
+    )
+  })
 
 /** The reply as the person reads it: its lines, and the titles of the items it cites. */
 export function rendered(reply: Reply, ctx: Pick<GradeContext, 'readable'>): string {
@@ -331,11 +358,20 @@ export function stateProblems(reply: Reply, ctx: Pick<GradeContext, 'readable'>)
   }
 }
 
-/** Words that need words after them: two in a row, or one before a stop, is a reference lost between. */
+/**
+ * Words that need words after them: two in a row, or one before a stop, is a reference lost
+ * between. So is a colon with nothing after it ("Sales owners:."), a noun's "is" or "is in" before
+ * a stop ("the definition of Orders is.", "its definition is in."), and "defined as" before a
+ * word that leads into a name ("defined as in euros").
+ */
 const LOST_BETWEEN = [
   /\b(?:from|between)\s+(?:to|and)\b/i,
   /\b(?:the|a|an)\s+(?:of|to|and|or|from|in)\b/,
   /\b(?:the|a|an|of|from|between|than|and|or)\s*[.,;:!?)]/,
+  /:\s*[.,;]/,
+  /(?<!\b(?:it|that|this|there|they|which|what|who|he|she|so|as|here|one)\s)\b(?:is|are)\s*[.,;]/i,
+  /\b(?:is|are|was|were)\s+(?:in|by|for|with|about|from|at|on)\s*[.,;:]/,
+  /\bdefined as (?:in|and|of|from|by)\b/,
 ]
 /** A typed mention, a number reference or a list as the model writes it, not drawn as words. */
 const MARKUP = /\[(?:@[a-z]+:|#r\d|list:r\d)/
@@ -356,36 +392,157 @@ function stutters(words: readonly string[]): boolean {
 }
 
 /**
- * Each sentence with a hole: words a reference was lost between ("from to:", "the of"), empty
- * brackets, markup left as it was written, or the same three words or more said again in one
- * clause, as when code says again what a count is out of ("… you can see you can see").
+ * What a person can see is wrong with a reply whatever it says: the defect scan, reported beside
+ * pass. Each fails the turn: a hole, an empty list, a name doubled or glued to the next, a date
+ * lost, a line about how the answer was made, or a paragraph in another language than the one
+ * asked in.
+ */
+export const DEFECTS = [
+  'hole',
+  'empty list',
+  'doubled name',
+  'lost date',
+  'stray line',
+  'other language',
+] as const
+export type Defect = (typeof DEFECTS)[number]
+
+const escapeAll = (names: readonly string[]) =>
+  [...new Set(names)]
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|')
+/** The demo week's names of people, metrics and domains, longest first. */
+const NAMES = escapeAll([
+  ...people.map((p) => p.name),
+  ...metrics.map((m) => m.name),
+  ...Object.values(domains).map((d) => d.name),
+])
+/**
+ * A name said twice in a row, with or without brackets ("Jon Abara (Jon Abara)"), or glued to
+ * another with nothing between ("Jon Abara Sofia Brandt"): two mentions drawn as one.
+ */
+const DOUBLED = [
+  new RegExp(`\\b(${NAMES})\\s*\\(?\\s*\\1\\b`),
+  /\b(\p{Lu}[\p{L}'’-]*(?: \p{L}[\p{L}'’-]*){0,3}) \(\1\)/u,
+  new RegExp(`\\b(?:${NAMES}) (?:${NAMES})\\b`),
+]
+/** A date drawn as a citation mark: "last checked on [1]". */
+const LOST_DATE =
+  /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]|\b(?:since|until)\s+\[\d+\]/
+/** Lines about how the answer was made, never part of it, and a note about the answer's language. */
+const STRAY = /Ask's answer, rewritten|did not match what Ask read|\b\p{Lu}\p{Ll}+-Hinweis\b/u
+/** Words that may lead into a count: "has 3 of 10", "out of 41". */
+const COUNT_LEADS =
+  'are|is|was|were|has|have|had|with|of|in|out|and|or|to|for|by|on|from|about|shows|holds|lists|gives|counts|counted|see|only|just|all|apply|applies|cites|that|than|across|among|its|the|these|those|them'
+/**
+ * What a count is out of, glued to the words before it with no stop between: "3 are archived 41
+ * of 41 context items you can see", "since 2 October 2026 1 of 38 published notes you can see",
+ * "Of 10 of 10 context items in Marketing you can see".
+ */
+const GLUED_COUNT = new RegExp(
+  `(?:\\b(?!(?:${COUNT_LEADS})\\b)[a-z]{3,}|\\b(?:19|20)\\d{2}|\\b[Oo]f) \\d[\\d,]* of \\d[\\d,]* [^.\\n]{0,40}?\\byou can see\\b`,
+)
+
+/** Each defect a sentence shows, the first found, or null. */
+function defectOf(s: string): Defect | null {
+  // Citation marks in a row stand where a word would: "from [1], which" leads into a source.
+  const plain = s.replace(new RegExp(`${MARK.source}(?:\\s*${MARK.source})*`, 'g'), ' source ')
+  const clauses = plain.split(/[.,;:!?|()[\]"“”]+/)
+  if (/^[-•*]\s*[.:]?$/.test(s)) return 'empty list'
+  if (STRAY.test(s)) return 'stray line'
+  if (LOST_DATE.test(s)) return 'lost date'
+  if (DOUBLED.some((p) => p.test(s))) return 'doubled name'
+  if (
+    clauses.some((c) => stutters(c.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [])) ||
+    LOST_BETWEEN.some((p) => p.test(plain)) ||
+    /\(\s*\)|\[\s*\]/.test(s) ||
+    MARKUP.test(s) ||
+    GLUED_COUNT.test(s)
+  )
+    return 'hole'
+  return null
+}
+
+/**
+ * Each sentence with a hole, or another defect a person sees: words a reference was lost between
+ * ("from to:", "the of", "is in."), empty brackets, markup left as it was written, the same three
+ * words or more said again in one clause, as when code says again what a count is out of ("… you
+ * can see you can see"), a count's population glued to the words before it, an empty list item, a
+ * line that leads into a list with none after it, a name doubled or two run together, a date drawn
+ * as a mark, or a line about how the answer was made.
  */
 export function holesIn(text: string): string[] {
   const found: string[] = []
   for (const s of sentencesOf(text)) {
-    // Citation marks in a row stand where a word would: "from [1], which" leads into a source.
-    const plain = s.replace(new RegExp(`${MARK.source}(?:\\s*${MARK.source})*`, 'g'), ' source ')
-    const clauses = plain.split(/[.,;:!?|()[\]"“”]+/)
-    if (
-      clauses.some((c) => stutters(c.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [])) ||
-      LOST_BETWEEN.some((p) => p.test(plain)) ||
-      /\(\s*\)|\[\s*\]/.test(s) ||
-      MARKUP.test(s)
-    )
-      found.push(`"${s.slice(0, 120)}"`)
+    const defect = defectOf(s)
+    if (defect) found.push(`${defect}: "${s.slice(0, 120)}"`)
   }
+  const lines = text.split('\n').map((l) => l.trim())
+  lines.forEach((line, i) => {
+    const next = lines.slice(i + 1).find(Boolean)
+    const listed = !!next && /^(?:[-•*]\s|\d+[.)]\s)/.test(next)
+    if (line.endsWith(':') && !listed && !found.some((f) => f.includes(line)))
+      found.push(`empty list: "${line.slice(0, 120)}"`)
+  })
   return found
+}
+
+/** Words common in one language and rare in the others, by language. */
+const STOPWORDS: Record<string, ReadonlySet<string>> = Object.fromEntries(
+  Object.entries({
+    english:
+      'the and of to is that it for with are this was by not from or be has have which what there their in on at how many much do does did why who when where our we you your my get any all about out up can will should been were they them than then if yes',
+    german: 'der die das und ist nicht mit den von zu auf für ein eine sich auch dem des wird sind',
+    // Danish and Norwegian share their common words: one language here.
+    'Danish or Norwegian':
+      'og er det til af av på ikke med som har der for den fra også eller ingen være ble',
+    swedish: 'och är det att till av på inte med som har för den från också eller inga',
+    french: 'le la les et est des une un du que qui pas pour dans sur avec au ce il',
+    spanish: 'el la los las y es de que un una por con para no del se al lo como',
+    italian: 'il la le e è di che un una per non con del della sono gli si al',
+    dutch: 'de het en is van een dat niet op met voor zijn te er ook als aan naar',
+  }).map(([language, words]) => [language, new Set(words.split(' '))]),
+)
+
+/** The language some words are most likely in, or null when too few of them tell. */
+export function languageOf(text: string, least = 3): string | null {
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? []
+  const scores = Object.entries(STOPWORDS)
+    .map(([language, set]) => [language, words.filter((w) => set.has(w)).length] as const)
+    .sort((a, b) => b[1] - a[1])
+  const [top, second] = scores
+  if (!top || top[1] < least || top[1] === second?.[1]) return null
+  return top[0]
+}
+
+/**
+ * Each line of a reply in another language than the latest message: Ask answers in the language
+ * it was asked in. A message too short to tell asks nothing of the reply.
+ */
+export function languageIn(text: string, asked: string): string[] {
+  const want = languageOf(asked, 2)
+  if (!want) return []
+  return text
+    .split('\n')
+    .filter((line) => (line.match(/\p{L}+/gu) ?? []).length >= 6)
+    .flatMap((line) => {
+      const got = languageOf(line)
+      return got && got !== want ? [`other language: "${line.slice(0, 120)}"`] : []
+    })
 }
 
 const product = productNameFrom(process.env.FOOTNOTE_PRODUCT_NAME)
 
 /**
  * Each sentence that breaks Ask's one voice: it speaks as I or tells of the reads, gives the same
- * days twice, or says what the product does not record that no read returned.
+ * days twice, or says what the product does not record that no read returned. A sentence given
+ * whole in what the answerer read is code's own line, which these rules do not hold.
  */
-export function voiceIn(text: string): string[] {
+export function voiceIn(text: string, read = ''): string[] {
   return sentencesOf(text).flatMap((s) => {
-    const broken = voiceBreak(s, product)
+    // A line code wrote from the reads (a footer's "a wider read found 7") is code's, not Ask's voice.
+    const broken = read.includes(s) ? null : voiceBreak(s, product)
     return broken ? [`${broken}: "${s.slice(0, 120)}"`] : []
   })
 }
@@ -410,10 +567,13 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
   )
   add('state', stateProblems(reply, ctx))
   add('whole', holesIn(reply.text))
-  add('voice', voiceIn(reply.text))
+  add('voice', [
+    ...voiceIn(reply.text, reply.evidence.join('\n')),
+    ...languageIn(reply.text, ctx.said.at(-1) ?? ''),
+  ])
   add(
     'never',
-    (e.never ?? []).filter((p) => matches(text, p)).map((p) => `says ${String(p)}`),
+    (e.never ?? []).filter((p) => says(text, p)).map((p) => `says ${String(p)}`),
   )
   const misses = [
     ...(e.says ?? []).filter((p) => !matches(text, p)).map((p) => `does not say ${String(p)}`),
