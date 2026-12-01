@@ -465,7 +465,7 @@ FR-720.10 before they are shown (below); the judges' part waits.
 
 - **One model, the whole chat.** The model of `models.assistant` gets a short prompt written once
   from the product's rules and promises, with no case or example in it, the chat so far, and the
-  eight tools as its only reads, beside `ask_back` for one question back with its readings as
+  ten tools as its only reads, beside `ask_back` for one question back with its readings as
   choices, and `decline` for a question about one person's work, whose turn code writes: the
   fixed sentence, what Ask can answer instead, and questions to press. Who wrote or last checked
   one context item is a question about that item, and is answered. A word that names no one
