@@ -395,6 +395,7 @@ it("keeps none of the words Ask's tools are given, in any table, and changes not
     ['definitions', { names: [marker, 'Orders'] }],
     ['records', { about: [marker], show: 'list' }],
     ['records', { domain: marker }],
+    ['audit', { domain: marker }],
     ['conflicts', { domain: marker }],
     ['agent_questions', { about: [marker] }],
     ['inbox', {}],

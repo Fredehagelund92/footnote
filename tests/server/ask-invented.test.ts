@@ -115,6 +115,7 @@ const reads: ToolReads = {
   termHistory: unread,
   conflicts: unread,
   inbox: unread,
+  owns: unread,
   asked: unread,
   calendar: UTC_CALENDAR,
   today: '2026-10-23',

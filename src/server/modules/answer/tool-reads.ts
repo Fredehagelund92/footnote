@@ -10,6 +10,7 @@ import { todayIn, type Clock } from '../../clock.ts'
 import type { Queryable } from '../../db/database.ts'
 import type { ServingBundle } from '../editions/index.ts'
 import type { ScopedIndex } from '../library/index.ts'
+import { readerScope } from '../observability/index.ts'
 import { itemsOf, momentOf } from './records.ts'
 import { askedFor, liveBundle, type BundleCache } from './service.ts'
 
@@ -68,6 +69,8 @@ export type ToolReads = {
   conflicts: () => Promise<ConflictList>
   /** The person's own Inbox: what needs them. */
   inbox: () => Promise<Feed>
+  /** The domains the person owns, by id: whose work their Inbox holds. */
+  owns: () => Promise<readonly string[]>
   /** What agents asked, as this reader may have it (FR-614), with the minimum count shown. */
   asked: () => ReturnType<typeof askedFor>
   /** The workspace's calendar (R8): its fiscal year start and the time zone of `today`. */
@@ -230,6 +233,7 @@ export function toolReadsIn(
     termHistory: (id) => turn(() => services.terms.history(id)),
     conflicts: serial('conflicts', () => services.conflicts.list({ whose: 'all' })),
     inbox: serial('inbox', () => services.cards.feed('needs')),
+    owns: serial('owns', async () => (await readerScope(tx)).areas),
     asked: serial('asked', () => askedFor(tx, clock, cache)),
     calendar,
     today: todayIn(clock, calendar.timeZone),
