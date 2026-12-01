@@ -238,7 +238,7 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   questions (`--questions`) keeps none, and the command says which before it starts.
 
 The invented company's questions are sealed with the held-out key in
-`db/seed/prove-questions.age` until its first funded run, guarded by the held-out seal. The key
+`db/seed/prove-questions.age` until its first funded run (the held-out seal's guard no longer covers it). The key
 holder writes them (`npm run held-out -- edit --set prove`), counts them (`count --set prove`) and
 runs them (`npm run held-out -- prove [--real --cap <dollars>]`), which prints the same table and
 nothing of a question. With the published result the key holder commits them opened, as
