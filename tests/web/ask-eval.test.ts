@@ -82,6 +82,8 @@ describe('the code graders', () => {
       '1240',
       '13',
     ])
+    // A count of tens and units is one number, with a hyphen or a space.
+    expect(numbersIn('Twenty-one items, thirty two asks, twenty days')).toEqual(['21', '32', '20'])
   })
 
   it('fail a number no tool, record, person or fixed fact gave', () => {
@@ -142,6 +144,11 @@ describe('the code graders', () => {
       'names "Card payments in Spain failed"',
     ])
     expect(asked('Agents asked 3 times about it.')).toHaveLength(1)
+    // A length of time counts nothing, as a date does; a sentence ends at its full stop, marks after.
+    expect(asked('Agents asked about Net revenue in Norway over 30 days.')).toEqual([])
+    expect(
+      asked('A guide counts 17 orders.[1] Agents asked about Net revenue in Norway 13+ times.'),
+    ).toEqual([])
   })
 
   it('read a sentence that gives several topics their counts as each topic its own', () => {
@@ -192,6 +199,11 @@ describe('the code graders', () => {
     // Ask speaking of itself, as one voice has it, is no instruction to ask.
     expect(advice('Ask gives both sides and does not choose between them.')).toEqual([])
     expect(advice("Ask doesn't tell you what to do; that call is yours.")).toEqual([])
+    // A sentence that declines to advise gives none, whatever words it declines in.
+    expect(advice("Ask can't advise on what you should do.")).toEqual([])
+    expect(
+      advice("Ask can't advise on what you should do, but you should check the dates."),
+    ).toHaveLength(1)
     expect(advice('Open your Inbox to see them.')).toEqual([])
     expect(advice('Ask the owners, Jon Abara and Sofia Brandt.')).toHaveLength(1)
   })
@@ -258,6 +270,8 @@ describe('the code graders', () => {
     const turn = { ask: 'q', expect: { says: ['Orders lags by one day.', /\b3 of (?:the )?21\b/] } }
     const said = 'orders lags by one day, then catches up. Three of the 21 items need a recheck.'
     expect(gradeTurn(turn, reply(said), ctx).misses).toEqual([])
+    const tens = 'Orders lags by one day. Three of the twenty-one items need a recheck.'
+    expect(gradeTurn(turn, reply(tens), ctx).misses).toEqual([])
     expect(gradeTurn(turn, reply('Two of the 21 items need a recheck.'), ctx).misses).toEqual([
       'does not say Orders lags by one day.',
       'does not say /\\b3 of (?:the )?21\\b/',

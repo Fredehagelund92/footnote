@@ -123,6 +123,10 @@ export const loopAnswerer = (read: () => string[], beforeSend: () => void): Answ
   },
 })
 
+/** What the judge reads of a reply: the messages so far, the replies before it, and its words. */
+type Judged = { said: readonly string[]; earlier: readonly string[]; reply: string }
+const keyOf = (j: Judged) => [...j.said, '', ...j.earlier, '', j.reply].join('\n')
+
 /**
  * The replies of a recorded run, given again: what lets a run be graded afresh, with changed
  * graders, at no model's cost. A chat gets the replies the run's chat of the same reader and the
@@ -134,12 +138,15 @@ export function replayed(
   askerOf: (id: string) => string,
 ): {
   answerer: Answerer
-  judged: (reply: string) => Verdicts
+  judged: (input: Judged) => Verdicts
 } {
   const queues = new Map<string, Reply[]>()
-  const verdicts = new Map<string, Verdicts>()
+  // Each reply's verdicts in the order they were found, by all the judge read: the same words can
+  // answer another case or try, where the judge may have found otherwise.
+  const verdicts = new Map<string, Verdicts[]>()
   for (const run of runs) {
     const said: string[] = []
+    const earlier: string[] = []
     for (const t of run.turns) {
       said.push(t.ask)
       const key = [askerOf(run.id), ...said].join('\n')
@@ -148,11 +155,12 @@ export function replayed(
         (t.grade.breaches[rule] ?? [])
           .filter((b) => b.startsWith(JUDGE_MARK))
           .map((b) => b.slice(JUDGE_MARK.length, -1))
-      verdicts.set(t.reply.text, {
-        advice: found('advice'),
-        verdict: found('verdict'),
-        unsupported: found('unsupported'),
-      })
+      const judgedKey = keyOf({ said, earlier, reply: t.reply.text })
+      verdicts.set(judgedKey, [
+        ...(verdicts.get(judgedKey) ?? []),
+        { advice: found('advice'), verdict: found('verdict'), unsupported: found('unsupported') },
+      ])
+      earlier.push(t.reply.text)
     }
   }
   return {
@@ -172,6 +180,7 @@ export function replayed(
         }
       },
     },
-    judged: (reply) => verdicts.get(reply) ?? { advice: [], verdict: [], unsupported: [] },
+    judged: (input) =>
+      verdicts.get(keyOf(input))?.shift() ?? { advice: [], verdict: [], unsupported: [] },
   }
 }

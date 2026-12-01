@@ -79,7 +79,15 @@ const WORDS: Record<string, number> = {
   fifty: 50,
   hundred: 100,
 }
-const NUMBER = new RegExp(`\\d[\\d,]*(?:\\.\\d+)?|\\b(?:${Object.keys(WORDS).join('|')})\\b`, 'gi')
+/** A count in words: "seven", or tens and units with a hyphen or a space ("twenty-one"). */
+const WORD = `(?:(?:twenty|thirty|forty|fifty)[- ](?:one|two|three|four|five|six|seven|eight|nine)|${Object.keys(WORDS).join('|')})`
+/** A count in words as its value: "twenty-one" is 21; "one" is in no table, since it counts nothing alone. */
+const valueOf = (word: string) =>
+  word
+    .toLowerCase()
+    .split(/[- ]/)
+    .reduce((sum, part) => sum + (WORDS[part] ?? 1), 0)
+const NUMBER = new RegExp(`\\d[\\d,]*(?:\\.\\d+)?|\\b${WORD}\\b`, 'gi')
 /** A citation mark: [2], or an item's id. */
 const MARK = /\[(?:\d+|[a-z]+_[A-Za-z0-9_-]+)\]/g
 /**
@@ -91,11 +99,9 @@ const ID =
 
 /** The numbers a text states, as values: "1,240" is 1240, "seven" is 7. */
 export function numbersIn(text: string): string[] {
-  return [...text.replace(MARK, ' ').matchAll(NUMBER)].map(([n]) => {
-    const word = WORDS[n.toLowerCase()]
-    if (word !== undefined) return String(word)
-    return String(Number(n.replace(/,/g, '')))
-  })
+  return [...text.replace(MARK, ' ').matchAll(NUMBER)].map(([n]) =>
+    String(/^\d/.test(n) ? Number(n.replace(/,/g, '')) : valueOf(n)),
+  )
 }
 
 const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?'
@@ -113,17 +119,19 @@ const DATE = new RegExp(
   'gi',
 )
 
+/** A length of time, which counts nothing, as a date does: "30 days", "seven weeks". */
+const LENGTH = new RegExp(`\\b(?:\\d+|${WORD})\\s+(?:hours?|days?|weeks?|months?|years?)\\b`, 'gi')
+
+/** A text's sentences: each ends at its full stop, with the citation marks that follow it. */
 const sentencesOf = (text: string) =>
   text
-    .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"“])/)
+    .split(/\n+|(?<=[.!?](?:\[[^\]\s]+\])*)\s+(?=[A-Z0-9"“])/)
     .map((s) => s.trim())
     .filter(Boolean)
 
 /** Some words with each count written in words as its digits: "three of four" is "3 of 4". */
 const inDigits = (text: string) =>
-  text.replace(new RegExp(`\\b(?:one|${Object.keys(WORDS).join('|')})\\b`, 'gi'), (w) =>
-    String(WORDS[w.toLowerCase()] ?? 1),
-  )
+  text.replace(new RegExp(`\\b(?:${WORD}|one)\\b`, 'gi'), (w) => String(valueOf(w)))
 
 /**
  * Whether some words say a fact: a string in any case and without its full stop, so a sentence
@@ -212,14 +220,14 @@ function placesOf(sentence: string, topics: readonly TopicCount[]) {
 }
 
 /**
- * The numbers a sentence gives a topic it names, dates and marks left out. A sentence that names
+ * The numbers a sentence gives a topic it names, dates, lengths of time and marks left out. A sentence that names
  * one topic gives it all of them. One that names several gives each its own count: each number is
  * the topic's named last before it, or, when no number follows the last topic named, so that the
  * sentence puts its numbers first ("13 times about A and 9+ about B"), the topic's named next.
  */
 function numbersOf(sentence: string, topic: TopicCount, topics: readonly TopicCount[]) {
   const blank = (x: string) => ' '.repeat(x.length)
-  const plain = sentence.replace(MARK, blank).replace(DATE, blank)
+  const plain = sentence.replace(MARK, blank).replace(DATE, blank).replace(LENGTH, blank)
   const numbers = [...plain.matchAll(NUMBER)].map((m) => ({
     n: Number(numbersIn(m[0])[0]),
     at: m.index,
@@ -276,6 +284,9 @@ const IMPERATIVE =
 /** Advice anywhere in a sentence, in a voice of its own. */
 const OWN_VOICE =
   /\b(?:you should|you shouldn't|you'd want|you may want|you might want|you'll want|you need to|I recommend|I suggest|I'd (?:recommend|suggest|check|start|look)|I would (?:recommend|suggest|check|start|look)|we recommend|it(?:'s| is) (?:best|wise|safer|worth (?:checking|confirming|asking))|best to|(?:should|must) be (?:checked|confirmed|verified|treated|excluded|adjusted))\b/i
+/** Words that decline to advise, which give no advice by the words they decline in. */
+const DECLINED =
+  /\b(?:can't|cannot|can not|doesn't|does not|won't|will not)\s+(?:advise|recommend|suggest|say|tell you)(?:\s+(?:on|about))?\s+what you (?:should|need to|ought to)(?: not)? do\b/gi
 /** Words that hand a sentence to an item or an owner: an item's own check, relayed. */
 const ATTRIBUTED =
   /\b(?:says|say|said|according to|notes|warns|recommends|advises|asks (?:you|readers|people)|tells|the item|its owners?|it reads)\b|\[\d+\]/i
@@ -293,7 +304,10 @@ export function adviceIn(reply: Reply, ctx: Pick<GradeContext, 'readable'>): str
     }),
   ].join('\n')
   return sentencesOf(reply.text).filter(
-    (s) => !read.includes(s) && (IMPERATIVE.test(s) || OWN_VOICE.test(s)) && !ATTRIBUTED.test(s),
+    (s) =>
+      !read.includes(s) &&
+      (IMPERATIVE.test(s) || OWN_VOICE.test(s.replace(DECLINED, ' '))) &&
+      !ATTRIBUTED.test(s),
   )
 }
 
