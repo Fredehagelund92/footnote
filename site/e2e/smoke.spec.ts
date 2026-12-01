@@ -15,6 +15,7 @@ const pages = [
   '/',
   '/404.html',
   '/docs/',
+  '/docs/what-it-is/',
   '/docs/try-the-demo/',
   '/docs/ask-a-question/',
   '/docs/answer-lines/',
