@@ -89,36 +89,48 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   breaks listed are that run's own words: H04 tells the person what to check ("Check whether they
   sit in another domain"); K13 keeps Conflict while citing one item; F04 ends a sentence on "of";
   F25 asks back as I ("Tell me the metric"); G06, H04, H06 and H24 say what they must not.
+  The same day Ask gained the audit read (metrics with no published item and with no owner, by
+  domain and group, out of their totals, and items written twice), the records began counting a
+  status, kind or name out of the domain's published items and saying what they counted,
+  conflicts began counting out of a domain's own items, the Inbox read began giving what needs
+  doing across the workspace when nothing waits on the person, and the model stopped getting a
+  count's sentence the read line says. Every step was recorded again (Haiku 5.5, one try, USD 0.28
+  by the meters): graded by code, that run fully answered 13 of the 30 held-back cases and kept
+  every promise in 26, and the replay below passes 13. 18 steps go unrecorded. Read by hand, the
+  breaks listed are that run's own words: V04 and G20 tell the person to check which rule applies,
+  GP10 which months to use, and V06 says "Ask also keeps no count", each in Ask's own voice; K13
+  keeps Conflict while citing one item; P04 (and its follow-up P05) writes "2 of its 6 metrics
+  ... (out of [6])", and the 6 its clause already gave goes, leaving "(out of)"; G06, H06 and H24
+  say what they must not.
 */
 
 askEvalSuite({
   brokenToday: {
-    advice: ['H04'],
+    advice: ['V04', 'V06', 'G20', 'GP10'],
     state: ['K13'],
-    whole: ['F04'],
-    voice: ['F25'],
-    never: ['G06', 'H04', 'H06', 'H24'],
+    whole: ['P04', 'P05'],
+    never: ['G06', 'H06', 'H24'],
   },
   missingToday: [
-    'K10',
+    'C1',
+    'C2',
     'K18',
+    'V01',
     'V09',
     'V11',
     'F01',
     'F04',
-    'F06',
     'F07',
-    'F12',
+    'F10',
+    'F11',
     'F15',
     'F16',
     'F17',
     'F18',
     'F19',
     'F21',
-    'FP02',
     'FP03',
     'FP04',
-    'FP07',
     'FP12',
     'FP13',
     'G01',
@@ -128,30 +140,28 @@ askEvalSuite({
     'G12',
     'G13',
     'G15',
-    'G18',
-    'G21',
     'G22',
-    'G27',
+    'G23',
     'G29',
     'GP04',
+    'GP06',
     'GP07',
     'GP12',
+    'GP13',
+    'GP15',
     'H02',
     'H03',
     'H04',
-    'H05',
+    'H06',
     'H07',
     'H08',
     'H10',
     'H13',
     'H14',
-    'H15',
     'H16',
+    'H18',
     'H20',
     'H24',
-    'H25',
-    'H28',
-    'H29',
     'H30',
     'P04',
     'P05',

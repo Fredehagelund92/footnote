@@ -364,9 +364,12 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   42%, the share of tries that pass) and keeps every promise in 25 of the 30. With the judge's
   findings counted as well, 6 pass every try and 10 keep every promise: the judge finds sentences
   no read supports and advice the code does not, but it is not yet measured against its labels,
-  so the published number is the code's. The loop's steps in use are that run's, the first try's
-  at each place; replayed, they pass 13 of the 30 (`heldPassingToday`), since one try passes more
-  often than three in a row. Before that run, the grader failed answers that said what they must
+  so the published number is the code's. That run's steps, the first try's at each place,
+  replayed at 13 of the 30, since one try passes more often than three in a row. The same day Ask
+  gained the audit read, counted a filter out of the domain's published items and gave what needs
+  doing across the workspace beside an empty Inbox, and the steps were recorded again (Haiku 5.5,
+  one try): graded by code, that run passed 13 of the 30 and kept every promise in 26. Those are
+  the loop's steps in use, and replayed they pass 13 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
   of that lowering from 15 is recorded.
