@@ -113,7 +113,10 @@ describe('footnote db on the real PostgreSQL 18', () => {
 
   it('lets no one in without the password, which only this user can read and nothing prints', async () => {
     expect(password).toMatch(/^[\w-]{32}$/)
-    expect((await stat(clusterIn(checkout).password)).mode & 0o777).toBe(0o600)
+    // Windows has no POSIX file modes.
+    if (process.platform !== 'win32') {
+      expect((await stat(clusterIn(checkout).password)).mode & 0o777).toBe(0o600)
+    }
     await expect(query(port, 'select 1', 'not-the-password')).rejects.toThrow(
       /password authentication failed for user "postgres"/,
     )
@@ -219,7 +222,7 @@ describe('footnote db on the real PostgreSQL 18', () => {
         '-w',
         '-s',
         '-o',
-        `-p ${port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''`,
+        `-p ${port} -c listen_addresses=127.0.0.1${process.platform === 'win32' ? '' : " -c unix_socket_directories=''"}`,
       ],
       { stdio: 'ignore' },
     )
