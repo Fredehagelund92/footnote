@@ -1100,6 +1100,24 @@ describe('an overview, by code from the read the model named', () => {
     expect(t.sources).toEqual(['itm_aaaa1111', 'itm_bbbb2222'])
   })
 
+  it('says that nothing waits, as a sentence, when the read gives no work beyond the Inbox', () => {
+    const none: MadeRead = {
+      ...inbox,
+      result: {
+        ...(inbox.result as object),
+        count: 0,
+        groupsAdd: 0,
+        differs: null,
+        groups: [],
+        workspace: null,
+        ids: [],
+      },
+    }
+    expect(overviewTurn('what needs doing?', { from: 'r1' }, [none], [])!.text).toBe(
+      'Nothing waits on you in your Inbox.',
+    )
+  })
+
   it("says the person's own cards first, then the workspace's, when they own no domain", () => {
     const mentioned: MadeRead = {
       ...inbox,

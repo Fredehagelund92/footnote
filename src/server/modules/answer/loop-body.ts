@@ -1247,7 +1247,7 @@ export function overviewOf(
             text: ` ${plural(mine.length, 'group', 'groups')}${work.length ? ';' : '.'}`,
           },
         ]
-      : [{ t: 'text', text: 'Nothing waits on you in your Inbox;' }]
+      : [{ t: 'text', text: `Nothing waits on you in your Inbox${work.length ? ';' : '.'}` }]
     if (work.length)
       headline.push(
         { t: 'text', text: ' across the workspace, ' },
