@@ -1035,6 +1035,7 @@ export async function* askLoop(
           said,
           idsOf,
           input.question,
+          new Map([...earlier, ...made].flatMap((m) => (m.ref ? [[m.ref, m.result]] : []))),
         ),
       }
     return checked.ctx

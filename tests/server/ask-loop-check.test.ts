@@ -125,6 +125,29 @@ describe('the answer check, by code', () => {
     )
   })
 
+  it('fails a sentence that refers to a value no read holds, so it is written again', () => {
+    const audit = { metrics: { count: 22, of: 'metrics you can see' }, ids: [] }
+    const refs = new Map<string, unknown>([['r1', audit]])
+    const withRefs = checkContext([audit], [], idsOf, '', refs)
+    expect(
+      answerCheck(
+        'On-time shipping rate is the only metric without one, out of [#r1.metrics.outOf.count] metrics.',
+        withRefs,
+      ),
+    ).toEqual([
+      {
+        kind: 'number',
+        sentence:
+          'On-time shipping rate is the only metric without one, out of [#r1.metrics.outOf.count] metrics.',
+        why: 'it refers to [#r1.metrics.outOf.count], which no read holds: write the number as the read gives it',
+      },
+    ])
+    expect(answerCheck('There are [#r1.metrics.count] metrics.', withRefs)).toEqual([])
+    expect(answerCheck('There are [#r2.count] metrics.', withRefs)).toMatchObject([
+      { kind: 'number', why: expect.stringMatching(/^it refers to \[#r2\.count\]/) as string },
+    ])
+  })
+
   it("fails each sentence of a paragraph in another language than the person's message", () => {
     const english = (said: string[]) =>
       checkContext([found, asked], said, idsOf, 'what is written about the lag in Germany?')

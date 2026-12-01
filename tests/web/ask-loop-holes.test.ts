@@ -262,3 +262,45 @@ describe('the six replies with a hole in a sentence (release judgement, A2)', ()
       expect(holesIn(r.broken[0]!), r.id).not.toEqual([])
   })
 })
+
+describe('a line of a list with a reference to nothing (the navigation scout, 1 December 2026)', () => {
+  // The audit read as the scout's turn read it: its total is metrics.count, with no outOf.
+  const audit: MadeRead = {
+    tool: 'audit',
+    ref: 'r1',
+    input: { limit: 25 },
+    result: {
+      metrics: { count: 22, of: 'metrics you can see' },
+      noItem: { count: 0, metrics: [], more: 0 },
+      noOwner: { count: 1, metrics: ['metric:on_time_shipping_rate'], more: 0 },
+      twice: {
+        count: 38,
+        items: 80,
+        outOf: { count: 1410, of: 'published context items you can see' },
+        sets: [],
+        more: 0,
+      },
+      names: [
+        { id: 'metric:on_time_shipping_rate', name: 'On-time shipping rate', of: null, type: null },
+      ],
+      ids: ['metric:on_time_shipping_rate'],
+    },
+  }
+
+  it('cuts the clause that held it, as a sentence does, and keeps the sentence after it', () => {
+    const t = turnOf(
+      'Two gaps remain:\n\n- **No owner:** [@metric:on_time_shipping_rate] is the only metric without one, out of [#r1.metrics.outOf.count] metrics. It sits in no domain.\n- **Written twice:** [#r1.twice.count] sets share a title.',
+      [audit],
+      [],
+    )
+    expect(t.text).toBe(
+      'Two gaps remain:\n\n- No owner: On-time shipping rate is the only metric without one. It sits in no domain.\n- Written twice: 38 sets share a title.',
+    )
+    expect(t.checks).toContainEqual({ kind: 'number', words: '[#r1.metrics.outOf.count]' })
+    expect(holesIn(t.text)).toEqual([])
+    // A line that is all that clause is kept as it was, never an empty line of a list.
+    expect(turnOf('- Out of [#r1.metrics.outOf.count] metrics', [audit], []).text).toBe(
+      '- Out of metrics',
+    )
+  })
+})

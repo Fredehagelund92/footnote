@@ -1,7 +1,7 @@
 import { languageOf, sameLanguage } from '../../../domain/answer-language.ts'
 import { voiceBreakOf, type VoiceBreak } from '../../../domain/answer-voice.ts'
 import { productName } from '../../brand.ts'
-import { SENTENCE_END } from './loop-body.ts'
+import { readValue, SENTENCE_END } from './loop-body.ts'
 import { askToolDefinitions } from './tools.ts'
 
 /*
@@ -51,6 +51,8 @@ export type CheckContext = {
   totals: ReadonlySet<string>
   /** The language of the person's latest message, when its words say it plainly. */
   language: string | null
+  /** Each read of the chat by its ref (`r1`): what a reference in the words must point into. */
+  refs: ReadonlyMap<string, unknown>
 }
 
 /** The sentence shown in place of one that failed the check twice. */
@@ -223,6 +225,7 @@ export function checkContext(
   said: readonly string[],
   idsOf: (result: unknown) => readonly string[],
   question = '',
+  refs: ReadonlyMap<string, unknown> = new Map(),
 ): CheckContext {
   return {
     known: new Set(results.flatMap(idsOf)),
@@ -230,8 +233,25 @@ export function checkContext(
     hidden: hiddenTopics(results),
     ...countedPairs(results),
     language: languageOf(question, 2),
+    refs,
   }
 }
+
+/** A reference to a read's value: `[#r1.metrics.count]`. */
+const REFERENCE = /\[#(r\d+)((?:\.[A-Za-z0-9_]+)+)\]/g
+
+/**
+ * The references in a sentence that point at nothing a read holds: the page leaves such a one
+ * out, and where the words led into it they would read with a hole ("out of metrics").
+ */
+const deadReferences = (sentence: string, ctx: CheckContext) =>
+  [...sentence.matchAll(REFERENCE)]
+    .filter(([, ref, path]) => {
+      if (!ctx.refs.size) return false
+      const result = ctx.refs.get(ref!)
+      return result === undefined || readValue(result, path!.slice(1).split('.')) === undefined
+    })
+    .map(([whole]) => whole)
 
 /**
  * Each sentence of a paragraph written in another language than the person's latest message, or,
@@ -295,6 +315,13 @@ export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
         kind: 'number',
         sentence,
         why: `it gives ${unpaired.map(([words]) => `“${words}”`).join(', ')}, which no read counted together: give a count with the total the read counted it out of`,
+      })
+    const dead = deadReferences(sentence, ctx)
+    if (dead.length)
+      findings.push({
+        kind: 'number',
+        sentence,
+        why: `it refers to ${dead.join(', ')}, which no read holds: write the number as the read gives it`,
       })
     const voice = voiceBreakOf(plain, productName)
     if (voice)
