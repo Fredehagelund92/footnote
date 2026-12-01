@@ -383,6 +383,10 @@ describe('the command', () => {
       "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
       'When the interval holds 0, these questions cannot tell the two ways apart.',
     ])
+    // Which rule applies: anyone's own questions get none, only whether the result is clear.
+    expect(lines.slice(paired + 8, paired + 9)).toEqual([
+      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+    ])
     expect(lines.at(-1)).toMatch(
       /^Model: mock\/scripted-answer, judged by mock\/scripted-judge\. Items: this workspace's published context\. Questions: the test file\. Spent: USD \d+\.\d\d\.$/,
     )
@@ -416,7 +420,8 @@ describe('the command', () => {
     const code = await prove(
       io,
       { tries: 1, real: false, cap: null, keep },
-      fileSource(questions, 'the test batches', spans),
+      // As the invented company's batches are; a scripted run still gets no rule.
+      { ...fileSource(questions, 'the test batches', spans), invented: true },
       env,
     )
     expect(code, lines.join('\n')).toBe(0)
@@ -431,14 +436,19 @@ describe('the command', () => {
       'Batch 2026-11-30   0 of 1       0 of 1           1 of 1',
       'Batch 2027-01-15   0 of 1       0 of 1           1 of 1',
     ])
+    expect(lines.slice(by + 2, by + 3)).toEqual([
+      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+    ])
+    expect(lines).not.toContain('By the rule set before the run, it is published as it is.')
     expect(lines).toContain(`Kept 6 answers and the judge's grades in ${keep}.`)
 
     // The file is plain YAML anyone can read: each question in words, each answer and its grades.
     const kept = proofKeptSchema.parse(parse(readFileSync(keep, 'utf8')))
     expect(kept.runs).toHaveLength(1)
     const [run] = kept.runs
-    expect(run).toMatchObject({ batches: spans, tries: 1, state: 'finished' })
+    expect(run).toMatchObject({ batches: spans, invented: true, tries: 1, state: 'finished' })
     expect(run!.questions.map((q) => q.question)).toEqual(questions.map((q) => q.question))
+    expect(run!.questions.map((q) => q.as_of)).toEqual(questions.map((q) => q.as_of))
     expect(run!.answers.map((a) => `${a.question} ${a.arm} ${a.try}`)).toEqual([
       'orders-norway-october none 1',
       'orders-norway-october file 1',

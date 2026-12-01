@@ -21,6 +21,7 @@ import { itemJsonSchema } from '../domain/item-version.ts'
 import { check, describeCheck } from './check.ts'
 import { createClient, type FootnoteClient } from './client.ts'
 import { operatorInvite } from './invite.ts'
+import { appLook, provePage, readKept } from './prove-page.ts'
 
 export type Io = {
   stdout(text: string): void
@@ -37,6 +38,9 @@ Commands that need no service:
                       the live edition: use import, which is a dry run by default.
   schema              Print the JSON Schema of the item format, mentions included.
   verify <file>       Recompute the digests of an edition export.
+  prove page          Write the proof's review page, one static HTML file, from the answers a
+                      run kept (prove --keep): --answers <file> --out <file>; --run <id>
+                      (default the last run kept).
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -163,8 +167,45 @@ function prove(args: readonly string[], io: Io): Promise<number> {
   })
 }
 
+/** `prove page`: the review page of a kept run, written here, with no database or model. */
+async function provePageCommand(args: readonly string[], io: Io): Promise<number> {
+  let values
+  try {
+    values = parseArgs({
+      args: [...args],
+      options: { answers: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' } },
+      strict: true,
+    }).values
+  } catch (error) {
+    io.stderr(`${(error as Error).message}\n\n${usage}\n`)
+    return 2
+  }
+  if (!values.answers || !values.out) {
+    io.stderr(`prove page needs --answers <file> (from prove --keep) and --out <file>\n`)
+    return 2
+  }
+  let run
+  try {
+    run = await readKept(values.answers, values.run)
+  } catch (error) {
+    io.stderr(`${(error as Error).message}\n`)
+    return 1
+  }
+  const page = provePage({
+    run,
+    product: productNameFrom(io.env.FOOTNOTE_PRODUCT_NAME),
+    ...(await appLook()),
+  })
+  await writeFile(values.out, page)
+  io.stdout(
+    `Wrote the review page of proof run ${run.run} to ${values.out}: ${run.answers.length} answers to ${run.questions.length} questions.\n`,
+  )
+  return 0
+}
+
 export async function run(argv: readonly string[], io: Io): Promise<number> {
-  if (argv[0] === 'prove') return prove(argv.slice(1), io)
+  if (argv[0] === 'prove')
+    return argv[1] === 'page' ? provePageCommand(argv.slice(2), io) : prove(argv.slice(1), io)
   let parsed
   try {
     parsed = parseArgs({ args: [...argv], options, allowPositionals: true, strict: true })
