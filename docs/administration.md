@@ -215,8 +215,14 @@ Address: postgres://postgres@127.0.0.1:55142/postgres, its password in /Users/yo
 footnote db stop stops it.
 ```
 
-- **The programs** are the npm packages `@embedded-postgres/<platform>`, at one pinned version: PostgreSQL 18.6, the version the image's database uses. The first start downloads the package for this computer (128 MB on macOS, 24 MB on Linux) once, checks it against the registry's digest written in `src/cli/postgres.ts`, and unpacks it only when they match. They are kept in the user's cache, outside the checkout: `~/Library/Caches/footnote` on macOS, `~/.cache/footnote` on Linux, or the folder `FOOTNOTE_CACHE_DIR` names.
-- **The cluster** is the checkout's own, in `.footnote/dev/postgres`, which git ignores. Each checkout and worktree has its own, and its own port, chosen on the first start and kept: `--port <port>` keeps another. It listens on `127.0.0.1` only, with no Unix socket. Every sign-in needs a password. The superuser is `postgres`, and its password is made at random with the cluster and kept in `.footnote/dev/postgres.password`, which only you can read, so no one else on this computer can connect. The address `footnote db` prints leaves the password out. It is for development and the demo, never for real data.
+- **The programs** are the npm packages `@embedded-postgres/<platform>`, at one pinned version: PostgreSQL 18.6, the version the image's database uses.
+  - The first start downloads the package for this computer (128 MB on macOS, 24 MB on Linux) once, checks it against the registry's pinned digest, and unpacks it only when they match.
+  - They are kept in the user's cache, outside the checkout: `~/Library/Caches/footnote` on macOS, `~/.cache/footnote` on Linux, or the folder `FOOTNOTE_CACHE_DIR` names.
+- **The cluster** is the checkout's own, in `.footnote/dev/postgres`, which git ignores.
+  - Each checkout and worktree has its own, and its own port, chosen on the first start and kept: `--port <port>` keeps another.
+  - It listens on `127.0.0.1` only, with no Unix socket. Every sign-in needs a password.
+  - The superuser is `postgres`. Its password is made at random with the cluster and kept in `.footnote/dev/postgres.password`, which only you can read, so no one else on this computer can connect.
+  - The address `footnote db` prints leaves the password out. It is for development and the demo, never for real data.
 - **It touches only what it started.** A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three. After a crash the next start or stop clears what was left. A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
 - **Windows** is not supported yet. The PostgreSQL build exists, but `footnote db` has not been proven with it: run the demo with `docker compose up`, or run `footnote db` inside WSL.
 
@@ -236,7 +242,11 @@ ok    Disk         34.2 GB free
 Every check passed.
 ```
 
-Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet. When the database runs, the Database line connects to it. The default run is fast: it checks that the install marker matches the pinned build, and that the programs run. `footnote doctor --verify` also re-hashes every installed file against the digests the download recorded, and says "digest verified" only when all match; a missing, changed or added file fails the line with the file named. The doctor downloads, starts and keeps nothing, and prints no secret.
+Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet. When the database runs, the Database line connects to it.
+
+- The default run is fast: it checks that the install marker matches the pinned build, and that the programs run.
+- `footnote doctor --verify` also re-hashes every installed file against the digests the download recorded. It says "digest verified" only when all match; a missing, changed or added file fails the line with the file named.
+- The doctor downloads, starts and keeps nothing, and prints no secret.
 
 ### Run the proof
 
