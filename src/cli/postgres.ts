@@ -14,7 +14,7 @@
  * Windows runs with the same checks and no POSIX signals (a stop is pg_ctl's), and says it has
  * not been tested.
  */
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import {
@@ -672,11 +672,17 @@ export async function start(
     `-c ${cluster.marker}`,
   ].join(' ')
   try {
-    await run(
-      join(programs.dir, 'bin', exe('pg_ctl')),
-      ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
-      { env: postgresEnv() },
-    )
+    // No pipes: the server inherits them and, on Windows, keeps them open, so a read of them
+    // never ends. pg_ctl writes what it has to say to the log.
+    await new Promise<void>((done, fail) => {
+      spawn(
+        join(programs.dir, 'bin', exe('pg_ctl')),
+        ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
+        { env: postgresEnv(), stdio: 'ignore', windowsHide: true },
+      )
+        .on('error', fail)
+        .on('exit', (code) => (code === 0 ? done() : fail(new Error(`pg_ctl exited ${code}`))))
+    })
   } catch {
     const log = await tail(cluster.log)
     throw new PostgresError(
