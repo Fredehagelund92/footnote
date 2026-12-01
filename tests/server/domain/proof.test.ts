@@ -570,13 +570,19 @@ describe('the rule for an unclear result', () => {
       questions: [
         {
           id: 'orders-norway-october',
+          question: 'How many orders did Norway place in October?',
           checks: [
             { kind: 'reason', note: 'itm_norway001' },
             { kind: 'wrong', note: 'itm_ended0001' },
           ],
           rubrics: ['r', 'w'],
         },
-        { id: 'orders-spain-october', checks: [{ kind: 'nothing' }], rubrics: ['n'] },
+        {
+          id: 'orders-spain-october',
+          question: 'How many orders did Spain place in October?',
+          checks: [{ kind: 'nothing' }],
+          rubrics: ['n'],
+        },
       ],
       answers: [
         answer('orders-norway-october', 'footnote', 1, [true, false]),
