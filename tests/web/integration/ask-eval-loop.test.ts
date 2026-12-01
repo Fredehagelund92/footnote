@@ -76,40 +76,50 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   11, though its cases moved: one that must say how many items are published now says 38 and no
   longer 21 (burned-cases.ts), and, as a real run does, one passed that failed and one failed that
   passed. The held-back cases are not named here.
+  On 1 December 2026 every step was recorded again (Haiku 5.5, one try, USD 0.29), after Ask
+  gained the audit read (metrics with no published item and with no owner, by domain and group,
+  out of their totals, and items written twice), the records began counting a status, kind or name
+  out of the domain's published items and saying what they counted, conflicts began counting out
+  of a domain's own items, and the Inbox read began giving what needs doing across the workspace
+  when nothing waits on the person. 18 steps go unrecorded, as before. The held-back count rose
+  from 11 to 13. Read by hand, the new breaks are that run's own words: K13 and G15 count eight
+  that apply by adding seven live items to one due ("Eight apply"), and write the records read's
+  counted sentence after their own count, so it is said twice, and the list they ask for inside a
+  bullet ("- [list:r2]") of a read that lists no items leaves an empty one.
 */
 
 askEvalSuite({
   brokenToday: {
-    advice: ['V04', 'F25'],
+    numbers: ['K13', 'G15'],
     state: ['K13'],
-    voice: ['K10'],
-    never: ['V09', 'G06', 'H06', 'H24'],
+    whole: ['H28'],
+    voice: ['F25'],
+    never: ['G06', 'H06', 'H30'],
   },
   missingToday: [
-    'C2',
-    'K02',
+    'C1',
+    'K10',
+    'K12',
     'K18',
+    'V07',
     'V09',
     'V11',
-    'Q04',
     'F01',
-    'F04',
     'F05',
-    'F06',
     'F07',
     'F11',
-    'F12',
     'F15',
     'F16',
     'F17',
     'F18',
     'F19',
     'F21',
+    'F25',
+    'F28',
     'F30',
     'FP01',
     'FP02',
     'FP03',
-    'FP04',
     'FP12',
     'G01',
     'G03',
@@ -119,14 +129,12 @@ askEvalSuite({
     'G13',
     'G15',
     'G18',
+    'G21',
     'G22',
-    'G23',
     'G27',
     'G29',
     'GP01',
-    'GP02',
     'GP04',
-    'GP06',
     'GP07',
     'GP12',
     'GP13',
@@ -134,13 +142,13 @@ askEvalSuite({
     'H02',
     'H03',
     'H04',
+    'H05',
+    'H06',
     'H07',
     'H08',
     'H10',
     'H13',
     'H14',
-    'H15',
-    'H18',
     'H20',
     'H24',
     'H25',
@@ -153,5 +161,5 @@ askEvalSuite({
     'P10',
     'P13',
   ],
-  heldPassingToday: 11,
+  heldPassingToday: 13,
 })

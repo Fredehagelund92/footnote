@@ -366,6 +366,11 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   every step was recorded again (Haiku 5.5, one try, USD 0.34). Today Ask's loop passes 11 of the
   30, as before. A real run moves both ways: one case expected the 21 published items of the old
   demo and now expects 38, and one passed that failed where another failed that passed.
+  On 1 December 2026 Ask gained the audit read, counted a filter out of the domain's published
+  items and gave what needs doing across the workspace beside an empty Inbox, and every step was
+  recorded again (Haiku 5.5, one try, USD 0.29). Replayed, Ask's loop passes 13 of the 30, 26 keep
+  every promise and 15 say what they must. That run itself, live and with the judge's findings
+  counted, passed 9 and said what it must in 15.
 - **The report** prints scores by class and by promise, then the held-back counts.
 
 | Run    | When                                                                 | What it does                                                                                                                                                                                                                                           |
