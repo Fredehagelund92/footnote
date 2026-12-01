@@ -17,10 +17,6 @@ import { fileURLToPath } from 'node:url'
      counts from heldOutL1 or heldOutArea (db/seed/held-out-runs.ts), which run the cases silenced
      and print nothing but counts.
 
-  The invented company's proof questions (`footnote prove`) are sealed the same way in
-  db/seed/prove-questions.age, until its first funded run, and so are the answers and the judge's
-  grades its sealed runs keep, in db/seed/prove-answers.age: every rule holds for them too.
-
   No cases are sealed at present: the sealed file and its cases were removed before the public
   repository was cut, and the key holder seals fresh ones with a new key. While the file is absent,
   rules 1 to 3 have nothing to protect and rules 4 and 5 still hold. The first pull request that
@@ -31,18 +27,8 @@ import { fileURLToPath } from 'node:url'
 */
 
 export const sealedPath = 'db/seed/golden-held-out.age'
-/** The invented company's sealed proof questions. */
-export const proofSealedPath = 'db/seed/prove-questions.age'
-/** The answers and the judge's grades its sealed runs keep. */
-export const proofKeptPath = 'db/seed/prove-answers.age'
-export const sealedPaths = [sealedPath, proofSealedPath, proofKeptPath]
+export const sealedPaths = [sealedPath]
 export const visiblePath = 'db/seed/golden-set.yml'
-
-/** What each sealed file holds, in words. */
-const sealedWhat: Record<string, string> = {
-  [proofSealedPath]: 'proof questions',
-  [proofKeptPath]: "proof answers and the judge's grades",
-}
 
 /** The seal's own files: the only ones that may open the sealed file, never changed with src/. */
 export const sealFiles = [
@@ -59,11 +45,6 @@ export const sealFiles = [
 /** What opens the sealed cases or reads the key, in code. */
 const opening = [
   'golden-held-out',
-  'prove-questions.age',
-  'prove-answers.age',
-  'readSealedProof',
-  'parseSealedProof',
-  'parseKeptProof',
   'FOOTNOTE_HELDOUT_KEY',
   'age-encryption',
   'readHeldOut',
@@ -120,9 +101,7 @@ export function sealProblems(input: SealInput): string[] {
   for (const c of input.changes) {
     const path = c.from ?? c.path
     if (sealedPaths.includes(path) && (c.status.startsWith('D') || c.status.startsWith('R')))
-      problems.push(
-        `It deletes or moves ${path}, which holds the sealed ${sealedWhat[path] ?? 'held-out cases'}.`,
-      )
+      problems.push(`It deletes or moves ${path}, which holds the sealed held-out cases.`)
   }
   for (const [path, text] of Object.entries(input.sealedAfter))
     if (text !== null && !isAgeFile(text))

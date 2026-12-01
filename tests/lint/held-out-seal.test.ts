@@ -5,8 +5,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
-  proofKeptPath,
-  proofSealedPath,
   sealedPath,
   sealProblems,
   visiblePath,
@@ -26,7 +24,7 @@ const input = (over: Partial<SealInput> = {}): SealInput => ({
   changes: [],
   added: {},
   sealedBefore: true,
-  sealedAfter: { [sealedPath]: armored, [proofSealedPath]: null, [proofKeptPath]: null },
+  sealedAfter: { [sealedPath]: armored },
   visibleAfter: 'cases:\n  - id: gs-visible\n    split: development\n',
   ...over,
 })
@@ -39,13 +37,7 @@ describe('the held-out seal', () => {
   })
 
   it('fails a change to the sealed cases or their code together with src/', () => {
-    for (const seal of [
-      sealedPath,
-      proofSealedPath,
-      proofKeptPath,
-      'db/seed/held-out.ts',
-      'scripts/check-held-out-seal.ts',
-    ]) {
+    for (const seal of [sealedPath, 'db/seed/held-out.ts', 'scripts/check-held-out-seal.ts']) {
       const [problem, ...rest] = sealProblems(
         input({ changes: modified(seal, 'src/server/mcp/tools.ts') }),
       )
@@ -78,7 +70,7 @@ describe('the held-out seal', () => {
   })
 
   it('fails deleting or moving a sealed file', () => {
-    const none = { [sealedPath]: null, [proofSealedPath]: null, [proofKeptPath]: null }
+    const none = { [sealedPath]: null }
     expect(
       sealProblems(input({ sealedAfter: none, changes: [{ status: 'D', path: sealedPath }] })),
     ).toEqual([expect.stringMatching(/deletes or moves db\/seed\/golden-held-out\.age/)])
@@ -90,25 +82,25 @@ describe('the held-out seal', () => {
         }),
       ),
     ).toEqual([expect.stringMatching(/deletes or moves/)])
+    // The proof's questions are open in dated batches, and no longer sealed: the old sealed file
+    // goes, with the code that opened it, in a change that touches src/ too.
     expect(
-      sealProblems(input({ sealedAfter: none, changes: [{ status: 'D', path: proofSealedPath }] })),
-    ).toEqual([
-      'It deletes or moves db/seed/prove-questions.age, which holds the sealed proof questions.',
-    ])
-    expect(
-      sealProblems(input({ sealedAfter: none, changes: [{ status: 'D', path: proofKeptPath }] })),
-    ).toEqual([
-      "It deletes or moves db/seed/prove-answers.age, which holds the sealed proof answers and the judge's grades.",
-    ])
+      sealProblems(
+        input({
+          sealedBefore: false,
+          sealedAfter: none,
+          changes: [{ status: 'D', path: 'db/seed/prove-questions.age' }, ...modified('src/x.ts')],
+        }),
+      ),
+    ).toEqual([])
   })
 
   it('fails a sealed file that is not an age file, even in the armor, and a committed key', () => {
     const plain = 'cases:\n  - id: gs-held\n    split: held_out\n'
     for (const text of [plain, armor(plain)])
-      for (const path of [sealedPath, proofSealedPath, proofKeptPath])
-        expect(
-          sealProblems(input({ sealedAfter: { [sealedPath]: armored, [path]: text } })),
-        ).toEqual([`${path} is not an age file: sealed cases are never committed in plain text.`])
+      expect(sealProblems(input({ sealedAfter: { [sealedPath]: text } }))).toEqual([
+        `${sealedPath} is not an age file: sealed cases are never committed in plain text.`,
+      ])
     // Built here, so no key-shaped text is in this file.
     const key = ['AGE', 'SECRET', 'KEY', `1${'Q'.repeat(58)}`].join('-')
     expect(
@@ -132,10 +124,6 @@ describe('the held-out seal', () => {
       "import { Decrypter } from 'age-encryption'",
       'await runHeldOut((held) => held.cases, run)',
       'await checkHeldOut(set, checks)',
-      "readFileSync('db/seed/prove-questions.age')",
-      'const { questions } = await readSealedProof(identity)',
-      "readFileSync('db/seed/prove-answers.age')",
-      'const { runs } = parseKeptProof(text)',
     ]
     for (const line of opens)
       expect(
@@ -185,10 +173,8 @@ describe('the held-out seal', () => {
   it('lets a runner take counts, the seal open the cases, and the docs name the key', () => {
     const counts = [
       "import { heldOutArea, heldOutL1 } from '../../db/seed/held-out-runs.ts'",
-      // The proof's sealed questions come as a source that runs them silenced.
-      'const opened = await sealedProofSource(process.env)',
-      // The opened questions, committed with the published result, are no sealed file.
-      "const file = 'db/seed/prove-questions.yml'",
+      // The proof's questions are open, in dated batches: no sealed file.
+      "const folder = 'db/seed/prove-questions/'",
       "console.log(formatHeldOut('agent cases', await heldOutL1(tx)))",
       // The eval area runner's held-out path: counts by type, the cases opened by the seal.
       "console.log(formatHeldOut('area cases', await heldOutArea(database, deps, options)))",

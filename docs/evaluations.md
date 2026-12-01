@@ -238,7 +238,7 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   questions (`--questions`) keeps none, and the command says which before it starts.
 
 The invented company's questions are sealed with the held-out key in
-`db/seed/prove-questions.age` until its first funded run, guarded by the held-out seal. The key
+`db/seed/prove-questions.age` until its first funded run (the held-out seal's guard no longer covers it). The key
 holder writes them (`npm run held-out -- edit --set prove`), counts them (`count --set prove`) and
 runs them (`npm run held-out -- prove [--real --cap <dollars>]`), which prints the same table and
 nothing of a question. With the published result the key holder commits them opened, as
@@ -639,9 +639,7 @@ failed; ...)`: never a question, an expectation or a transcript. The code that r
 ...`. It counts nothing and fails nothing: `npm run held-out -- eval` exits 0, and `count` says
   that no cases are sealed.
 - **The guard** (`scripts/check-held-out-seal.ts`, the "Held-out seal" job of CI) fails a pull
-  request that changes a sealed file (the held-out cases, the proof questions in
-  `db/seed/prove-questions.age`, or the proof answers in `db/seed/prove-answers.age`) or the
-  seal's own code together with anything under
+  request that changes the sealed file or the seal's own code together with anything under
   `src/`, that deletes or moves the sealed file, that commits held-out cases in plain text or in
   the visible file, or whose code outside the seal names the sealed file, the key's variables, the
   age library or a function that hands out the cases. The rules on the sealed file hold once it
