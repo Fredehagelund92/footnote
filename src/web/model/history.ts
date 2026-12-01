@@ -37,8 +37,6 @@ export type Version = {
   after: string
   /** The agent that sent the suggestion this version published, and for whom (FR-420). */
   sentBy?: string
-  /** Who wrote the suggestion this version published, when the history knows it. */
-  from?: string
   /**
    * Published under an owner's policy, without a review round (FR-421): `who` is the owner who set
    * it. `undo` takes the publish back, while the signed-in person may; null when they may not.
@@ -159,7 +157,6 @@ export function rowWords(v: Version, first: boolean): { who: string; what: strin
   if (v.policy && v.sentBy)
     return { who: `${firstName(sentFor(v.sentBy))}'s agent`, what: 'published it' }
   const who = firstName(v.who)
-  if (v.sentBy) return { who, what: 'published a suggestion' }
   const what = (() => {
     switch (v.kind) {
       case 'published':
@@ -195,7 +192,6 @@ export function rowNote(v: Version): string {
   const lines = [
     v.policy && v.sentBy && `With ${firstName(v.who)}'s permission to publish without review.`,
     !v.policy && v.sentBy && `Sent by ${v.sentBy}.`,
-    !v.sentBy && v.from && `From a suggestion by ${v.from}.`,
     v.policy?.undone && 'Undone since.',
     v.kind === 'conflict' && v.field !== 'Disagrees with' && v.after && said(v.after),
     v.kind === 'archived' &&
@@ -212,7 +208,6 @@ export function originOf(v: Version): string {
   return [
     v.policy && v.sentBy && `With ${firstName(v.who)}'s permission to publish without review.`,
     !v.policy && v.sentBy && `Sent by ${v.sentBy}.`,
-    !v.sentBy && v.from && `From a suggestion by ${v.from}.`,
     v.policy?.undone && 'Undone since.',
   ]
     .filter(Boolean)

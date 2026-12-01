@@ -48,12 +48,15 @@ describe('a row of the history', () => {
   })
 
   it('says on a second line who suggested or sent it, and an owner’s permission', () => {
-    expect(rowNote(v(1, 'published', { from: 'Lars Dahl' }))).toBe(
-      'From a suggestion by Lars Dahl.',
-    )
-    const sent = v(2, 'wording', { sentBy: 'Claude Code for Lars Dahl' })
-    expect(rowWords(sent, false).what).toBe('published a suggestion')
+    const sent = v(2, 'wording', {
+      field: 'What agents should know',
+      sentBy: 'Claude Code for Lars Dahl',
+    })
+    expect(rowWords(sent, false).what).toBe('changed the text')
     expect(rowNote(sent)).toBe('Sent by Claude Code for Lars Dahl.')
+    const sentTitle = v(2, 'wording', { field: 'Title', sentBy: 'Claude Code for Lars Dahl' })
+    expect(rowWords(sentTitle, false).what).toBe('changed the title')
+    expect(rowNote(sentTitle)).toBe('Sent by Claude Code for Lars Dahl.')
     const policy = v(3, 'wording', {
       sentBy: 'Claude Code for Ravi Kapoor',
       policy: { undo: null, undone: true },

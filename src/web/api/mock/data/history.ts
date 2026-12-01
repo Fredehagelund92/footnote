@@ -165,11 +165,13 @@ function seededHistory(f: Fact): Version[] {
     const version: Version = { v: n - i, who, on, kind, ...change(kind, f.summary, f.source) }
     // A return publishes nothing: it is no version of its own to compare.
     if (kind !== 'returned') version.comparable = true
-    if (kind === 'published' || kind === 'returned')
-      version.from = suggesters[Math.floor(rand() * suggesters.length)]!
-    if (kind === 'published') version.summary = `Published a suggestion from ${version.from}.`
+    const suggester =
+      kind === 'published' || kind === 'returned'
+        ? suggesters[Math.floor(rand() * suggesters.length)]!
+        : undefined
+    if (kind === 'published') version.summary = `Published a suggestion from ${suggester}.`
     if (kind === 'returned')
-      version.summary = `Returned a suggestion from ${version.from} with a note; nothing changed.`
+      version.summary = `Returned a suggestion from ${suggester} with a note; nothing changed.`
     on = daysBefore(on, 2 + Math.floor(rand() * 12))
     return version
   })

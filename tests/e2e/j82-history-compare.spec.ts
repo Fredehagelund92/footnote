@@ -65,7 +65,6 @@ test('a version opens as agents read it, beside the versions, and the arrow keys
     await page.keyboard.press('ArrowDown')
     await expect(window.getByRole('heading', { name: /^Version 4 of 5/ })).toBeVisible()
     await expect(versions.nth(1)).toBeFocused()
-    await expect(window).toContainText('From a suggestion by Ella Voss.')
     await expect(window).toContainText(
       'Agents read this from 20 Sept 2026 until 1 Oct 2026. Marked: what this version changed.',
     )
