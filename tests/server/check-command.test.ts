@@ -32,6 +32,8 @@ type Stand = {
   turn?: Partial<LoopTurn> | null
   lookup?: () => never
   mcp?: () => Response
+  /** What answers in front of the service, as a login or another site would. */
+  front?: () => Response
   slow?: boolean
 }
 
@@ -84,6 +86,12 @@ function standIn(stand: Stand = {}) {
     const request = new Request(input, init)
     calls.push(request.clone())
     const url = new URL(request.url)
+    const front = stand.front?.()
+    if (front) {
+      // Only a fetch that follows redirects would read on; the check must not.
+      expect(request.redirect).toBe('manual')
+      return front
+    }
     if (url.pathname === '/mcp')
       return (
         stand.mcp?.() ??
@@ -204,6 +212,35 @@ describe('footnote check', () => {
       expect(out).toMatch(/^fail {2}Service {3}nothing answers at http:\/\/localhost:8080 \(/)
       expect(out).toContain('Footnote is not ready: the Service step failed.')
       expect(service.calls).toEqual([])
+    })
+
+    it('Service: a login in front of it, or something that is not the service', async () => {
+      const login = await footnote(['https://footnote-demo.example'], {
+        front: () =>
+          new Response(null, {
+            status: 302,
+            headers: {
+              location: 'https://vercel.com/sso-api?url=https%3A%2F%2Ffootnote-demo.example',
+            },
+          }),
+      })
+      expect(login.code).toBe(1)
+      expect(login.out).toContain(
+        'fail  Service   https://footnote-demo.example sends the check on to https://vercel.com: Vercel Authentication. Set VERCEL_AUTOMATION_BYPASS_SECRET to its bypass secret',
+      )
+      const elsewhere = await footnote([web], {
+        front: () => new Response(null, { status: 301, headers: { location: '/login' } }),
+      })
+      expect(elsewhere.out).toContain(
+        'http://localhost:8080 sends the check on to http://localhost:8080, not to the service',
+      )
+      const page = await footnote([web], {
+        front: () => Response.json({ hello: 'a page, not the service' }),
+      })
+      expect(page.code).toBe(1)
+      expect(page.out).toContain(
+        'fail  Service   http://localhost:8080 answers, but not as the service does at /api/v1',
+      )
     })
 
     it('Service: an install that is not the demo has no answer to the question', async () => {

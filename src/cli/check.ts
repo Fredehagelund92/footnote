@@ -7,6 +7,7 @@
  * was used" mark. Nothing printed carries a token, a cookie or a secret.
  */
 import { ORPCError } from '@orpc/client'
+import { signInMethodSchema } from '../contract/auth.ts'
 import { answerLine, type AnswerState } from '../domain/answer-state.ts'
 import { createClient } from './client.ts'
 
@@ -52,8 +53,25 @@ class StepFailed extends Error {}
 
 export async function check(target: CheckTarget): Promise<CheckResult> {
   const timeout = target.timeoutMs ?? STEP_TIMEOUT_MS
-  const send: typeof globalThis.fetch = (input, init) =>
-    target.fetch(input, { ...init, signal: AbortSignal.timeout(timeout) })
+  // The service never redirects. A login in front of it does, and its page is not an answer.
+  const send: typeof globalThis.fetch = async (input, init) => {
+    const response = await target.fetch(input, {
+      ...init,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeout),
+    })
+    if (response.status < 300 || response.status >= 400) return response
+    await response.body?.cancel()
+    const from = new URL(response.url || (input instanceof Request ? input.url : String(input)))
+    const location = response.headers.get('location')
+    const to = location && URL.canParse(location, from) ? new URL(location, from) : null
+    throw new StepFailed(
+      `${from.origin} sends the check on to ${to?.origin ?? 'another page'}` +
+        (to?.hostname === 'vercel.com'
+          ? ': Vercel Authentication. Set VERCEL_AUTOMATION_BYPASS_SECRET to its bypass secret'
+          : ', not to the service'),
+    )
+  }
   const connection = createClient({ url: target.url, origin: target.origin, fetch: send })
   const steps: CheckStep[] = []
   const result = (ready: boolean, up: boolean): CheckResult => ({
@@ -82,7 +100,10 @@ export async function check(target: CheckTarget): Promise<CheckResult> {
   let demo = false
   if (
     !(await step('service', async () => {
-      const methods = await connection.client.auth.methods()
+      const answer = signInMethodSchema.safeParse(await connection.client.auth.methods())
+      if (!answer.success)
+        throw new StepFailed(`${target.url} answers, but not as the service does at /api/v1`)
+      const methods = answer.data
       demo = methods.demo && methods.method !== 'oidc'
       if (demo) return `${target.url} answers: the demo, with its people picker`
       const why =
