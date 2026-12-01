@@ -646,12 +646,14 @@ const withRef = (ref: string, result: unknown) =>
 /**
  * A result without what only the page shows: a family's definition as the page draws it
  * (`family`), whose words the model reads in the definition's own, which names are plain metric
- * groups (`plainGroup`), which only picks their chip, and what a look-up did not tell
- * (`notTold`), which the page draws under the answer and the answer never rests on.
+ * groups (`plainGroup`), which only picks their chip, what a look-up did not tell (`notTold`),
+ * which the page draws under the answer and the answer never rests on, and a count's sentence
+ * (`counted`), which the read line says: in an answer's words it said the count twice ("Nine
+ * items are about Norway 9 of 41 context items you can see: those that are about Norway").
  */
 function forModel(result: object): object {
   if (!isObj(result)) return result
-  const { notTold: _, ...rest } = result
+  const { notTold: _, counted: _counted, ...rest } = result
   const out: Record<string, unknown> = rest
   if (Array.isArray(result.definitions))
     out.definitions = result.definitions.map((d: unknown) => {

@@ -419,6 +419,15 @@ describe("the model's words, checked against the reads", () => {
     ])
     // A list of a read that holds no items is left out, and said.
     expect(turnOf('[list:r9]', two, []).checks).toEqual([{ kind: 'list', words: '[list:r9]' }])
+    // Written as the one item of a list, it is the read's list all the same.
+    expect(turnOf('[#r1.items.length] apply.\n\n- [list:r1]', two, []).body[1]).toEqual({
+      t: 'list',
+      rows: ['itm_aaaa1111', 'itm_bbbb2222'],
+      more: 0,
+    })
+    expect(
+      turnOf('[#r1.items.length] apply. These are the rows:\n\n- [list:r9]', two, []).text,
+    ).toBe('2 apply.')
     // So is the line that led into it, alone or as the last sentence of its paragraph.
     expect(turnOf('[#r1.items.length] apply.\n\nShow overview:\n\n[list:r9]', two, []).text).toBe(
       '2 apply.',
@@ -514,6 +523,10 @@ describe("the model's words, checked against the reads", () => {
     const twelve = said('Billing has 12 published context items [#r1.outOf.count], and 1 applies.')
     expect(twelve.text).toBe('Billing has 12 published context items, and 1 applies.')
     expect(twelve.checks).toContainEqual({ kind: 'twice', words: '[#r1.outOf.count]' })
+    // A count the sentence gave before, run in again before the colon that leads into a list.
+    const again = said('One applies, out of [#r1.outOf.count] published items [#r1.count]:')
+    expect(again.text).toBe('One applies, out of 12 published items:')
+    expect(again.checks).toContainEqual({ kind: 'twice', words: '[#r1.count]' })
     expect(said('It was checked on 2 October 2026 [#r1.items.0.checked.date].').text).toBe(
       'It was checked on 2 October 2026.',
     )

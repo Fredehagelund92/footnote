@@ -184,7 +184,8 @@ const TOKEN =
   /\[@([a-z]+:[^\]\s]{1,200})\]|\[#(r\d+)((?:\.[A-Za-z0-9_]+)+)\]|\[list:(r\d+)\]|\[([^[\]\n]{1,200})\]|\b(itm_[a-z0-9]{8,16})\b/g
 /** A line of a list: a dash, a star or a bullet, or a number (its own group) and a stop. */
 const BULLET = /^\s*(?:[-*•]|(\d{1,2})[.)])\s+/
-const LIST_LINE = /^\s*\[list:(r\d+)\]\s*$/
+/** A read's list on a line of its own, or as the one item of a list ("- [list:r2]"). */
+const LIST_LINE = /^\s*(?:(?:[-*•]|\d{1,2}[.)])\s+)?\[list:(r\d+)\]\s*$/
 /** A line that only rules off what is above it ("---"), a heading's, a quote's and a fence's. */
 const RULE = /^\s{0,3}([-*_])(?:[ \t]*\1){2,}\s*$/
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/
@@ -527,13 +528,14 @@ const leadsToValue = (words: string) =>
   LEADS_TO_COUNT.test(words) || /\b(?:on|in|since|until|after|before|between)\s*$/i.test(words)
 
 /**
- * Whether a count the words end a sentence with, right after a noun ("… changed in that period
- * [#r2.count]."), only says again a number an earlier sentence gave ("Two written items …"): it is
- * the value said twice, and is left out.
+ * Whether a count the words end a sentence with, or the colon that leads into a list, right after
+ * a noun ("… changed in that period [#r2.count]."), only says again a number an earlier sentence
+ * gave ("Two written items …") or the sentence itself gave before ("Three need a recheck, out of
+ * 38 items you can see [#r2.count]:"): it is the value said twice, and is left out.
  */
 function strayAtEnd(runs: readonly LoopRun[], run: LoopRun, rest: string, earlier: string) {
   if (run.t !== 'count' || run.of || run.value.endsWith('+')) return false
-  if (!/^[\s.!?]*$/.test(rest.replace(/\[[^[\]\n]{1,200}\]/g, ''))) return false
+  if (!/^[\s.!?:]*$/.test(rest.replace(/\[[^[\]\n]{1,200}\]/g, ''))) return false
   const last = runs.at(-1)
   if (last?.t !== 'text' || !/\p{L}\s*$/u.test(last.text) || LEADS_TO_COUNT.test(last.text))
     return false
@@ -809,7 +811,8 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
           const needed = !path.endsWith('.id') && last?.t === 'text' && leadsToValue(last.text)
           if (!listed) pushRun(runs, { t: 'text', text: needed ? HOLE : SPARE })
         } else if (saidAlready(runs, run)) check('twice', whole)
-        else if (strayAtEnd(runs, run, words.slice(at), earlier)) check('twice', whole)
+        else if (strayAtEnd(runs, run, words.slice(at), `${earlier} ${runWords(runs, ctx.nouns)}`))
+          check('twice', whole)
         else {
           pushRun(runs, run)
           at += ownNoun(run, words.slice(at))
@@ -921,8 +924,8 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
     }
     const rule = RULE.test(quoted)
     const fence = quoted.match(FENCE)?.[1]
-    const bullet = rule ? null : quoted.match(BULLET)
     const list = quoted.match(LIST_LINE)?.[1]
+    const bullet = rule || list ? null : quoted.match(BULLET)
     const heading = quoted.match(HEADING)?.[1]
     // A table: a line with a pipe, then the line of dashes under its heads.
     const under = lines[i + 1]?.replace(QUOTE, '') ?? ''
