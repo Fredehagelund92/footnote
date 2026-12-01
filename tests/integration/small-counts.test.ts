@@ -87,6 +87,19 @@ beforeAll(async () => {
        select 'limits.api_rate_per_minute', max(version) + 1, '{"person": 10000, "ip": 10000}', 'sweep'
          from settings_versions where key = 'limits.api_rate_per_minute'`,
     )
+    // The calls are from yesterday, which on the 1st is last month: a month the partitions
+    // (this month and ahead) do not cover.
+    await client.query(`
+      do $$
+      declare m date := (date_trunc('day', now(), 'UTC') - interval '12 hours')::date;
+      begin
+        m := date_trunc('month', m)::date;
+        execute format(
+          'create table if not exists %I partition of deliveries for values from (%L) to (%L)',
+          'deliveries_' || to_char(m, 'YYYY_MM'),
+          m::timestamp at time zone 'UTC',
+          (m + interval '1 month')::timestamp at time zone 'UTC');
+      end $$`)
     const { edition } = await servingEdition(client)
     const hidden = await asked(rare, 4, edition)
     // A second small topic: one alone would be the difference of the shown ones, so no count could show.
