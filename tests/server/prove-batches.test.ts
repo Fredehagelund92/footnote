@@ -106,6 +106,17 @@ describe('a folder of batches', () => {
     expect(await readProofBatches(empty)).toEqual({ problems: [`${empty} holds no batch`] })
   })
 
+  it('holds no cap on all batches together, only on each', async () => {
+    const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
+    const path = folder('many', {
+      '2026-12-01.yaml': batch(...ids('a', 150)),
+      '2026-12-02.yaml': batch(...ids('b', 150)),
+    })
+    const read = await readQuestions(path)
+    if (!('source' in read)) throw new Error(read.problems.join('\n'))
+    expect(read.source.batches!.map((b) => b.questions)).toEqual([150, 150])
+  })
+
   it('reads a plain file as it is, with no batches', async () => {
     const file = join(dir, 'mine.yaml')
     writeFileSync(file, stringify({ questions: [question('mine')] }))

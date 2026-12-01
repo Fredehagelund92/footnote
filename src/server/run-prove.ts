@@ -736,8 +736,6 @@ export async function readQuestions(
     const read = await readProofBatches(path ?? batchFolder)
     if ('problems' in read) return read
     const questions = read.batches.flatMap((b) => b.questions)
-    const all = proofProblems({ questions })
-    if (all.length) return { problems: all }
     const whose = path === undefined ? "the invented company's" : path
     return { source: fileSource(questions, whose, await batchSpans(read.batches)) }
   }
