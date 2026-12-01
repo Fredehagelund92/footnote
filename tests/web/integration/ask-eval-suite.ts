@@ -39,6 +39,12 @@ export type Answering = {
   missingToday: readonly string[]
   /** The held-back cases that pass every try in every build: a count. */
   heldPassingToday: number
+  /**
+   * The most steps a build may take that the last real run did not record, which the scripted
+   * reader takes in its place. A change that sends the model more than this differently must
+   * record the steps again, so the counts above stay the model's and never drift unseen.
+   */
+  missedStepsAtMost: number
 }
 
 /** The recordings' model: Claude Haiku 5.5 through the Vercel gateway answers and judges. */
@@ -227,7 +233,7 @@ export function askEvalSuite(side: Answering) {
         (id) => evalCases.find((c) => c.id === id)!.as,
       )
       const outcome = await evaluate(
-        { ...runWorld, judge: (input) => Promise.resolve(judged(input.reply)) },
+        { ...runWorld, judge: (input) => Promise.resolve(judged(input)) },
         again,
         cases,
         {
@@ -260,6 +266,10 @@ export function askEvalSuite(side: Answering) {
             JSON.stringify({ text, ...asJson(outcome) }, null, 1),
           )
         if (only) return
+        expect(
+          missed.steps,
+          'more steps than allowed were never recorded by a real run: record them again (npm run eval:ask-harness -- --real --record)',
+        ).toBeLessThanOrEqual(side.missedStepsAtMost)
         for (const [p, { ids }] of Object.entries(outcome.report.byPromise))
           expect(ids, p).toEqual(side.brokenToday[p as keyof Report['byPromise']] ?? [])
         expect(
