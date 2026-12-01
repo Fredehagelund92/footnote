@@ -485,7 +485,8 @@ jobs:
 
   quick-start:
     # The README's Quick start on a clean Ubuntu runner, typed as written: clone, docker compose up
-    # in the foreground, the demo in a browser, Ctrl+C, docker compose down --volumes, and the ports
+    # in the foreground until its ready service says Footnote is ready (footnote check), the demo in
+    # a browser, the check from the runner, Ctrl+C, docker compose down --volumes, and the ports
     # moved (tests/image/quick-start.sh). It builds the images itself, with no cache, so the time it
     # prints for the first start is a stranger's. On Node 22, npm ci says which Node to install.
     name: "The README's Quick start on Linux, as written"

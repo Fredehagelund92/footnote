@@ -65,7 +65,8 @@ You need Docker. The first start builds Footnote and loads the demo, which can t
    docker compose up
    ```
 
-2. Open <http://localhost:8080>. You are Ravi Kapoor, the admin of an invented outdoor-gear retailer.
+2. When it says `Footnote is ready: open http://localhost:8080`, open <http://localhost:8080>. You
+   are Ravi Kapoor, the admin of an invented outdoor-gear retailer.
 3. Open **Ask** and ask _How did orders in Norway change in October 2026?_ The answer is marked
    Checked and puts the customs rule first.
 

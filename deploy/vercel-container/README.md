@@ -116,6 +116,18 @@ The first answers `"database":"ok"`, the second names the address as its `issuer
 `https://<address>/?x-vercel-protection-bypass=<secret>&x-vercel-set-bypass-cookie=true` opens
 the app past Vercel's login.
 
+Then check it as a visitor finds it, after every deploy, from a checkout of the deployed commit:
+
+```sh
+VERCEL_AUTOMATION_BYPASS_SECRET="$B" npm run footnote -- check https://<address>
+```
+
+It signs in as Ravi Kapoor, asks the README's question and needs Checked with the customs rule
+first, then needs `/mcp` to ask an agent to sign in at this address. It ends with
+`Footnote is ready: open https://<address>`, or names the step that failed and exits with 1
+([Check that it is ready](../../docs/administration.md#check-that-it-is-ready)). The secret is sent
+with every request and never printed.
+
 ## What to expect
 
 - **A slower first request.** After about five minutes without a request, Vercel stops the

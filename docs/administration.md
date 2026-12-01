@@ -162,7 +162,43 @@ npm run footnote -- audit --format csv --as per_ravi@example.test
 | `--url`    | `FOOTNOTE_URL`    | `http://127.0.0.1:3000`                                         |
 | `--origin` | `FOOTNOTE_ORIGIN` | The first of `FOOTNOTE_WEB_ORIGINS`, else the service's default |
 
-`--json` prints the result as JSON, for scripts and coding agents. The exit status is 0 when done, 1 when the file has problems or the service refused, and 2 for wrong usage.
+`--json` prints the result as JSON, for scripts and coding agents. The exit status is 0 when done, 1 when the file has problems, the service refused or a check failed, and 2 for wrong usage.
+
+### Check that it is ready
+
+`footnote check` says an install is ready only once it has answered a real question. Through the address people open, it signs in as Ravi Kapoor, asks the README's question, _How did orders in Norway change in October 2026?_, and needs Checked with the customs rule first.
+
+Then the address agents connect to must ask an agent to sign in, and name that same address. It prints each step with its time:
+
+```text
+ok    Service   http://localhost:8080 answers: the demo, with its people picker (0.1 s)
+ok    Sign-in   signed in as Ravi Kapoor (0.0 s)
+ok    Question  asked "How did orders in Norway change in October 2026?": Checked, the customs rule first (0.5 s)
+ok    Agents    http://localhost:3000/mcp asks an agent to sign in (0.0 s)
+Footnote is ready: open http://localhost:8080
+```
+
+A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker. It calls no model, stores no question, and prints no token or secret. Its one write is the setup's "Ask was used" mark.
+
+```sh
+npm run footnote -- check                                                   # npm run dev:server
+npm run footnote -- check http://localhost:8080 --mcp http://localhost:3000/mcp   # docker compose up
+VERCEL_AUTOMATION_BYPASS_SECRET=<the bypass secret> npm run footnote -- check https://<address>   # a demo on Vercel
+```
+
+`docker compose up` runs it for you, in its `ready` service, and prints the same lines.
+
+| Option      | Default                                       | What it is                                                                                  |
+| ----------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `[url]`     | `--url`                                       | Where `/api/v1` answers: the web app, or the service                                        |
+| `--origin`  | The url's own, else as for the other commands | The address people open, which the service takes changes from                               |
+| `--mcp`     | `<url>/mcp`                                   | The agents' address, as the check reaches it                                                |
+| `--agents`  | `--mcp`                                       | The agents' address as agents are given it, when the check reaches it by another            |
+| `--if-demo` | Off                                           | On an install that is not the demo, check the rest and ask no question, in place of failing |
+
+`VERCEL_AUTOMATION_BYPASS_SECRET`, when set, is sent with every request so the check gets past Vercel Authentication ([Vercel](vercel.md#vercel-authentication-stops-agents)). It is never printed.
+
+### Run the proof
 
 `footnote prove` is the one command that runs the service's own code on its database (`DATABASE_URL`) and model keys, rather than calling the service. It asks the same questions three ways and prints a table, as [Run the proof](prove.md) explains:
 
