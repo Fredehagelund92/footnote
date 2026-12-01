@@ -1926,12 +1926,20 @@ const groupIcons = (P: LoopParts): Record<string, LucideIcon> => ({
   check: P.CalendarClockIcon,
   suggestion: P.GitPullRequestArrowIcon,
   due: P.CalendarClockIcon,
+  asked: P.CircleDashedIcon,
 })
+
+/** The groups an Inbox read gives of the workspace's work, when nothing of the person's waits. */
+const WORKSPACE_GROUPS = new Set(['due', 'asked'])
 
 /** Where a group is shown filtered, when a page shows it: due items in Context, a domain's items. */
 function groupPage(P: LoopParts, o: LoopOverview, key: string | null) {
   if (!key) return null
-  if ((o.from === 'inbox' && key === 'check') || (o.from === 'records' && key === 'due'))
+  // The Inbox's own checks, and the workspace's it gives when it holds none, are due items.
+  if (
+    (o.from === 'inbox' && (key === 'check' || key === 'due')) ||
+    (o.from === 'records' && key === 'due')
+  )
     return { href: '/context?status=due', label: 'Open in Context' }
   if (o.from === 'records' && key.startsWith('domain:'))
     return {
@@ -1973,7 +1981,8 @@ function Overview({
         )}
         <p className="text-base leading-chat">
           <Runs runs={o.headline} nouns={maps.nouns} items={maps.numbered} />
-          {o.from === 'inbox' && (
+          {/* Only with a card of their own: an Inbox with none opens to nothing. */}
+          {o.from === 'inbox' && o.groups.some((g) => !WORKSPACE_GROUPS.has(g.key ?? '')) && (
             <>
               {' '}
               <a
@@ -2149,7 +2158,7 @@ function StateRow({
       )
     if (!loop.state)
       return loop.reads.some((r) =>
-        ['records', 'agent_questions', 'inbox', 'conflicts'].includes(r.tool),
+        ['records', 'audit', 'agent_questions', 'inbox', 'conflicts'].includes(r.tool),
       ) && !loop.overview ? (
         <p className="flex w-fit cursor-default items-center gap-2 rounded-md bg-muted px-2 py-1 text-sm font-semibold">
           <P.TableIcon aria-hidden className="size-4" />

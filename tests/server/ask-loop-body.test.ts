@@ -419,6 +419,22 @@ describe("the model's words, checked against the reads", () => {
     ])
     // A list of a read that holds no items is left out, and said.
     expect(turnOf('[list:r9]', two, []).checks).toEqual([{ kind: 'list', words: '[list:r9]' }])
+    // Written as the one item of a list, it is the read's list all the same.
+    expect(turnOf('[#r1.items.length] apply.\n\n- [list:r1]', two, []).body[1]).toEqual({
+      t: 'list',
+      rows: ['itm_aaaa1111', 'itm_bbbb2222'],
+      more: 0,
+    })
+    expect(
+      turnOf('[#r1.items.length] apply. These are the rows:\n\n- [list:r9]', two, []).text,
+    ).toBe('2 apply.')
+    // So is the line that led into it, alone or as the last sentence of its paragraph.
+    expect(turnOf('[#r1.items.length] apply.\n\nShow overview:\n\n[list:r9]', two, []).text).toBe(
+      '2 apply.',
+    )
+    expect(turnOf('[#r1.items.length] apply. These are the rows:\n[list:r9]', two, []).text).toBe(
+      '2 apply.',
+    )
   })
 
   it('turns a long enumeration after a colon into a list, and flags one with no colon', () => {
@@ -507,6 +523,10 @@ describe("the model's words, checked against the reads", () => {
     const twelve = said('Billing has 12 published context items [#r1.outOf.count], and 1 applies.')
     expect(twelve.text).toBe('Billing has 12 published context items, and 1 applies.')
     expect(twelve.checks).toContainEqual({ kind: 'twice', words: '[#r1.outOf.count]' })
+    // A count the sentence gave before, run in again before the colon that leads into a list.
+    const again = said('One applies, out of [#r1.outOf.count] published items [#r1.count]:')
+    expect(again.text).toBe('One applies, out of 12 published items:')
+    expect(again.checks).toContainEqual({ kind: 'twice', words: '[#r1.count]' })
     expect(said('It was checked on 2 October 2026 [#r1.items.0.checked.date].').text).toBe(
       'It was checked on 2 October 2026.',
     )
@@ -1024,5 +1044,134 @@ describe('an overview, by code from the read the model named', () => {
       [2, 'itm_aaaa1111'],
       [3, 'itm_cccc3333'],
     ])
+  })
+
+  // FR-719.3: an Inbox with nothing for the person still says what needs doing.
+  const workspace = {
+    why: 'You own no domain, so the work of each domain waits on its owners: this is what needs doing across the workspace.',
+    order: 'what needs a check first, then what agents asked about most',
+    groups: [
+      {
+        group: 'due',
+        name: 'Needs a recheck',
+        count: 3,
+        cards: [
+          card('itm_aaaa1111', 'due', 'itm_aaaa1111'),
+          card('itm_bbbb2222', 'due', 'itm_bbbb2222'),
+        ],
+        more: 1,
+      },
+      {
+        group: 'asked',
+        name: 'Asked most, nothing written',
+        count: 1,
+        cards: [card('Orders in Spain', 'asked')],
+        more: 0,
+      },
+    ],
+  }
+
+  it('draws what needs doing across the workspace when the Inbox holds nothing, as no card of it', () => {
+    const empty: MadeRead = {
+      ...inbox,
+      result: {
+        ...(inbox.result as object),
+        count: 0,
+        groupsAdd: 0,
+        differs: null,
+        groups: [],
+        workspace,
+        ids: ['itm_aaaa1111', 'itm_bbbb2222', 'Orders in Spain'],
+      },
+    }
+    const t = overviewTurn('where should I start today?', { from: 'r1' }, [empty], [])!
+    const o = t.overview!
+    expect(t.text.split('\n')[0]).toBe(
+      'Nothing waits on you in your Inbox; across the workspace, 4 things need doing, in 2 groups.',
+    )
+    expect(o.order).toBe(workspace.order)
+    expect(o.page).toBeNull()
+    expect(o.groups.map((g) => [g.key, g.count, g.more])).toEqual([
+      ['due', 3, 1],
+      ['asked', 1, 0],
+    ])
+    // Its rows open what they are about, never an Inbox card, and cite the items they name.
+    expect(o.groups.flatMap((g) => g.rows.map((r) => r.card))).toEqual([null, null, null])
+    expect(t.sources).toEqual(['itm_aaaa1111', 'itm_bbbb2222'])
+  })
+
+  it('says that nothing waits, as a sentence, when the read gives no work beyond the Inbox', () => {
+    const none: MadeRead = {
+      ...inbox,
+      result: {
+        ...(inbox.result as object),
+        count: 0,
+        groupsAdd: 0,
+        differs: null,
+        groups: [],
+        workspace: null,
+        ids: [],
+      },
+    }
+    expect(overviewTurn('what needs doing?', { from: 'r1' }, [none], [])!.text).toBe(
+      'Nothing waits on you in your Inbox.',
+    )
+  })
+
+  it("says the person's own cards first, then the workspace's, when they own no domain", () => {
+    const mentioned: MadeRead = {
+      ...inbox,
+      result: {
+        ...(inbox.result as object),
+        count: 1,
+        groupsAdd: 1,
+        differs: null,
+        groups: [
+          {
+            group: 'mention',
+            name: 'Mentioned you',
+            count: 1,
+            cards: [card('c1', 'mention')],
+            more: 0,
+          },
+        ],
+        workspace,
+      },
+    }
+    const t = overviewTurn('what needs doing?', { from: 'r1' }, [mentioned], [])!
+    expect(t.text.split('\n')[0]).toBe(
+      '1 card waits on you in your Inbox, in 1 group; across the workspace, 4 things need doing, in 2 groups.',
+    )
+    expect(t.overview!.groups.map((g) => g.key)).toEqual(['mention', 'due', 'asked'])
+    expect(t.overview!.groups[0]!.rows[0]!.card).toBe('c1')
+    expect(t.overview!.order).toBe("the Inbox's own order: what needs you first")
+  })
+})
+
+describe('an overview of the records, saying what it counted', () => {
+  it('says what the counted items are beside what they are out of', () => {
+    const due: MadeRead = {
+      tool: 'records',
+      ref: 'r1',
+      input: { status: ['due'], group_by: 'domain' },
+      result: {
+        count: 3,
+        outOf: { count: 21, of: 'published context items you can see' },
+        which: 'need a recheck',
+        counted: '3 of 21 published context items you can see: those that need a recheck',
+        groups: {
+          by: 'domain',
+          order: 'the largest first',
+          rows: [{ key: 'domain:area_support', name: 'Support', count: 3, items: [], more: 0 }],
+        },
+        items: [],
+        names,
+        ids: [],
+      },
+    }
+    const t = overviewTurn('what needs a recheck?', { from: 'r1' }, [due], [])!
+    expect(t.text.split('\n')[0]).toBe(
+      '3 of 21 published context items you can see need a recheck, by domain.',
+    )
   })
 })

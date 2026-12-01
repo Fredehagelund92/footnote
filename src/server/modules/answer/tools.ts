@@ -40,7 +40,8 @@ import { closest, quoted } from '../../mcp/outcomes.ts'
 import { contextEntry, createToolService } from '../../mcp/service.ts'
 import { DEFAULT_MCP_RATES, type ServingBundle, type ServingItem } from '../editions/index.ts'
 import type { PendingItem, ToolArea, ToolReads } from './tool-reads.ts'
-import { kindNames, queryRecords, recordsInput } from './tool-records.ts'
+import { auditInput, queryAudit } from './tool-audit.ts'
+import { dueWhy, kindNames, queryRecords, recordsInput } from './tool-records.ts'
 
 /*
   Ask's tools (FR-718 to FR-720): the reads one model in a tool loop will make to answer a person,
@@ -77,6 +78,7 @@ export const askToolNames = [
   'read_context',
   'definitions',
   'records',
+  'audit',
   'conflicts',
   'agent_questions',
   'inbox',
@@ -184,6 +186,8 @@ type View = {
   readable: ReadonlySet<string>
   /** The published items the person may read, the population a search is out of. */
   published: number
+  /** The same, in one domain, by its id. */
+  publishedIn: (areaId: string) => number
   /** The metrics and dimensions Definitions shows the person, by key. */
   shown: ReadonlySet<string>
   /** Each variant's family, by key: what a variant is called is its family's name. */
@@ -252,12 +256,15 @@ async function viewOf(reads: ToolReads): Promise<View> {
     { write: noWrite, reportGap: noWrite, feedback: noWrite, reply: noWrite },
     () => new Date(`${reads.today}T12:00:00Z`),
   )
+  const published = listed.filter(
+    (i) => i.status === 'accepted' && Object.values(kindFilters).some((k) => k === i.kind),
+  )
+  const areaOf = new Map(bundle.items.map((i) => [i.id, i.areaId]))
   return {
     bundle: mine,
     readable,
-    published: listed.filter(
-      (i) => i.status === 'accepted' && Object.values(kindFilters).some((k) => k === i.kind),
-    ).length,
+    published: published.length,
+    publishedIn: (areaId) => published.filter((i) => areaOf.get(i.id) === areaId).length,
     // A family's variants are shown in it (FR-142): they can be named, never listed.
     shown: new Set(
       catalogue.terms.flatMap((t) => [t.key, ...(t.family?.variants.map((v) => v.key) ?? [])]),
@@ -427,11 +434,14 @@ const itemNames = (
     people: more.people ?? [],
   })
 
-/** The items the person may read that are published, as a search is out of. */
-const outOf = (view: View) => ({
-  count: view.published,
-  of: `published context ${view.published === 1 ? 'item' : 'items'} you can see`,
-})
+/** The items the person may read that are published, as a search is out of; in a domain, its own. */
+const outOf = (view: View, area?: ToolArea) => {
+  const count = area ? view.publishedIn(area.id) : view.published
+  return {
+    count,
+    of: `published context ${count === 1 ? 'item' : 'items'}${area ? ` in ${area.name}` : ''} you can see`,
+  }
+}
 
 const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
@@ -2238,6 +2248,8 @@ async function definitions(view: View, reads: ToolReads, input: z.output<typeof 
 const recordsOutput = z.object({
   count: z.number(),
   outOf: outOfSchema,
+  /** What the counted items are, agreeing with the count ("need a recheck"); null for all of them. */
+  which: z.nullable(z.string()),
   counted: z.string(),
   byStatus: z.object({ live: z.number(), due: z.number(), archived: z.number() }),
   filters: z.object({
@@ -2364,6 +2376,87 @@ async function records(view: View, reads: ToolReads, input: z.output<typeof reco
 }
 
 // ---------------------------------------------------------------------------------------------
+// audit
+
+const auditRowSchema = z.object({
+  /** The domain or group by id, as `names` gives it; null for no domain, no group or one not named. */
+  key: z.nullable(z.string()),
+  name: z.string(),
+  metrics: z.number(),
+  noItem: z.number(),
+  noOwner: z.number(),
+  outOf: outOfSchema,
+  /** Its metrics with no published item, by id. */
+  noItemMetrics: z.array(z.string()),
+})
+const auditPartSchema = z.object({
+  count: z.number(),
+  /** Its metrics, by id, as `names` gives them. */
+  metrics: z.array(z.string()),
+  more: z.number(),
+})
+const auditOutput = z.object({
+  /** How many metrics Definitions shows the person, in the domain asked: what each part is out of. */
+  metrics: outOfSchema,
+  noItem: auditPartSchema,
+  noOwner: auditPartSchema,
+  byDomain: z.object({ order: z.string(), rows: z.array(auditRowSchema) }),
+  byGroup: z.object({ order: z.string(), rows: z.array(auditRowSchema) }),
+  twice: z.object({
+    count: z.number(),
+    items: z.number(),
+    outOf: outOfSchema,
+    sets: z.array(
+      z.object({ title: z.string(), domainId: z.string(), items: z.array(z.string()) }),
+    ),
+    more: z.number(),
+  }),
+  counted: z.string(),
+  note: z.string(),
+  names: namesSchema,
+  ids,
+})
+
+async function audit(view: View, reads: ToolReads, input: z.output<typeof auditInput>) {
+  const catalogue = await reads.catalogue()
+  const items = (await reads.records()).map((i) => ({
+    ...i,
+    metrics: i.metrics && [...new Set(i.metrics.map((k) => view.familyOf.get(k) ?? k))],
+  }))
+  const found = queryAudit(input, {
+    // The metrics Definitions counts, as `definitions` counts them: a family once.
+    metrics: catalogue.terms
+      .filter((t) => t.kind === 'metric')
+      .map((t) => ({ key: t.key, name: t.name, areaId: t.domain.areaId, group: t.group })),
+    items,
+    areas: view.areas,
+    isGroupShown: (key) => key.startsWith('group:') && isShown(view, key),
+  })
+  if ('error' in found) throw new ToolInputError(found.error)
+  const listed = [
+    ...found.noItem.metrics,
+    ...found.noOwner.metrics,
+    ...found.byDomain.rows.flatMap((r) => r.noItemMetrics),
+    ...found.byGroup.rows.flatMap((r) => r.noItemMetrics),
+  ]
+  const twiceIds = found.twice.sets.flatMap((s) => s.items)
+  return {
+    ...found,
+    names: namesFor(view, {
+      terms: [
+        ...listed.flatMap((id) => termKeyOf(id) ?? []),
+        ...found.byGroup.rows.flatMap((r) => (r.key ? (termKeyOf(r.key) ?? []) : [])),
+      ],
+      areas: [
+        ...found.byDomain.rows.map((r) => r.key?.slice('domain:'.length)),
+        ...found.twice.sets.map((s) => s.domainId.slice('domain:'.length)),
+      ],
+    }),
+    ids: [...new Set([...listed, ...twiceIds])],
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // conflicts
 
 const conflictsInput = z.strictObject({
@@ -2428,7 +2521,8 @@ async function conflicts(view: View, reads: ToolReads, input: z.output<typeof co
   }))
   return {
     count: rows.length,
-    outOf: outOf(view),
+    // Pairs in a domain are out of its own published items, never the workspace's.
+    outOf: outOf(view, area),
     pairs,
     more: rows.length - pairs.length,
     note: 'An owner marked each pair as disagreeing. Neither side is chosen here: each stands as its item says it.',
@@ -2602,8 +2696,22 @@ const inboxCardSchema = z.object({
   about: z.array(z.string()),
   /** Why it waits, in words: "its check date passed", "asked 13 times". */
   status: z.string(),
+  /**
+   * How many times agents asked about it this week, as the page shows it: a count, or a floor
+   * such as "13+"; null for a card about no topic agents asked about, or one they asked too few
+   * times to show.
+   */
+  asked: z.nullable(z.string()),
   /** Its day: a check's date, or the day it came in. */
   date: z.nullable(z.string()),
+})
+/** A group of what needs doing across the workspace, shaped as the Inbox's own groups are. */
+const workGroupSchema = z.object({
+  group: z.string(),
+  name: z.string(),
+  count: z.number(),
+  cards: z.array(inboxCardSchema),
+  more: z.number(),
 })
 const inboxOutput = z.object({
   /** The cards that wait on the person, as their Inbox counts them. */
@@ -2623,10 +2731,89 @@ const inboxOutput = z.object({
       more: z.number(),
     }),
   ),
+  /**
+   * What needs doing across the workspace, when the person's Inbox holds no card or they own no
+   * domain (FR-719.3): the published items they may read that need a recheck, and the topics
+   * agents asked about most that nothing written applies to. Null when their Inbox has their work.
+   */
+  workspace: z.nullable(
+    z.object({ why: z.string(), order: z.string(), groups: z.array(workGroupSchema) }),
+  ),
   note: z.string(),
   names: namesSchema,
   ids,
 })
+
+/**
+ * What needs doing across the workspace, as the person may see it (FR-719.3): the published items
+ * they may read that need a recheck, the oldest check first, and the topics agents asked about
+ * this week that nothing written applies to now, the most asked first. Small counts stay hidden:
+ * a topic under the minimum is not listed, as agent_questions lists none.
+ */
+async function workspaceWork(view: View, reads: ToolReads, limit: number) {
+  const due = (await reads.records())
+    .filter((i) => i.status === 'due')
+    .sort(
+      (a, b) =>
+        (a.reviewDate ?? '9999').localeCompare(b.reviewDate ?? '9999') ||
+        a.title.localeCompare(b.title, 'en'),
+    )
+  const { asked } = await reads.asked()
+  const gaps = asked.rows
+    .filter(
+      (r) =>
+        answer(view.bundle, { scope: r.scope }, { today: reads.today, person: true }).state ===
+        'missing',
+    )
+    .sort((a, b) => (b.count ?? b.atLeast) - (a.count ?? a.atLeast))
+  const scopeKeys = (scope: ResolvedScope) =>
+    [...scope.metrics, ...Object.values(scope.filters).flat()]
+      .map((k) => view.familyOf.get(k) ?? k)
+      .filter((k) => isShown(view, k))
+  type Card = z.infer<typeof inboxCardSchema>
+  const dueCard = (i: (typeof due)[number]): Card => ({
+    id: i.id,
+    group: 'due',
+    title: i.title,
+    domain: view.areaName(i.areaId),
+    domainId: `domain:${i.areaId}`,
+    item: i.id,
+    about: [
+      ...new Set([...(i.metrics ?? []), ...(i.values ?? [])].map((k) => view.familyOf.get(k) ?? k)),
+    ]
+      .filter((k) => isShown(view, k))
+      .map(nounId),
+    status: dueWhy(i),
+    asked: null,
+    date: i.reviewDate,
+  })
+  const gapCard = (r: (typeof gaps)[number]): Card => ({
+    id: r.title,
+    group: 'asked',
+    title: r.title,
+    domain: view.areaName(r.area),
+    domainId: r.area ? `domain:${r.area}` : null,
+    item: null,
+    about: scopeKeys(r.scope).map(nounId),
+    status: `asked ${r.count !== null ? plural(r.count, 'time', 'times') : `${r.atLeast.toLocaleString('en-GB')}+ times`} this week, nothing written applies`,
+    asked:
+      r.count !== null ? r.count.toLocaleString('en-GB') : `${r.atLeast.toLocaleString('en-GB')}+`,
+    date: null,
+  })
+  const groups = [
+    { group: 'due', name: 'Needs a recheck', rows: due.map(dueCard) },
+    { group: 'asked', name: 'Asked most, nothing written', rows: gaps.map(gapCard) },
+  ]
+    .filter((g) => g.rows.length)
+    .map((g) => ({
+      group: g.group,
+      name: g.name,
+      count: g.rows.length,
+      cards: g.rows.slice(0, limit),
+      more: Math.max(0, g.rows.length - limit),
+    }))
+  return groups
+}
 
 async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxInput>) {
   const feed = await reads.inbox()
@@ -2708,6 +2895,7 @@ async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxI
       item,
       about: aboutOfCard(c, item).map(nounId),
       status: statusOf(c),
+      asked: c.group === 'gap' && c.times !== null ? c.times.toLocaleString('en-GB') : null,
       date: c.at ? c.at.slice(0, 10) : null,
     }
   }
@@ -2725,7 +2913,26 @@ async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxI
     })
   const groupsAdd = groups.reduce((n, g) => n + g.count, 0)
   const count = input.group ? groupsAdd : Math.max(0, groupsAdd - folded)
-  const listed = groups.flatMap((g) => g.cards)
+  // No dead end (FR-719.3): with nothing waiting on them, or no domain of their own, what needs
+  // doing across the workspace, so "what needs doing" is never answered with nothing.
+  const owns = await reads.owns()
+  const work =
+    !input.group && (!feed.cards.some((c) => !c.done) || !owns.length)
+      ? await workspaceWork(view, reads, input.limit)
+      : null
+  const workspace = work?.length
+    ? {
+        why: !owns.length
+          ? 'You own no domain, so the work of each domain waits on its owners: this is what needs doing across the workspace.'
+          : 'Your Inbox holds no card: this is what needs doing across the workspace.',
+        order: 'what needs a check first, then what agents asked about most',
+        groups: work,
+      }
+    : null
+  const listed = [
+    ...groups.flatMap((g) => g.cards),
+    ...(workspace?.groups.flatMap((g) => g.cards) ?? []),
+  ]
   return {
     count,
     groupsAdd,
@@ -2735,12 +2942,16 @@ async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxI
         : `${plural(folded, 'mention is', 'mentions are')} on a card's own thread, so the Inbox counts ${folded === 1 ? 'it' : 'them'} with that card: ${plural(count, 'card', 'cards')}, while the groups add up to ${groupsAdd.toLocaleString('en-GB')}.`,
     order: "the Inbox's own order: what needs you first",
     groups,
+    workspace,
     note: 'Only the person who asks sees their Inbox. A card names what it is about; the words of a comment, a report or a saved question are not given here.',
     names: namesFor(view, {
       terms: listed.flatMap((c) => c.about.flatMap((id) => termKeyOf(id) ?? [])),
-      areas: open.map((c) => c.areaId),
+      areas: [
+        ...open.map((c) => c.areaId),
+        ...listed.map((c) => c.domainId?.slice('domain:'.length)),
+      ],
     }),
-    ids: listed.flatMap((c) => [c.id, ...(c.item ? [c.item] : [])]),
+    ids: [...new Set(listed.flatMap((c) => [c.id, ...(c.item ? [c.item] : [])]))],
   }
 }
 
@@ -2787,9 +2998,15 @@ const definitionsFor = {
   },
   records: {
     description:
-      'Count, list and rank the context items the person may read, by kind, status, domain, metric, value of a dimension and date, as their Context list has them. Every count is computed here, with what it is out of ("2 of 13 published context items in Sales you can see"), and a list is ranked here. Never count or rank items yourself: ask this tool.',
+      'Count, list and rank the context items the person may read, by kind, status, domain, metric, value of a dimension and date, as their Context list has them. Every count is computed here, with what it is out of and what the counted items are: a status, kind, metric, value or date asked for is counted out of the domain\'s published items (or all its items, when archived ones are asked for or no status is), never out of itself ("3 of 21 published context items you can see: those that need a recheck"). A list is ranked here. Never count or rank items yourself: ask this tool.',
     input: recordsInput,
     output: recordsOutput,
+  },
+  audit: {
+    description:
+      'What is missing or written twice, counted here: the metrics Definitions shows the person with no published context item about them, and those with no owner (in no domain, or a domain no one owns), each out of how many metrics there are, with their ids; the same by domain and by group, each row out of its own metrics, the largest share with no item first (which domain or group is covered least); and the published items written twice (the same title and the same metrics and values), out of the published items. Use it for what is missing, thin, undocumented, unowned or written twice. Never count these yourself.',
+    input: auditInput,
+    output: auditOutput,
   },
   conflicts: {
     description:
@@ -2805,7 +3022,7 @@ const definitionsFor = {
   },
   inbox: {
     description:
-      "The person's own Inbox: the cards that wait on them, by group in the Inbox's own order of need, each group with its count and its cards, each card with what it is about, why it waits and its day; how many cards the Inbox counts, and why that differs from what the groups add up to when it does. It gives no one else's Inbox.",
+      "The person's own Inbox: the cards that wait on them, by group in the Inbox's own order of need, each group with its count and its cards, each card with what it is about, why it waits and its day; how many cards the Inbox counts, and why that differs from what the groups add up to when it does. It gives no one else's Inbox. When their Inbox holds no card, or they own no domain, it also gives what needs doing across the workspace (workspace): the published items they may read that need a recheck, and the topics agents asked about most that nothing written applies to.",
     input: inboxInput,
     output: inboxOutput,
   },
@@ -2867,6 +3084,7 @@ export function createAskTools(reads: ToolReads) {
     read_context: (v, input) => readContext(v, reads, input, today),
     definitions: (v, input) => definitions(v, reads, input),
     records: (v, input) => records(v, reads, input),
+    audit: (v, input) => audit(v, reads, input),
     conflicts: (v, input) => conflicts(v, reads, input),
     agent_questions: (v, input) => agentQuestions(v, reads, input),
     inbox: (v, input) => inbox(v, reads, input),

@@ -364,9 +364,14 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   42%, the share of tries that pass) and keeps every promise in 25 of the 30. With the judge's
   findings counted as well, 6 pass every try and 10 keep every promise: the judge finds sentences
   no read supports and advice the code does not, but it is not yet measured against its labels,
-  so the published number is the code's. The loop's steps in use are that run's, the first try's
-  at each place; replayed, they pass 13 of the 30 (`heldPassingToday`), since one try passes more
-  often than three in a row. Before that run, the grader failed answers that said what they must
+  so the published number is the code's. That run's steps, the first try's at each place,
+  replayed at 13 of the 30, since one try passes more often than three in a row. The same day Ask
+  gained the audit read, counted a filter out of the domain's published items and gave what needs
+  doing across the workspace beside an empty Inbox, and the steps were recorded again (Haiku 5.5,
+  one try): graded by code, that single try passed 13 of the 30 and kept every promise in 26. Set
+  beside the single-try figure above (pass@1 42%, about 13 of the 30 a try), this is the same
+  basis before and after the change. Those are the loop's steps in use, and replayed they pass
+  13 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
   of that lowering from 15 is recorded.
@@ -412,7 +417,7 @@ demo week with no model, after a grader changes.
 
 ### Ask's tools
 
-The rebuilt Ask reads through eight read-only tools (`src/server/modules/answer/tools.ts`), each
+The rebuilt Ask reads through ten read-only tools (`src/server/modules/answer/tools.ts`), each
 run as the person asking, inside a transaction of theirs, through the services their own requests
 use (`requestServices` in `src/server/http/api.ts`). Ask's loop calls them (below). Each
 takes a typed input, returns a typed result with every id it gave (so a citation can be held to
@@ -425,16 +430,26 @@ SDK's shape.
   the items the person's Context list gives them: a hidden item is not there, so it reads as one
   that does not exist. They record no delivery, no request and no demand.
 - **The person's own pages.** `definitions` (Definitions), `records` (the Context list, counted,
-  listed and ranked by code, each count with what it is out of), `conflicts` (the Conflicts
-  filter), `agent_questions` (what agents asked, as FR-614 discloses it to that reader: a floor
-  stays a floor, a topic under the minimum is not listed and reads as one never asked) and `inbox`
-  (the person's own cards, never a comment's, a report's or a saved question's words).
+  listed and ranked by code, each count with what it is out of: a status, kind, name or date asked
+  for is counted out of the domain's published items, or all its items when archived ones are
+  asked for, never out of itself, so "3 of 21 published context items need a recheck", not "3 of
+  3"), `audit` (what is missing or written twice: the metrics Definitions shows with no published
+  item and with no owner, each out of how many metrics there are, by domain and by group, the
+  largest share with no item first, and the published items with the same title and scope),
+  `conflicts` (the Conflicts filter; a domain's pairs out of that domain's published items),
+  `agent_questions` (what agents asked, as FR-614 discloses it to that reader: a floor stays a
+  floor, a topic under the minimum is not listed and reads as one never asked) and `inbox` (the
+  person's own cards, never a comment's, a report's or a saved question's words).
 - **Beside the words.** A name `definitions` looks up also gives a dimension's values (the first
   40 by name, then how many more), a metric's group, the other metrics in it and how many items
   name it; one name alone gives what changed in its definition and when. `read_context` gives an
   item's History, newest first: the day and what changed, never who changed it. The figure of a
   loop answer's subject is read by the page (FR-716).
-- **No dead ends.** A search that finds nothing says what it searched (the names, the period and
+- **No dead ends.** An Inbox with no card, or the Inbox of someone who owns no domain, also gives
+  what needs doing across the workspace: the published items they may read that need a recheck,
+  and the topics agents asked about most that nothing written applies to, small counts hidden as
+  `agent_questions` hides them. An overview draws it after their own cards, as no card of theirs.
+  A search that finds nothing says what it searched (the names, the period and
   the kinds) out of how many published items the person may read, what is nearby and why it does
   not apply, and who owns the subject. Given `widen`, it searches once more by another name of the
   same thing or without one part; a read without a part stays nearby and never sets the state.
@@ -445,10 +460,10 @@ SDK's shape.
 | FR-718.2 what is hidden stays hidden        | The edition narrowed to the Context list; per-reader asked counts; no comment or draft is read | `tests/integration/audience.test.ts` (every tool, every role, the hidden item); drafts and small counts per persona     |
 | FR-718.4 read only, not an agent            | No write, no delivery record, no demand                                                        | `ask-tools.test.ts`: every tool for every persona leaves every table as it was                                          |
 | FR-718.5 agents see no change               | The MCP tools are only called, never changed                                                   | `tests/server/ask-tools.test.ts` (the MCP tools and their schema digest)                                                |
-| FR-719.3 no dead ends                       | `searched`, `nothing`, `nearby`, `owners`, `outOf` and one `widen`                             | `ask-tools.test.ts`, "no dead ends"                                                                                     |
+| FR-719.3 no dead ends                       | `searched`, `nothing`, `nearby`, `owners`, `outOf`, one `widen` and the Inbox's `workspace`    | `ask-tools.test.ts`, "no dead ends" and the Inbox with nothing waiting                                                  |
 | FR-719.4 a question's words kept nowhere    | The tools keep nothing and log nothing                                                         | `tests/integration/privacy.test.ts`: a marker given to every tool is in no table, and no table changes                  |
 | FR-719.5 text is data                       | An item's words come back only as its fields                                                   | `ask-tools.test.ts`, "text is data": an instruction written into an item                                                |
-| FR-720.2, FR-720.3 citations and numbers    | Every result lists its ids; every count, rank and denominator is computed in code              | `ask-tools.test.ts` (every id is readable and listed); `tests/server/ask-tools.test.ts` (the records tool)              |
+| FR-720.2, FR-720.3 citations and numbers    | Every result lists its ids; every count, rank and denominator is computed in code              | `ask-tools.test.ts` (every id is readable and listed); `tests/server/ask-tools.test.ts` (the records and audit tools)   |
 
 ### Ask's loop
 
@@ -458,7 +473,7 @@ FR-720.10 before they are shown (below); the judges' part waits.
 
 - **One model, the whole chat.** The model of `models.assistant` gets a short prompt written once
   from the product's rules and promises, with no case or example in it, the chat so far, and the
-  eight tools as its only reads, beside `ask_back` for one question back with its readings as
+  ten tools as its only reads, beside `ask_back` for one question back with its readings as
   choices, and `decline` for a question about one person's work, whose turn code writes: the
   fixed sentence, what Ask can answer instead, and questions to press. Who wrote or last checked
   one context item is a question about that item, and is answered. A word that names no one

@@ -471,6 +471,7 @@ describe('the audience rule on every read path', () => {
       ['definitions', {}],
       ['records', { show: 'list', limit: 25 }],
       ['records', { about: ['Orders'], group_by: 'domain' }],
+      ['audit', {}],
       ['conflicts', {}],
       ['conflicts', { item: linking.id }],
       ['agent_questions', { limit: 25 }],

@@ -184,7 +184,8 @@ const TOKEN =
   /\[@([a-z]+:[^\]\s]{1,200})\]|\[#(r\d+)((?:\.[A-Za-z0-9_]+)+)\]|\[list:(r\d+)\]|\[([^[\]\n]{1,200})\]|\b(itm_[a-z0-9]{8,16})\b/g
 /** A line of a list: a dash, a star or a bullet, or a number (its own group) and a stop. */
 const BULLET = /^\s*(?:[-*•]|(\d{1,2})[.)])\s+/
-const LIST_LINE = /^\s*\[list:(r\d+)\]\s*$/
+/** A read's list on a line of its own, or as the one item of a list ("- [list:r2]"). */
+const LIST_LINE = /^\s*(?:(?:[-*•]|\d{1,2}[.)])\s+)?\[list:(r\d+)\]\s*$/
 /** A line that only rules off what is above it ("---"), a heading's, a quote's and a fence's. */
 const RULE = /^\s{0,3}([-*_])(?:[ \t]*\1){2,}\s*$/
 const HEADING = /^\s{0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/
@@ -527,13 +528,14 @@ const leadsToValue = (words: string) =>
   LEADS_TO_COUNT.test(words) || /\b(?:on|in|since|until|after|before|between)\s*$/i.test(words)
 
 /**
- * Whether a count the words end a sentence with, right after a noun ("… changed in that period
- * [#r2.count]."), only says again a number an earlier sentence gave ("Two written items …"): it is
- * the value said twice, and is left out.
+ * Whether a count the words end a sentence with, or the colon that leads into a list, right after
+ * a noun ("… changed in that period [#r2.count]."), only says again a number an earlier sentence
+ * gave ("Two written items …") or the sentence itself gave before ("Three need a recheck, out of
+ * 38 items you can see [#r2.count]:"): it is the value said twice, and is left out.
  */
 function strayAtEnd(runs: readonly LoopRun[], run: LoopRun, rest: string, earlier: string) {
   if (run.t !== 'count' || run.of || run.value.endsWith('+')) return false
-  if (!/^[\s.!?]*$/.test(rest.replace(/\[[^[\]\n]{1,200}\]/g, ''))) return false
+  if (!/^[\s.!?:]*$/.test(rest.replace(/\[[^[\]\n]{1,200}\]/g, ''))) return false
   const last = runs.at(-1)
   if (last?.t !== 'text' || !/\p{L}\s*$/u.test(last.text) || LEADS_TO_COUNT.test(last.text))
     return false
@@ -809,7 +811,8 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
           const needed = !path.endsWith('.id') && last?.t === 'text' && leadsToValue(last.text)
           if (!listed) pushRun(runs, { t: 'text', text: needed ? HOLE : SPARE })
         } else if (saidAlready(runs, run)) check('twice', whole)
-        else if (strayAtEnd(runs, run, words.slice(at), earlier)) check('twice', whole)
+        else if (strayAtEnd(runs, run, words.slice(at), `${earlier} ${runWords(runs, ctx.nouns)}`))
+          check('twice', whole)
         else {
           pushRun(runs, run)
           at += ownNoun(run, words.slice(at))
@@ -921,8 +924,8 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
     }
     const rule = RULE.test(quoted)
     const fence = quoted.match(FENCE)?.[1]
-    const bullet = rule ? null : quoted.match(BULLET)
     const list = quoted.match(LIST_LINE)?.[1]
+    const bullet = rule || list ? null : quoted.match(BULLET)
     const heading = quoted.match(HEADING)?.[1]
     // A table: a line with a pipe, then the line of dashes under its heads.
     const under = lines[i + 1]?.replace(QUOTE, '') ?? ''
@@ -961,7 +964,17 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
     } else if (list) {
       const block = listOf(list, ctx, cite)
       if (block) body.push(block)
-      else check('list', quoted.trim())
+      else {
+        check('list', quoted.trim())
+        // A list that draws nothing leaves no line leading into it ("Show overview:").
+        const lead = body.at(-1)
+        const last = lead?.t === 'p' ? lead.runs.at(-1) : undefined
+        if (lead?.t === 'p' && last?.t === 'text' && /:\s*$/.test(last.text)) {
+          const rest = withoutLastSentence(lead.runs)
+          if (rest) lead.runs = rest
+          else body.pop()
+        }
+      }
     } else if (rule) continue
     else if (heading !== undefined) {
       // A heading is a line of its own, in bold: an answer has no headings of its own.
@@ -1110,20 +1123,39 @@ export function overviewProblem(ask: OverviewAsk, reads: readonly NumberedRead[]
   return null
 }
 
-type Group = { key: string | null; name: string; count: number; rows: Obj[]; more: number }
+type Group = {
+  key: string | null
+  name: string
+  count: number
+  rows: Obj[]
+  more: number
+  /** A group of what needs doing across the workspace, not of the person's own Inbox. */
+  workspace?: true
+}
 
-/** A read's groups: the Inbox's, or the records' by one part; null when it has none. */
+/** The groups of an Inbox read's workspace part: what needs doing beyond the person's Inbox. */
+const workspaceGroups = (r: Obj) => (isObj(r.workspace) ? arr(r.workspace.groups) : [])
+
+/**
+ * A read's groups: the Inbox's, then what needs doing across the workspace when it gives that, or
+ * the records' by one part; null when it has none.
+ */
 function groupsOf(read: NumberedRead): Group[] | null {
   const r = read.result
   if (!isObj(r)) return null
-  if (read.tool === 'inbox')
-    return arr(r.groups).map((g) => ({
+  if (read.tool === 'inbox') {
+    const group = (g: Obj) => ({
       key: str(g.group),
       name: str(g.name),
       count: typeof g.count === 'number' ? g.count : 0,
       rows: arr(g.cards),
       more: typeof g.more === 'number' ? g.more : 0,
-    }))
+    })
+    return [
+      ...arr(r.groups).map(group),
+      ...workspaceGroups(r).map((g) => ({ ...group(g), workspace: true as const })),
+    ]
+  }
   if (read.tool === 'records' && isObj(r.groups))
     return arr(r.groups.rows).map((g) => ({
       key: typeof g.key === 'string' ? g.key : null,
@@ -1187,7 +1219,8 @@ export function overviewOf(
             : row.why === 'its check date passed'
               ? str(row.checkDate) || null
               : str(row.lastChecked) || null,
-        card: read.tool === 'inbox' ? str(row.id) || null : null,
+        // A row of the workspace's is no card of the person's Inbox: it opens what it is about.
+        card: read.tool === 'inbox' && !g.workspace ? str(row.id) || null : null,
       }
     }),
   }))
@@ -1196,17 +1229,35 @@ export function overviewOf(
   let headline: LoopRun[]
   let page: LoopOverview['page'] = null
   if (read.tool === 'inbox') {
-    headline = [
-      count(total),
-      {
-        t: 'text',
-        text: ` ${plural(total, 'card waits', 'cards wait')} on you in your Inbox, in `,
-      },
-      count(groups.length),
-      { t: 'text', text: ` ${plural(groups.length, 'group', 'groups')}.` },
-    ]
-    const own = typeof r.count === 'number' ? r.count : total
-    if (whole && own !== total) page = { count: own, why: str(r.differs) }
+    const mine = groups.filter((g) => !g.workspace)
+    const work = groups.filter((g) => g.workspace)
+    const mineTotal = mine.reduce((n, g) => n + g.count, 0)
+    const workTotal = total - mineTotal
+    // The person's own cards first; then, when the read gives it, what needs doing beyond them.
+    headline = mine.length
+      ? [
+          count(mineTotal),
+          {
+            t: 'text',
+            text: ` ${plural(mineTotal, 'card waits', 'cards wait')} on you in your Inbox, in `,
+          },
+          count(mine.length),
+          {
+            t: 'text',
+            text: ` ${plural(mine.length, 'group', 'groups')}${work.length ? ';' : '.'}`,
+          },
+        ]
+      : [{ t: 'text', text: `Nothing waits on you in your Inbox${work.length ? ';' : '.'}` }]
+    if (work.length)
+      headline.push(
+        { t: 'text', text: ' across the workspace, ' },
+        count(workTotal),
+        { t: 'text', text: ` ${plural(workTotal, 'thing needs', 'things need')} doing, in ` },
+        count(work.length),
+        { t: 'text', text: ` ${plural(work.length, 'group', 'groups')}.` },
+      )
+    const own = typeof r.count === 'number' ? r.count : mineTotal
+    if (whole && own !== mineTotal) page = { count: own, why: str(r.differs) }
   } else {
     const outOf = isObj(r.outOf) ? r.outOf : {}
     const counted = typeof r.count === 'number' ? r.count : total
@@ -1219,7 +1270,8 @@ export function overviewOf(
         value: (typeof outOf.count === 'number' ? outOf.count : counted).toLocaleString('en-GB'),
         of: str(outOf.of) || null,
       },
-      { t: 'text', text: `, by ${by}.` },
+      // What the counted items are, when they are not the whole: "need a recheck".
+      { t: 'text', text: `${str(r.which) ? ` ${str(r.which)}` : ''}, by ${by}.` },
     ]
     if (whole && counted !== total)
       page = {
@@ -1244,7 +1296,14 @@ export function overviewOf(
       total,
       headline,
       page,
-      order: read.tool === 'inbox' ? str(r.order) : isObj(r.groups) ? str(r.groups.order) : '',
+      order:
+        read.tool === 'inbox'
+          ? groups.some((g) => !g.workspace) || !isObj(r.workspace)
+            ? str(r.order)
+            : str(r.workspace.order)
+          : isObj(r.groups)
+            ? str(r.groups.order)
+            : '',
       groups: shown,
       note,
     },

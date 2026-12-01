@@ -9,8 +9,9 @@ import { isCalendarDate, shiftDate } from '../../../domain/validity.ts'
   Ask's records tool (FR-720.3): the Context list counted, listed and ranked by code, never by a
   model. It reads the items the person's own Context list gives them (published and archived,
   never a draft, a suggestion or a deleted item, never one an audience rule hides), so every
-  count is one that page shows them, and each count says what it is out of. Pure: the items, the
-  domains and the names come in.
+  count is one that page shows them, and each count says what it is out of: the domain's
+  published items, or all of them, never the filter itself. Pure: the items, the domains and the
+  names come in.
 */
 
 export const kindNames = Object.keys(kindFilters) as (keyof typeof kindFilters)[]
@@ -45,7 +46,7 @@ export const recordsInput = z.strictObject({
     .max(3)
     .optional()
     .describe(
-      'live (published and not due), due (published, its check date passed or its definition changed) or archived. Every status when left out; live and due together are the published items.',
+      'live (published and not due), due (published, its check date passed or its definition changed) or archived. Every status when left out; live and due together are the published items. The count is out of the published items of the domain asked, or of all its items when archived ones are asked for or no status is.',
     ),
   domain: z.string().min(1).max(80).optional().describe('A domain by its name, such as Sales.'),
   about: z
@@ -120,25 +121,87 @@ const sortKey = (i: RecordsItem, by: (typeof sorts)[number]) =>
 const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
 
+/**
+ * What a count is out of: the domain's published items when every status asked is published (live
+ * or due), else its items in every status, so a status asked is counted out of the domain's items,
+ * never out of itself ("3 of 21 published context items need a recheck", not "3 of 3").
+ */
+function populationOf(
+  chosen: readonly (typeof statuses)[number][] | undefined,
+): readonly (typeof statuses)[number][] {
+  return chosen?.length && chosen.every((s) => s !== 'archived')
+    ? (['live', 'due'] as const)
+    : statuses
+}
+
 /** What a count is out of, in words: "published context items in Sales you can see". */
 function populationWords(
-  chosen: readonly (typeof statuses)[number][] | undefined,
+  population: readonly (typeof statuses)[number][],
   count: number,
   area: string | null,
 ) {
-  const set = new Set(chosen?.length ? chosen : statuses)
   const items = count === 1 ? 'context item' : 'context items'
   const where = `${area ? ` in ${area}` : ''} you can see`
-  if (set.size === 3) return `${items}${where}`
-  if (set.size === 2 && set.has('live') && set.has('due')) return `published ${items}${where}`
-  const before = [...set].filter((s) => s !== 'due').map((s) => statusWords[s])
-  const due = set.has('due') ? ` ${before.length ? 'or ' : ''}needing a recheck` : ''
-  return `${before.join(' or ')}${before.length ? ' ' : ''}${items}${due}${where}`
+  return `${population.length === 2 ? 'published ' : ''}${items}${where}`
+}
+
+const kindWords: Record<keyof typeof kindFilters, { one: string; many: string }> = {
+  event: { one: 'an event', many: 'events' },
+  warning: { one: 'a warning', many: 'warnings' },
+  rule: { one: 'a rule', many: 'rules' },
+  guide: { one: 'a guide', many: 'guides' },
+}
+const dateVerbs: Record<(typeof dateFields)[number], string> = {
+  published: 'first published',
+  changed: 'changed',
+  checked: 'last checked',
+  archived: 'archived',
+}
+
+/**
+ * What the counted items are, beside what they are out of, as a verb phrase that agrees with the
+ * count: "need a recheck", "is a warning and is about Orders"; null when they are the whole of it.
+ */
+function whichWords(
+  input: RecordsInput,
+  population: readonly (typeof statuses)[number][],
+  about: { metrics: readonly string[]; values: readonly string[] },
+  window: { start: string; end: string } | undefined,
+  count: number,
+) {
+  const one = count === 1
+  const be = one ? 'is' : 'are'
+  const parts: string[] = []
+  if (input.kinds?.length && input.kinds.length < kindNames.length)
+    parts.push(`${be} ${input.kinds.map((k) => kindWords[k][one ? 'one' : 'many']).join(' or ')}`)
+  const asked = statuses.filter((s) => input.status?.includes(s))
+  if (asked.length && asked.length < population.length) {
+    const states = asked.filter((s) => s !== 'due').map((s) => statusWords[s])
+    const due = asked.includes('due') ? `${one ? 'needs' : 'need'} a recheck` : ''
+    parts.push(
+      [states.length ? `${be} ${states.join(' or ')}` : '', due].filter(Boolean).join(' or '),
+    )
+  }
+  // Any of the metrics, and any of the values, as the filter reads them.
+  const named = [about.metrics, about.values].filter((n) => n.length).map((n) => n.join(' or '))
+  if (named.length) parts.push(`${be} about ${named.join(' and ')}`)
+  if (window && input.dated) {
+    const day = shiftDate(window.start, 1) === window.end
+    parts.push(
+      `${one ? 'was' : 'were'} ${dateVerbs[input.dated.field]} ${day ? 'on ' : ''}${windowWords(window)}`,
+    )
+  }
+  return parts.length
+    ? parts.length === 1
+      ? parts[0]!
+      : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+    : null
 }
 
 /**
  * The records the input asks for: how many items fit every filter, out of how many the person
- * may read in the same domain and status, how they group, and the first of them in order.
+ * may read in the same domain (its published items, or every item when archived ones are asked
+ * for or no status is), how they group, and the first of them in order.
  */
 export function queryRecords(input: RecordsInput, table: RecordsTable) {
   const area = input.domain
@@ -155,11 +218,13 @@ export function queryRecords(input: RecordsInput, table: RecordsTable) {
   const kinds = new Set((input.kinds ?? []).map((k) => kindFilters[k]))
   const status = new Set(input.status ?? [])
   const window = input.dated && { start: input.dated.from, end: shiftDate(input.dated.to, 1) }
-  // The population a count is out of: the domain and the statuses asked for.
+  // The population a count is out of: the domain's items, published or all (populationOf).
+  const of = populationOf(input.status)
   const population = table.items.filter(
-    (i) => (!area || i.areaId === area.id) && (!status.size || status.has(i.status)),
+    (i) => (!area || i.areaId === area.id) && of.includes(i.status),
   )
   const matching = population.filter((i) => {
+    if (status.size && !status.has(i.status)) return false
     if (kinds.size && !kinds.has(i.kind)) return false
     if (metrics.length && !metrics.some((m) => i.metrics?.includes(m))) return false
     if (values.length && !values.some((v) => i.values?.includes(v))) return false
@@ -181,12 +246,24 @@ export function queryRecords(input: RecordsInput, table: RecordsTable) {
   const areaName = (id: string) => table.areas.find((a) => a.id === id)?.name ?? id
   const groups = input.group_by ? groupsOf(sorted, input.group_by, table, areaName) : undefined
   const listed = input.show === 'list' ? sorted.slice(0, input.limit) : []
-  const out = populationWords(input.status, population.length, area?.name ?? null)
+  const out = populationWords(of, population.length, area?.name ?? null)
+  const which = whichWords(
+    input,
+    of,
+    { metrics: metrics.map(table.nameOf), values: values.map(table.nameOf) },
+    window,
+    matching.length,
+  )
   return {
     count: matching.length,
     outOf: { count: population.length, of: out },
-    /** "2 of 13 published context items in Sales you can see", by code. */
-    counted: `${matching.length.toLocaleString('en-GB')} of ${population.length.toLocaleString('en-GB')} ${out}`,
+    /** What the counted items are, agreeing with the count: "need a recheck"; null for all of them. */
+    which,
+    /**
+     * "2 of 13 published context items in Sales you can see: those that need a recheck", by
+     * code.
+     */
+    counted: `${matching.length.toLocaleString('en-GB')} of ${population.length.toLocaleString('en-GB')} ${out}${which ? `: ${matching.length === 1 ? 'the one that' : 'those that'} ${which}` : ''}`,
     byStatus: Object.fromEntries(
       statuses.map((s) => [s, matching.filter((i) => i.status === s).length]),
     ) as Record<(typeof statuses)[number], number>,
@@ -228,7 +305,7 @@ const aboutOf = (i: RecordsItem, table: RecordsTable) =>
   [...(i.metrics ?? []), ...(i.values ?? [])].filter(table.isShown).map(nounId)
 
 /** Why an item needs a recheck, in words: its definition or source changed, or its date passed. */
-const dueWhy = (i: RecordsItem) =>
+export const dueWhy = (i: RecordsItem) =>
   i.checkFlag === 'needs_check'
     ? 'its definition changed'
     : i.checkFlag === 'source_missing'

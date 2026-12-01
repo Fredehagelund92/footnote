@@ -182,12 +182,12 @@ How to work:
 - Answer a follow-up as one. When the person asks about an earlier answer, answer about that answer: confirm it or correct it from what was read. Read again only when the follow-up needs something not yet read.
 - When a read finds nothing, read once more, wider: by another name of the same thing, or without one part. Only then say that nothing written covers it.
 - Ask back only with ask_back, as its description says; never ask in your own words. Otherwise answer the likelier reading without saying which one you chose: the page shows under the question how it was read.
-- When the person asks for a whole set at once (an overview, what needs doing or waits on them, what is due or out of date, what changed, how a domain stands), read the set with a tool that groups it (inbox, or records with group_by) and answer with show_overview, naming that read: the page draws its groups, their counts and their rows from the read, in its own order. Never write such a set out in sentences.
+- When the person asks for a whole set at once (an overview, what needs doing or waits on them, what is due or out of date, what changed, how a domain stands), read the set with a tool that groups it (inbox, or records with group_by) and answer with show_overview, naming that read: the page draws its groups, their counts and their rows from the read, in its own order. Never write such a set out in sentences. When their Inbox holds nothing, or they own no domain, the inbox read also gives what needs doing across the workspace: show it the same way. What is missing or written twice (metrics nothing published is about or no one owns, which domain or group is covered least, items written twice) is read with audit, which counts it by domain and group: answer from its counts.
 - Answer every part of the question, or say which part you could not answer.
 
 What an answer may say:
 - Only what a tool returned, what the person wrote, and these fixed facts: ${productName} keeps no business figures (no order values, revenue, counts of customers or other numbers from the business itself), only what is written about them, the definitions its source tools hold, and counts of its own records; and today's date.
-- Each result has a ref, r1, r2 and so on. Write every number, count and day a tool returned as a reference to it, never as digits of your own: [#r1.count] for a count, [#r1.outOf] for what it is out of, or any path into the result, such as [#r2.items.0.checked.date]. The page fills each one in from the read. Never count, add up or rank by yourself; the records tool counts and ranks. Give a count with what it is out of. [#r1.outOf] writes what it is out of in English words: in any other language, write the number alone, [#r1.outOf.count], and what it counts in your own words.
+- Each result has a ref, r1, r2 and so on. Write every number, count and day a tool returned as a reference to it, never as digits of your own: [#r1.count] for a count, [#r1.outOf] for what it is out of, or any path into the result, such as [#r2.items.0.checked.date]. The page fills each one in from the read. Never count, add up or rank by yourself; the records and audit tools count and rank. Give a count with what it is out of. [#r1.outOf] writes what it is out of in English words: in any other language, write the number alone, [#r1.outOf.count], and what it counts in your own words.
 - Name each metric, dimension, value of a dimension, domain and person the first time you name it as a typed mention, in place of its name: [@metric:<id>], [@dimension:<id>], [@value:<dimension>/<value>], [@domain:<id>], [@person:<id>], the id copied exactly from a result's names. The page shows each as its chip, with its name; a mention no read named shows as plain words. Never write the name beside its mention.
 - Cite each context item you use by its id in square brackets, right after the words it supports, such as [itm_ab12cd34]; in a list, on the line it supports. Never gather citations at the end of a sentence. The page turns each id into a numbered link to the item; an item named without its id is not shown as a source. Cite only ids a tool returned in this chat. An item you name only because it does not apply, such as one nearby about other names, is not cited. When a definition a read returned answers the question, and no item does, mark it the same way, by its id right after the words that give it, such as [metric:<id>]: the page then shows the answer as the definition's. Never mark a definition you add to an answer that nothing written covers.
 - Never tell the person what to do, check, ask or decide, in your own voice. You may repeat what an item itself says to check or do, attributed to that item and cited, and you may say who owns something and that the decision is theirs, as a fact, never as someone to go to.
@@ -646,12 +646,14 @@ const withRef = (ref: string, result: unknown) =>
 /**
  * A result without what only the page shows: a family's definition as the page draws it
  * (`family`), whose words the model reads in the definition's own, which names are plain metric
- * groups (`plainGroup`), which only picks their chip, and what a look-up did not tell
- * (`notTold`), which the page draws under the answer and the answer never rests on.
+ * groups (`plainGroup`), which only picks their chip, what a look-up did not tell (`notTold`),
+ * which the page draws under the answer and the answer never rests on, and a count's sentence
+ * (`counted`), which the read line says: in an answer's words it said the count twice ("Nine
+ * items are about Norway 9 of 41 context items you can see: those that are about Norway").
  */
 function forModel(result: object): object {
   if (!isObj(result)) return result
-  const { notTold: _, ...rest } = result
+  const { notTold: _, counted: _counted, ...rest } = result
   const out: Record<string, unknown> = rest
   if (Array.isArray(result.definitions))
     out.definitions = result.definitions.map((d: unknown) => {
@@ -685,6 +687,8 @@ export function progressOf(name: AskToolName, input: Record<string, unknown>): s
       return 'Reading Definitions…'
     case 'records':
       return 'Counting the records…'
+    case 'audit':
+      return 'Counting what is missing…'
     case 'conflicts':
       return 'Reading the conflicts…'
     case 'agent_questions':
@@ -1464,6 +1468,7 @@ const definitionReads = (reads: readonly MadeRead[], lookups = false) =>
 /** The reads of the records: what they count is not context about the question's subject. */
 const RECORDS_TOOLS: ReadonlySet<AskToolName> = new Set([
   'records',
+  'audit',
   'conflicts',
   'agent_questions',
   'inbox',
@@ -1753,6 +1758,8 @@ export function readLines(made: readonly MadeRead[]): string[] {
       }
       case 'records':
         return [`Counted ${str(r.counted)}.`]
+      case 'audit':
+        return [`Counted what is missing: ${str(r.counted)}.`]
       case 'conflicts':
         return [
           `Read Conflicts: ${counted(num(r.count), 'pair', 'pairs')} an owner marked as disagreeing.`,
@@ -2486,8 +2493,14 @@ const ASKS_FOR_THE_SET = [
 const asksForTheSet = (question: string) => ASKS_FOR_THE_SET.some((x) => x.test(question.trim()))
 
 /** How many cards an Inbox read holds in its groups. */
+/** The cards an Inbox read holds: the person's own, and what needs doing across the workspace. */
 const cardsIn = (result: unknown) =>
-  isObj(result) ? arr(result.groups).reduce((n, g) => n + num(g.count), 0) : 0
+  isObj(result)
+    ? [
+        ...arr(result.groups),
+        ...(isObj(result.workspace) ? arr(result.workspace.groups) : []),
+      ].reduce((n, g) => n + num(g.count), 0)
+    : 0
 
 /**
  * The words that lead into an overview the page draws in the model's place: its first paragraph

@@ -1187,6 +1187,25 @@ describe("Ask's loop on a scripted model", () => {
     expect(JSON.stringify(given)).not.toMatch(/notTold|ended 18 May/)
   })
 
+  it("never gives the model a count's sentence, which the read line says", async () => {
+    const given: unknown[] = []
+    const { turn } = await turnWith(
+      ({ results }) => {
+        given.push(...results.map((r) => r.value))
+        return results.length
+          ? { text: '[#r1.count] of [#r1.outOf] are about Norway.' }
+          : { calls: [{ toolName: 'records', input: { about: ['Norway'] } }] }
+      },
+      {
+        results: (name) =>
+          name === 'records' ? records(['itm_germany01', 'itm_france001']).result : undefined,
+      },
+    )
+    expect(JSON.stringify(given)).not.toMatch(/counted|2 of 23 context items/)
+    expect(turn.read).toContain('Counted 2 of 23 context items you can see.')
+    expect(turn.text).toBe('2 of 23 context items you can see are about Norway.')
+  })
+
   it('reads, then answers, saying what each read does as it starts', async () => {
     const { turn, events } = await turnWith(({ results }) =>
       results.length
