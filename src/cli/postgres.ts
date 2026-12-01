@@ -10,7 +10,9 @@
  * It never touches a PostgreSQL or a process it did not start. A start records the server's process
  * id, its start time and a marker on its command line (cluster_name), and a stop signals only a
  * process that still matches all three, so a crash or a reused process id is cleaned up from the
- * files alone. A port another program holds is named, never taken. macOS and Linux only for now.
+ * files alone. A port another program holds is named, never taken. macOS and Linux are proven;
+ * Windows runs with the same checks and no POSIX signals (a stop is pg_ctl's), and says it has
+ * not been tested.
  */
 import { execFile } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
@@ -55,6 +57,8 @@ export const pinned = {
       'sha512-U7sqNsI2M5OPAClnptT05bGSnos4IESgUesNytwvgXQ9L4GKY1mnJciXab6CE1pWm3Kes4/UrsZVJJZKBMFZbw==',
     'linux-arm64':
       'sha512-mDNZiZkT+Wyxh+BD8HH1n603ircuVLSbQT2bVQeC0D7vk7zPO+54RNRUuC7H0RyTlU6l4FxOxjE6D1Yun1JgMg==',
+    'windows-x64':
+      'sha512-fp8d8f+6WfJQftX0D+l1vUTLPwCN5hlhV/g/KI5zDBwHURmta6ph3/kJeEOVirtbczO/pKQlqM4cELB2c7Sp7Q==',
   } as Record<string, string>,
 }
 
@@ -72,17 +76,21 @@ export class PostgresError extends Error {
   override name = 'PostgresError'
 }
 
-const windows =
-  'footnote db runs on macOS and Linux. On Windows, run the demo with docker compose up, or run footnote db inside WSL: the Windows build of PostgreSQL exists, but footnote has not been proven with it.'
+/** Said on Windows, where footnote db runs but has had no end-to-end run yet; null elsewhere. */
+export const notTestedOnWindows = (platform: string = process.platform) =>
+  platform === 'win32'
+    ? 'footnote db has not been tested on Windows yet. It tracks the server by its process id alone, never sends a signal, stops it with pg_ctl, and says so when it cannot prove a clean stop.'
+    : null
+
+const exe = (program: string) => (process.platform === 'win32' ? `${program}.exe` : program)
 
 /** The pinned build for this computer, or why there is none. */
 export function buildFor(platform: string, arch: string): Build | { unsupported: string } {
-  if (platform === 'win32') return { unsupported: windows }
-  const name = `${platform}-${arch}`
+  const name = `${platform === 'win32' ? 'windows' : platform}-${arch}`
   const integrity = pinned.integrity[name]
   if (!integrity)
     return {
-      unsupported: `footnote db has no PostgreSQL build for ${name}: it runs on macOS and Linux, on arm64 and x64.`,
+      unsupported: `footnote db has no PostgreSQL build for ${name}: it runs on macOS and Linux (arm64 and x64) and Windows (x64).`,
     }
   return {
     platform: name,
@@ -198,7 +206,7 @@ export async function findPrograms(
     }
   for (const program of PROGRAMS)
     try {
-      await access(join(dir, 'bin', program), constants.X_OK)
+      await access(join(dir, 'bin', exe(program)), constants.X_OK)
     } catch {
       return {
         missing: `${dir} has no ${program}: delete it, and footnote db start downloads it again`,
@@ -206,7 +214,8 @@ export async function findPrograms(
     }
   let said: string
   try {
-    said = (await run(join(dir, 'bin', 'postgres'), ['--version'], { env: postgresEnv() })).stdout
+    said = (await run(join(dir, 'bin', exe('postgres')), ['--version'], { env: postgresEnv() }))
+      .stdout
   } catch (error) {
     return {
       missing: `postgres in ${dir} does not run: ${(error as Error).message.split('\n')[0]}`,
@@ -375,6 +384,21 @@ export async function processInfo(pid: number): Promise<ProcessInfo | null> {
       return null
     }
   }
+  if (process.platform === 'win32') {
+    try {
+      const script = `$p = Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}'; if ($p) { $p.CreationDate.ToString('o'); $p.CommandLine }`
+      const [started, ...command] = (
+        await run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
+          windowsHide: true,
+        })
+      ).stdout
+        .trim()
+        .split(/\r?\n/)
+      return started ? { started, command: command.join(' ').trim() } : null
+    } catch {
+      return null
+    }
+  }
   try {
     const env = { ...process.env, LC_ALL: 'C' }
     const started = (await run('ps', ['-o', 'lstart=', '-p', String(pid)], { env })).stdout.trim()
@@ -424,7 +448,7 @@ async function lockPid(cluster: Cluster): Promise<number | null> {
 }
 
 /** A process that may be a PostgreSQL server: one whose program is named postgres. */
-const mayBePostgres = (info: ProcessInfo) => /(^|\/)postgres(\s|$)/.test(info.command)
+const mayBePostgres = (info: ProcessInfo) => /(^|[\\/"])postgres(\.exe)?("|\s|$)/.test(info.command)
 
 /** What runs on this checkout's cluster. Reads only. */
 export async function inspect(cluster: Cluster): Promise<ClusterState> {
@@ -495,7 +519,7 @@ export const foreign = (cluster: Cluster, pid: number) =>
   `A PostgreSQL that footnote did not start (process ${pid}) is using ${cluster.data}. footnote leaves it alone: stop it the way it was started.`
 
 const portTaken = (port: number) =>
-  `Port ${port} on 127.0.0.1 is in use by another program. footnote did not start it and will not stop it. Free the port (lsof -nP -iTCP:${port} -sTCP:LISTEN shows which program has it), or keep another: footnote db start --port <port>.`
+  `Port ${port} on 127.0.0.1 is in use by another program. footnote did not start it and will not stop it. Free the port (${process.platform === 'win32' ? `netstat -ano | findstr :${port}` : `lsof -nP -iTCP:${port} -sTCP:LISTEN`} shows which program has it), or keep another: footnote db start --port <port>.`
 
 /** The first free port from this checkout's first one, which it then keeps. */
 async function choosePort(cluster: Cluster): Promise<number> {
@@ -569,7 +593,7 @@ async function initialise(cluster: Cluster, programs: Programs): Promise<void> {
   await writeFile(cluster.password, randomBytes(24).toString('base64url') + '\n', { mode: 0o600 })
   try {
     await run(
-      join(programs.dir, 'bin', 'initdb'),
+      join(programs.dir, 'bin', exe('initdb')),
       [
         '-D',
         making,
@@ -644,12 +668,12 @@ export async function start(
   const settings = [
     `-p ${port}`,
     '-c listen_addresses=127.0.0.1',
-    "-c unix_socket_directories=''",
+    ...(process.platform === 'win32' ? [] : ["-c unix_socket_directories=''"]),
     `-c ${cluster.marker}`,
   ].join(' ')
   try {
     await run(
-      join(programs.dir, 'bin', 'pg_ctl'),
+      join(programs.dir, 'bin', exe('pg_ctl')),
       ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
       { env: postgresEnv() },
     )
@@ -691,9 +715,15 @@ export type Stopped =
 
 /**
  * Stops this checkout's PostgreSQL with a fast shutdown (SIGINT: open sessions end, nothing is
- * lost), only when its process is the one recorded. Waits for it to end.
+ * lost), only when its process is the one recorded. Waits for it to end. Windows has no such
+ * signal, so there pg_ctl stops it, which needs the programs; without them, or when it does not
+ * end, the error says a clean stop is not proven.
  */
-export async function stop(cluster: Cluster, timeoutMs = 60_000): Promise<Stopped> {
+export async function stop(
+  cluster: Cluster,
+  options: { programs?: Programs; timeoutMs?: number } = {},
+): Promise<Stopped> {
+  const timeoutMs = options.timeoutMs ?? 60_000
   const began = performance.now()
   const state = await inspect(cluster)
   if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
@@ -702,7 +732,22 @@ export async function stop(cluster: Cluster, timeoutMs = 60_000): Promise<Stoppe
     return { was: 'stopped', cleared: state.stale }
   }
   const { owner } = state
-  process.kill(owner.pid, 'SIGINT')
+  if (process.platform === 'win32') {
+    const unproven = `PostgreSQL (process ${owner.pid}) may still be running: a clean stop is not proven on Windows.`
+    if (!options.programs)
+      throw new PostgresError(
+        `${unproven} footnote cannot find the PostgreSQL programs to stop it.`,
+      )
+    try {
+      await run(
+        join(options.programs.dir, 'bin', exe('pg_ctl')),
+        ['stop', '-D', cluster.data, '-m', 'fast', '-w', '-t', String(timeoutMs / 1000), '-s'],
+        { env: postgresEnv(), windowsHide: true },
+      )
+    } catch {
+      throw new PostgresError(`${unproven} See ${cluster.log}.`)
+    }
+  } else process.kill(owner.pid, 'SIGINT')
   while (isOwned(await processInfo(owner.pid), owner)) {
     if (performance.now() - began > timeoutMs)
       throw new PostgresError(

@@ -5,7 +5,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { run } from '../../src/cli/commands.ts'
 import { describeDoctor, doctor } from '../../src/cli/doctor.ts'
 import {
@@ -16,6 +16,7 @@ import {
   firstPort,
   inspect,
   isOwned,
+  notTestedOnWindows,
   type Owner,
   pinned,
   portFree,
@@ -40,15 +41,18 @@ afterAll(async () => {
 })
 
 /** A stand-in package, shaped as the registry's: programs, a library and its symlink list. */
-async function standInPackage(server = '18.6'): Promise<{ bytes: Buffer; integrity: string }> {
+async function standInPackage(
+  server = '18.6',
+  suffix = '',
+): Promise<{ bytes: Buffer; integrity: string }> {
   const root = await mkdtemp(join(scratch, 'package-'))
   const native = join(root, 'package', 'native')
   await mkdir(join(native, 'bin'), { recursive: true })
   await mkdir(join(native, 'lib'), { recursive: true })
   for (const program of ['initdb', 'pg_ctl'])
-    await writeFile(join(native, 'bin', program), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    await writeFile(join(native, 'bin', program + suffix), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
   await writeFile(
-    join(native, 'bin', 'postgres'),
+    join(native, 'bin', `postgres${suffix}`),
     `#!/bin/sh\necho "postgres (PostgreSQL) ${server}"\n`,
     { mode: 0o755 },
   )
@@ -103,10 +107,16 @@ describe('the pinned PostgreSQL', () => {
     }
   })
 
-  it('says plainly that Windows is not supported yet, and what to do instead', () => {
-    const unsupported = (platform: string) =>
-      (buildFor(platform, 'x64') as { unsupported?: string }).unsupported
-    expect(unsupported('win32')).toMatch(/docker compose up.*WSL/)
+  it('has a Windows x64 build, warns that it is not tested yet, and has none for other computers', () => {
+    expect(buildFor('win32', 'x64')).toMatchObject({
+      platform: 'windows-x64',
+      url: 'https://registry.npmjs.org/@embedded-postgres/windows-x64/-/windows-x64-18.6.0-beta.19.tgz',
+    })
+    expect(notTestedOnWindows('win32')).toMatch(/not been tested on Windows yet.*pg_ctl/)
+    expect(notTestedOnWindows('linux')).toBeNull()
+    const unsupported = (platform: string, arch = 'x64') =>
+      (buildFor(platform, arch) as { unsupported?: string }).unsupported
+    expect(unsupported('win32', 'arm64')).toContain('no PostgreSQL build for windows-arm64')
     expect(unsupported('freebsd')).toContain('no PostgreSQL build for freebsd-x64')
   })
 
@@ -145,6 +155,22 @@ describe('the download', () => {
       downloaded: false,
     })
     expect(again.asked).toEqual([])
+  })
+
+  it('finds the .exe programs of a Windows build', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    try {
+      const cache = await mkdtemp(join(scratch, 'cache-'))
+      const { bytes, integrity } = await standInPackage('18.6', '.exe')
+      const build = buildFor('win32', 'x64')
+      if ('unsupported' in build) throw new Error(build.unsupported)
+      const windows = { ...build, integrity }
+      const got = await ensurePrograms(cache, windows, { fetch: serving(bytes).fetch })
+      expect(got).toMatchObject({ server: '18.6', downloaded: true })
+      expect(programsDir(cache, windows)).toContain('18.6.0-beta.19-windows-x64')
+    } finally {
+      platform.mockRestore()
+    }
   })
 
   it('unpacks nothing when the digest is not the pinned one', async () => {
@@ -275,7 +301,7 @@ describe('footnote doctor', () => {
     expect(text.at(-1)).toBe('1 of 6 checks failed.')
   })
 
-  it('fails an older Node, Windows and root, saying what to do', async () => {
+  it('fails an older Node and root, saying what to do', async () => {
     const input = await base()
     const old = await doctor({ ...input, node: '22.11.0' })
     expect(old[0]).toEqual({
@@ -283,12 +309,19 @@ describe('footnote doctor', () => {
       ok: false,
       said: '22.11.0, but .nvmrc asks for 26: install Node 26',
     })
-    const win = await doctor({ ...input, platform: 'win32' })
-    expect(win[1]).toMatchObject({ check: 'postgres', ok: false })
-    expect(win[1]!.said).toContain('docker compose up')
     const root = await doctor({ ...input, uid: 0 })
     expect(root[1]).toMatchObject({ check: 'postgres', ok: false })
     expect(root[1]!.said).toContain('does not run as root')
+  })
+
+  it('shows Windows as a warning, not a failure, and the line is absent elsewhere', async () => {
+    const input = await base()
+    const win = await doctor({ ...input, platform: 'win32', arch: 'x64' })
+    expect(win[1]).toMatchObject({ check: 'platform', ok: true, warning: true })
+    const text = describeDoctor(win)
+    expect(text[1]).toMatch(/^warn {2}Windows {6}not tested yet\./)
+    expect(text.at(-1)).toBe('1 of 7 checks failed.')
+    expect((await doctor(input)).some((line) => line.check === 'platform')).toBe(false)
   })
 
   it('fails the port when another program holds the one this checkout keeps', async () => {
@@ -385,6 +418,23 @@ describe('footnote db, as typed', () => {
     ]) {
       const t = io(checkout)
       expect(await run(argv, t.io), argv.join(' ')).toBe(2)
+    }
+  })
+
+  it('warns on Windows that it is not tested yet, and goes on', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    const arch = vi.spyOn(process, 'arch', 'get').mockReturnValue('x64')
+    try {
+      const checkout = await mkdtemp(join(scratch, 'checkout-'))
+      const status = io(checkout)
+      expect(await run(['db', 'status'], status.io)).toBe(1)
+      expect(status.err.join('')).toMatch(
+        /^Warning: footnote db has not been tested on Windows yet/,
+      )
+      expect(status.out.join('')).toMatch(/is not running/)
+    } finally {
+      platform.mockRestore()
+      arch.mockRestore()
     }
   })
 

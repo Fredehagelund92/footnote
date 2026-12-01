@@ -29,9 +29,11 @@ import {
   clusterIn,
   deleteCluster,
   ensurePrograms,
+  findPrograms,
   foreign,
   inspect,
   keptPort,
+  notTestedOnWindows,
   PostgresError,
   start,
   stop,
@@ -78,8 +80,8 @@ Commands for this checkout's own PostgreSQL 18 (macOS and Linux), which needs no
   doctor              Check, reading only, that this computer can run it: Node, the PostgreSQL
                       programs (the install marker matches the pinned build; --verify re-hashes
                       every file against the digests the download recorded), the port, the data
-                      folder, the database when it runs, and the disk. One ok or fail line each;
-                      exit status 1 when one fails.
+                      folder, the database when it runs, and the disk. One ok or fail line each
+                      (warn on Windows: not tested yet); exit status 1 when one fails.
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -481,6 +483,12 @@ async function dbCommand(
   if ('unsupported' in build) throw new PostgresError(build.unsupported)
   const cluster = clusterIn(io.checkout ?? thisCheckout)
   const say = (line: string) => io.stderr(`${line}\n`)
+  const warning = notTestedOnWindows()
+  if (warning) say(`Warning: ${warning}`)
+  const stopIt = async () => {
+    const found = await findPrograms(cacheDir(io.env), build)
+    return stop(cluster, 'dir' in found ? { programs: found } : {})
+  }
   const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
   const cleared = (pid: number) =>
     `The PostgreSQL this checkout last started (process ${pid}) had stopped without footnote: cleared what it left.`
@@ -522,7 +530,7 @@ async function dbCommand(
   }
 
   if (action === 'stop') {
-    const stopped = await stop(cluster)
+    const stopped = await stopIt()
     if (stopped.was === 'running')
       print(
         [
@@ -557,7 +565,7 @@ async function dbCommand(
       }
     }
     const wasRunning = state.state === 'running'
-    if (wasRunning) await stop(cluster)
+    if (wasRunning) await stopIt()
     await deleteCluster(cluster)
     say(`Deleted ${cluster.data}.`)
     if (!wasRunning) {
