@@ -6,11 +6,11 @@ order: 1
 reviewed: 2026-12-01
 ---
 
-`footnote` is the command-line tool. It checks that an install is ready, checks item files, imports and exports through the service, and runs the proof. It is built for people and for coding agents: every command can print JSON.
+`footnote` is the command-line tool. It checks that Footnote is ready, checks item files, imports and exports through the service, and runs the proof. It is built for people and for coding agents: every command can print JSON.
 
 ## Run it
 
-Run it from a clone of the repository, with Node 26 and the packages installed by `npm ci`:
+Run it from a clone of the repository, with Node 26, after `npm ci`:
 
 ```sh
 npm run footnote -- --help
@@ -22,7 +22,7 @@ The `--` hands everything after it to `footnote`, not to npm. It reads `.env.loc
 
 | Command                                               | What it does                                                        | What it needs                |
 | ----------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------- |
-| [`check`](#footnote-check)                            | Says whether an install is ready, by asking it a real question      | A running demo               |
+| [`check`](#footnote-check)                            | Says whether Footnote is ready, by asking it a real question        | A running demo               |
 | [`validate`](#footnote-validate)                      | Checks an item file before you import it                            | Nothing                      |
 | [`schema`](#footnote-schema)                          | Prints the JSON Schema of the item format                           | Nothing                      |
 | [`import`](#footnote-import)                          | Checks a file of items against what is live, then makes suggestions | The service, and a person    |
@@ -33,7 +33,7 @@ The `--` hands everything after it to `footnote`, not to npm. It reads `.env.loc
 | [`audit`](#footnote-audit)                            | Exports the history log                                             | The service, and an admin    |
 | [`invite`](#footnote-invite)                          | Invites someone and prints the link to send them                    | The database owner's address |
 | [`prove`](#footnote-prove)                            | Asks the same questions three ways and says which got more right    | The database, and model keys |
-| [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Not released yet                                                    | Nothing else installed       |
+| [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Not released yet                                                    | Nothing else on the computer |
 
 A digest is a short fingerprint of some content: when the content changes, so does its digest.
 
@@ -71,7 +71,7 @@ Every command also takes these:
 
 ## `footnote check`
 
-Says whether an install is ready, only once it has answered a real question. Through the address people open, it signs in as Ravi Kapoor and asks _How did orders in Norway change in October 2026?_ The answer must be Checked, with the customs rule first.
+Says Footnote is ready only once it has answered a real question. Through the address people open, it signs in as Ravi Kapoor and asks _How did orders in Norway change in October 2026?_ The answer must be Checked, with the customs rule first.
 
 Then the address agents connect to must ask an agent to sign in, and name that same address. It prints each step with its time:
 
@@ -92,13 +92,13 @@ npm run footnote -- check                                                       
 
 A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker. It calls no model, stores no question, and prints no token or secret. Its one write is the setup's "Ask was used" mark.
 
-| Option      | Default                                       | What it is                                                                                  |
-| ----------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `[url]`     | `--url`                                       | Where the API answers: the web app, or the service                                          |
-| `--origin`  | The url's own, else as for the other commands | The address people open, which the service takes changes from                               |
-| `--mcp`     | `<url>/mcp`                                   | The agents' address, as the check reaches it                                                |
-| `--agents`  | `--mcp`                                       | The agents' address as agents are given it, when the check reaches it by another            |
-| `--if-demo` | Off                                           | On an install that is not the demo, check the rest and ask no question, in place of failing |
+| Option      | Default                                       | What it is                                                                                   |
+| ----------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `[url]`     | `--url`                                       | Where the API answers: the web app, or the service                                           |
+| `--origin`  | The url's own, else as for the other commands | The address people open, which the service takes changes from                                |
+| `--mcp`     | `<url>/mcp`                                   | The agents' address, as the check reaches it                                                 |
+| `--agents`  | `--mcp`                                       | The agents' address as agents are given it, when the check reaches it by another             |
+| `--if-demo` | Off                                           | On a workspace that is not the demo, check the rest and ask no question, in place of failing |
 
 ## `footnote validate`
 
@@ -183,7 +183,7 @@ npm run footnote -- audit --format csv --out history.csv --as per_ravi@example.t
 
 ## `footnote invite`
 
-Invites someone and prints the link to send them. It writes to the database directly, so it needs the database owner's address in `DATABASE_URL_MIGRATE`. This is how the first admin of an install with company sign-in gets in.
+Invites someone and prints the link to send them. It writes to the database directly, so it needs the database owner's address in `DATABASE_URL_MIGRATE`. This is how the first admin gets in when people sign in with your company's provider.
 
 ```sh
 DATABASE_URL_MIGRATE='<the owner's address>' npm run footnote -- invite ada@example.com --admin
@@ -221,7 +221,7 @@ Each takes `--run <id>` to pick a run other than the last one kept.
 
 > **Not released yet.** These two commands are in review in [pull request 616](https://github.com/Fredehagelund92/footnote/pull/616), and are not in the code yet. This section changes when they land.
 
-- `footnote db start`, `stop`, `status` and `reset` run a PostgreSQL 18 database for one clone, with nothing else installed.
+- `footnote db start`, `stop`, `status` and `reset` run a PostgreSQL 18 database for one clone, with nothing else on the computer.
 - `footnote doctor` says whether this computer can run it, one line for each thing it checks.
 
 The pull request's own docs say how they work.

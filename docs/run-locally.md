@@ -40,21 +40,21 @@ Ctrl+C stops it. `docker compose down --volumes` also deletes its data, so the n
 
 This is for people who change Footnote. The service and the web app run from the code in your clone: the web app shows a change at once, and the service starts again by itself.
 
-1. Install Node 26 and npm 11. The clone's `.nvmrc` names the Node version, so with nvm, run `nvm use`.
-2. Install PostgreSQL 18 and start it. On macOS with Homebrew:
+1. Get Node 26 and npm 11. The clone's `.nvmrc` names the Node version, so with nvm, run `nvm use`.
+2. Get PostgreSQL 18 running. On macOS with Homebrew:
 
    ```sh
    brew install postgresql@18 && brew services start postgresql@18
    ```
 
-3. In the clone, install the packages and copy the example settings:
+3. In the clone, fetch the packages and copy the example settings:
 
    ```sh
    npm ci
    cp .env.example .env.local
    ```
 
-   The example settings sign in to PostgreSQL without a password, as a Homebrew install allows. On another install, change the database addresses in `.env.local`.
+   The example settings sign in to PostgreSQL without a password, as Homebrew's PostgreSQL allows. Elsewhere, change the database addresses in `.env.local`.
 
 4. Get the database ready. This makes Footnote's database and its roles, and loads the demo. It takes a minute or two, and is safe to run again.
 
@@ -88,9 +88,9 @@ FOOTNOTE_API_URL=http://127.0.0.1:3001 npm run dev:http -- --port 5174
 
 The service takes changes only from the web app's own address, so also set `FOOTNOTE_WEB_ORIGINS=http://localhost:5174` in `.env.local`.
 
-### Without installing PostgreSQL
+### With no PostgreSQL of your own
 
-> **Not released yet.** [Pull request 616](https://github.com/Fredehagelund92/footnote/pull/616) adds `footnote db start`, which runs PostgreSQL 18 for one clone with nothing else installed, and `footnote doctor`, which says whether this computer can run it. This section changes when they land.
+> **Not released yet.** [Pull request 616](https://github.com/Fredehagelund92/footnote/pull/616) adds `footnote db start`, which runs PostgreSQL 18 for one clone with nothing else on the computer, and `footnote doctor`, which says whether this computer can run it. This section changes when they land.
 
 ## Check that it is ready
 
