@@ -368,8 +368,10 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   replayed at 13 of the 30, since one try passes more often than three in a row. The same day Ask
   gained the audit read, counted a filter out of the domain's published items and gave what needs
   doing across the workspace beside an empty Inbox, and the steps were recorded again (Haiku 5.5,
-  one try): graded by code, that run passed 13 of the 30 and kept every promise in 26. Those are
-  the loop's steps in use, and replayed they pass 13 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
+  one try): graded by code, that single try passed 13 of the 30 and kept every promise in 26. Set
+  beside the single-try figure above (pass@1 42%, about 13 of the 30 a try), this is the same
+  basis before and after the change. Those are the loop's steps in use, and replayed they pass
+  13 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
   of that lowering from 15 is recorded.
