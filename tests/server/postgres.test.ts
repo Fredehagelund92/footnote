@@ -1,0 +1,401 @@
+import { execFileSync, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { lstat, mkdir, mkdtemp, readdir, readFile, readlink, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { run } from '../../src/cli/commands.ts'
+import { describeDoctor, doctor } from '../../src/cli/doctor.ts'
+import {
+  buildFor,
+  cacheDir,
+  clusterIn,
+  ensurePrograms,
+  firstPort,
+  inspect,
+  isOwned,
+  type Owner,
+  pinned,
+  portFree,
+  processInfo,
+  programsDir,
+  stop,
+} from '../../src/cli/postgres.ts'
+
+/*
+  `footnote db` and `footnote doctor` without a real PostgreSQL: the pinned builds, where they are
+  kept, the download refused on a wrong digest, the ownership rules that keep a stop off any
+  process footnote did not start, and the doctor's lines. tests/embedded-postgres runs the real
+  server (npm run test:embedded-postgres).
+*/
+
+let scratch: string
+beforeAll(async () => {
+  scratch = await mkdtemp(join(tmpdir(), 'footnote-db-'))
+})
+afterAll(async () => {
+  await rm(scratch, { recursive: true, force: true })
+})
+
+/** A stand-in package, shaped as the registry's: programs, a library and its symlink list. */
+async function standInPackage(server = '18.6'): Promise<{ bytes: Buffer; integrity: string }> {
+  const root = await mkdtemp(join(scratch, 'package-'))
+  const native = join(root, 'package', 'native')
+  await mkdir(join(native, 'bin'), { recursive: true })
+  await mkdir(join(native, 'lib'), { recursive: true })
+  for (const program of ['initdb', 'pg_ctl'])
+    await writeFile(join(native, 'bin', program), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+  await writeFile(
+    join(native, 'bin', 'postgres'),
+    `#!/bin/sh\necho "postgres (PostgreSQL) ${server}"\n`,
+    { mode: 0o755 },
+  )
+  await writeFile(join(native, 'lib', 'libpq.so.5.18'), 'library')
+  await writeFile(
+    join(native, 'pg-symlinks.json'),
+    JSON.stringify([{ source: 'native/lib/libpq.so.5.18', target: 'native/lib/libpq.so.5' }]),
+  )
+  execFileSync('tar', ['-czf', join(root, 'package.tgz'), '-C', root, 'package'])
+  const bytes = await readFile(join(root, 'package.tgz'))
+  return { bytes, integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` }
+}
+
+function serving(bytes: Buffer) {
+  const asked: string[] = []
+  const fetch: typeof globalThis.fetch = (input) => {
+    asked.push(input instanceof Request ? input.url : input.toString())
+    return Promise.resolve(
+      new Response(new Uint8Array(bytes), {
+        headers: { 'content-length': String(bytes.length) },
+      }),
+    )
+  }
+  return { fetch, asked }
+}
+
+const linux = () => {
+  const build = buildFor('linux', 'x64')
+  if ('unsupported' in build) throw new Error(build.unsupported)
+  return build
+}
+
+describe('the pinned PostgreSQL', () => {
+  it('is the shipped image’s 18.6, from the registry, for macOS and Linux on arm64 and x64', async () => {
+    const compose = await readFile(new URL('../../compose.yaml', import.meta.url), 'utf8')
+    expect(compose).toContain(`image: postgres:${pinned.server}@`)
+    for (const [platform, arch] of [
+      ['darwin', 'arm64'],
+      ['darwin', 'x64'],
+      ['linux', 'x64'],
+      ['linux', 'arm64'],
+    ] as const) {
+      const build = buildFor(platform, arch)
+      expect(build).toMatchObject({
+        platform: `${platform}-${arch}`,
+        server: '18.6',
+        url: `https://registry.npmjs.org/@embedded-postgres/${platform}-${arch}/-/${platform}-${arch}-18.6.0-beta.19.tgz`,
+      })
+      expect((build as { integrity: string }).integrity).toMatch(/^sha512-[A-Za-z0-9+/]{86}==$/)
+    }
+  })
+
+  it('says plainly that Windows is not supported yet, and what to do instead', () => {
+    const unsupported = (platform: string) =>
+      (buildFor(platform, 'x64') as { unsupported?: string }).unsupported
+    expect(unsupported('win32')).toMatch(/docker compose up.*WSL/)
+    expect(unsupported('freebsd')).toContain('no PostgreSQL build for freebsd-x64')
+  })
+
+  it('is kept in the user’s cache, outside any checkout', () => {
+    expect(cacheDir({ FOOTNOTE_CACHE_DIR: '/tmp/fn' }, 'darwin', '/Users/a')).toBe('/tmp/fn')
+    expect(cacheDir({}, 'darwin', '/Users/a')).toBe('/Users/a/Library/Caches/footnote')
+    expect(cacheDir({ XDG_CACHE_HOME: '/x' }, 'linux', '/home/a')).toBe('/x/footnote')
+    expect(cacheDir({}, 'linux', '/home/a')).toBe('/home/a/.cache/footnote')
+  })
+})
+
+describe('the download', () => {
+  it('unpacks the package once its digest matches, links its libraries, and is not fetched again', async () => {
+    const cache = await mkdtemp(join(scratch, 'cache-'))
+    const { bytes, integrity } = await standInPackage()
+    const build = { ...linux(), integrity, url: 'https://registry.test/linux-x64.tgz' }
+    const said: string[] = []
+    const first = serving(bytes)
+    const programs = await ensurePrograms(cache, build, {
+      fetch: first.fetch,
+      say: (line) => said.push(line),
+    })
+    expect(programs).toEqual({ dir: programsDir(cache, build), server: '18.6', downloaded: true })
+    expect(first.asked).toEqual([build.url])
+    expect(said).toEqual([
+      expect.stringMatching(/^Downloading PostgreSQL 18\.6 for linux-x64 \(0 MB\), once, into /),
+    ])
+    const link = join(programs.dir, 'lib', 'libpq.so.5')
+    expect((await lstat(link)).isSymbolicLink()).toBe(true)
+    expect(await readlink(link)).toBe('libpq.so.5.18')
+    // Only the unpacked build is left: no tarball, no half made folder.
+    expect(await readdir(join(cache, 'postgres'))).toEqual(['18.6.0-beta.19-linux-x64'])
+
+    const again = serving(bytes)
+    expect(await ensurePrograms(cache, build, { fetch: again.fetch })).toMatchObject({
+      downloaded: false,
+    })
+    expect(again.asked).toEqual([])
+  })
+
+  it('unpacks nothing when the digest is not the pinned one', async () => {
+    const cache = await mkdtemp(join(scratch, 'cache-'))
+    const { bytes } = await standInPackage()
+    const build = { ...linux(), url: 'https://registry.test/linux-x64.tgz' }
+    await expect(ensurePrograms(cache, build, serving(bytes))).rejects.toThrow(
+      /does not match its pinned digest, so nothing was unpacked\. .* gave sha512-.*; the pinned one is sha512-U7sq/,
+    )
+    expect(await readdir(join(cache, 'postgres'))).toEqual([])
+  })
+
+  it('refuses a build whose postgres says another version', async () => {
+    const cache = await mkdtemp(join(scratch, 'cache-'))
+    const { bytes, integrity } = await standInPackage('17.2')
+    const build = { ...linux(), integrity, url: 'https://registry.test/linux-x64.tgz' }
+    await expect(ensurePrograms(cache, build, serving(bytes))).rejects.toThrow(
+      /says postgres \(PostgreSQL\) 17\.2, not 18\.6/,
+    )
+  })
+
+  it('refuses a refused download, naming the address and its answer', async () => {
+    const cache = await mkdtemp(join(scratch, 'cache-'))
+    const fetch: typeof globalThis.fetch = () =>
+      Promise.resolve(new Response('gone', { status: 404 }))
+    await expect(ensurePrograms(cache, linux(), { fetch })).rejects.toThrow(
+      /The download of PostgreSQL 18\.6 failed: https:\/\/registry\.npmjs\.org\/.* answered 404/,
+    )
+  })
+})
+
+describe('what footnote owns', () => {
+  const owner: Owner = {
+    pid: 4242,
+    started: 'Tue Dec  1 18:31:42 2026',
+    marker: 'cluster_name=footnote-39eda9d62405',
+    port: 55142,
+    data: '/c/.footnote/dev/postgres',
+    server: '18.6',
+  }
+
+  it('is only the recorded process: the same start time and its marker on the command line', () => {
+    const line = `/cache/bin/postgres -D ${owner.data} -p 55142 -c ${owner.marker}`
+    expect(isOwned({ started: owner.started, command: line }, owner)).toBe(true)
+    expect(isOwned(null, owner)).toBe(false)
+    expect(isOwned({ started: 'Tue Dec  1 18:31:43 2026', command: line }, owner)).toBe(false)
+    expect(
+      isOwned({ started: owner.started, command: '/usr/bin/postgres -D /elsewhere' }, owner),
+    ).toBe(false)
+  })
+
+  it('keeps one port per checkout, the same each time, from 54320 to 55319', () => {
+    const a = firstPort(clusterIn('/work/a'))
+    expect(a).toBe(firstPort(clusterIn('/work/a')))
+    expect(a).toBeGreaterThanOrEqual(54320)
+    expect(a).toBeLessThanOrEqual(55319)
+    expect(clusterIn('/work/a').marker).not.toBe(clusterIn('/work/b').marker)
+  })
+
+  it('finds a port held by another program, and a free one', async () => {
+    const server = createServer()
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const port = (server.address() as { port: number }).port
+    expect(await portFree(port)).toBe(false)
+    await new Promise((done) => server.close(done))
+    expect(await portFree(port)).toBe(true)
+  })
+
+  it('never stops a process whose id a crashed run recorded, and clears what that run left', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const cluster = clusterIn(checkout)
+    const sleeper = spawn('sleep', ['30'])
+    try {
+      const pid = sleeper.pid!
+      expect((await processInfo(pid))?.command).toContain('sleep')
+      await mkdir(cluster.data, { recursive: true })
+      await writeFile(join(cluster.data, 'postmaster.pid'), `${pid}\n${cluster.data}\n`)
+      await writeFile(cluster.owner, JSON.stringify({ ...owner, pid, marker: cluster.marker }))
+      expect(await inspect(cluster)).toMatchObject({ state: 'stopped', stale: { pid } })
+
+      expect(await stop(cluster)).toMatchObject({ was: 'stopped', cleared: { pid } })
+      expect(sleeper.exitCode).toBeNull()
+      expect(await processInfo(pid)).not.toBeNull()
+      expect(await readdir(cluster.data)).toEqual([])
+      expect(await readdir(cluster.home)).toEqual(['postgres'])
+    } finally {
+      sleeper.kill()
+    }
+  })
+
+  it('takes a process with no such id for none', async () => {
+    expect(await processInfo(0)).toBeNull()
+    expect(await processInfo(2 ** 22 + 1)).toBeNull()
+  })
+})
+
+describe('footnote doctor', () => {
+  const base = async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    await writeFile(join(checkout, '.nvmrc'), '26\n')
+    return {
+      checkout,
+      cluster: clusterIn(checkout),
+      cache: await mkdtemp(join(scratch, 'cache-')),
+      node: '26.0.0',
+      platform: 'linux',
+      arch: 'x64',
+      uid: 501,
+    }
+  }
+
+  it('gives one line per check, and fails the programs until they are downloaded', async () => {
+    const input = await base()
+    const lines = await doctor(input)
+    expect(lines.map((line) => [line.check, line.ok])).toEqual([
+      ['node', true],
+      ['postgres', false],
+      ['port', true],
+      ['folder', true],
+      ['database', true],
+      ['disk', true],
+    ])
+    const text = describeDoctor(lines)
+    expect(text[0]).toBe('ok    Node         26.0.0 (.nvmrc asks for 26)')
+    expect(text[1]).toMatch(
+      /^fail {2}PostgreSQL {3}18\.6: not downloaded yet \(.*\)\. footnote db start downloads it once$/,
+    )
+    expect(text.at(-1)).toBe('1 of 6 checks failed.')
+  })
+
+  it('fails an older Node, Windows and root, saying what to do', async () => {
+    const input = await base()
+    const old = await doctor({ ...input, node: '22.11.0' })
+    expect(old[0]).toEqual({
+      check: 'node',
+      ok: false,
+      said: '22.11.0, but .nvmrc asks for 26: install Node 26',
+    })
+    const win = await doctor({ ...input, platform: 'win32' })
+    expect(win[1]).toMatchObject({ check: 'postgres', ok: false })
+    expect(win[1]!.said).toContain('docker compose up')
+    const root = await doctor({ ...input, uid: 0 })
+    expect(root[1]).toMatchObject({ check: 'postgres', ok: false })
+    expect(root[1]!.said).toContain('does not run as root')
+  })
+
+  it('fails the port when another program holds the one this checkout keeps', async () => {
+    const input = await base()
+    const server = createServer()
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    const port = (server.address() as { port: number }).port
+    try {
+      await mkdir(input.cluster.home, { recursive: true })
+      await writeFile(input.cluster.settings, JSON.stringify({ port }))
+      const lines = await doctor(input)
+      expect(lines[2]).toEqual({
+        check: 'port',
+        ok: false,
+        said: `${port} on 127.0.0.1, this checkout's, is in use by another program: free it, or keep another with footnote db start --port <port>`,
+      })
+    } finally {
+      await new Promise((done) => server.close(done))
+    }
+  })
+
+  it('reads only: it makes no folder and keeps no port', async () => {
+    const input = await base()
+    await doctor(input)
+    expect(await readdir(input.checkout)).toEqual(['.nvmrc'])
+    expect(await readdir(input.cache)).toEqual([])
+  })
+})
+
+describe('footnote db, as typed', () => {
+  const io = (checkout: string, extra: { ask?: (q: string) => Promise<string> } = {}) => {
+    const out: string[] = []
+    const err: string[] = []
+    return {
+      out,
+      err,
+      io: {
+        stdout: (text: string) => out.push(text),
+        stderr: (text: string) => err.push(text),
+        env: { FOOTNOTE_CACHE_DIR: join(checkout, 'cache') },
+        checkout,
+        ...extra,
+      },
+    }
+  }
+
+  it('refuses wrong usage with exit status 2', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    for (const argv of [
+      ['db'],
+      ['db', 'restart'],
+      ['db', 'start', 'now'],
+      ['db', 'start', '--port', '80'],
+      ['db', 'stop', '--port', '55000'],
+      ['doctor', 'now'],
+    ]) {
+      const t = io(checkout)
+      expect(await run(argv, t.io), argv.join(' ')).toBe(2)
+    }
+  })
+
+  it('says it is not running, and that a stop had nothing to stop', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const status = io(checkout)
+    expect(await run(['db', 'status'], status.io)).toBe(1)
+    expect(status.out.join('')).toMatch(
+      /^This checkout's PostgreSQL is not running\. footnote db start starts it on 127\.0\.0\.1:\d+\.\n$/,
+    )
+    const stopped = io(checkout)
+    expect(await run(['db', 'stop'], stopped.io)).toBe(0)
+    expect(stopped.out.join('')).toBe("This checkout's PostgreSQL was not running.\n")
+  })
+
+  it('deletes nothing on reset without a yes', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const cluster = clusterIn(checkout)
+    await mkdir(cluster.data, { recursive: true })
+    await writeFile(join(cluster.data, 'PG_VERSION'), '18\n')
+
+    const unattended = io(checkout)
+    expect(await run(['db', 'reset'], unattended.io)).toBe(2)
+    expect(unattended.err.join('')).toContain('run it at a terminal to say yes, or pass --yes')
+
+    const asked: string[] = []
+    const declined = io(checkout, {
+      ask: (question) => (asked.push(question), Promise.resolve('no')),
+    })
+    expect(await run(['db', 'reset'], declined.io)).toBe(1)
+    expect(asked).toEqual([
+      `This deletes ${cluster.data}, every database in it. Type yes to go on: `,
+    ])
+    expect(declined.out.join('')).toBe('Nothing was deleted.\n')
+    expect(await readdir(cluster.data)).toEqual(['PG_VERSION'])
+
+    const yes = io(checkout, { ask: () => Promise.resolve('yes') })
+    expect(await run(['db', 'reset'], yes.io)).toBe(0)
+    expect(yes.err.join('')).toBe(`Deleted ${cluster.data}.\n`)
+    await expect(readdir(cluster.data)).rejects.toThrow()
+  })
+
+  it('prints no secret from the environment', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const t = io(checkout)
+    t.io.env = {
+      ...t.io.env,
+      DATABASE_URL: 'postgres://u:s3cret-pass@db/x',
+      OPENAI_API_KEY: 'sk-s3cret',
+    } as typeof t.io.env
+    await run(['doctor', '--json'], t.io)
+    await run(['db', 'status'], t.io)
+    expect([...t.out, ...t.err].join('')).not.toMatch(/s3cret/)
+  })
+})

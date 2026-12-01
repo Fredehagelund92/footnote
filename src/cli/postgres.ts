@@ -1,0 +1,662 @@
+/**
+ * `footnote db`: a PostgreSQL 18 of this checkout's own, with nothing else installed. The server's
+ * programs are the npm platform packages `@embedded-postgres/<platform>` (zonky's builds of the
+ * ordinary `initdb`, `pg_ctl` and `postgres`), pinned to one version and its registry digest,
+ * downloaded once into the user's cache and checked before anything is unpacked. Each checkout
+ * keeps its cluster in `.footnote/dev/postgres`, on a loopback port it keeps, with no Unix socket.
+ *
+ * It never touches a PostgreSQL or a process it did not start. A start records the server's process
+ * id, its start time and a marker on its command line (cluster_name), and a stop signals only a
+ * process that still matches all three, so a crash or a reused process id is cleaned up from the
+ * files alone. A port another program holds is named, never taken. macOS and Linux only for now.
+ */
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { createWriteStream } from 'node:fs'
+import {
+  access,
+  constants,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  statfs,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
+import { connect, createServer } from 'node:net'
+import { homedir } from 'node:os'
+import { dirname, join, relative, resolve } from 'node:path'
+import { Readable, Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
+import { promisify } from 'node:util'
+import pg from 'pg'
+
+const run = promisify(execFile)
+
+/**
+ * The pinned build. Its PostgreSQL is the shipped image's (compose.yaml: postgres:18.6), and each
+ * digest is the npm registry's `dist.integrity` of that platform's package at this version.
+ */
+export const pinned = {
+  version: '18.6.0-beta.19',
+  server: '18.6',
+  integrity: {
+    'darwin-arm64':
+      'sha512-FHuiAR1sQUw8J6M+UVFlzd1D8oP4rlL+16Zgd1STqCCzWmO6dFjXBCEQ2I1JaGVQKOE85NlCjNNKuy8RiIrsqw==',
+    'darwin-x64':
+      'sha512-ipQDDcoc72moknp3QHP3sgj90/ZG6IqBhN9mdd1eOfBEwJUJXESfuoyNiTwUc4PoNDmnx51nRqQwzxoKMUwSTw==',
+    'linux-x64':
+      'sha512-U7sqNsI2M5OPAClnptT05bGSnos4IESgUesNytwvgXQ9L4GKY1mnJciXab6CE1pWm3Kes4/UrsZVJJZKBMFZbw==',
+    'linux-arm64':
+      'sha512-mDNZiZkT+Wyxh+BD8HH1n603ircuVLSbQT2bVQeC0D7vk7zPO+54RNRUuC7H0RyTlU6l4FxOxjE6D1Yun1JgMg==',
+  } as Record<string, string>,
+}
+
+export type Build = {
+  /** `darwin-arm64`, as the package is named. */
+  platform: string
+  version: string
+  /** What `postgres --version` must say. */
+  server: string
+  url: string
+  integrity: string
+}
+
+export class PostgresError extends Error {
+  override name = 'PostgresError'
+}
+
+const windows =
+  'footnote db runs on macOS and Linux. On Windows, run the demo with docker compose up, or run footnote db inside WSL: the Windows build of PostgreSQL exists, but footnote has not been proven with it.'
+
+/** The pinned build for this computer, or why there is none. */
+export function buildFor(platform: string, arch: string): Build | { unsupported: string } {
+  if (platform === 'win32') return { unsupported: windows }
+  const name = `${platform}-${arch}`
+  const integrity = pinned.integrity[name]
+  if (!integrity)
+    return {
+      unsupported: `footnote db has no PostgreSQL build for ${name}: it runs on macOS and Linux, on arm64 and x64.`,
+    }
+  return {
+    platform: name,
+    version: pinned.version,
+    server: pinned.server,
+    url: `https://registry.npmjs.org/@embedded-postgres/${name}/-/${name}-${pinned.version}.tgz`,
+    integrity,
+  }
+}
+
+/** Where downloads are kept, outside any checkout: FOOTNOTE_CACHE_DIR, else the user's cache. */
+export function cacheDir(
+  env: Record<string, string | undefined>,
+  platform: string = process.platform,
+  home: string = homedir(),
+): string {
+  if (env.FOOTNOTE_CACHE_DIR) return resolve(env.FOOTNOTE_CACHE_DIR)
+  if (platform === 'darwin') return join(home, 'Library', 'Caches', 'footnote')
+  return join(env.XDG_CACHE_HOME || join(home, '.cache'), 'footnote')
+}
+
+/** The folder one build's programs are unpacked into: `bin`, `lib` and `share`. */
+export const programsDir = (cache: string, build: Build) =>
+  join(cache, 'postgres', `${build.version}-${build.platform}`)
+
+const MARK = 'footnote-build.json'
+const PROGRAMS = ['initdb', 'pg_ctl', 'postgres'] as const
+
+/** The digest of what was read, in the registry's form: `sha512-<base64>`. */
+function hashing() {
+  const hash = createHash('sha512')
+  const through = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      hash.update(chunk)
+      done(null, chunk)
+    },
+  })
+  return { through, digest: () => `sha512-${hash.digest('base64')}` }
+}
+
+export type Programs = { dir: string; server: string }
+
+/**
+ * The build's programs, when they are unpacked, marked as this build and its digest, and say the
+ * pinned PostgreSQL when asked their version; or why not. Reads only.
+ */
+export async function findPrograms(
+  cache: string,
+  build: Build,
+): Promise<Programs | { missing: string }> {
+  const dir = programsDir(cache, build)
+  let mark: { version?: string; platform?: string; integrity?: string }
+  try {
+    mark = JSON.parse(await readFile(join(dir, MARK), 'utf8')) as typeof mark
+  } catch {
+    return { missing: `not downloaded yet (${dir})` }
+  }
+  if (
+    mark.version !== build.version ||
+    mark.platform !== build.platform ||
+    mark.integrity !== build.integrity
+  )
+    return {
+      missing: `${dir} is not the pinned build: delete it, and footnote db start downloads it again`,
+    }
+  for (const program of PROGRAMS)
+    try {
+      await access(join(dir, 'bin', program), constants.X_OK)
+    } catch {
+      return {
+        missing: `${dir} has no ${program}: delete it, and footnote db start downloads it again`,
+      }
+    }
+  let said: string
+  try {
+    said = (await run(join(dir, 'bin', 'postgres'), ['--version'], { env: postgresEnv() })).stdout
+  } catch (error) {
+    return {
+      missing: `postgres in ${dir} does not run: ${(error as Error).message.split('\n')[0]}`,
+    }
+  }
+  const server = /\(PostgreSQL\) (\d+\.\d+)/.exec(said)?.[1]
+  if (server !== build.server)
+    return { missing: `postgres in ${dir} says ${said.trim()}, not ${build.server}` }
+  return { dir, server }
+}
+
+/**
+ * The build's programs, downloaded first when they are missing: the package is read from the
+ * registry while its digest is taken, and unpacked only when the digest is the pinned one. It is
+ * unpacked beside its folder and moved in whole, so a download stopped half way leaves nothing a
+ * later start would take for the programs.
+ */
+export async function ensurePrograms(
+  cache: string,
+  build: Build,
+  options: { fetch?: typeof globalThis.fetch; say?: (line: string) => void } = {},
+): Promise<Programs & { downloaded: boolean }> {
+  const found = await findPrograms(cache, build)
+  if ('dir' in found) return { ...found, downloaded: false }
+  const dir = programsDir(cache, build)
+  await mkdir(dirname(dir), { recursive: true })
+  const tarball = `${dir}.${process.pid}.tgz`
+  const partial = `${dir}.${process.pid}.partial`
+  try {
+    const response = await (options.fetch ?? globalThis.fetch)(build.url)
+    if (!response.ok || !response.body)
+      throw new PostgresError(
+        `The download of PostgreSQL ${build.server} failed: ${build.url} answered ${response.status}`,
+      )
+    const size = Number(response.headers.get('content-length'))
+    options.say?.(
+      `Downloading PostgreSQL ${build.server} for ${build.platform}${size ? ` (${Math.round(size / 1e6)} MB)` : ''}, once, into ${dirname(dir)}`,
+    )
+    const { through, digest } = hashing()
+    await pipeline(Readable.fromWeb(response.body), through, createWriteStream(tarball))
+    const got = digest()
+    if (got !== build.integrity)
+      throw new PostgresError(
+        `The download of PostgreSQL ${build.server} does not match its pinned digest, so nothing was unpacked. ${build.url} gave ${got}; the pinned one is ${build.integrity}.`,
+      )
+    await rm(partial, { recursive: true, force: true })
+    await mkdir(partial)
+    await run('tar', ['-xzf', tarball, '-C', partial, '--strip-components=2', 'package/native'])
+    await linkLibraries(partial)
+    await writeFile(
+      join(partial, MARK),
+      JSON.stringify({
+        version: build.version,
+        platform: build.platform,
+        integrity: build.integrity,
+      }) + '\n',
+    )
+    try {
+      await rename(partial, dir)
+    } catch (error) {
+      // Another start downloaded the same build at the same time, and moved its copy in first.
+      if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? ''))
+        throw error
+    }
+  } finally {
+    await rm(tarball, { force: true })
+    await rm(partial, { recursive: true, force: true })
+  }
+  const programs = await findPrograms(cache, build)
+  if ('missing' in programs)
+    throw new PostgresError(`PostgreSQL ${build.server}: ${programs.missing}`)
+  return { ...programs, downloaded: true }
+}
+
+/**
+ * npm packages carry no symbolic links, so the Linux packages list theirs in pg-symlinks.json
+ * (paths from the package's root, under native/); each is made relative, as the package's own
+ * install script makes it.
+ */
+async function linkLibraries(dir: string): Promise<void> {
+  let links: { source: string; target: string }[]
+  try {
+    links = JSON.parse(await readFile(join(dir, 'pg-symlinks.json'), 'utf8')) as typeof links
+  } catch {
+    return
+  }
+  const inside = (path: string) => {
+    const full = resolve(dir, path.replace(/^native\//, ''))
+    if (relative(dir, full).startsWith('..'))
+      throw new PostgresError(`pg-symlinks.json names ${path}, outside the package`)
+    return full
+  }
+  for (const { source, target } of links) {
+    const from = inside(target)
+    await rm(from, { force: true })
+    await symlink(relative(dirname(from), inside(source)), from)
+  }
+}
+
+/** The environment the programs run in: no PG* setting of the person's reaches them. */
+function postgresEnv(): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('PG')))
+}
+
+// ---------------------------------------------------------------------------------------------
+// This checkout's cluster.
+
+export type Cluster = {
+  /** `.footnote/dev` in the checkout. */
+  home: string
+  data: string
+  log: string
+  /** The port this checkout keeps: postgres.json. */
+  settings: string
+  /** Who runs it, while it runs: postgres.owner.json. */
+  owner: string
+  /** On the server's command line, so its process can be told from any other. */
+  marker: string
+}
+
+export function clusterIn(checkout: string): Cluster {
+  const home = join(resolve(checkout), '.footnote', 'dev')
+  const data = join(home, 'postgres')
+  const id = createHash('sha256').update(data).digest('hex').slice(0, 12)
+  return {
+    home,
+    data,
+    log: join(home, 'postgres.log'),
+    settings: join(home, 'postgres.json'),
+    owner: join(home, 'postgres.owner.json'),
+    marker: `cluster_name=footnote-${id}`,
+  }
+}
+
+/** The superuser's address. Trust on 127.0.0.1 only, as compose's database: no password to keep. */
+export const addressOf = (port: number, database = 'postgres') =>
+  `postgres://postgres@127.0.0.1:${port}/${database}`
+
+export type Owner = {
+  pid: number
+  /** The process's start time as the system tells it, so a reused process id is not taken for it. */
+  started: string
+  marker: string
+  port: number
+  data: string
+  server: string
+}
+
+export type ProcessInfo = { started: string; command: string }
+
+/** A process's start time and command line, or null when there is none with that id. */
+export async function processInfo(pid: number): Promise<ProcessInfo | null> {
+  if (!Number.isInteger(pid) || pid <= 0) return null
+  if (process.platform === 'linux') {
+    try {
+      const stat = await readFile(`/proc/${pid}/stat`, 'utf8')
+      // Field 22, after the command name in brackets, which may itself hold spaces.
+      const started = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19] ?? ''
+      const command = (await readFile(`/proc/${pid}/cmdline`, 'utf8')).split('\0').join(' ').trim()
+      return { started, command }
+    } catch {
+      return null
+    }
+  }
+  try {
+    const env = { ...process.env, LC_ALL: 'C' }
+    const started = (await run('ps', ['-o', 'lstart=', '-p', String(pid)], { env })).stdout.trim()
+    const command = (await run('ps', ['-o', 'command=', '-p', String(pid)], { env })).stdout.trim()
+    return started ? { started, command } : null
+  } catch {
+    return null
+  }
+}
+
+/** The process is the server a start recorded: same id, same start time, the marker on its line. */
+export function isOwned(info: ProcessInfo | null, owner: Owner): boolean {
+  return !!info && info.started === owner.started && info.command.includes(owner.marker)
+}
+
+export type ClusterState =
+  /** Not running. `stale` is a record a crashed run left, which the next start or stop clears. */
+  | { state: 'stopped'; stale: Owner | null }
+  | { state: 'running'; owner: Owner }
+  /** A PostgreSQL footnote did not start, or has no record of, holds the data folder. */
+  | { state: 'foreign'; pid: number; stale: Owner | null }
+
+async function readJson<T>(file: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(file, 'utf8')) as T
+  } catch {
+    return null
+  }
+}
+
+async function writeJson(file: string, value: unknown): Promise<void> {
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(`${file}.${process.pid}`, JSON.stringify(value, null, 2) + '\n')
+  await rename(`${file}.${process.pid}`, file)
+}
+
+/** postmaster.pid's process id: the server's own lock on its data folder. */
+async function lockPid(cluster: Cluster): Promise<number | null> {
+  try {
+    const pid = Number(
+      (await readFile(join(cluster.data, 'postmaster.pid'), 'utf8')).split('\n')[0],
+    )
+    return Number.isInteger(pid) && pid > 0 ? pid : null
+  } catch {
+    return null
+  }
+}
+
+/** A process that may be a PostgreSQL server: one whose program is named postgres. */
+const mayBePostgres = (info: ProcessInfo) => /(^|\/)postgres(\s|$)/.test(info.command)
+
+/** What runs on this checkout's cluster. Reads only. */
+export async function inspect(cluster: Cluster): Promise<ClusterState> {
+  const owner = await readJson<Owner>(cluster.owner)
+  if (owner && isOwned(await processInfo(owner.pid), owner)) return { state: 'running', owner }
+  const pid = await lockPid(cluster)
+  const info = pid ? await processInfo(pid) : null
+  if (pid && info && mayBePostgres(info)) return { state: 'foreign', pid, stale: owner }
+  return { state: 'stopped', stale: owner }
+}
+
+/**
+ * What a crashed run left: the record, and postmaster.pid when its process id now belongs to a
+ * process that is no PostgreSQL (PostgreSQL clears a lock whose process is gone itself, and
+ * refuses to start while the id is in use by anything).
+ */
+async function clearStale(cluster: Cluster): Promise<void> {
+  const pid = await lockPid(cluster)
+  const info = pid ? await processInfo(pid) : null
+  if (pid && info && !mayBePostgres(info))
+    await rm(join(cluster.data, 'postmaster.pid'), { force: true })
+  await rm(cluster.owner, { force: true })
+}
+
+/** The port a new checkout tries first, the same each time for the same folder: 54320 to 55319. */
+export function firstPort(cluster: Cluster): number {
+  return 54320 + (createHash('sha256').update(cluster.data).digest().readUInt32BE(0) % 1000)
+}
+
+/** The port this checkout keeps, or the one it would try first when it has none yet. */
+export async function keptPort(cluster: Cluster): Promise<{ port: number; kept: boolean }> {
+  const settings = await readJson<{ port?: number }>(cluster.settings)
+  return settings?.port
+    ? { port: settings.port, kept: true }
+    : { port: firstPort(cluster), kept: false }
+}
+
+/**
+ * Nothing listens on 127.0.0.1 at the port: it can be bound, and nothing answers there (a server
+ * on every address can share a bind on macOS, but it answers).
+ */
+export async function portFree(port: number): Promise<boolean> {
+  const bound = await new Promise<boolean>((done) => {
+    const server = createServer()
+    server.once('error', () => done(false))
+    server.listen({ port, host: '127.0.0.1', exclusive: true }, () =>
+      server.close(() => done(true)),
+    )
+  })
+  if (!bound) return false
+  return new Promise<boolean>((done) => {
+    const socket = connect({ port, host: '127.0.0.1' })
+    socket.setTimeout(1_000)
+    socket.once('connect', () => {
+      socket.destroy()
+      done(false)
+    })
+    socket.once('timeout', () => {
+      socket.destroy()
+      done(false)
+    })
+    socket.once('error', () => done(true))
+  })
+}
+
+/** A PostgreSQL footnote has no record of starting holds the data folder. */
+export const foreign = (cluster: Cluster, pid: number) =>
+  `A PostgreSQL that footnote did not start (process ${pid}) is using ${cluster.data}. footnote leaves it alone: stop it the way it was started.`
+
+const portTaken = (port: number) =>
+  `Port ${port} on 127.0.0.1 is in use by another program. footnote did not start it and will not stop it. Free the port (lsof -nP -iTCP:${port} -sTCP:LISTEN shows which program has it), or keep another: footnote db start --port <port>.`
+
+/** The first free port from this checkout's first one, which it then keeps. */
+async function choosePort(cluster: Cluster): Promise<number> {
+  const first = firstPort(cluster)
+  for (let port = first; port < first + 50; port++) if (await portFree(port)) return port
+  throw new PostgresError(
+    `No port from ${first} to ${first + 49} is free on 127.0.0.1: keep one with footnote db start --port <port>.`,
+  )
+}
+
+/** The server's version and that it answers, as its superuser. */
+export async function ask(port: number): Promise<string> {
+  const client = new pg.Client({
+    connectionString: addressOf(port),
+    connectionTimeoutMillis: 5_000,
+  })
+  await client.connect()
+  try {
+    const result = await client.query<{ server_version: string }>('show server_version')
+    return result.rows[0]!.server_version
+  } finally {
+    await client.end()
+  }
+}
+
+async function tail(file: string, lines = 15): Promise<string> {
+  try {
+    return (await readFile(file, 'utf8')).trimEnd().split('\n').slice(-lines).join('\n')
+  } catch {
+    return ''
+  }
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A new cluster: made beside its folder and moved in whole, so a stopped `initdb` leaves no half
+ * made data folder. The superuser is `postgres`; UTF-8 with the C locale, as the image's.
+ */
+async function initialise(cluster: Cluster, programs: Programs): Promise<void> {
+  if (await exists(cluster.data))
+    throw new PostgresError(
+      `${cluster.data} holds files but no PostgreSQL cluster: move it away, and footnote db start makes a new one.`,
+    )
+  const making = `${cluster.data}.init`
+  await rm(making, { recursive: true, force: true })
+  await mkdir(cluster.home, { recursive: true })
+  try {
+    await run(
+      join(programs.dir, 'bin', 'initdb'),
+      [
+        '-D',
+        making,
+        '-U',
+        'postgres',
+        '--auth=trust',
+        '-E',
+        'UTF8',
+        '--no-locale',
+        '--no-instructions',
+      ],
+      { env: postgresEnv() },
+    )
+  } catch (error) {
+    await rm(making, { recursive: true, force: true })
+    const said = (error as { stderr?: string }).stderr?.trim()
+    throw new PostgresError(`initdb could not make the cluster${said ? `: ${said}` : ''}`)
+  }
+  await rename(making, cluster.data)
+}
+
+export type Started = {
+  port: number
+  pid: number
+  server: string
+  /** It was running already. */
+  already: boolean
+  /** It made the cluster now. */
+  initialised: boolean
+  /** A crashed run's record it cleared first. */
+  cleared: Owner | null
+  ms: number
+}
+
+/**
+ * Starts this checkout's PostgreSQL, making its cluster on the first start, and records who runs
+ * it. With `port`, the checkout keeps that port from now on.
+ */
+export async function start(
+  cluster: Cluster,
+  programs: Programs,
+  options: { port?: number } = {},
+): Promise<Started> {
+  const began = performance.now()
+  const state = await inspect(cluster)
+  if (state.state === 'running') {
+    if (options.port && options.port !== state.owner.port)
+      throw new PostgresError(
+        `It is running on port ${state.owner.port}: stop it first (footnote db stop) to move it to ${options.port}.`,
+      )
+    return {
+      port: state.owner.port,
+      pid: state.owner.pid,
+      server: state.owner.server,
+      already: true,
+      initialised: false,
+      cleared: null,
+      ms: performance.now() - began,
+    }
+  }
+  if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+  if (state.stale) await clearStale(cluster)
+  const kept = await keptPort(cluster)
+  const port = options.port ?? (kept.kept ? kept.port : await choosePort(cluster))
+  if (!(await portFree(port))) throw new PostgresError(portTaken(port))
+  const initialised = !(await exists(join(cluster.data, 'PG_VERSION')))
+  if (initialised) await initialise(cluster, programs)
+  if (!kept.kept || port !== kept.port) await writeJson(cluster.settings, { port })
+  const settings = [
+    `-p ${port}`,
+    '-c listen_addresses=127.0.0.1',
+    "-c unix_socket_directories=''",
+    `-c ${cluster.marker}`,
+  ].join(' ')
+  try {
+    await run(
+      join(programs.dir, 'bin', 'pg_ctl'),
+      ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
+      { env: postgresEnv() },
+    )
+  } catch {
+    const log = await tail(cluster.log)
+    throw new PostgresError(
+      `PostgreSQL did not start.${log ? ` The end of ${cluster.log}:\n${log}` : ''}`,
+    )
+  }
+  const pid = await lockPid(cluster)
+  const info = pid ? await processInfo(pid) : null
+  if (!pid || !info || !info.command.includes(cluster.marker))
+    throw new PostgresError(
+      `PostgreSQL started, but its process could not be found to record it. See ${cluster.log}.`,
+    )
+  const owner: Owner = {
+    pid,
+    started: info.started,
+    marker: cluster.marker,
+    port,
+    data: cluster.data,
+    server: programs.server,
+  }
+  await writeJson(cluster.owner, owner)
+  const server = await ask(port)
+  return {
+    port,
+    pid,
+    server,
+    already: false,
+    initialised,
+    cleared: state.stale,
+    ms: performance.now() - began,
+  }
+}
+
+export type Stopped =
+  { was: 'running'; pid: number; ms: number } | { was: 'stopped'; cleared: Owner | null }
+
+/**
+ * Stops this checkout's PostgreSQL with a fast shutdown (SIGINT: open sessions end, nothing is
+ * lost), only when its process is the one recorded. Waits for it to end.
+ */
+export async function stop(cluster: Cluster, timeoutMs = 60_000): Promise<Stopped> {
+  const began = performance.now()
+  const state = await inspect(cluster)
+  if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+  if (state.state === 'stopped') {
+    if (state.stale) await clearStale(cluster)
+    return { was: 'stopped', cleared: state.stale }
+  }
+  const { owner } = state
+  process.kill(owner.pid, 'SIGINT')
+  while (isOwned(await processInfo(owner.pid), owner)) {
+    if (performance.now() - began > timeoutMs)
+      throw new PostgresError(
+        `PostgreSQL (process ${owner.pid}) did not stop within ${timeoutMs / 1000} s. See ${cluster.log}.`,
+      )
+    await new Promise((done) => setTimeout(done, 50))
+  }
+  await rm(cluster.owner, { force: true })
+  return { was: 'running', pid: owner.pid, ms: performance.now() - began }
+}
+
+/** Deletes the cluster: its data folder, its log and its record. The port is kept. */
+export async function deleteCluster(cluster: Cluster): Promise<void> {
+  const state = await inspect(cluster)
+  if (state.state !== 'stopped') throw new PostgresError('Stop it first.')
+  await rm(cluster.data, { recursive: true, force: true })
+  await rm(`${cluster.data}.init`, { recursive: true, force: true })
+  await rm(cluster.log, { force: true })
+  await rm(cluster.owner, { force: true })
+}
+
+/** The nearest folder that exists on the way to `path`: where a new one would be made. */
+export async function nearestFolder(path: string): Promise<string> {
+  let at = resolve(path)
+  while (!(await exists(at)) && dirname(at) !== at) at = dirname(at)
+  return at
+}
+
+/** The bytes free on the disk that holds `path`, or the nearest folder to it that exists. */
+export async function freeBytes(path: string): Promise<number> {
+  const disk = await statfs(await nearestFolder(path))
+  return disk.bavail * disk.bsize
+}

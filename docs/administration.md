@@ -198,6 +198,46 @@ VERCEL_AUTOMATION_BYPASS_SECRET=<the bypass secret> npm run footnote -- check ht
 
 `VERCEL_AUTOMATION_BYPASS_SECRET`, when set, is sent with every request so the check gets past Vercel Authentication ([Vercel](vercel.md#vercel-authentication-stops-agents)). It is never printed.
 
+### Run PostgreSQL for this checkout
+
+`footnote db` runs a PostgreSQL 18 of the checkout's own, on macOS and Linux, with no Docker, Homebrew or shared database.
+
+```sh
+npm run footnote -- db start     # start it; the first time, download it and make the cluster
+npm run footnote -- db status    # whether it runs, its port and its address
+npm run footnote -- db stop      # stop it; the data is kept
+npm run footnote -- db reset     # delete every database in it, after a yes; if it ran, start it again empty
+```
+
+```text
+Started this checkout's PostgreSQL 18.6 on 127.0.0.1:55142 (process 68399) in 0.4 s.
+Address: postgres://postgres@127.0.0.1:55142/postgres
+footnote db stop stops it.
+```
+
+- **The programs** are the npm packages `@embedded-postgres/<platform>`, at one pinned version: PostgreSQL 18.6, the version the image's database uses. The first start downloads the package for this computer (128 MB on macOS, 24 MB on Linux) once, checks it against the registry's digest written in `src/cli/postgres.ts`, and unpacks it only when they match. They are kept in the user's cache, outside the checkout: `~/Library/Caches/footnote` on macOS, `~/.cache/footnote` on Linux, or the folder `FOOTNOTE_CACHE_DIR` names.
+- **The cluster** is the checkout's own, in `.footnote/dev/postgres`, which git ignores. Each checkout and worktree has its own, and its own port, chosen on the first start and kept: `--port <port>` keeps another. It listens on `127.0.0.1` only, with no Unix socket. Its superuser is `postgres`, with no password, as in `docker compose up`, so anyone on this computer can connect to it: it is for development and the demo, never for real data.
+- **It touches only what it started.** A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three. After a crash the next start or stop clears what was left. A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
+- **Windows** is not supported yet. The PostgreSQL build exists, but `footnote db` has not been proven with it: run the demo with `docker compose up`, or run `footnote db` inside WSL.
+
+`db status` exits with 1 when it is not running. `db reset` asks for a yes at a terminal. Without a terminal it needs `--yes`.
+
+### Check this computer
+
+`footnote doctor` checks, reading only, that this computer and checkout can run that PostgreSQL. It prints one line per check, and exits with 1 when one fails:
+
+```text
+ok    Node         26.0.0 (.nvmrc asks for 26)
+ok    PostgreSQL   18.6, the pinned build, its digest checked (/Users/you/Library/Caches/footnote/postgres/18.6.0-beta.19-darwin-arm64)
+ok    Port         55142 on 127.0.0.1 is free
+ok    Data folder  /Users/you/footnote/.footnote/dev/postgres can be written
+ok    Database     not running: footnote db start starts it
+ok    Disk         34.2 GB free
+Every check passed.
+```
+
+Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet. When the database runs, the Database line connects to it. The doctor downloads, starts and keeps nothing, and prints no secret.
+
 ### Run the proof
 
 `footnote prove` is the one command that runs the service's own code on its database (`DATABASE_URL`) and model keys, rather than calling the service. It asks the same questions three ways and says in plain words which way got more right, as [Run the proof](prove.md) explains:
