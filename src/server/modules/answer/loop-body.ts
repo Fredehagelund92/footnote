@@ -961,7 +961,17 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
     } else if (list) {
       const block = listOf(list, ctx, cite)
       if (block) body.push(block)
-      else check('list', quoted.trim())
+      else {
+        check('list', quoted.trim())
+        // A list that draws nothing leaves no line leading into it ("Show overview:").
+        const lead = body.at(-1)
+        const last = lead?.t === 'p' ? lead.runs.at(-1) : undefined
+        if (lead?.t === 'p' && last?.t === 'text' && /:\s*$/.test(last.text)) {
+          const rest = withoutLastSentence(lead.runs)
+          if (rest) lead.runs = rest
+          else body.pop()
+        }
+      }
     } else if (rule) continue
     else if (heading !== undefined) {
       // A heading is a line of its own, in bold: an answer has no headings of its own.

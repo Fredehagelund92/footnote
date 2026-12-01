@@ -2696,6 +2696,12 @@ const inboxCardSchema = z.object({
   about: z.array(z.string()),
   /** Why it waits, in words: "its check date passed", "asked 13 times". */
   status: z.string(),
+  /**
+   * How many times agents asked about it this week, as the page shows it: a count, or a floor
+   * such as "13+"; null for a card about no topic agents asked about, or one they asked too few
+   * times to show.
+   */
+  asked: z.nullable(z.string()),
   /** Its day: a check's date, or the day it came in. */
   date: z.nullable(z.string()),
 })
@@ -2778,6 +2784,7 @@ async function workspaceWork(view: View, reads: ToolReads, limit: number) {
       .filter((k) => isShown(view, k))
       .map(nounId),
     status: dueWhy(i),
+    asked: null,
     date: i.reviewDate,
   })
   const gapCard = (r: (typeof gaps)[number]): Card => ({
@@ -2789,6 +2796,8 @@ async function workspaceWork(view: View, reads: ToolReads, limit: number) {
     item: null,
     about: scopeKeys(r.scope).map(nounId),
     status: `asked ${r.count !== null ? plural(r.count, 'time', 'times') : `${r.atLeast.toLocaleString('en-GB')}+ times`} this week, nothing written applies`,
+    asked:
+      r.count !== null ? r.count.toLocaleString('en-GB') : `${r.atLeast.toLocaleString('en-GB')}+`,
     date: null,
   })
   const groups = [
@@ -2886,6 +2895,7 @@ async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxI
       item,
       about: aboutOfCard(c, item).map(nounId),
       status: statusOf(c),
+      asked: c.group === 'gap' && c.times !== null ? c.times.toLocaleString('en-GB') : null,
       date: c.at ? c.at.slice(0, 10) : null,
     }
   }

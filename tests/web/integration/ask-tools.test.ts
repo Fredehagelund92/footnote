@@ -203,6 +203,14 @@ describe.each(persons)('as %s', (name) => {
       })
       // The topics asked about most first, each one a reader may see listed.
       const topics = inbox.workspace!.groups.find((g) => g.group === 'asked')?.cards ?? []
+      // Each with how often agents asked, as the reader's page shows it, to cite as a count.
+      expect(new Map(topics.map((c) => [c.title, c.asked]))).toEqual(
+        new Map(
+          gaps
+            .filter((t) => topics.some((c) => c.title === t.title))
+            .map((t) => [t.title, t.calls]),
+        ),
+      )
       expect(topics.map((c) => c.title)).toEqual(
         [...gaps]
           .sort((a, b) => b.atLeast - a.atLeast)

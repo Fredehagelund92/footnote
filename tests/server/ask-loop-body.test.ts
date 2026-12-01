@@ -419,6 +419,13 @@ describe("the model's words, checked against the reads", () => {
     ])
     // A list of a read that holds no items is left out, and said.
     expect(turnOf('[list:r9]', two, []).checks).toEqual([{ kind: 'list', words: '[list:r9]' }])
+    // So is the line that led into it, alone or as the last sentence of its paragraph.
+    expect(turnOf('[#r1.items.length] apply.\n\nShow overview:\n\n[list:r9]', two, []).text).toBe(
+      '2 apply.',
+    )
+    expect(turnOf('[#r1.items.length] apply. These are the rows:\n[list:r9]', two, []).text).toBe(
+      '2 apply.',
+    )
   })
 
   it('turns a long enumeration after a colon into a list, and flags one with no colon', () => {
