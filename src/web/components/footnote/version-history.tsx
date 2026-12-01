@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { ArchiveIcon, CornerUpLeftIcon } from '@/components/icons'
+import { ArchiveIcon } from '@/components/icons'
 import { toast } from '@/lib/toast'
 import { FieldDiff, PersonAvatar } from '@/components/footnote/bits'
 import { Badge } from '@/components/ui/badge'
@@ -16,62 +16,86 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dayMonthYearLong, weekdayDayMonthYearLong } from '@/lib/dates'
 import { cn } from '@/lib/utils'
-import { liveVersion, monthOf, relativeDate, restorable, VERB, type Version } from '@/model/history'
+import {
+  isVersion,
+  liveVersion,
+  monthOf,
+  numbered,
+  relativeDate,
+  restorable,
+  rowNote,
+  rowWords,
+  sentFor,
+  VERB,
+  versionAtRow,
+  type Version,
+} from '@/model/history'
 import { useShowMore } from '@/hooks/use-show-more'
 import { publishedUnderLine } from '@/lib/policies'
 
 // A history that stays small however long it gets. Up to five changes are the rail itself, under
 // the heading. A longer one is a closed row (the faces of who changed it, how many changes, the
 // last one) that opens to the newest five and "Show earlier" for more, so the page grows and
-// nothing scrolls inside it. A row is two lines on a rail: who and what, with the day at the end,
-// then the sentence of what changed; the version agents get now says so. A row's tooltip gives its
-// version number and exact day; a click opens that version in a sheet, with Restore for owners.
-// Given the item, the sheet compares a version agents got with any other, as the review compares
-// a suggestion. A version published under an owner's policy, without a review round (FR-421),
-// says so on its row and in its sheet, which has Undo for an owner of the domain or an admin.
+// nothing scrolls inside it. One line runs down the rows, past the month headings. A row says who
+// and what in one line that names the field ("Jon changed the text"), with the day at the end; a
+// second line only for what the first leaves out, who suggested or sent it, an owner's permission
+// to publish without review, that it was undone. The newest version that changed something says
+// it is what agents get now; a check never does, it confirmed the version before it.
+// Given the item, a row opens the window (history-window.tsx): the item as agents read it at that
+// version, a check at the version it confirmed, with Restore for owners and, for a version
+// published under an owner's policy (FR-421), Undo for an owner of the domain or an admin.
+// A definition's History keeps its rows' sentences and a sheet with the one field a version changed.
 
 /** How many rows the rail shows before "Show earlier": a history this short has no closed row. */
 const FIRST = 5
 
-/** What a row says of who did it: "Jon published a suggestion", or under a policy, who sent it. */
-const rowWords = (v: Version) =>
+/** A definition's row: who and the kind's verb, or under a policy, who sent it. */
+const termWords = (v: Version) =>
   v.policy && v.sentBy
     ? { who: '', what: publishedUnderLine(v.sentBy, v.who) }
-    : { who: v.who.split(' ')[0], what: VERB[v.kind] }
+    : { who: v.who.split(' ')[0]!, what: VERB[v.kind] }
 
-/** The sentence under a row: what the version changed, and what its first line leaves out. */
-const rowSentence = (v: Version) =>
+/** The sentence under a definition's row: what the version changed, and what its first line leaves out. */
+const termSentence = (v: Version) =>
   [v.summary, !v.policy && v.sentBy && `Sent by ${v.sentBy}.`, v.policy?.undone && 'Undone since.']
     .filter(Boolean)
     .join(' ')
 
 function Row({
   version,
+  item,
+  first,
   live,
-  last,
+  opens,
   onOpen,
 }: {
   version: Version
+  /** An item's row, which names the field; else a definition's. */
+  item: boolean
+  /** The item's first version. */
+  first: boolean
   live: boolean
-  last: boolean
-  onOpen: () => void
+  /** The version the row opens, and its number: itself, or the one a check confirmed. */
+  opens?: { v: Version; n: number }
+  onOpen: (row: HTMLButtonElement) => void
 }) {
-  const { who, what } = rowWords(version)
+  const { who, what } = item ? rowWords(version, first) : termWords(version)
+  const note = item ? rowNote(version) : termSentence(version)
+  const face = item && version.policy && version.sentBy ? sentFor(version.sentBy) : version.who
   return (
-    <li className="relative">
-      {!last && <span aria-hidden className="absolute top-8 bottom-0 ml-4 w-px bg-border" />}
+    <li>
       <Tooltip>
         <TooltipTrigger
           delay={300}
           render={
             <button
               type="button"
-              onClick={onOpen}
-              className="flex w-full items-start gap-3 rounded-md px-1.5 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              onClick={(e) => onOpen(e.currentTarget)}
+              className="flex w-full items-start gap-3 rounded-md px-1.5 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11"
             />
           }
         >
-          <PersonAvatar name={version.who} size={20} className="shrink-0" />
+          <PersonAvatar name={face} size={20} className="shrink-0 ring-3 ring-background" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-baseline justify-between gap-2">
               <span className="min-w-0">
@@ -84,18 +108,25 @@ function Row({
                 <span className="sr-only">{weekdayDayMonthYearLong(version.on)}</span>
               </span>
             </span>
-            <span className="text-muted-foreground">
-              {rowSentence(version)}{' '}
-              {live && (
-                <Badge variant="secondary" className="bg-good/8 align-middle text-good">
-                  What agents get now
-                </Badge>
-              )}
-            </span>
+            {(note || live) && (
+              <span className="text-muted-foreground">
+                {note}
+                {note && live && ' '}
+                {live && (
+                  <Badge variant="secondary" className="bg-good/8 align-middle text-good">
+                    What agents get now
+                  </Badge>
+                )}
+              </span>
+            )}
           </span>
         </TooltipTrigger>
         <TooltipContent side="left">
-          Version {version.v}, {dayMonthYearLong(version.on)}
+          {!opens
+            ? `Version ${version.v}, ${dayMonthYearLong(version.on)}`
+            : opens.v === version
+              ? `Version ${opens.n}, ${dayMonthYearLong(version.on)}`
+              : `Opens version ${opens.n}`}
         </TooltipContent>
       </Tooltip>
     </li>
@@ -128,13 +159,13 @@ function Faces({ versions }: { versions: Version[] }) {
   )
 }
 
-/** The comparison of two versions, loaded once a version is opened. */
-const HistoryComparison = React.lazy(() => import('@/components/footnote/history-comparison'))
+/** The window of a version as agents read it, loaded once a version is opened. */
+const HistoryWindow = React.lazy(() => import('@/components/footnote/history-window'))
 
 /**
- * The versions of an item, newest first. `current` says which one agents get. `onRestore` brings
- * a version's words back as a draft; without it, Restore only says so. With `itemId`, a version
- * agents got is compared with another; otherwise the sheet shows the one field it changed.
+ * The versions of an item, newest first. `onRestore` brings a version's words back as a draft;
+ * without it, Restore only says so. With `itemId`, a row opens the item as agents read it at that
+ * version; otherwise a sheet shows the one field the version changed.
  */
 export function VersionHistory({
   versions,
@@ -158,10 +189,25 @@ export function VersionHistory({
 }) {
   const [open, setOpen] = React.useState(false)
   const [viewing, setViewing] = React.useState<Version | null>(null)
+  // The window stays drawn while it closes, and opens afresh at the row pressed each time.
+  const [opened, setOpened] = React.useState<{ at: Version; key: number } | null>(null)
+  const [windowOpen, setWindowOpen] = React.useState(false)
+  const pressed = React.useRef<HTMLButtonElement | null>(null)
   const { shown, more, next, showMore, showFewer } = useShowMore(versions, FIRST, 10)
   const latest = versions[0]
   if (!latest) return null
   const live = liveVersion(versions)
+  const item = !!itemId && versions.some(isVersion)
+  const numbers = new Map(numbered(versions).map((x) => [x.version, x.n]))
+  const firstVersion = versions.filter(isVersion).at(-1)
+  const openRow = (v: Version, row: HTMLButtonElement) => {
+    pressed.current = row
+    const at = item ? versionAtRow(versions, v) : undefined
+    if (at) {
+      setOpened((o) => ({ at, key: (o?.key ?? 0) + 1 }))
+      setWindowOpen(true)
+    } else setViewing(v)
+  }
   // A short history is the rail itself; a longer one, and a definition's History row, folds.
   const folds = !!label || versions.length > FIRST
   const count = `${versions.length} ${versions.length === 1 ? 'change' : 'changes'}`
@@ -209,25 +255,39 @@ export function VersionHistory({
       )}
       <CollapsibleContent>
         <div className={cn('flex flex-col', folds && 'mt-1')}>
-          {months.map((m) => (
-            <section key={m.month} aria-label={m.month}>
-              {/* A month is named only where the rows span more than one. */}
-              {months.length > 1 && (
-                <h3 className="px-1.5 pt-2 pb-1 text-xs text-muted-foreground">{m.month}</h3>
-              )}
-              <ol className="-mx-1.5 flex flex-col">
-                {m.rows.map((v, i) => (
-                  <Row
-                    key={v.v}
-                    version={v}
-                    live={v.v === live?.v}
-                    last={i === m.rows.length - 1}
-                    onOpen={() => setViewing(v)}
-                  />
-                ))}
-              </ol>
-            </section>
-          ))}
+          {/* One line down the faces of every row shown, past the month headings. */}
+          <div className="relative -mx-1.5">
+            {shown.length > 1 && (
+              <span
+                aria-hidden
+                className="absolute inset-y-4 left-4 w-px -translate-x-1/2 bg-border"
+              />
+            )}
+            {months.map((m) => (
+              <section key={m.month} aria-label={m.month} className="relative">
+                {/* A month is named only where the rows span more than one. */}
+                {months.length > 1 && (
+                  <h3 className="pt-2 pb-1 pl-9.5 text-xs text-muted-foreground">{m.month}</h3>
+                )}
+                <ol className="flex flex-col">
+                  {m.rows.map((v) => {
+                    const opens = item ? versionAtRow(versions, v) : undefined
+                    return (
+                      <Row
+                        key={v.v}
+                        version={v}
+                        item={item}
+                        first={v === firstVersion}
+                        live={v.v === live?.v}
+                        {...(opens ? { opens: { v: opens, n: numbers.get(opens)! } } : {})}
+                        onOpen={(row) => openRow(v, row)}
+                      />
+                    )
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
           {(more > 0 || showFewer) && (
             <div className="mt-1 flex items-center gap-2">
               {more > 0 && (
@@ -245,6 +305,22 @@ export function VersionHistory({
           )}
         </div>
       </CollapsibleContent>
+      {item && opened && (
+        <React.Suspense fallback={null}>
+          <HistoryWindow
+            key={opened.key}
+            open={windowOpen}
+            onOpenChange={setWindowOpen}
+            itemId={itemId}
+            versions={versions}
+            start={opened.at}
+            returnTo={pressed}
+            canRestore={canRestore}
+            {...(onRestore ? { onRestore } : {})}
+            {...(onUndo ? { onUndo } : {})}
+          />
+        </React.Suspense>
+      )}
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <SheetContent side="right" className="w-history-panel gap-0 overflow-y-auto p-0">
           {viewing && (
@@ -274,44 +350,8 @@ export function VersionHistory({
                   )}
                 </SheetDescription>
               </SheetHeader>
-              <div className="@container flex flex-col gap-4 p-4">
-                {itemId && viewing.comparable ? (
-                  <React.Suspense fallback={<div className="h-40" />}>
-                    <HistoryComparison itemId={itemId} versions={versions} viewing={viewing} />
-                  </React.Suspense>
-                ) : (
-                  <FieldDiff label={viewing.field} before={viewing.before} after={viewing.after} />
-                )}
-                {viewing.policy?.undo && onUndo && (
-                  <div className="flex flex-col gap-1.5">
-                    <Button
-                      variant="outline"
-                      className="w-fit"
-                      onClick={() => {
-                        const token = viewing.policy!.undo!
-                        setViewing(null)
-                        void onUndo(token).then(
-                          () =>
-                            toast('Publish undone', {
-                              description:
-                                'Agents stop getting it. The suggestion waits for review.',
-                            }),
-                          (e: unknown) =>
-                            toast("Couldn't undo it", {
-                              description:
-                                e instanceof Error ? e.message : 'Nothing changed. Try again.',
-                            }),
-                        )
-                      }}
-                    >
-                      <CornerUpLeftIcon data-icon="inline-start" />
-                      Undo this publish
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      Agents stop getting it, and the suggestion waits for an owner.
-                    </span>
-                  </div>
-                )}
+              <div className="flex flex-col gap-4 p-4">
+                <FieldDiff label={viewing.field} before={viewing.before} after={viewing.after} />
                 {canRestore && viewing.v !== latest.v && restorable(viewing) && (
                   <Button
                     variant="outline"
