@@ -1,6 +1,6 @@
 # Footnote on this computer: PostgreSQL 18, the service and the web app (README, "Try it").
 #
-#   docker compose up       then open http://localhost:8080
+#   docker compose up       then open http://localhost:8080 once it says "Footnote is ready"
 #
 # A new database gets the demo (SEED_DEMO=on): invented people, domains and facts about the demo
 # Cube model, which the image carries (db/seed/cube), so nothing is read from this computer. To run
@@ -103,6 +103,35 @@ services:
         condition: service_healthy
     ports:
       - 127.0.0.1:${FOOTNOTE_WEB_PORT:-8080}:8080
+
+  # Says Footnote is ready only once a real question is answered, then stops (footnote check,
+  # docs/development.md): through the web app, as Ravi Kapoor, the README's question must come back
+  # Checked with the customs rule first, and the agents' address must ask an agent to sign in. Its
+  # last line is "Footnote is ready: open http://localhost:8080", or the step that failed. It runs
+  # in the service's network, where the agents' address is localhost:3000, and holds the answer to
+  # the ports this computer uses. On your own data there is no demo to ask: it checks the rest.
+  ready:
+    build:
+      context: .
+      target: service
+    network_mode: service:footnote
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    command:
+      - node
+      - src/cli/main.ts
+      - check
+      - http://web:8080
+      - --origin
+      - http://localhost:${FOOTNOTE_WEB_PORT:-8080}
+      - --mcp
+      - http://localhost:3000/mcp
+      - --agents
+      - http://localhost:${FOOTNOTE_PORT:-3000}/mcp
+      - --if-demo
 
 volumes:
   db:

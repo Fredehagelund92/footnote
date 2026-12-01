@@ -184,4 +184,12 @@ curl -i -X POST https://<address>/mcp -H 'content-type: application/json' \
 
 The first names the address as its `issuer`. The second answers `401` with a `WWW-Authenticate` line that points at `/.well-known/oauth-protected-resource/mcp`.
 
+After every deploy, check the demo as a visitor finds it, from a checkout of the deployed commit:
+
+```sh
+VERCEL_AUTOMATION_BYPASS_SECRET='<the bypass secret>' npm run footnote -- check https://<address>
+```
+
+It signs in as Ravi Kapoor, asks the README's question and needs Checked with the customs rule first, then needs `/mcp` to ask an agent to sign in at this address. It ends with `Footnote is ready: open https://<address>`, or names the step that failed and exits with 1 ([Check that it is ready](administration.md#check-that-it-is-ready)). The secret is the Protection Bypass for Automation one ([Vercel Authentication stops agents](#vercel-authentication-stops-agents)); it is sent with every request and never printed. Leave it out when Vercel Authentication is off. The first request after a quiet spell waits for Neon to wake, so the first step can take seconds.
+
 To see Ask's words arrive a sentence at a time, sign in as a person and ask a question about a metric.

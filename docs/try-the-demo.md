@@ -23,6 +23,8 @@ The first start builds the images from the code you cloned and loads the demo, w
 
 It runs on your computer with invented data and calls no AI service. Ctrl+C stops it, and `docker compose down --volumes` also removes its data, so the next start loads the demo again. Its settings, such as its ports, what runs, and what to do when the start goes wrong are in [Where to run](where-to-run.md#docker-compose).
 
+When the start is done it says `Footnote is ready: open http://localhost:8080`. Its `ready` service has then signed in as Ravi Kapoor, asked the question below and got Checked with the customs rule first, and found the address for agents asking them to sign in ([Check that it is ready](administration.md#check-that-it-is-ready)). When a step fails, it says which one and stops instead.
+
 To check it from another terminal, `docker compose ps` shows each part `healthy`, and `docker compose logs footnote` shows what the start did.
 
 ## Ask the question

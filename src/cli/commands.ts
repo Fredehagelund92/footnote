@@ -12,11 +12,13 @@ import { ORPCError } from '@orpc/client'
 import { parse } from 'yaml'
 import type { ItemImportReport } from '../contract/index.ts'
 import { DEFAULT_WEB_ORIGINS } from '../contract/limits.ts'
+import { productNameFrom } from '../domain/brand.ts'
 import { canonicalJson } from '../domain/canonical.ts'
 import type { FormatFinding } from '../domain/draft.ts'
 import { type EditionExport, verifyEditionExport } from '../domain/edition-export.ts'
 import { offlineFindings, readItemFile } from '../domain/item-file.ts'
 import { itemJsonSchema } from '../domain/item-version.ts'
+import { check, describeCheck } from './check.ts'
 import { createClient, type FootnoteClient } from './client.ts'
 import { operatorInvite } from './invite.ts'
 
@@ -51,6 +53,16 @@ Commands that run the service's code on its database (DATABASE_URL) and model ke
                       Its own options only; docs/prove.md explains the table.
 
 Commands that use the service:
+  check [url]         Say whether this install is ready, by answering a real question: through url
+                      (the web app or the service; default --url), sign in as Ravi Kapoor, ask
+                      "How did orders in Norway change in October 2026?" and need Checked with
+                      the customs rule first; then the agents' doorway must ask an agent to sign
+                      in, naming the address agents are given. Prints each step with its time.
+                      --mcp <url> the doorway from here (default url/mcp); --agents <url> the
+                      address agents are given, when that differs (default --mcp); --if-demo
+                      checks an install that is not the demo without the question. --origin is
+                      url's own unless given. VERCEL_AUTOMATION_BYPASS_SECRET is sent past
+                      Vercel's protection, and never printed.
   draft <file>        Save one item as a draft suggestion. --submit sends it for review.
   import <file>       Check every item against the live edition; changes nothing.
                       --apply makes the suggestions (all or none) and submits them;
@@ -78,7 +90,7 @@ An item with an "id" suggests a change to that published item; without one, a ne
 Mentions are @[words](target) tokens in summaryMarkup and bodyMarkup.
 A test question file is a list of questions, or an object with a "questions" list.
 Templates with worked examples: docs/templates/.
-Exit status: 0 done, 1 problems found or the service refused, 2 wrong usage.`
+Exit status: 0 done, 1 problems found, the service refused or a check step failed, 2 wrong usage.`
 
 class UsageError extends Error {}
 
@@ -99,6 +111,9 @@ export const options = {
   request: { type: 'string' },
   admin: { type: 'boolean', default: false },
   domain: { type: 'string', multiple: true },
+  mcp: { type: 'string' },
+  agents: { type: 'string' },
+  'if-demo': { type: 'boolean', default: false },
 } as const
 
 type Values = ReturnType<
@@ -223,6 +238,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       }
     }
     if (command === 'invite') return await invite(one('email address'), values, io, print)
+    if (command === 'check') return await checkCommand(rest, values, io, print)
     if (!['draft', 'import', 'import-tests', 'export', 'audit'].includes(command))
       throw new UsageError(`Unknown command: ${command}`)
     const client = await connect(values, io)
@@ -286,20 +302,61 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 const serviceUrl = (values: Values, io: Io) =>
   values.url ?? io.env.FOOTNOTE_URL ?? 'http://127.0.0.1:3000'
 
+// The service checks the origin of every change, as for a browser (FOOTNOTE_WEB_ORIGINS).
+const changesOrigin = (values: Values, io: Io) =>
+  values.origin ??
+  io.env.FOOTNOTE_ORIGIN ??
+  io.env.FOOTNOTE_WEB_ORIGINS?.split(',')[0]?.trim() ??
+  DEFAULT_WEB_ORIGINS[0]
+
 async function connect(values: Values, io: Io): Promise<FootnoteClient> {
   const url = serviceUrl(values, io)
   if (!URL.canParse(url)) throw new UsageError(`Not a URL: ${url}`)
   const email = values.as ?? io.env.FOOTNOTE_EMAIL
   if (!email) throw new UsageError('Say who you are: --as <email> or FOOTNOTE_EMAIL')
-  // The service checks the origin of every change, as for a browser (FOOTNOTE_WEB_ORIGINS).
-  const origin =
-    values.origin ??
-    io.env.FOOTNOTE_ORIGIN ??
-    io.env.FOOTNOTE_WEB_ORIGINS?.split(',')[0]?.trim() ??
-    DEFAULT_WEB_ORIGINS[0]
+  const origin = changesOrigin(values, io)
   const connection = createClient({ url, origin, ...(io.fetch ? { fetch: io.fetch } : {}) })
   await connection.signIn(email)
   return connection.client
+}
+
+/**
+ * `check`: the address given is the one people open, so it is also the origin changes come from,
+ * unless --origin says otherwise; with none, the service the other commands use. Vercel's
+ * protection lets the check past with the project's bypass secret, sent on every request.
+ */
+async function checkCommand(
+  rest: string[],
+  values: Values,
+  io: Io,
+  print: (lines: string[], json: unknown) => void,
+): Promise<number> {
+  if (rest.length > 1) throw new UsageError('check takes at most one address')
+  const given = rest[0]
+  const url = given ?? serviceUrl(values, io)
+  const origin =
+    given && !values.origin && !io.env.FOOTNOTE_ORIGIN ? null : changesOrigin(values, io)
+  for (const address of [url, origin, values.mcp, values.agents])
+    if (address != null && !URL.canParse(address)) throw new UsageError(`Not a URL: ${address}`)
+  const mcp = values.mcp ?? new URL('/mcp', url).href
+  const bypass = io.env.VERCEL_AUTOMATION_BYPASS_SECRET
+  const send = io.fetch ?? globalThis.fetch
+  const result = await check({
+    url,
+    origin: origin ?? new URL(url).origin,
+    mcp,
+    agents: values.agents ?? mcp,
+    ifDemo: values['if-demo'],
+    fetch: bypass
+      ? (input, init) => {
+          const request = new Request(input, init)
+          request.headers.set('x-vercel-protection-bypass', bypass)
+          return send(request)
+        }
+      : send,
+  })
+  print(describeCheck(result, productNameFrom(io.env.FOOTNOTE_PRODUCT_NAME)), result)
+  return result.ready || result.up ? 0 : 1
 }
 
 async function liveLabel(client: FootnoteClient): Promise<string> {

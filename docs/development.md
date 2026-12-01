@@ -221,10 +221,12 @@ with the image's own `git`. The same job runs `bash tests/image/company-sign-in.
 production mode, behind a TLS proxy, signs the people of an invented realm in through Keycloak in a
 browser, by invite, by group, and not at all for an unverified address or someone not invited.
 `bash tests/image/quick-start.sh` types the README's Try it as written, on a computer with
-Docker and nothing else on its ports: the clone, `docker compose up` in the foreground, the demo in
-a browser, Ctrl+C, `docker compose down --volumes` and the ports moved. It prints how long the first
-start took, and `node scripts/time-demo.ts` times the first page, the Context list and a scripted
-answer. CI runs it on Ubuntu in its own job, after `npm ci` on Node 22 has refused and named the
+Docker and nothing else on its ports: the clone, `docker compose up` in the foreground until its
+`ready` service says `Footnote is ready` (the check of
+[The footnote command](administration.md#check-that-it-is-ready)), the demo in a browser, the
+same check from the computer, Ctrl+C, `docker compose down --volumes` and the ports moved. It
+prints how long the first start took, and `node scripts/time-demo.ts` times the first page, the
+Context list and a scripted answer. CI runs it on Ubuntu in its own job, after `npm ci` on Node 22 has refused and named the
 Node to install. `node scripts/time-ask.ts` is Ask's speed gate on a real model, which a
 maintainer runs before each release ([Releasing Footnote](releasing.md#make-a-release)).
 
@@ -288,7 +290,7 @@ belongs to both sides. The service lives in `src/server`, next to `src/web`, wit
 | `npm run dev:http`                        | The web app in http mode: it reads the Footnote service through `/api/v1` instead of the mock.                                                                                                                  |
 | `npm run dev:server`                      | The service at http://127.0.0.1:3000, restarted on change. Loads `.env.local` if it exists.                                                                                                                     |
 | `npm run api:generate`                    | Rewrites `docs/api/openapi.json` and `src/web/api/contract.json` from `src/contract`                                                                                                                            |
-| `npm run footnote -- <command>`           | The command-line tool: validate, import and draft items, export editions and the history log, and run the proof (`--help`)                                                                                      |
+| `npm run footnote -- <command>`           | The command-line tool: validate, import and draft items, export editions and the history log, check that an install is ready, and run the proof (`--help`)                                                      |
 | `npm run db:new-migration -- <name>`      | Adds the next numbered migration in `db/migrations`, empty, and names it in `db/migrations/latest.txt`; `npm run db:renumber` moves your branch's migrations after `main`'s after a rebase                      |
 | `npm run db:migrate`                      | Gets the database ready: roles and database when missing, migrations, grants, and the demo with `SEED_DEMO=on` (see [Run the service from source](#run-the-service-from-source))                                |
 | `npm run seed`                            | Loads the demo into an empty local database by hand; `-- --items-only` and `--library golden` are the variants the tests use (see [db/README.md](../db/README.md))                                              |

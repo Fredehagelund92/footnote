@@ -9,16 +9,19 @@
 # numbered list) and checks, in this order:
 #   1. The clone address answers, and the clone makes the folder the README changes into. The
 #      clone is of this checkout, so it runs the code under test.
-#   2. `docker compose up`, in the foreground, builds the images and loads the demo; it then
-#      answers on http://localhost:8080. The time it took is printed: the README says it can take
-#      ten minutes.
+#   2. `docker compose up`, in the foreground, builds the images and loads the demo; its ready
+#      service (compose.yaml) then asks the README's question and says "Footnote is ready: open
+#      http://localhost:8080". The time it took is printed: the README says it can take ten minutes.
 #   3. In a browser: it opens as Ravi Kapoor (the README says "You are Ravi Kapoor"), Ask answers
 #      Checked with the customs rule first, View as switches to Jon Abara and Maria Lindqvist,
 #      and Sign out shows every demo person (tests/e2e-seed/demo.spec.ts). Then the first page,
 #      the Context list and a scripted answer are timed (scripts/time-demo.ts).
-#   4. The MCP address the README connects Claude Code to asks for sign-in.
+#   4. `footnote check` from this computer, as a person runs it: Checked with the customs rule
+#      first through http://localhost:8080, and the MCP address the README connects Claude Code to
+#      asks for sign-in.
 #   5. Ctrl+C stops it (the README says so), and `docker compose down --volumes` removes the data.
-#   6. FOOTNOTE_WEB_PORT=8081 FOOTNOTE_PORT=3001 in front of docker compose moves both ports.
+#   6. FOOTNOTE_WEB_PORT=8081 FOOTNOTE_PORT=3001 in front of docker compose moves both ports, and
+#      the ready service and the check follow them.
 #
 # View as, Sign out, `docker compose down --volumes`, the moved ports and the MCP address are not
 # in the "Try it" steps: docs/try-the-demo.md and the old Quick start promised them, and this
@@ -84,18 +87,22 @@ start() { # log file, then the environment to start with
   up_pid=$!
   set +m
 }
-ready() { # web port, log file: seconds until the demo answers there
-  local port=$1 log=$2 started=$SECONDS
+ready() { # web port, log file: seconds until compose's ready service says it is ready there
+  local port=$1 log=$2 started=$SECONDS state said
   for _ in $(seq 1500); do
     kill -0 "$up_pid" 2> /dev/null || fail "docker compose up kept running"$'\n'"$(tail -n 100 "$log")"
-    if curl --fail --silent "http://127.0.0.1:$port/api/v1/auth/people" 2> /dev/null |
-      jq -e 'length > 0' > /dev/null 2>&1 && grep -q 'Loaded the demo' "$log"; then
+    state=$(cd "$project" && docker compose ps --all --format '{{.State}} {{.ExitCode}}' ready 2> /dev/null)
+    if [[ $state == exited* ]]; then
+      said=$(cd "$project" && docker compose logs --no-color --no-log-prefix ready)
+      [ "$state" = 'exited 0' ] &&
+        [ "$(tail -n 1 <<< "$said")" = "Footnote is ready: open http://localhost:$port" ] ||
+        fail "the ready service says Footnote is ready on port $port ($state)"$'\n'"$said"
       echo $((SECONDS - started))
       return 0
     fi
     sleep 1
   done
-  fail "the demo answers on port $port within 25 minutes"$'\n'"$(tail -n 100 "$log")"
+  fail "the ready service says Footnote is ready within 25 minutes"$'\n'"$(tail -n 100 "$log")"
 }
 
 # 1. The clone.
@@ -109,8 +116,8 @@ echo "ok - $url answers, and the clone makes $folder"
 start "$work/up.log"
 first=$(ready 8080 "$work/up.log")
 curl --fail --silent --show-error http://localhost:8080/ > /dev/null || fail 'http://localhost:8080 opens'
-echo "ok - docker compose up built the images and loaded the demo in $first seconds"
-printf '### The Quick start on this runner\n\n- First start, building the images and loading the demo: %s s\n' \
+echo "ok - docker compose up built the images, loaded the demo and said it is ready in $first seconds"
+printf '### The Quick start on this runner\n\n- First start, building the images, loading the demo and the ready check: %s s\n' \
   "$first" >> "$summary"
 
 # 3. In a browser, then timed.
@@ -119,12 +126,11 @@ printf '### The Quick start on this runner\n\n- First start, building the images
 echo 'ok - it opens as Ravi Kapoor, View as switches, and Sign out shows everyone'
 (cd "$root" && node scripts/time-demo.ts http://localhost:8080 5) || fail 'the demo is timed in a browser'
 
-# 4. The address `claude mcp add` is given asks an agent to sign in, and names where.
-headers=$(curl --silent --output /dev/null --dump-header - --request POST http://localhost:3000/mcp)
-grep -q '^HTTP/[0-9.]* 401' <<< "$headers" || fail "http://localhost:3000/mcp asks for sign-in"$'\n'"$headers"
-grep -qi '^www-authenticate:.*resource_metadata="http://localhost:3000/' <<< "$headers" ||
-  fail "http://localhost:3000/mcp says where to sign in"$'\n'"$headers"
-echo 'ok - http://localhost:3000/mcp asks an agent to sign in'
+# 4. The check from this computer: the question through the web app, and the address
+# `claude mcp add` is given asks an agent to sign in and names where.
+(cd "$root" && node src/cli/main.ts check http://localhost:8080 --mcp http://localhost:3000/mcp) ||
+  fail 'footnote check says it is ready from this computer'
+echo 'ok - footnote check: Checked with the customs rule first, and http://localhost:3000/mcp asks an agent to sign in'
 
 # 5. Ctrl+C, then docker compose down --volumes.
 stop || fail "Ctrl+C stops docker compose up"$'\n'"$(tail -n 50 "$work/up.log")"
@@ -139,11 +145,10 @@ echo 'ok - Ctrl+C stops it, and docker compose down --volumes removes the data'
 start "$work/moved.log" FOOTNOTE_WEB_PORT=8081 FOOTNOTE_PORT=3001
 again=$(ready 8081 "$work/moved.log")
 if curl --silent --max-time 2 http://127.0.0.1:8080/ > /dev/null; then fail 'nothing answers on 8080 then'; fi
-headers=$(curl --silent --output /dev/null --dump-header - --request POST http://localhost:3001/mcp)
-grep -qi '^www-authenticate:.*resource_metadata="http://localhost:3001/' <<< "$headers" ||
-  fail "agents connect to port 3001"$'\n'"$headers"
-echo "ok - the ports move to 8081 and 3001, and a start on built images loaded the demo in $again seconds"
-printf -- '- A start on built images, loading the demo into a new database: %s s\n\n' "$again" >> "$summary"
+(cd "$root" && node src/cli/main.ts check http://localhost:8081 --mcp http://localhost:3001/mcp) ||
+  fail 'footnote check says it is ready on 8081, and agents connect to port 3001'
+echo "ok - the ports move to 8081 and 3001, and a start on built images was ready in $again seconds"
+printf -- '- A start on built images, loading the demo into a new database and the ready check: %s s\n\n' "$again" >> "$summary"
 stop || fail 'Ctrl+C stops it again'
 (cd "$project" && docker compose down --volumes)
 
