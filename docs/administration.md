@@ -229,6 +229,10 @@ footnote db stop stops it.
   - It stops the server with `pg_ctl stop`, only after that check, and says so when it cannot prove a clean stop.
   - CI runs it on Windows in a leg that may fail without failing the build. Until that leg is green, `docker compose up` or WSL are the proven ways.
 
+  What we saw on Windows: on GitHub's Windows runner the first start hung because `pg_ctl` kept its output open, so footnote now starts it with its output detached. After that, starting, the doctor, cleaning up after a crash and a clean stop all worked.
+
+  Windows has no file modes like `0600`, so the password file is protected only by the folder's own Windows permissions. The Windows CI run is informational and does not block a merge.
+
 `db status` exits with 1 when it is not running. `db reset` asks for a yes at a terminal. Without a terminal it needs `--yes`.
 
 ### Check this computer
