@@ -141,11 +141,36 @@ function isoDay(label: string, fallback: string) {
   return Number.isNaN(t) ? fallback : new Date(t).toISOString().slice(0, 10)
 }
 
-/** What an item applies to, by the library's ids: its metrics, and its markets as values. */
+/** A value of any dimension by its name, with the dimension's id. */
+const valueOf = (name: string) => {
+  for (const dimension of vocabulary.dimensions) {
+    const value = dimension.values.find((v) => v.name === name)
+    if (value) return { dimension: dimension.id, value: value.id }
+  }
+  return undefined
+}
+
+/**
+ * What an item applies to, by the library's ids: its metrics, the dimensions it names (any value
+ * of them), and the values of every dimension it names, each with its dimension.
+ */
 function scopeOf(where: readonly string[]) {
   const metrics = where.flatMap((w) => metricOf(w)?.id ?? [])
-  const values = where.flatMap((w) => marketOf(w)?.id ?? [])
-  return { metrics, values }
+  const dimensions = where.flatMap((w) => vocabulary.dimensions.find((d) => d.name === w)?.id ?? [])
+  const values = where.flatMap((w) => valueOf(w) ?? [])
+  return { metrics, dimensions, values }
+}
+
+/** A scope as a draft keeps it, by the vocabulary's keys. */
+function draftScope(scope: ReturnType<typeof scopeOf>): Draft['scope'] {
+  return {
+    metrics: scope.metrics.map((m) => `metric:${m}`),
+    dimensions: scope.dimensions.map((d) => `dim:${d}`),
+    dimensionValues: scope.values.map((v) => ({
+      dimension: `dim:${v.dimension}`,
+      value: `val:${v.dimension}/${v.value}`,
+    })),
+  }
 }
 
 /**
@@ -273,7 +298,7 @@ export const checkCards = () =>
 /** One mock context item as the library's item, with the text its week's suggestion starts from. */
 function itemOf(f: Fact): ContextItem {
   const before = edits.find((e) => e.item === f.id)?.before ?? {}
-  const { metrics, values } = scopeOf(f.where)
+  const { metrics, dimensions, values } = scopeOf(f.where)
   const references = metrics.map((id) =>
     definitionRefOf({
       key: `metric:${id}`,
@@ -305,11 +330,7 @@ function itemOf(f: Fact): ContextItem {
     ...(body ? { body } : {}),
     ...(bodyMarkup ? { bodyMarkup } : {}),
     references,
-    scope: {
-      metrics,
-      dimensions: [],
-      dimensionValues: values.map((value) => ({ dimension: 'market', value })),
-    },
+    scope: { metrics, dimensions, dimensionValues: values },
     validity: { start, end },
     reviewDate: due[f.id]?.reviewDate ?? (end ? null : '2027-03-01'),
     reviewQuestion: reviewQuestion({ kind: f.kind, validity: { end } }),
@@ -355,7 +376,7 @@ function draftOf(item: ContextItem, after: After): Draft {
         : {}),
     scope: {
       metrics: item.scope.metrics.map((m) => `metric:${m}`),
-      dimensions: [],
+      dimensions: item.scope.dimensions.map((d) => `dim:${d}`),
       dimensionValues: item.scope.dimensionValues.map((v) => ({
         dimension: `dim:${v.dimension}`,
         value: `val:${v.dimension}/${v.value}`,
@@ -385,18 +406,13 @@ function newDraft(d: {
   body?: string
   until?: string
 }): Draft {
-  const { metrics, values } = scopeOf(d.where)
   return {
     areaId: areaOf(d.domain),
     kind: d.kind,
     title: d.title,
     summary: d.summary,
     ...(d.body ? { body: d.body } : {}),
-    scope: {
-      metrics: metrics.map((m) => `metric:${m}`),
-      dimensions: [],
-      dimensionValues: values.map((v) => ({ dimension: 'dim:market', value: `val:market/${v}` })),
-    },
+    scope: draftScope(scopeOf(d.where)),
     validity: { start: d.from, end: endOf(d.until) },
     reviewDate: d.until ? null : '2027-03-01',
     evidence: [{ url: d.source, quote: d.quote, date: TODAY }],
@@ -456,18 +472,13 @@ type Inject = (
 
 /** A draft the mock world started and never sent, as the service keeps a draft: what it has so far. */
 function startedDraft(f: Fact): Draft {
-  const { metrics, values } = scopeOf(f.where)
   return {
     areaId: areaOf(f.domain),
     kind: f.kind,
     title: f.title,
     summary: plain(f.summary),
     ...(f.body ? { body: plain(f.body) } : {}),
-    scope: {
-      metrics: metrics.map((m) => `metric:${m}`),
-      dimensions: [],
-      dimensionValues: values.map((v) => ({ dimension: 'dim:market', value: `val:market/${v}` })),
-    },
+    scope: draftScope(scopeOf(f.where)),
     validity: { start: f.valid.from ?? TODAY, end: endOf(f.valid.until) },
     reviewDate: f.valid.until ? null : '2027-03-01',
     ...(f.source ? { evidence: [{ url: f.source, quote: f.quote, date: TODAY }] } : {}),

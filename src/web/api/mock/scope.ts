@@ -141,15 +141,16 @@ function scopeTermOf(t: Term): ScopeTerm {
 }
 
 /**
- * The scope of a demo item, whose fixtures name it in words: a metric, a dimension or a market by
- * its name. A word the vocabulary does not hold is left out.
+ * The scope of a demo item, whose fixtures name it in words: a metric, a dimension or a value of
+ * any dimension by its name. A word the vocabulary does not hold is left out.
  */
 export function scopeOfWhere(where: readonly string[]): ScopeTerm[] {
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
   return where.flatMap((name) => {
     const found =
       terms.find((t) => t.kind !== 'dimension_value' && same(t.name, name)) ??
-      terms.find((t) => t.parentKey === 'dim:market' && same(t.name, name))
+      terms.find((t) => t.parentKey === 'dim:market' && same(t.name, name)) ??
+      terms.find((t) => t.kind === 'dimension_value' && same(t.name, name))
     return found ? [scopeTermOf(found)] : []
   })
 }

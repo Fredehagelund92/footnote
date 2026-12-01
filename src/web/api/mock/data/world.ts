@@ -568,6 +568,322 @@ const stored: StoredFact[] = [
       '**Germany payment files** are loaded two days after the orders. The `payments_daily_by_market_and_provider` export waits for _both_ banks, see the [freshness notes](https://wiki.example/data/freshness).',
     dontConclude: "Low last two days for Germany orders aren't a drop.",
   },
+  // Context about the other dimensions, so the demo does not teach that context is only about
+  // where: Product, Channel, Platform and Campaign, a few of them with a market beside them. The
+  // same items are in the service's demo library (db/seed/fixtures/dimension-items.ts); a test
+  // holds the two alike. Dates stay before the library's own "today", 7 October 2026.
+  // Product: the Footwear window is 60 days and Sales's old note for every product is archived.
+  // Customer value's own Footwear note says 30, and the two owners marked that they disagree.
+  {
+    id: 'itm_returnswindow',
+    title: 'Return window is 60 days for Footwear and 30 days for Climbing',
+    summary:
+      'Customers can send Footwear back for 60 days after it arrives, and Climbing gear for 30 days. A first-time buyer of Footwear is final after 60 days.',
+    domain: 'sales',
+    kind: 'note',
+    where: ['First-time buyers', 'Footwear', 'Climbing'],
+    valid: { from: '2026-02-02' },
+    status: 'Live',
+    checkedBy: 'Sofia Brandt',
+    checkedOn: '2 Oct 2026',
+    source: 'https://wiki.example/returns/window-by-product',
+    quote:
+      'From 2 February 2026 Footwear may be returned within 60 days. All other products keep 30 days.',
+    dontConclude:
+      "Footwear returns that come in after 30 days aren't late. They are inside the window.",
+    replaces: 'itm_returnsall30',
+    disagreesWith: 'itm_footwearfirst',
+  },
+  {
+    id: 'itm_returnsall30',
+    title: 'Return window is 30 days for every product',
+    summary:
+      'Customers can send any product back for 30 days after it arrives. A first-time buyer is final after 30 days.',
+    domain: 'sales',
+    kind: 'note',
+    where: ['First-time buyers'],
+    valid: { until: '2026-02-01' },
+    status: 'Archived',
+    checkedBy: 'Sofia Brandt',
+    checkedOn: '9 Mar 2025',
+    source: 'https://wiki.example/returns/window',
+    quote: 'Returns are accepted for 30 days after the order arrives, for every product group.',
+    dontConclude: "Footwear returns after 30 days weren't late from February 2026.",
+  },
+  {
+    id: 'itm_footwearfirst',
+    title: 'Footwear first-time buyers are final after 30 days',
+    summary:
+      'A Footwear first-time buyer is final 30 days after the order arrives, once the returns window has closed. Read Footwear First-time buyers only for weeks older than 30 days.',
+    domain: 'customer_value',
+    kind: 'note',
+    where: ['First-time buyers', 'Footwear'],
+    valid: { from: '2025-09-15' },
+    status: 'Live',
+    checkedBy: 'Alex Moreau',
+    checkedOn: '14 Sep 2026',
+    source: 'https://wiki.example/customers/first-time-buyers-final',
+    quote: 'A first order counts as final when its returns window has closed: 30 days.',
+    dontConclude:
+      "A Footwear first-time buyer isn't lost when the order comes back inside 30 days.",
+    disagreesWith: 'itm_returnswindow',
+  },
+  {
+    id: 'itm_climbingsplit',
+    title: 'Climbing gear started its own product group on 1 June 2026',
+    summary:
+      'Ropes, harnesses and carabiners moved from Camping to Climbing on 1 June 2026. Average order value in Camping before that day includes them, and in Climbing does not.',
+    domain: 'sales',
+    kind: 'event',
+    where: ['Average order value', 'Camping', 'Climbing'],
+    valid: { from: '2026-06-01' },
+    status: 'Live',
+    checkedBy: 'Jon Abara',
+    checkedOn: '18 Sep 2026',
+    source: 'https://wiki.example/merchandising/product-groups-2026-06-01',
+    quote: 'From 1 June 2026, ropes, harnesses and carabiners belong to the Climbing group.',
+    dontConclude:
+      "A change in Camping Average order value in June 2026 isn't a change in what campers spend.",
+  },
+  {
+    id: 'itm_giftsetunits',
+    title: 'Clothing gift sets count as one unit per order',
+    summary:
+      'A Clothing gift set counts as one unit in Units per order, whatever pieces it holds. Its pieces are not counted on their own.',
+    domain: 'sales',
+    kind: 'note',
+    where: ['Units per order', 'Clothing'],
+    valid: { from: '2025-09-01' },
+    status: 'Live',
+    checkedBy: 'Sofia Brandt',
+    checkedOn: '11 Aug 2026',
+    source: 'https://wiki.example/data/definitions/units-per-order',
+    quote: 'A set is sold under one product number, so the set is one unit in the basket.',
+    dontConclude: "Fewer Clothing units per order in December isn't fewer pieces bought.",
+  },
+  {
+    id: 'itm_marketcamping',
+    title: 'Camping on Marketplace is priced by the marketplace',
+    summary:
+      'Camping gear sold through Marketplace is priced by the marketplace. Average order value for it is the marketplace price, not ours.',
+    domain: 'sales',
+    kind: 'note',
+    where: ['Average order value', 'Camping', 'Marketplace'],
+    valid: { from: '2025-05-12' },
+    status: 'Live',
+    checkedBy: 'Jon Abara',
+    checkedOn: '25 Sep 2026',
+    source: 'https://wiki.example/payments/marketplace-pricing',
+    quote:
+      'Marketplace listings are priced by the marketplace and we receive the order at that price.',
+    dontConclude: "A low Average order value for Camping on Marketplace isn't a discount we gave.",
+  },
+  // Channel. None of these is about Orders or Net revenue: an item with a channel beside a metric
+  // is part of the answer to every question about that metric, and the demo's Not found cards
+  // (Orders in Spain, Orders in Germany) would read Partial.
+  {
+    id: 'itm_emailwindow',
+    title: 'Email first-time buyers count after a 7-day click window',
+    summary:
+      'A first-time buyer counts for Email when they clicked a link in one of our emails in the 7 days before their first order. An older click counts for Organic.',
+    domain: 'marketing',
+    kind: 'note',
+    where: ['First-time buyers', 'Email', 'Organic'],
+    valid: { from: '2026-01-12' },
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '1 Oct 2026',
+    source: 'https://wiki.example/marketing/email-attribution',
+    quote:
+      'Email gets credit for a first order placed up to 7 days after a click on one of its links.',
+    dontConclude: "Email first-time buyers aren't everyone who opened an email.",
+  },
+  {
+    id: 'itm_marketfirstde',
+    title: 'Marketplace orders are left out of first-time buyers in Germany',
+    summary:
+      'First-time buyers in Germany leaves out customers who bought through a marketplace. The marketplace keeps their details, so we cannot tell a new customer from a returning one.',
+    domain: 'customer_value',
+    kind: 'note',
+    where: ['First-time buyers', 'Marketplace', 'Germany'],
+    valid: { from: '2025-11-03' },
+    status: 'Live',
+    checkedBy: 'Noor Haddad',
+    checkedOn: '8 Sep 2026',
+    source: 'https://wiki.example/data/definitions/first-time-buyers',
+    quote:
+      'Marketplace orders carry no customer account, so they are not matched to a first order.',
+    dontConclude: "Germany's first-time buyers aren't every new person who bought from us.",
+  },
+  {
+    id: 'itm_brandbidstop',
+    title: 'Paid search stopped bidding on brand terms on 14 September 2026',
+    summary:
+      'Paid search stopped bidding on our own brand name on 14 September 2026. Brand searches come in as Organic from that day, and Paid search spend is lower.',
+    domain: 'paid_media',
+    kind: 'event',
+    where: ['Return on ad spend', 'Paid search', 'Organic'],
+    valid: { from: '2026-09-14', ongoing: true },
+    status: 'Live',
+    checkedBy: 'Priya Nair',
+    checkedOn: '28 Sep 2026',
+    source: 'https://wiki.example/paid-media/brand-terms-2026-09-14',
+    quote: 'Brand keywords were paused in every search account on 14 September 2026.',
+    dontConclude: "More Organic orders after 14 September 2026 don't mean more people found us.",
+  },
+  {
+    id: 'itm_searchvsemail',
+    title: 'Comparing Paid search spend with Email spend',
+    summary:
+      'Comparing Paid search with Email by day gives the wrong picture. Paid search spend is booked the day after the click, and Email spend on the day it is sent.',
+    body: '1. Move Paid search back by one day before you compare.\n2. Compare weeks, not single days.\n3. Leave out the week a sale starts.',
+    domain: 'marketing',
+    kind: 'guide',
+    where: ['Marketing spend', 'Paid search', 'Email'],
+    valid: {},
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '30 Sep 2026',
+    source: 'https://wiki.example/marketing/spend-calendar',
+    quote:
+      'Paid search costs are booked the day after the click. Email costs are booked on send day.',
+    dontConclude:
+      "A day with high Paid search spend and low Email spend isn't a move between channels.",
+  },
+  // Platform: two of them name a market too.
+  {
+    id: 'itm_androidnochan',
+    title: 'Android sign-ups before app version 4.2 have no channel',
+    summary:
+      'Android sign-ups before app version 4.2 on 12 August 2026 have no channel. Leave them out when you split New customers by Channel.',
+    domain: 'marketing',
+    kind: 'note',
+    where: ['New customers', 'Android', 'Channel'],
+    valid: { until: '2026-08-12' },
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '3 Sep 2026',
+    source: 'https://wiki.example/data/changelog/2026-08-12',
+    quote: 'Android app 4.2 sends the sign-up channel with every sign-up. Earlier versions do not.',
+    dontConclude:
+      'Android sign-ups before 12 August 2026 are real customers with no channel to split by.',
+  },
+  {
+    id: 'itm_iossignin',
+    title: 'The iOS app started asking for sign-in at checkout on 15 September 2026',
+    summary:
+      'The iOS app started asking customers to sign in before checkout on 15 September 2026. Guest orders on iOS ended that day, and every iOS order from then has an account.',
+    domain: 'customer_value',
+    kind: 'event',
+    where: ['New customers', 'iOS'],
+    valid: { from: '2026-09-15', ongoing: true },
+    status: 'Live',
+    checkedBy: 'Alex Moreau',
+    checkedOn: '1 Oct 2026',
+    source: 'https://wiki.example/apps/ios-release-notes-2026-09-15',
+    quote: 'iOS 8.12: guest checkout is removed. Customers sign in or create an account first.',
+    dontConclude:
+      "More New customers on iOS from 15 September 2026 aren't more people. Guests became accounts.",
+  },
+  {
+    id: 'itm_repeatplatform',
+    title: 'Before you compare Repeat purchase rate by platform',
+    summary:
+      'Before you compare Repeat purchase rate on Web, iOS and Android, know that it follows the customer. Someone who ordered on Web in May and on iOS in June is a repeat customer.',
+    domain: 'customer_value',
+    kind: 'guide',
+    where: ['Repeat purchase rate', 'Web', 'iOS', 'Android'],
+    valid: { from: '2025-08-01' },
+    status: 'Live',
+    checkedBy: 'Noor Haddad',
+    checkedOn: '22 Sep 2026',
+    source: 'https://wiki.example/customers/repeat-purchase',
+    quote: 'Repeat purchase rate is counted per customer across every platform they order on.',
+    dontConclude:
+      "A low rate for one platform isn't weaker loyalty. Customers move between platforms.",
+  },
+  {
+    id: 'itm_androidus',
+    title: 'The Android app opened in the United States on 2 September 2026',
+    summary:
+      'The Android app opened in the United States on 2 September 2026. Before that day, United States app customers came from the iOS app only.',
+    domain: 'customer_value',
+    kind: 'event',
+    where: ['Active customers', 'Android', 'United States'],
+    valid: { from: '2026-09-02' },
+    status: 'Live',
+    checkedBy: 'Alex Moreau',
+    checkedOn: '24 Sep 2026',
+    source: 'https://wiki.example/apps/android-united-states-2026-09-02',
+    quote: 'The Android app is available in the United States from 2 September 2026.',
+    dontConclude: "A new Android line in the United States isn't a new market.",
+  },
+  // Campaign: three about the dimension, one about a single campaign.
+  {
+    id: 'itm_springnames',
+    title: "Spring campaigns reuse last year's names",
+    summary:
+      "Spring Sale campaigns come back each year with last year's name in the ad platforms. Group campaigns by launch date, not by name, when you read Marketing spend across years.",
+    domain: 'marketing',
+    kind: 'note',
+    where: ['Marketing spend', 'Campaign'],
+    valid: { from: '2025-03-03' },
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '15 Sep 2026',
+    source: 'https://wiki.example/marketing/campaign-naming',
+    quote:
+      'Ad platforms keep one name for a recurring campaign. The launch date tells the years apart.',
+    dontConclude: "Spend on a campaign name in two years isn't one campaign's spend.",
+  },
+  {
+    id: 'itm_gearupearly',
+    title: 'Autumn Gear Up campaigns started a week early on 15 September 2025',
+    summary:
+      'Autumn Gear Up campaigns started a week early on 15 September 2025 and ended on 12 October 2025. Discount cost for those four weeks does not compare with other years.',
+    domain: 'marketing',
+    kind: 'event',
+    where: ['Discount cost', 'Campaign'],
+    valid: { from: '2025-09-15', until: '2025-10-12' },
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '5 Sep 2026',
+    source: 'https://wiki.example/marketing/campaigns/autumn-gear-up-2025',
+    quote: 'Autumn Gear Up 2025 went live on 15 September, a week before the usual start.',
+    dontConclude: "Higher Discount cost in September 2025 isn't a deeper discount.",
+  },
+  {
+    id: 'itm_festivalde',
+    title: 'Festival Season campaign in Germany started on 3 August 2026',
+    summary:
+      "Germany Festival Season 2026 Social started on 3 August 2026 and ended on 16 August 2026. Its Return on ad spend isn't final until 30 days after its last sign-up.",
+    domain: 'paid_media',
+    kind: 'event',
+    where: ['Return on ad spend', 'Germany', 'Germany Festival Season 2026 Social'],
+    valid: { from: '2026-08-03', until: '2026-08-16' },
+    status: 'Live',
+    checkedBy: 'Priya Nair',
+    checkedOn: '2 Oct 2026',
+    source: 'https://wiki.example/paid-media/festival-season-2026',
+    quote: 'Germany Festival Season 2026 Social: live 3 to 16 August 2026.',
+    dontConclude: "A low return in Germany in August 2026 isn't this campaign's result yet.",
+  },
+  {
+    id: 'itm_welcomeback',
+    title: 'Welcome Back campaigns have no cost per acquisition',
+    summary:
+      'Welcome Back campaigns go to customers whose last order was over a year ago. Cost per acquisition does not apply to them: these customers have ordered before.',
+    domain: 'marketing',
+    kind: 'note',
+    where: ['Cost per acquisition', 'Campaign'],
+    valid: { from: '2026-02-16' },
+    status: 'Live',
+    checkedBy: 'Tomas Eriksen',
+    checkedOn: '10 Sep 2026',
+    source: 'https://wiki.example/marketing/attribution',
+    quote: 'Welcome Back is sent to customers with no order in the last 12 months.',
+    dontConclude: "Welcome Back orders aren't first-time buyers.",
+  },
   // Drafts: started, never published. Only each writer sees theirs, and agents don't get them;
   // they can be finished or deleted.
   {

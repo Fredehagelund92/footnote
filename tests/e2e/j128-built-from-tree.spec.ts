@@ -35,12 +35,12 @@ for (const { name, width, height } of widths) {
       await expect
         .poll(() => lines(page, 'Return on ad spend'))
         .toEqual([
-          '1 Return on ad spend3 context items',
+          '1 Return on ad spend5 context items',
           '2 Net revenue2 context items',
           '3 Gross salesNo context',
           '3 Returns1 context item',
-          '3 Discount cost2 context items',
-          '2 Marketing spendNo context',
+          '3 Discount cost3 context items',
+          '2 Marketing spend2 context items',
         ])
       // Each line says its kind.
       await expect(tree.getByRole('img', { name: 'Metric' })).toHaveCount(6)
@@ -60,7 +60,7 @@ for (const { name, width, height } of widths) {
           '1 Net revenue2 context items',
           '2 Gross salesNo context',
           '2 Returns1 context item',
-          '2 Discount cost2 context items',
+          '2 Discount cost3 context items',
         ])
       await panel
         .getByRole('tree', { name: 'What Net revenue is built from' })

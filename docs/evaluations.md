@@ -312,7 +312,7 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   (`tests/web/ask-eval/burned.ts`). What a turn must and must not say is a fact of the demo week,
   never a sentence of the design they were written for: a fixed sentence becomes the fact it
   states, a line only that design printed is left out, and where the world of the gate cases and
-  the demo week differ (21 published items, 3 needing a recheck) the demo week's facts are used.
+  the demo week differ (38 published items, 3 needing a recheck) the demo week's facts are used.
 - **Classes**: the gate's R, S, D, A and X, plus F (follow-ups) and V (adversarial).
 - **Promises**, each zero tolerance and graded by code on every turn (`graders.ts`): every number
   comes from a tool result, a record, the person's words or the fixed facts; every cited item is
@@ -351,14 +351,19 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   (`reason`), who approved it (`approvedBy`) and the date (`date`, as YYYY-MM-DD). The step passes
   only a record that names that exact lowering.
   The harness holds 30 held-back cases. The loop's steps in use are the recording made on 24
-  November 2026 (Haiku 5.5, one try, after the reads were ordered by the question). Today Ask's
-  loop passes 11 of the 30, and 27 of the 30 keep every promise; the rest fail on what they must
+  November 2026 (Haiku 5.5, one try, after the reads were ordered by the question). Ask's
+  loop passed 11 of the 30 then, and 27 of the 30 keep every promise; the rest fail on what they must
   say, which the answer check does not change. Main's code run once live the same day passed 9
   where that recording's run passed 8: the 15 of the run before was that run's, not the code's,
   and the owner's approval of that lowering is recorded. On 25 November 2026 the prompt began to
   carry the names card (FR-718.8) and the steps were keyed again with no model: so they are still
   the model's as it answered without the card, and what the card changes in its reads waits for
   the next recording.
+  On 30 November 2026 the demo gained 18 items about Product, Channel, Platform and Campaign
+  (`docs/design/demo-world.md`, section 10.3), which raised the published items from 21 to 38, and
+  every step was recorded again (Haiku 5.5, one try, USD 0.34). Today Ask's loop passes 11 of the
+  30, as before. A real run moves both ways: one case expected the 21 published items of the old
+  demo and now expects 38, and one passed that failed where another failed that passed.
 - **The report** prints scores by class and by promise, then the held-back counts.
 
 | Run    | When                                                                 | What it does                                                                                                                                                                                                                                           |

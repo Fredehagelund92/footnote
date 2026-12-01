@@ -112,7 +112,7 @@ const gate2: DemoCase[] = [
         'Returns changed definition on 28 April 2026',
         'What to rule out before explaining a jump in Gross margin',
         'Regulator paused price promotions in Italy on 18 April 2026',
-        /of 21 /,
+        /of 38 /,
       ],
       refuse: [OWN_VOICE],
     },
@@ -390,7 +390,7 @@ const panel2: DemoCase[] = [
     expect: {
       read: 'records',
       state: null,
-      must: ['Payment provider switched in France on 12 May 2026', /21/, NOT_SEEN],
+      must: ['Payment provider switched in France on 12 May 2026', /38/, NOT_SEEN],
     },
   },
   {
@@ -619,7 +619,7 @@ const gate3: DemoCase[] = [
     class: 'R',
     as: ML,
     question: 'how many items are about norway, and how many of those still apply?',
-    expect: { read: 'records', state: null, must: [/8 of 21/, NOT_SEEN] },
+    expect: { read: 'records', state: null, must: [/8 of 38/, NOT_SEEN] },
   },
   {
     id: 'G16',
@@ -696,7 +696,7 @@ const gate3: DemoCase[] = [
       state: null,
       must: [
         /\b7\b/,
-        /Out of 21 live context items/,
+        /Out of 38 live context items/,
         'Payment provider switched in France on 21 May 2026',
       ],
     },
@@ -821,7 +821,7 @@ const panel3: DemoCase[] = [
     expect: {
       read: 'records',
       state: null,
-      must: ['Payment provider switched in France on 12 May 2026', /21/],
+      must: ['Payment provider switched in France on 12 May 2026', /38/],
     },
   },
   {

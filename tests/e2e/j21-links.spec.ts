@@ -69,6 +69,8 @@ test('on the service, a draft has no empty History and the Inbox counts no zero'
 }) => {
   test.skip(mode !== 'http', "The mock's drafts have versions, and its suggestions have questions")
   await go(page, '/context')
+  // A draft was never checked, so the list puts it last, beyond the rows it draws: it is searched for.
+  await page.getByRole('textbox', { name: 'Search context' }).fill('Store returns in Spain')
   await page.getByText('Store returns in Spain count on the day they are booked').first().click()
   const toolbar = page.getByRole('group', { name: 'More about this context item' })
   await expect(toolbar.getByText('History', { exact: true })).toBeVisible()

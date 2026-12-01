@@ -40,7 +40,9 @@ describe('the names card on the demo', () => {
   it('names every metric, group, dimension and domain, well under the cap', async () => {
     const card = await cardOf(administrator)
     expect(listed(card, 'Metrics')).toHaveLength(22)
-    expect(listed(card, 'Metrics').slice(0, 2)).toEqual(['Orders', 'Gross sales'])
+    // Most used first. With the dimension items (db/seed/fixtures/dimension-items.ts) in the
+    // library, Repeat purchase rate is second.
+    expect(listed(card, 'Metrics').slice(0, 2)).toEqual(['Orders', 'Repeat purchase rate'])
     expect(listed(card, 'Groups of metrics')).toEqual(
       expect.arrayContaining(['Customers', 'Marketing', 'Revenue', 'Operations']),
     )
