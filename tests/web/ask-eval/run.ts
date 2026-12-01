@@ -100,6 +100,22 @@ async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: numb
 /** How a judge's finding reads among a turn's breaches. */
 export const JUDGE_MARK = 'judge: "'
 
+/** A try graded by code alone: the judge's findings left out of every turn's breaches. */
+export const byCode = (run: CaseRun): CaseRun => ({
+  ...run,
+  turns: run.turns.map((t) => ({
+    ...t,
+    grade: {
+      ...t.grade,
+      breaches: Object.fromEntries(
+        Object.entries(t.grade.breaches)
+          .map(([p, found]) => [p, found.filter((f) => !f.startsWith(JUDGE_MARK))] as const)
+          .filter(([, found]) => found.length),
+      ),
+    },
+  })),
+})
+
 const caseOf = (cases: readonly EvalCase[], run: CaseRun) => cases.find((c) => c.id === run.id)!
 
 /** What the answerer read for a reply, and the text of each item it cites. */
@@ -157,15 +173,16 @@ export async function evaluate(
       const m = storedKey(t.ask)
       if (after.has(m) && !before.has(m)) t.grade.breaches.stored = ['its words are in the store']
     }
-  const scores = cases.map((c) =>
-    scoreCase(
-      c,
-      runs.filter((r) => r.id === c.id),
-      options.held.has(c.id),
-    ),
-  )
+  const scoresOf = (graded: readonly CaseRun[]) =>
+    cases.map((c) =>
+      scoreCase(
+        c,
+        graded.filter((r) => r.id === c.id),
+        options.held.has(c.id),
+      ),
+    )
   return {
-    report: report(answerer.name, scores),
+    report: report(answerer.name, scoresOf(runs), scoresOf(runs.map(byCode))),
     runs,
     held: options.held,
     incomplete,

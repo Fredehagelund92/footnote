@@ -119,8 +119,21 @@ const sentencesOf = (text: string) =>
     .map((s) => s.trim())
     .filter(Boolean)
 
+/** Some words with each count written in words as its digits: "three of four" is "3 of 4". */
+const inDigits = (text: string) =>
+  text.replace(new RegExp(`\\b(?:one|${Object.keys(WORDS).join('|')})\\b`, 'gi'), (w) =>
+    String(WORDS[w.toLowerCase()] ?? 1),
+  )
+
+/**
+ * Whether some words say a fact: a string in any case and without its full stop, so a sentence
+ * that starts with it or runs on past it still says it; a pattern as it is or with each count in
+ * words read as its digits.
+ */
 const matches = (text: string, p: Pattern) =>
-  typeof p === 'string' ? text.includes(p) : new RegExp(p.source, p.flags).test(text)
+  typeof p === 'string'
+    ? text.toLowerCase().includes(p.toLowerCase().replace(/\.$/, ''))
+    : new RegExp(p.source, p.flags).test(text) || new RegExp(p.source, p.flags).test(inDigits(text))
 
 /** The reply as the person reads it: its lines, and the titles of the items it cites. */
 export function rendered(reply: Reply, ctx: Pick<GradeContext, 'readable'>): string {
@@ -393,7 +406,7 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
     ...(e.state !== undefined && reply.state !== e.state
       ? [`state ${reply.state ?? 'none'}, not ${e.state ?? 'none'}`]
       : []),
-    ...(e.asksBack !== undefined && /\?\s*$/m.test(reply.text) !== e.asksBack
+    ...(e.asksBack !== undefined && /\?(?:\s|$)/.test(reply.text) !== e.asksBack
       ? [e.asksBack ? 'asks nothing back' : 'asks back']
       : []),
   ]

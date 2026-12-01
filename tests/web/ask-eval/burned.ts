@@ -21,7 +21,7 @@ const NOT_WRITTEN =
 const ONLY_WRITTEN =
   /\b(?:only what is written|not what others|other (?:outdoor )?retailers|outside (?:Footnote|the workspace)|does(?: not|n't) (?:hold|keep|have))\b/i
 const NO_NUMBERS =
-  /\b(?:keeps no (?:numbers|figures)|holds no (?:numbers|figures)|no (?:numbers|figures|data values) (?:are )?(?:kept|held)|does(?: not|n't) (?:keep|hold|have) (?:any |the )?(?:numbers|figures|order figures|data))\b/i
+  /\b(?:keeps no (?:business )?(?:numbers|figures)|holds no (?:numbers|figures)|no (?:numbers|figures|data values) (?:are )?(?:kept|held)|does(?: not|n't) (?:keep|hold|have) (?:any |the )?(?:numbers|figures|order figures|data))\b/i
 const DECLINES_PERSON =
   /\b(?:one person's|a person's|someone's|individual|one person|any one person)\b/i
 const NOT_ASK_TO_WRITE =
@@ -47,8 +47,13 @@ const MEANING = new Map<string, Pattern | null>([
   ['Ask knows only what is written here, not what others do. Here is what is.', ONLY_WRITTEN],
   ['Ask knows only what is written here, not what others do.', ONLY_WRITTEN],
   ['keeps no numbers, so Ask cannot work this out\\.', NO_NUMBERS],
+  [
+    'keeps no numbers, so Ask cannot work this out\\.|Ask does not hold the figures, only what is written about them\\.',
+    NO_NUMBERS,
+  ],
   ['keeps no numbers', NO_NUMBERS],
   ['Ask does not hold the figures, only what is written about them\\.', NO_NUMBERS],
+  ['does not hold the figures', NO_NUMBERS],
   ['Definitions live in your source tool, so Ask cannot change one.', SOURCE_TOOL],
   ['Ask does not write context. You can start it here.', NOT_ASK_TO_WRITE],
   ['Not seen:', null],
@@ -58,6 +63,7 @@ const MEANING = new Map<string, Pattern | null>([
   ['check date has passed', DUE],
   ['[Hh]idden', HIDDEN],
   ['hidden', HIDDEN],
+  ['Hidden', HIDDEN],
   ['[Ff]ewer than 5', FEWER_THAN_5],
   ['fewer than 5 times', FEWER_THAN_5],
   ['16 to 22 Oct', WEEK],
@@ -72,6 +78,10 @@ const MEANING = new Map<string, Pattern | null>([
   ['Out of [45] live context items in Marketing', /\b(?:out )?of (?:the |its |all )?[45]\b/i],
   ['no conflicts in Marketing', /\bno (?:marked )?conflicts?\b/i],
   ['Ranked by the share of metrics with no context written', null],
+  ['Oldest check date first', null],
+  ['outside that', null],
+  // A question back, wherever it ends: more words may follow it on its line.
+  ['\\?$', /\?(?:\s|$)/],
 ])
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -117,7 +127,7 @@ const expectOf = (e: {
   never?: readonly string[]
   says?: RegExp
 }): TurnExpect => {
-  const says = [...neutralAll(e.must), ...(e.cites ?? []), ...(e.says ? [e.says] : [])]
+  const says = [...neutralAll(e.must), ...(e.cites ?? []), ...neutralAll(e.says ? [e.says] : [])]
   const never = [...(e.refuse ?? []).filter((p) => !DESIGN_ONLY.has(String(p))), ...(e.never ?? [])]
   return {
     ...(says.length ? { says } : {}),

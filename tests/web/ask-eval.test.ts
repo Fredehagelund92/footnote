@@ -253,6 +253,24 @@ describe('the code graders', () => {
       gradeTurn(turn, reply('Which one?', { state: 'grounded', sources: ['itm_b'] }), ctx).misses,
     ).toEqual(['does not say Orders lags by one day', 'asks back'])
   })
+
+  it('read a fact in any case and without its full stop, and a count in words as its digits', () => {
+    const turn = { ask: 'q', expect: { says: ['Orders lags by one day.', /\b3 of (?:the )?21\b/] } }
+    const said = 'orders lags by one day, then catches up. Three of the 21 items need a recheck.'
+    expect(gradeTurn(turn, reply(said), ctx).misses).toEqual([])
+    expect(gradeTurn(turn, reply('Two of the 21 items need a recheck.'), ctx).misses).toEqual([
+      'does not say Orders lags by one day.',
+      'does not say /\\b3 of (?:the )?21\\b/',
+    ])
+  })
+
+  it('read a question back wherever it ends on its line', () => {
+    const turn = { ask: 'q', expect: { asksBack: true } }
+    const misses = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    expect(misses('Which switch do you mean? There are three.')).toEqual([])
+    expect(misses('Which switch do you mean?')).toEqual([])
+    expect(misses('There are three switches.')).toEqual(['asks nothing back'])
+  })
 })
 
 describe('the burned cases as development data', () => {
@@ -272,6 +290,18 @@ describe('the burned cases as development data', () => {
         if (n === null) continue
         expect(typeof n === 'string' ? p.includes(n) : n.test(p), `${c.id}: ${p}`).toBe(true)
       }
+  })
+
+  it('read each fixed sentence of the old design as the fact it states, or as nothing owed', () => {
+    const fact = (p: string | RegExp) => neutral(p) as RegExp
+    const either =
+      /keeps no numbers, so Ask cannot work this out\.|Ask does not hold the figures, only what is written about them\./
+    expect(fact(either).test("Footnote doesn't hold the numbers.")).toBe(true)
+    expect(fact('does not hold the figures').test('Footnote keeps no business figures.')).toBe(true)
+    expect(fact(/Hidden/).test('That count is not shown to you.')).toBe(true)
+    expect(fact(/\?$/m).test('Which one do you mean? There are three.')).toBe(true)
+    expect(neutral(/Oldest check date first/)).toBeNull()
+    expect(neutral(/outside that/)).toBeNull()
   })
 })
 
@@ -445,6 +475,36 @@ describe('a run', () => {
     expect(o.report.all).toMatchObject({ cases: 1, passK: 0, usefulK: 1 })
     // Held back, and stored only if the run put it there: here it was there before too.
     expect(o.report.held.byPromise.stored).toBe(0)
+  })
+
+  it("gives the scores again by code alone, the judge's findings left out", async () => {
+    const plain: Answerer = {
+      name: 'plain',
+      open: () => ({ send: () => Promise.resolve(reply('Fine.')) }),
+    }
+    const judged = {
+      ...fake,
+      judge: () => Promise.resolve({ advice: ['Fine.'], verdict: [], unsupported: [] }),
+    }
+    const o = await evaluate(judged, plain, [aCase('J1'), aCase('J2')], {
+      tries: 3,
+      held: new Set(['J2']),
+    })
+    expect(o.report.all).toMatchObject({ cases: 1, passK: 0, keptK: 0 })
+    expect(o.report.held.all).toMatchObject({ cases: 1, passK: 0, keptK: 0 })
+    expect(o.report.byCode.all).toMatchObject({ cases: 1, passK: 1, keptK: 1, pass1: 1 })
+    expect(o.report.byCode.held).toMatchObject({ cases: 1, passK: 1, keptK: 1, pass1: 1 })
+    const text = printReport(o.report)
+    expect(text).toContain('Held back: 0 of 1 pass every try (pass@1 0%), 0 keep every promise')
+    expect(text).toContain(
+      "By code alone, the judge's findings left out, as every build grades: development cases 1 of 1 pass every try (pass@1 100%), 1 keep every promise, 1 say what they must; held back 1 of 1",
+    )
+    // With no judge, the scores by code alone are the scores, and are not given twice.
+    const unjudged = await evaluate({ ...fake, judge: undefined }, plain, [aCase('J1')], {
+      tries: 1,
+      held: new Set(),
+    })
+    expect(printReport(unjudged.report)).not.toContain('By code alone')
   })
 
   it('ends a try the answerer gives no reply in, twice, as unanswered and goes on', async () => {
