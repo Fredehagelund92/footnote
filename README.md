@@ -89,9 +89,10 @@ use, and it will change before 1.0.
   in the cloud needs Footnote at an address on the internet.
 - In the demo, Ask answers on scripted models. Started with a model key, it answers on a real
   model, which costs money and sends the context it reads to that provider.
-- On Claude Haiku 5.5, Ask fully answers 10 of 30 held-back questions in every one of three tries
-  and keeps every promise in 25 of 30, measured live on the demo on 1 December 2026 and graded by
-  code ([how Ask is measured](docs/evaluations.md#asks-evaluation-harness)).
+- Asked each of 30 held-back questions three times on Claude Haiku 5.5, Ask fully answered 10 in
+  all three tries and kept every promise in 25. This was measured live on the demo on 1 December
+  2026, on the code of main after #601 with this change's graders, and graded by code
+  ([how Ask is measured](docs/evaluations.md#asks-evaluation-harness)).
 - There is no measured figure yet for how much better an agent answers with Footnote.
 - Nobody has run it on a named cloud host yet.
 - The demo's sign-in lets anyone be the admin, so keep it off the internet.
