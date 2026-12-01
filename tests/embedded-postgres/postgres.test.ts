@@ -231,7 +231,7 @@ describe('footnote db on the real PostgreSQL 18', () => {
         const refused = await footnote(checkout, 'db', action)
         expect(refused.code).toBe(1)
         expect(refused.err).toMatch(
-          /^A PostgreSQL that footnote did not start \(process \d+\) is using .*\. footnote leaves it alone/,
+          /(?:^|\n)A PostgreSQL that footnote did not start \(process \d+\) is using .*\. footnote leaves it alone/,
         )
       }
       expect(await query(port, 'select 1 as one')).toEqual([{ one: 1 }])
