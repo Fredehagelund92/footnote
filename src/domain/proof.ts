@@ -64,25 +64,50 @@ export const proofQuestionSchema = z
   )
 export type ProofQuestion = z.infer<typeof proofQuestionSchema>
 
+const questionsSchema = z.array(proofQuestionSchema).check(
+  z.minLength(1),
+  z.maxLength(200),
+  z.refine((questions) => new Set(questions.map((q) => q.id)).size === questions.length, {
+    message: 'Give each question its own id',
+  }),
+)
+
 /** The file format (YAML or JSON): the questions under `questions`. */
-export const proofSetSchema = z
-  .strictObject({
-    questions: z.array(proofQuestionSchema).check(z.minLength(1), z.maxLength(200)),
-  })
-  .check(
-    z.refine((s) => new Set(s.questions.map((q) => q.id)).size === s.questions.length, {
-      message: 'Give each question its own id',
-      path: ['questions'],
-    }),
-  )
+export const proofSetSchema = z.strictObject({ questions: questionsSchema })
 export type ProofSet = z.infer<typeof proofSetSchema>
+
+/**
+ * A dated batch of the invented company's questions: the format of a question file, and who wrote
+ * them, in words. Its file is named by the day it was written, and is never edited once a run may
+ * have asked it, so a batch written after a change to Footnote tests that change fairly.
+ */
+export const proofBatchSchema = z.strictObject({
+  written_by: z.string().check(z.minLength(10), z.maxLength(600)),
+  questions: questionsSchema,
+})
+
+/** A batch's file name: the day it was written, as YYYY-MM-DD.yaml. */
+export const batchFileName = /^(\d{4}-\d{2}-\d{2})\.yaml$/
+
+/** A batch as a run asks it: its name (the day it was written), who wrote it and its questions. */
+export type ProofBatch = { name: string; writtenBy: string; questions: ProofQuestion[] }
+
+/** A batch's place in a run: its name, how many questions it adds, in order, and their digest. */
+export type ProofBatchSpan = { name: string; questions: number; digest: string }
+
+const issueWords = (issues: readonly z.core.$ZodIssue[]) =>
+  issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`)
 
 /** Where a parsed file fails the format: paths and rules only, never a question's words. */
 export function proofProblems(value: unknown): string[] {
   const parsed = proofSetSchema.safeParse(value)
-  return parsed.success
-    ? []
-    : parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`)
+  return parsed.success ? [] : issueWords(parsed.error.issues)
+}
+
+/** Where a parsed batch fails its format, the same way. */
+export function proofBatchProblems(value: unknown): string[] {
+  const parsed = proofBatchSchema.safeParse(value)
+  return parsed.success ? [] : issueWords(parsed.error.issues)
 }
 
 /** Whether a question is one where nothing is written. */
@@ -208,9 +233,9 @@ const proofGradeSchema = z.strictObject({
 })
 
 /**
- * One answer as a sealed run of the invented company's questions keeps it: its words and the
- * judge's grade of each check, so a reader can audit the judge once the questions are opened. A
- * run of anyone else's questions (`--questions`) keeps none.
+ * One answer as a run kept it (`--keep`): its words and the judge's grade of each check, so a
+ * reader can audit the judge. The answers of the invented company's funded run are published with
+ * its result.
  */
 export const proofAnswerSchema = z.strictObject({
   /** The question's id. */
@@ -234,11 +259,19 @@ export const proofAnswerSchema = z.strictObject({
 })
 export type ProofAnswer = z.infer<typeof proofAnswerSchema>
 
-/** One sealed run as it is kept: what was asked, the checks the judge graded, and every answer. */
+const batchSpanSchema = z.strictObject({
+  name: z.string(),
+  questions: z.number().check(z.int(), z.minimum(1)),
+  digest: z.string(),
+})
+
+/** One run as it is kept: what was asked, the checks the judge graded, and every answer. */
 export const proofKeptRunSchema = z.strictObject({
   run: z.string(),
   /** The question set's digest, as the run printed it. */
   digest: z.string(),
+  /** The dated batches the questions came in, in the order asked; none for a plain file. */
+  batches: z.optional(z.array(batchSpanSchema)),
   /** The day the run ended. */
   at: date,
   edition: z.string(),
@@ -249,10 +282,11 @@ export const proofKeptRunSchema = z.strictObject({
   secondJudge: z.optional(z.string()),
   tries: z.number().check(z.int(), z.minimum(1)),
   state: z.enum(['finished', 'incomplete', 'cancelled']),
-  /** Each question's checks and the judge's rubric for each, in the order asked. */
+  /** Each question, its checks and the judge's rubric for each, in the order asked. */
   questions: z.array(
     z.strictObject({
       id: questionIdSchema,
+      question: z.string(),
       checks: z.array(proofCheckSchema),
       rubrics: z.array(z.string()),
     }),
@@ -261,7 +295,7 @@ export const proofKeptRunSchema = z.strictObject({
 })
 export type ProofKeptRun = z.infer<typeof proofKeptRunSchema>
 
-/** The file of kept runs: sealed with the questions' key until they are opened, then published. */
+/** The file of kept runs, one entry for each run, in plain YAML. */
 export const proofKeptSchema = z.strictObject({ runs: z.array(proofKeptRunSchema) })
 export type ProofKept = z.infer<typeof proofKeptSchema>
 
@@ -414,6 +448,9 @@ function wilson(x: number, n: number): [number, number] {
   return [centre - half, centre + half]
 }
 
+/** Whether a question is right for a way: most of its tries were. */
+const rightOnMost = (count: number, tries: number) => count * 2 > tries
+
 /**
  * The paired difference of two ways on the same questions, with its 95% interval and the exact
  * p. The interval is Newcombe's for paired shares (his method 10, from Wilson's intervals), which
@@ -424,7 +461,7 @@ export function pairedDifference(
   second: Pick<ProofArmResult, 'arm' | 'byQuestion'>,
   tries: number,
 ): ProofPair {
-  const right = (count: number | undefined) => (count ?? 0) * 2 > tries
+  const right = (count: number | undefined) => rightOnMost(count ?? 0, tries)
   const questions = Math.max(first.byQuestion.length, second.byQuestion.length)
   // Both right, the first alone, the second alone, neither.
   let both = 0
@@ -517,6 +554,41 @@ export const pairedWords = [
   "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
   'When the interval holds 0, these questions cannot tell the two ways apart.',
 ]
+
+/**
+ * Each dated batch on its own, under the comparison: how many of its questions each way got right
+ * on most of its tries. A batch written after a change to Footnote shows apart from the batches
+ * the people who made the change could read.
+ */
+export function batchTable(
+  results: readonly ProofArmResult[],
+  batches: readonly Pick<ProofBatchSpan, 'name' | 'questions'>[],
+  tries: number,
+  product: string,
+): string[] {
+  const words = proofArmWords(product)
+  let end = 0
+  const rows = batches.map((batch) => {
+    const start = end
+    end += batch.questions
+    return [
+      `Batch ${batch.name}`,
+      ...results.map((r) => {
+        const right = r.byQuestion.slice(start, end).filter((n) => rightOnMost(n, tries)).length
+        return `${right} of ${batch.questions}`
+      }),
+    ]
+  })
+  // One line of heads: the ways' names.
+  return columns(
+    results.map((r) => [words[r.arm], ''] as const),
+    rows,
+  ).filter((_, i) => i !== 1)
+}
+
+/** What the batch lines mean, printed under them. */
+export const batchWords =
+  "A batch's count is its questions each way got right on most of its tries. A batch is named by the day it was written."
 
 /** How often two graders of the same answers agree. */
 export type Agreement = {
@@ -677,14 +749,10 @@ export const handCheckSchema = z.object({
  * The sheet the owner grades: each picked answer with its question and each check's rubric, and
  * a blank to write yes or no in. The judges' grades are left out, so they do not lead the owner.
  */
-export function handCheckSheet(
-  run: ProofKeptRun,
-  picks: readonly number[],
-  asked: ReadonlyMap<string, string>,
-  product: string,
-) {
+export function handCheckSheet(run: ProofKeptRun, picks: readonly number[], product: string) {
   const words = proofArmWords(product)
   const rubrics = new Map(run.questions.map((q) => [q.id, q.rubrics]))
+  const asked = new Map(run.questions.map((q) => [q.id, q.question]))
   return {
     run: run.run,
     answers: picks.map((i) => {

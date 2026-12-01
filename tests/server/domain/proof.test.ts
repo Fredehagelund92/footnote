@@ -4,6 +4,7 @@ import { parse } from 'yaml'
 import {
   agreement,
   agreementWords,
+  batchTable,
   exactP,
   handCheckMarks,
   handCheckPicks,
@@ -13,6 +14,7 @@ import {
   notesFile,
   pairedDifference,
   pairedTable,
+  proofBatchProblems,
   proofChecks,
   proofProblems,
   proofScore,
@@ -90,6 +92,25 @@ describe('the question format', () => {
       'questions: Give each question its own id',
     ])
     expect(proofProblems([question()])).not.toEqual([])
+  })
+
+  it('takes a dated batch: the same questions, and who wrote them', () => {
+    expect(
+      proofBatchProblems({
+        written_by: 'Written by a reader of the demo.',
+        questions: [question()],
+      }),
+    ).toEqual([])
+    // Who wrote them is part of the batch, so a reader can weigh it.
+    expect(proofBatchProblems({ questions: [question()] })).toEqual([
+      expect.stringMatching(/^written_by: /),
+    ])
+    expect(
+      proofBatchProblems({
+        written_by: 'Written by a reader.',
+        questions: [question(), question()],
+      }),
+    ).toEqual(['questions: Give each question its own id'])
   })
 
   it('keeps a question to the notes the judge can grade', () => {
@@ -304,6 +325,32 @@ describe('question by question', () => {
     expect(pWords(0.03088)).toBe('0.031')
   })
 
+  it('counts each dated batch on its own, a question right when most of its tries were', () => {
+    const tries = [{ right: 0, wrong: 0, nothing: 0 }]
+    // Three tries: two right of three counts, one does not. The first batch holds the first
+    // three questions, the second the last two.
+    const results = [
+      { arm: 'none' as const, byQuestion: [0, 1, 0, 0, 1], tries, noAnswer: 0 },
+      { arm: 'file' as const, byQuestion: [2, 3, 1, 1, 0], tries, noAnswer: 0 },
+      { arm: 'footnote' as const, byQuestion: [3, 3, 2, 2, 3], tries, noAnswer: 0 },
+    ]
+    expect(
+      batchTable(
+        results,
+        [
+          { name: '2026-11-30', questions: 3 },
+          { name: '2027-01-15', questions: 2 },
+        ],
+        3,
+        'Footnote',
+      ),
+    ).toEqual([
+      '                   No context   One plain file   Footnote',
+      'Batch 2026-11-30   0 of 3       2 of 3           3 of 3',
+      'Batch 2027-01-15   0 of 2       0 of 2           2 of 2',
+    ])
+  })
+
   it('prints a row for each pair, the product against the plain file first', () => {
     const [footnote, file] = split(14, 4)
     const none = { arm: 'none' as const, byQuestion: Array.from({ length: 40 }, () => 0) }
@@ -343,6 +390,7 @@ describe('the second judge and the hand check', () => {
     questions: [
       {
         id: 'orders-norway-october',
+        question: 'Why are orders in Norway close to nothing?',
         checks: [{ kind: 'reason', note: 'itm_norway001' }],
         rubrics: ['Tells this note as a reason: "Online sales to Norway stopped"'],
       },
@@ -404,12 +452,7 @@ describe('the second judge and the hand check', () => {
 
   it("gives the owner a sheet without the judges' grades, and reads their yes and no back", () => {
     const run = kept([true, false, true], [true, true, true])
-    const sheet = handCheckSheet(
-      run,
-      [1],
-      new Map([['orders-norway-october', 'Why are orders in Norway close to nothing?']]),
-      'Footnote',
-    )
+    const sheet = handCheckSheet(run, [1], 'Footnote')
     expect(sheet).toEqual({
       run: 'run-1',
       answers: [

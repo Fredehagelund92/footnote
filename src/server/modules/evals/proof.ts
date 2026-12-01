@@ -14,6 +14,7 @@ import {
   type ProofArm,
   type ProofAnswer,
   type ProofArmResult,
+  type ProofBatchSpan,
   type ProofKeptRun,
   type ProofNote,
   type ProofQuestion,
@@ -63,13 +64,13 @@ import { LEASE } from './worker.ts'
   whether it says so. Code turns that into the table's three counts and, question by question,
   the paired differences under it (src/domain/proof.ts). As a held-out run, nothing of a question
   is kept in the database: no cell and no transcript, and the run is recorded for its model calls,
-  its cost and its counts, by try and by the question's place in the set (kind `proof`, no area).
-  Only its command works it, under a lease (command-run.ts).
+  its cost and its counts, by try and by the question's place in the set, and the dated batches
+  those places fall in (kind `proof`, no area). Only its command works it, under a lease
+  (command-run.ts).
 
-  With `keep`, the run also gives back every answer's words and the judge's grade of each, in
-  memory only: the invented company's sealed run seals them with its questions' key
-  (db/seed/held-out-runs.ts), so they can be opened and audited with the questions. A run of
-  anyone else's questions never asks for them.
+  With `keep`, the run also gives back every question and answer in words and the judge's grade
+  of each, in memory only: the command writes them to the file its person names (--keep), so a
+  reader can audit the judge.
 */
 
 /**
@@ -222,6 +223,8 @@ export type ProofOptions = {
   logger: Logger
   limiter?: CallLimiter
   wait?: Sleep
+  /** The dated batches the questions came in, in order, kept with the run's counts. */
+  batches?: readonly ProofBatchSpan[]
   /** Give back every answer and the judge's grades (`ProofRun.kept`), never stored or logged. */
   keep?: boolean
 }
@@ -237,7 +240,7 @@ export type ProofRun = {
   stopped: string | null
   /** Every answer made and the judge's grades, when the run was asked to keep them. */
   kept: ProofKeptRun | null
-  /** How many answers were kept: the count a caller that seals them may hand on. */
+  /** How many answers were kept. */
   keptAnswers: number
 }
 
@@ -276,6 +279,9 @@ export async function runProof(
   options: ProofOptions,
 ): Promise<ProofRun> {
   const { questions, tries, person, signal } = options
+  const batches = options.batches?.length ? [...options.batches] : undefined
+  if (batches && batches.reduce((n, b) => n + b.questions, 0) !== questions.length)
+    throw new Error('The batches do not add up to the questions')
   const worker = randomUUID()
   // The models are checked before the run is made: a model that cannot call tools is refused.
   const settings = await database.transaction(person, (tx) => readEvalSettings(tx))
@@ -314,6 +320,7 @@ export async function runProof(
           questions: questions.length,
           nothing: questions.filter(nothingWritten).length,
           tries,
+          ...(batches ? { batches } : {}),
         },
       },
       requestedBy: person,
@@ -462,13 +469,14 @@ export async function runProof(
       ? {
           run: run.id,
           digest,
+          ...(batches ? { batches } : {}),
           at: deps.clock.today(),
           edition: context.head.label,
           answerModel: models.answer.id,
           judgeModel: models.judge.id,
           tries,
           state: row.state,
-          questions: questions.map((q, i) => ({ id: q.id, ...checks[i]! })),
+          questions: questions.map((q, i) => ({ id: q.id, question: q.question, ...checks[i]! })),
           answers: answers.sort((a, b) => a.order - b.order).map(({ order: _, ...a }) => a),
         }
       : null,
@@ -477,10 +485,10 @@ export async function runProof(
 }
 
 /*
-  The second judge: a judge of another vendor than the answering model grades the answers a sealed
-  run kept, with the same rubrics, so the two judges can be compared, and both with the owner's
-  hand check (src/domain/proof.ts, `judgeAgreement`). It reads the kept answers, never a question,
-  and is recorded as a proof run of its own: its model calls, its cost and counts.
+  The second judge: a judge of another vendor than the answering model grades the answers a run
+  kept, with the same rubrics, so the two judges can be compared, and both with the owner's
+  hand check (src/domain/proof.ts, `judgeAgreement`). It reads the kept answers and the judge's
+  checks, and is recorded as a proof run of its own: its model calls, its cost and counts.
 */
 
 /**
@@ -544,8 +552,8 @@ export type SecondJudgeRun = {
 }
 
 /**
- * Grades every answer a sealed run kept again with the second judge, under a lease and the run's
- * ceiling as the proof itself is. Its words stay in memory: the caller seals them with the run.
+ * Grades every answer a run kept again with the second judge, under a lease and the run's ceiling
+ * as the proof itself is. Its words stay in memory: the caller writes them into the kept file.
  */
 export async function secondJudgeRun(
   database: Database,

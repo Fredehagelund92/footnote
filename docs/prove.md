@@ -3,7 +3,7 @@ title: Run the proof
 line: One command asks the same questions three ways and prints what each got right and what it cost.
 group: Reference
 order: 2
-reviewed: 2026-11-25
+reviewed: 2026-12-01
 ---
 
 There is no measured figure yet for how much better an agent answers with Footnote. The proof is how that gets measured, by anyone, on the invented company or on your own context. One command asks the same questions about a period and a value, such as a market or a channel, three ways, through the same agent, and prints a table of what each way got right.
@@ -25,9 +25,11 @@ The judge is a model that reads each answer, never the tools behind it, so every
 Run it where Footnote runs, on its database. Without `--real` a scripted model answers: nothing leaves the computer, nothing is spent, and the table shows only that the command works.
 
 ```sh
+npm run footnote -- prove                                                 # the invented company's questions, on the demo
 npm run footnote -- prove --questions my-questions.yaml                   # scripted model, free
 npm run footnote -- prove --questions my-questions.yaml --real --cap 5    # a real agent, at most USD 5
 npm run footnote -- prove --questions my-questions.yaml --tries 1         # one try each, for a first look
+npm run footnote -- prove --questions my-questions.yaml --keep answers.yaml   # every answer kept
 ```
 
 A real run uses the answering model and the judge of the [test runs' model settings](model-providers.md), with the provider's key in `.env.local`. Before any call it prints:
@@ -76,6 +78,18 @@ Under the table, each pair of ways is compared question by question, on the same
 
 Forty questions can show a large gap, of about 20 points or more. They cannot show a small one, and they say nothing about another company's notes, another model or another judge.
 
+## Read the batches
+
+Questions that come in dated batches, as the invented company's do, are also counted batch by batch, under the comparison:
+
+```
+                        No context   One plain file   Footnote
+Batch <the first day>   .. of 40     .. of 40         .. of 40
+Batch <a later day>     .. of 12     .. of 12         .. of 12
+```
+
+Each count is the batch's questions that a way got right on most of its tries. A batch is named by the day it was written. Read a change to Footnote on the batches written after it: the people who made the change could not have tuned it to them. The line above the table names each batch with its digest.
+
 Under the table are the model and the judge, whose items and questions they were, and what the run spent. A run that stopped early says how many answers were not made. An answer the model refused, or the judge could not grade, is counted in no column, and the command says how many there were.
 
 ## Write your own questions
@@ -88,31 +102,36 @@ Copy the [question template](templates/prove-questions.yaml). Each question has 
 
 The command checks the file first, and refuses a question that names a note agents are not told. A question is never a real one someone asked: no names, figures or partner details.
 
+To add questions later and still read them apart, give `--questions` a folder of dated batches in place of one file, in the format of the invented company's below.
+
 ## The invented company's questions
 
-The result at the top of the README will be the invented company's, whatever it shows. Its 40 questions are sealed until the first funded run, so nobody who builds Footnote can tune it to them. Until then only their key holder can run that proof, with `npm run held-out -- prove`, and it prints the same table and nothing of a question.
+The invented company's questions are open: they are in the repository, in [dated batches](../db/seed/prove-questions/), and `npm run footnote -- prove` with no file asks all of them on the demo. Anyone can read them, run them and add a batch. The result at the top of the README will be the invented company's, whatever it shows.
 
-This first set was drafted by an agent from the notes of the demo. The owner read all 40 and kept them as a starting point for the demo, and sealed them as they were.
+The first batch is 40 questions. An agent drafted them from the notes of the demo, and the maintainer read all 40 and kept them as they were. Footnote's prompts and tools were tuned by people who knew the style of those questions, so the first batch may favour Footnote. A batch written after a change is the fair test of it: each result counts every batch on its own.
 
-So they are not questions written by someone who had not read the demo's notes. The owner may replace the set with his own rewrite before any result is published, and the published result will say which set it was run on.
+In the first batch, only one question, Q30, sets two notes that disagree against each other, so the published result will say that no deliberate conflict is tested. Its 10 questions where nothing is written are checked again with a read-only SQL check right before any funded run.
 
-Only one question, Q30, sets two notes that disagree against each other, so the published result will say that no deliberate conflict is tested. The 10 questions where nothing is written are checked again with a read-only SQL check right before any funded run.
+The funded run keeps every answer and the judge's grade of each one (`--keep`), and they are published with the result, so anyone can read why the judge passed or failed an answer, and check the judge against their own reading. The judge is also checked twice before the result is published:
 
-Each run of those sealed questions also keeps every answer and the judge's grade of each one, sealed with the same key.
+- **A second judge.** A model from another vendor than the answering model grades the same answers with the same checks, because a judge may favour answers from its own vendor's models. `npm run footnote -- prove second-judge --answers <file> --judge <provider>:<model> --real --cap <dollars>` says how often the two judges give the same score, and how much of that is beyond chance (Cohen's kappa).
+- **A hand check.** A person grades some answers by hand: every answer the two judges grade differently, and ten more at random. `prove hand-check --answers <file> --out <sheet>` writes the sheet, without the judges' grades, so they do not lead the person, and `--marks <sheet>` reads it back and says how often each judge agrees with the person.
 
-The judge is checked twice before the result is published:
+Without `--real`, a scripted judge stands in for the second judge and spends nothing.
 
-- **A second judge.** A model from another vendor than the answering model grades the same answers with the same checks, because a judge may favour answers from its own vendor's models. The command says how often the two judges give the same score, and how much of that is beyond chance (Cohen's kappa).
-- **A hand check.** The key holder grades some answers by hand: every answer the two judges grade differently, and ten more at random. The sheet leaves out the judges' grades, so they do not lead the person. The command then says how often each judge agrees with the person.
+## Add a batch
 
-After the first funded run, the questions and these answers are published with the result:
+A new batch is how the proof stays honest as Footnote changes. Anyone can write one, by pull request:
 
-- Anyone can read why the judge passed or failed an answer, and check the judge against their own reading.
-- From then on, `npm run footnote -- prove` with no file asks those same 40 questions on the demo.
-- The digest it prints next to the questions is the one under the README's table, so you can check it is the same set.
+1. Add one file to the [batches folder](../db/seed/prove-questions/), named by the day you write it, the way the files already there are named. Add nothing else in the same pull request.
+2. In `written_by`, say who wrote the questions and what they had seen of Footnote. Then the questions, in the [question template's](templates/prove-questions.yaml) format, about the invented company's demo.
+3. Give each question an id no earlier batch uses, and name notes by their ids, on each item's page in the demo.
+4. Run your batch on the demo first, with the scripted model: `npm run footnote -- prove --questions <your file>`. It checks the format and that every note it names is published.
+
+A batch is never edited once it is merged, because a run may have asked it, and a result is only worth reading on the batch it says it ran. The pull request checks refuse a change to a merged batch. When a question turns out to be wrong, leave it, and say so in a new batch.
 
 ## What it keeps and sends
 
-The run is kept as one record of its model calls, what they cost and the table's counts: no question, answer or note in the database. A real run sends the questions and the published notes to the model provider you chose, and to no one else.
+The run is kept as one record of its model calls, what they cost and the table's counts, and which questions each batch held: no question, answer or note in the database. A real run sends the questions and the published notes to the model provider you chose, and to no one else.
 
-Your own questions (`--questions`) keep no answer, so nothing of your context stays behind. Only the invented company's sealed run keeps its answers and the judge's grades, sealed until they are published with its questions. The command says which before it starts.
+A run keeps no answer unless you name a file with `--keep`, so nothing of your context stays behind. With it, every question, answer and judge's grade is written to that file, in plain YAML, beside the answers of earlier runs. The command says which before it starts.

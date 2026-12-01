@@ -1,4 +1,4 @@
-import type { ProofArmResult } from '../../../domain/proof.ts'
+import type { ProofArmResult, ProofBatchSpan } from '../../../domain/proof.ts'
 import type {
   Agreement,
   CellScore,
@@ -98,6 +98,8 @@ export type ProofSummary = {
   /** Questions where nothing is written. */
   nothing: number
   tries: number
+  /** The dated batches the questions came in, in order: which places in the set each holds. */
+  batches?: ProofBatchSpan[]
   /** Each way's counts by try and by the question's place in the set, once the run ended. */
   result?: ProofArmResult[]
 }

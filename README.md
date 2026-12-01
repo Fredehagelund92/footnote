@@ -20,14 +20,23 @@ footnote that says who checked it and when.
 ## The proof
 
 <!-- PROOF RESULT, a placeholder. After the first funded run of the invented company's proof
-     (`npm run held-out -- prove --real --cap 25`), the owner replaces everything between this
-     comment and the closing one with that run's table, as the command printed it, whatever it
-     shows: the model and the judge, the questions' digest, and what it spent. -->
+     (`npm run footnote -- prove --real --cap 25 --keep db/seed/prove-answers.yaml`), the owner
+     replaces everything between this comment and the closing one with that run's tables, as the
+     command printed them, whatever they show: the model and the judge, the questions' digest,
+     each dated batch's count, and what it spent. The kept answers are committed with it. -->
 
-**Not run yet.** The same 40 questions about a period and a value will be asked three ways
-through a real agent: with no context, with the same facts as one plain file, and with Footnote.
-The table goes here after the first funded run, whatever it shows. [Run the proof][prove] says
-what the command asks, how to read the table, and how to run it on your own context.
+**Not run yet.** The invented company's questions about a period and a value will be asked three
+ways through a real agent: with no context, with the same facts as one plain file, and with
+Footnote. The table goes here after the first funded run, whatever it shows.
+
+The questions are open, in [dated batches](db/seed/prove-questions/) that anyone can add to by
+pull request, and a batch is never edited once a run may have asked it. The first batch, 40
+questions, was drafted by an agent for the maintainer, who kept them as they were, and Footnote was
+tuned by people who knew their style. So each result also counts every batch on its own: a batch
+written after a change is the fair test of that change.
+
+[Run the proof][prove] says what the command asks, how to read the table, how to add a batch, and
+how to run it on your own context.
 
 <!-- END OF PROOF RESULT -->
 
