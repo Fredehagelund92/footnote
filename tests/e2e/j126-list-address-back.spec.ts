@@ -27,8 +27,9 @@ test('a filtered, searched Context list survives a reload and Back from an item,
   await page.getByRole('button', { name: /^Filter/ }).click()
   await page.getByRole('menuitemcheckbox', { name: /^Sales/ }).click()
   await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/[?&]domain=[^&]+/)
   await search(page).fill('norway')
-  await expect(page).toHaveURL(/[?&]domain=[^&]+.*[?&]q=norway/)
+  await expect(page).toHaveURL(/[?&]q=norway/)
   const filtered = await count(page).innerText()
   const rows = await page
     .locator('[data-row-open]')
