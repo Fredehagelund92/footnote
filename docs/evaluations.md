@@ -393,7 +393,7 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   said what it must in 20 (15), and the development cases passed in 95 of 136 (79). Those are the
   loop's steps in use, and replayed they pass 17 (`heldPassingToday`). Before the yardstick
   was fixed the same run gave 10 of 30 (pass@1 42%), 25 keeping every promise and 11 saying what
-  they must: the stale counts and chips failed answers that were right, and holes passed. Before
+  they must: the stale counts and chips failed answers that were right, and holes passed. The replies are the same, so the difference is in the grading, not in Ask. Of the 25 cases the earlier yardstick kept to every promise, 21 still keep them all and 4 now break one, each once: a hole the earlier rules missed, a name said twice, a line about how the answer was made, and a line in another language; none moved the other way. Before
   that, the grader failed answers that said what they must in other words (a capital letter, a
   count in words, a question back with more words after it), and the 11 of 30 it gave on 24
   November was in part those false failures; the owner's approval of that lowering from 15 is
@@ -444,10 +444,10 @@ on the same replies (about USD 0.15 for one try of every case on Haiku 5.5).
 
 ### The yardstick, measured
 
-A careful reader of the demo week read all 136 open answers of one live run of main (Haiku 5.5,
+An AI scout (the Ask root-cause scout of 1 December 2026) read all 136 open answers of one live run of main (Haiku 5.5,
 one try, `dbeec35f3`, 1 December 2026) with every read behind them, and labelled each a full
-answer (60), right with a visible flaw (36) or a real failure (40). A yardstick agrees with that
-reading on a case when it passes exactly the full answers. Replayed with `--replay`, so every
+answer (60), right with a visible flaw (36) or a real failure (40). The owner is spot-checking a sample of those labels. A yardstick agrees with those
+labels on a case when it passes exactly the full answers. Replayed with `--replay`, so every
 yardstick reads the same replies:
 
 | Yardstick                                                         | Passes | Agrees     | Passes a flawed answer | Fails a full answer |
@@ -474,7 +474,7 @@ misread agent questions, but on the cases only it fails it is right about half t
 reading the same replies twice it moves by about three cases: it is not yet a published count.
 The rules were written reading these 136 answers, so this agreement is in sample. On another
 run (#604's three tries, 408 open tries), where the old and new yardsticks disagree (48 tries),
-a reading by hand the same way found the 13 new failures all visible defects, and 26 of the 35
+a reading of each reply the same way, by the agent that built this yardstick, found the 13 new failures all visible defects, and 26 of the 35
 new passes full answers; the other 9 carry what no code grader reads (two false facts, two glued phrases, five
 answers with advice, a guess or more than was asked). One of those glued phrases ("Of 10 of 10
 context items") is now a rule of the scan. A second labelled set, of a run with other

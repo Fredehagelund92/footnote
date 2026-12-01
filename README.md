@@ -89,11 +89,7 @@ use, and it will change before 1.0.
   in the cloud needs Footnote at an address on the internet.
 - In the demo, Ask answers on scripted models. Started with a model key, it answers on a real
   model, which costs money and sends the context it reads to that provider.
-- Asked each of 30 held-back questions three times on Claude Haiku 5.5, Ask fully answered 10 in
-  all three tries (46% of the tries) and kept every promise in 21. This was measured live on the
-  demo on 1 December 2026, on the code #604 merged, and graded by code with a yardstick
-  that agrees with a careful reader on 113 of 136 open answers read by hand, where the earlier
-  one agreed on 88 ([how Ask is measured](docs/evaluations.md#the-yardstick-measured)).
+- Asked each of 30 held-back questions three times on Claude Haiku 5.5, Ask fully answered 10 in all three tries (46% of the tries) and kept every promise in 21, by the yardstick of 1 December 2026. The earlier yardstick graded the same replies 10 (42%) and 25. The replies are the same, so the difference is in the grading, not in Ask: the new yardstick also fails visible defects (a hole, a doubled name, a stray line, a line in another language) and asks the demo week's counts. This was measured live on the demo on 1 December 2026, on the code #604 merged, and graded by code. The new yardstick agrees with 113 of 136 answers an AI scout labelled by hand, where the earlier one agreed with 88; the owner is spot-checking those labels ([how Ask is measured](docs/evaluations.md#the-yardstick-measured)).
 - There is no measured figure yet for how much better an agent answers with Footnote.
 - Nobody has run it on a named cloud host yet.
 - The demo's sign-in lets anyone be the admin, so keep it off the internet.
