@@ -109,8 +109,8 @@ describe('a folder of batches', () => {
   it('holds no cap on all batches together, only on each', async () => {
     const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
     const path = folder('many', {
-      '2026-12-01.yaml': batch(...ids('a', 150)),
-      '2026-12-02.yaml': batch(...ids('b', 150)),
+      '2026-12-01.yaml': batch(...ids('first-', 150)),
+      '2026-12-02.yaml': batch(...ids('second-', 150)),
     })
     const read = await readQuestions(path)
     if (!('source' in read)) throw new Error(read.problems.join('\n'))
