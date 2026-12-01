@@ -43,7 +43,7 @@ The rest waits in closed rows, each with a few words on what it holds:
 - **Where it comes from**: its domain and tool, with Open in source, and the source's name for it.
 - **History**: every change, with Restore for a term.
 
-Its quick view, the panel that opens beside Context, Ask and the Inbox, shows the same in the panel's width, with Back to where you were. Under the rows, **Try it with a question** asks about it in Ask.
+Its quick view, the panel that opens beside Context, Ask and the Inbox, shows the same in the panel's width, with Back to where you were. Under the rows, **Try it with a question** asks about it in Ask, with a Back link to the item. It leaves the search on the list behind the panel as it was.
 
 ## Values of a dimension
 

@@ -96,4 +96,10 @@ describe('opening a panel, against the router', () => {
     dock.askInDock('What is this?')
     expect(calls[0]).toEqual({ href: 'ask', state: undefined })
   })
+
+  it("gives Ask opened by an item's Try it a trail back to the item", async () => {
+    const dock = await load()
+    dock.askInDock('What should I know about Orders?', { trail: true })
+    expect(calls[0]).toEqual({ href: 'ask', state: { dockFrom: 'context.itm_a', dockAt: 3 } })
+  })
 })
