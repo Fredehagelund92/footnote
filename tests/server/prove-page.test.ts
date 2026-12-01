@@ -123,9 +123,9 @@ describe('the page', () => {
       product: 'Footnote',
       ...look,
     })
-    expect(hostile).not.toContain('<script>alert(2)')
+    expect(hostile.toLowerCase()).not.toContain('<script>alert(2)')
     // One script, the page's own, which reads the run from the page.
-    expect(hostile.match(/<script>/g)).toHaveLength(1)
+    expect(hostile.toLowerCase().split('<script').length - 1).toBe(1)
   })
 
   it("gives anyone's own questions no rule, only what more questions could do", () => {
