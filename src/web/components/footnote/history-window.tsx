@@ -47,6 +47,7 @@ import {
 } from '@/model/history'
 import type { FieldSide } from '@/model/review'
 import { whenLabel } from '@/model/validity'
+import '@/components/footnote/history-window.css'
 
 // A version of an item as agents read it, the way Notion shows a page's history: a window over the
 // page with the whole item drawn by the page's own parts on the left and the versions on the right,
@@ -99,11 +100,7 @@ function Changed({ before, after }: { before?: string; after: string }) {
 }
 
 /** A line of the item a version changed: barred at its left edge, beside the words. */
-const barred = (changed: boolean) =>
-  cn(
-    changed &&
-      'relative before:absolute before:inset-y-0.5 before:-left-3 before:w-0.75 before:rounded-xs before:bg-mark-add-line',
-  )
+const barred = (changed: boolean) => cn(changed && 'history-changed')
 
 type Block = { shape: 'p' | 'li' | 'quote'; text: string }
 
@@ -558,9 +555,7 @@ export default function HistoryWindow({
         finalFocus={returnTo}
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0',
-          phone
-            ? 'top-0 left-0 h-dvh max-w-none translate-x-0 translate-y-0 rounded-none ring-0 sm:max-w-none'
-            : 'h-screen-inset w-history-window max-w-none sm:max-w-none',
+          phone ? 'history-window-phone' : 'history-window',
         )}
       >
         {phone ? (
@@ -584,7 +579,7 @@ export default function HistoryWindow({
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-6">
               {body}
               {(restore || undo) && (
-                <div className="mt-5 flex flex-col gap-2">
+                <div className="mt-4 flex flex-col gap-2">
                   {restore}
                   {undo}
                 </div>
@@ -613,7 +608,7 @@ export default function HistoryWindow({
           </>
         ) : (
           <>
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b py-3.5 pr-3.5 pl-6">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b py-3.5 pr-3 pl-6">
               <div className="flex min-w-0 flex-col gap-0.5">
                 {title}
                 {who}
@@ -633,10 +628,10 @@ export default function HistoryWindow({
               </div>
             </div>
             <div className="flex min-h-0 flex-1">
-              <div className="min-w-0 flex-1 overflow-y-auto px-8 pt-6 pb-8">{body}</div>
+              <div className="min-w-0 flex-1 overflow-y-auto px-6 pt-6 pb-8">{body}</div>
               <nav
                 aria-label="Versions"
-                className="w-history-list shrink-0 overflow-y-auto border-l bg-band px-2.5 pt-3.5 pb-4"
+                className="history-versions shrink-0 overflow-y-auto border-l bg-band px-2.5 pt-3.5 pb-4"
               >
                 <h3 className="px-2 pb-1 text-sm font-semibold">Versions</h3>
                 {/* Up and Down move through the versions, Home and End to the newest and the first. */}
@@ -651,7 +646,7 @@ export default function HistoryWindow({
                       {e.kind === 'quiet' ? (
                         <li
                           className={cn(
-                            'mx-2 py-0.75 text-xs text-muted-foreground',
+                            'mx-2 py-1 text-xs text-muted-foreground',
                             quietLine(e.rows).caution && 'text-caution',
                           )}
                         >
@@ -711,7 +706,7 @@ function VersionRow({
       aria-current={current || undefined}
       data-current={current || undefined}
       onClick={onSelect}
-      className="flex w-full flex-col rounded-md border border-transparent px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-current:border-primary/35 data-current:bg-primary/9"
+      className="history-version flex w-full flex-col rounded-md border border-transparent px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="flex items-center justify-between gap-2 font-semibold">
         {/* Read out as "Version 4, 20 Sept": the eye has the number at the end. */}

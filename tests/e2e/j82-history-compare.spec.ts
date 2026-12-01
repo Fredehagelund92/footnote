@@ -25,8 +25,8 @@ async function axe(page: Page) {
 async function historyRows(page: Page) {
   const fold = page.getByRole('button', { name: /^\d+ changes?/ })
   const rows = page.getByRole('region', { name: /\w+ \d{4}$/ }).getByRole('button')
-  await expect(fold.or(rows.first())).toBeVisible()
-  if (await fold.count()) await fold.click()
+  await expect(fold.or(rows.first()).first()).toBeVisible()
+  if (await fold.and(page.locator('[aria-expanded="false"]')).count()) await fold.click()
   return rows
 }
 

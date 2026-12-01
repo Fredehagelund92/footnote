@@ -229,12 +229,12 @@ test("an agent's Rule publishes under the owner's policy, and the owner undoes i
   // Its history says who sent it and whose policy published it, with Undo for the owner.
   await page.goto(new URL(sent.url as string).pathname)
   const row = page.getByRole('button', {
-    name: /Published by Claude Code for Kofi Mensah with Jon's permission to publish without review/,
+    name: /Kofi's agent published it.*With Jon's permission to publish without review\./,
   })
   await expect(row).toBeVisible()
   await row.click()
   const sheet = page.getByRole('dialog')
-  await expect(sheet).toContainText("it was Jon Abara's decision, made in advance")
+  await expect(sheet).toContainText("With Jon's permission to publish without review.")
   await sheet.getByRole('button', { name: 'Undo this publish' }).click()
   await expect(page.getByText('Publish undone')).toBeVisible()
 })

@@ -32,6 +32,7 @@ import {
 } from '@/model/history'
 import { useShowMore } from '@/hooks/use-show-more'
 import { publishedUnderLine } from '@/lib/policies'
+import '@/components/footnote/version-history.css'
 
 // A history that stays small however long it gets. Up to five changes are the rail itself, under
 // the heading. A longer one is a closed row (the faces of who changed it, how many changes, the
@@ -95,7 +96,7 @@ function Row({
             />
           }
         >
-          <PersonAvatar name={face} size={20} className="shrink-0 ring-3 ring-background" />
+          <PersonAvatar name={face} size={20} className="shrink-0 ring-2 ring-background" />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-baseline justify-between gap-2">
               <span className="min-w-0">
@@ -260,14 +261,14 @@ export function VersionHistory({
             {shown.length > 1 && (
               <span
                 aria-hidden
-                className="absolute inset-y-4 left-4 w-px -translate-x-1/2 bg-border"
+                className="absolute top-3 bottom-0 left-3 w-px -translate-x-1/2 bg-border"
               />
             )}
             {months.map((m) => (
               <section key={m.month} aria-label={m.month} className="relative">
                 {/* A month is named only where the rows span more than one. */}
                 {months.length > 1 && (
-                  <h3 className="pt-2 pb-1 pl-9.5 text-xs text-muted-foreground">{m.month}</h3>
+                  <h3 className="pt-2 pb-1 pl-9 text-xs text-muted-foreground">{m.month}</h3>
                 )}
                 <ol className="flex flex-col">
                   {m.rows.map((v) => {
@@ -322,7 +323,7 @@ export function VersionHistory({
         </React.Suspense>
       )}
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
-        <SheetContent side="right" className="w-history-panel gap-0 overflow-y-auto p-0">
+        <SheetContent side="right" className="history-panel gap-0 overflow-y-auto p-0">
           {viewing && (
             <>
               <SheetHeader className="border-b">

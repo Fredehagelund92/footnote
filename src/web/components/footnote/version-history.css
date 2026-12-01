@@ -1,0 +1,9 @@
+/*
+  The History sheet of a definition (version-history.tsx). Loaded with the history, never on the
+  first load, so the app's one stylesheet does not grow. It sits over the sheet's own utilities, so
+  its width wins.
+*/
+
+.history-panel {
+  width: min(32rem, 100vw);
+}

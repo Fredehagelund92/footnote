@@ -1,0 +1,47 @@
+/*
+  The History window (history-window.tsx). Loaded with the window, never on the first load, so the
+  app's one stylesheet does not grow. It sits over the dialog's own utilities, so what it sets here
+  wins: the size of the window, the bar beside a changed line and the version that is open.
+*/
+
+.history-window {
+  width: min(72rem, 100vw - 2rem);
+  max-width: none;
+  height: calc(100svh - 2rem);
+}
+
+/* A phone: the whole screen, not inset. */
+.history-window-phone {
+  top: 0;
+  left: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  translate: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.history-versions {
+  width: 15.5rem; /* 248 px: the versions beside a version */
+}
+
+/* A line of the item a version changed: barred at its left edge, beside the words. */
+.history-changed {
+  position: relative;
+}
+
+.history-changed::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.125rem;
+  left: -0.75rem;
+  width: 0.1875rem;
+  border-radius: 4px;
+  background-color: var(--mark-add-line);
+}
+
+.history-version[data-current] {
+  border-color: color-mix(in oklab, var(--primary) 35%, transparent);
+  background-color: color-mix(in oklab, var(--primary) 9%, transparent);
+}
