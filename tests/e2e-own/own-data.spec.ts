@@ -518,8 +518,14 @@ test('from an own semantic manifest to a Checked answer', async ({ page }) => {
   expect(JSON.stringify(reply)).toContain(
     '"source":{"url":null,"said_by":"Payments team, in the incident call","note":"No link to open: said_by is who or what says so."}',
   )
-  await page.goto('/inbox')
-  await expect(page.getByText(/ of 4 done$/)).toHaveCount(0)
+  // The agent's request is recorded a moment after its reply, so the Inbox is read again until it
+  // has the agent's step; and the Inbox itself must have drawn before its checklist can be absent.
+  await expect(async () => {
+    await page.goto('/inbox')
+    await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Needs you' })).toBeVisible()
+    await expect(page.getByText(/ of 4 done$/)).toHaveCount(0, { timeout: 1_000 })
+  }).toPass()
 
   // After the checklist, the Inbox keeps a Next card until five items are published: three are.
   const next = page.getByRole('region', { name: 'Next: write down what agents will ask about' })

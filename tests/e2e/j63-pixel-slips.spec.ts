@@ -37,13 +37,16 @@ test.describe('at 1440 px', () => {
 
   test('the Inbox title starts at the same x as every other page title', async ({ page }) => {
     await go(page, '/observability')
-    const overview = await page
+    const overviewTitle = page
       .locator('[data-slot=page-scroll]')
       .getByRole('heading', { name: 'Overview', exact: true })
-      .boundingBox()
+    await expect(overviewTitle).toBeVisible()
+    const overview = await overviewTitle.boundingBox()
 
     await go(page, '/inbox')
-    const needsYou = await page.getByText('Needs you', { exact: true }).first().boundingBox()
+    const needsYouTitle = page.getByText('Needs you', { exact: true }).first()
+    await expect(needsYouTitle).toBeVisible()
+    const needsYou = await needsYouTitle.boundingBox()
 
     expect(needsYou?.x).toBe(overview?.x)
   })
