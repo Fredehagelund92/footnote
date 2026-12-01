@@ -104,7 +104,7 @@ not a way to run Footnote for your own team.
 
 ## How you leave
 
-![The service runs on machines you choose. It sends nothing about how it is used, and the code is under Apache-2.0. Three things leave with you. What agents read: Export context, one JSON file, or chosen items as Markdown or CSV. What happened: the history log's Export, every change, who made it and when, as JSON Lines. Everything: a database backup, with every earlier version of each item.](images/docs/how-you-leave-light.svg)
+![The service runs on machines you choose. It sends nothing about how it is used, and the code is under Apache-2.0. Three things leave with you. What agents read: Export context, one JSON file of all that is published. What happened: the history log's Export, every change, who made it and when, as JSON Lines. Everything: a database backup, with every earlier version of each item.](images/docs/how-you-leave-light.svg)
 
 Wherever it runs, it runs on machines you choose, and what people wrote can leave with you:
 

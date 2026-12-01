@@ -10,7 +10,7 @@ Context is not there to patch a model that is unclear. If a note only explains w
 
 ## Ask where it belongs
 
-![Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from 4 August 2026.](images/docs/context-or-model-light.svg)
+![Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from August 2026.](images/docs/context-or-model-light.svg)
 
 What a metric means belongs in its definition, in your semantic layer, such as Cube or dbt, where every tool and agent reads the fix. What one table or column holds belongs in your data model. What happened to a number, when and where, belongs in a context item.
 

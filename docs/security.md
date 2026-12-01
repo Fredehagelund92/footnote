@@ -24,7 +24,7 @@ The scans run on every pull request, on `main` and every night, whatever changed
 - **To the tools you connect.** A connector reaches only the hosts it declares, over https, and only reads: nothing is written back to the tool. See [Connector security](connectors/security.md).
 - **To a page someone links.** Draft from text opens a public https page a person pastes, on port 443, as one anonymous request: no cookie, no sign-in. It never opens a private address, a sign-in page or a link that carries a key, and keeps only the link and one sentence. See [Links people paste](run-in-production.md#links-people-paste).
 - **To your sign-in provider.** With company sign-in, the service talks to your OpenID Connect provider to sign people in. See [Set up company sign-in](company-sign-in.md).
-- **To an agent's own address.** An agent that signs in with a client ID metadata document has that document read once, over https from a public address, at most 5 KB, with no redirects.
+- **To an agent's own address.** An agent that signs in with a client ID metadata document has that document read each time the agent starts a sign-in, over https from a public address, at most 5 KB, with no redirects.
 - **To agents.** An agent reads only published context: a person's agent only what that person may read, and an access key only what everyone may read. See [Connect an agent by hand](reference/connect-by-hand.md#sign-in-as-yourself).
 
 ## Report a problem

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 460" width="480" height="460" role="img" aria-labelledby="title desc">
   <title id="title">Context or model</title>
-  <desc id="desc">Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from 4 August 2026.</desc>
+  <desc id="desc">Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from August 2026.</desc>
   <style>
     .bg { fill: #ffffff; }
     .box { fill: #f4f5f6; stroke: #d3d4d5; stroke-width: 1.5; }

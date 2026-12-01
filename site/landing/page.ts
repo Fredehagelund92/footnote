@@ -530,7 +530,7 @@ function copy() {
       if (said) said.textContent = ''
       navigator.clipboard.writeText(words).then(
         () => tell('Copied', 'Copied the prompt.'),
-        () => tell(label ?? '', 'Could not copy. Select the prompt and copy it.'),
+        () => tell('Select it and copy', 'Could not copy. Select the prompt and copy it.'),
       )
     })
   }

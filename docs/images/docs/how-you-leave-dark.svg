@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 514" width="440" height="514" role="img" aria-labelledby="title desc">
   <title id="title">How you leave</title>
-  <desc id="desc">The service runs on machines you choose. It sends nothing about how it is used, and the code is under Apache-2.0. Three things leave with you. What agents read: Export context, one JSON file, or chosen items as Markdown or CSV. What happened: the history log&#x27;s Export, every change, who made it and when, as JSON Lines. Everything: a database backup, with every earlier version of each item.</desc>
+  <desc id="desc">The service runs on machines you choose. It sends nothing about how it is used, and the code is under Apache-2.0. Three things leave with you. What agents read: Export context, one JSON file of all that is published. What happened: the history log&#x27;s Export, every change, who made it and when, as JSON Lines. Everything: a database backup, with every earlier version of each item.</desc>
   <style>
     .bg { fill: #0f1011; }
     .box { fill: #151617; stroke: #2e2f31; stroke-width: 1.5; }
@@ -28,8 +28,8 @@
 <rect class="box" x="72" y="134" width="352" height="112" rx="10"/>
 <text class="l" x="88" y="160">What agents read</text>
 <text class="t" x="88" y="186">Export context</text>
-<text class="s" x="88" y="211">One JSON file, or chosen items</text>
-<text class="s" x="88" y="232">as Markdown or CSV</text>
+<text class="s" x="88" y="211">One JSON file of all that</text>
+<text class="s" x="88" y="232">is published</text>
 <path class="line" d="M40 190.0 L61 190.0"/>
 <path class="head" d="M70 190.0 L61 185.0 L61 195.0 Z"/>
 <rect class="box" x="72" y="260" width="352" height="112" rx="10"/>

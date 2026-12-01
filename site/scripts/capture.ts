@@ -482,7 +482,9 @@ async function takeDemoStrip() {
       await page.waitForTimeout(1200)
       // The question, its answer line, and the answer's first item, or its one sentence.
       const words = turn.locator('[data-answer-words] > *')
-      const last = words.nth(Math.min(1, (await words.count()) - 1))
+      const count = await words.count()
+      if (count === 0) throw new Error(`The answer to the question ${name} has no children to take`)
+      const last = words.nth(Math.min(1, count - 1))
       shots.push(
         await page.screenshot({
           // Less room below and above, so the next part of the answer and the header stay out.
@@ -514,7 +516,6 @@ ${shots
     await page.evaluate(() => document.fonts.ready)
     const name = `try-the-demo-${colorScheme}.webp`
     await sharp(await page.screenshot({ fullPage: true }))
-      .resize({ width: 1440, withoutEnlargement: true })
       .webp({ quality: 82 })
       .toFile(join(docsOut, name))
     console.log('took', name)

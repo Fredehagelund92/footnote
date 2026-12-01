@@ -80,7 +80,7 @@ export type DocPicture = {
   dark: string
   width?: number
   height?: number
-  /** At most how wide it is drawn, in CSS pixels: a screen, taken at twice the pixels, at half. */
+  /** At most how wide it is drawn, in CSS pixels: a screen, taken at twice the pixels, at half, and a diagram as wide as it was drawn (scripts/picture-size.ts). */
   drawnWidth?: number
 }
 
