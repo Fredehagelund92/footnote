@@ -59,6 +59,16 @@ async function asked(metric: string, calls: number, edition: string) {
     [`test|${metric}`, [metric]],
   )
   const topic = rows[0]!.id
+  // Deliveries are partitioned from the current month on; on the 1st, before noon UTC, yesterday at noon is last month's.
+  await client.query(
+    `do $$ declare m date := date_trunc('month', date_trunc('day', now(), 'UTC') - interval '12 hours')::date;
+       part text := 'deliveries_' || to_char(m, 'YYYY_MM');
+     begin
+       if to_regclass(part) is null then
+         execute format('create table %I partition of deliveries for values from (%L) to (%L)', part, m::timestamp at time zone 'UTC', (m + interval '1 month')::timestamp at time zone 'UTC');
+       end if;
+     end $$`,
+  )
   for (let i = 0; i < calls; i++)
     await client.query(
       `insert into deliveries (delivered_hour,client_label,caller,edition_seq,overlay_seq,tool_schema_digest,topic_id,scope,status,answer_state,delivered)
