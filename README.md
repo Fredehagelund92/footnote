@@ -82,7 +82,8 @@ It runs on your computer with invented data and calls no AI service. `docker com
 the images from the code you cloned, so you get what this page describes. Ctrl+C stops it.
 
 [Try the demo][try-the-demo] has the rest, such as connecting Claude Code to the demo, and
-[Use your own data][own-data] runs it on your own semantic layer.
+[Use your own data][own-data] runs it on your own semantic layer. To change Footnote's code, run
+it from a clone instead, as [Run it locally][run-locally] says.
 
 ## What is true today
 
@@ -107,6 +108,7 @@ use, and it will change before 1.0.
 The [Footnote docs][docs] cover everything technical:
 
 - [Try the demo][try-the-demo]: the quick start, from a clone to a checked answer and Claude Code.
+- [Run it locally][run-locally]: with Docker, or from a clone, and how to check that it is ready.
 - [Set up your workspace][set-up]: from an empty Footnote to a first checked answer.
 - [Connect an agent][connect-an-agent]: Claude Code and other agents, over MCP. The
   [Agent tools][reference] has the tools.
@@ -114,6 +116,7 @@ The [Footnote docs][docs] cover everything technical:
 - [Choose a model provider][model-providers]: the model behind Ask and the answer tests.
 - [Back up, restore and upgrade][backups]: keep what people wrote, and [where to run it][where-to-run].
 - [Service settings][configuration]: every setting the service reads.
+- [The footnote command][cli]: every command, with an example and its exit status.
 
 ## Contributing
 
@@ -130,6 +133,7 @@ Footnote is under the [Apache License 2.0](LICENSE). You keep the copyright in y
 
 [docs]: https://getfootnote.vercel.app/docs/
 [try-the-demo]: https://getfootnote.vercel.app/docs/try-the-demo/
+[run-locally]: https://getfootnote.vercel.app/docs/run-locally/
 [set-up]: https://getfootnote.vercel.app/docs/set-up-your-workspace/
 [connect-an-agent]: https://getfootnote.vercel.app/docs/connect-an-agent/
 [reference]: https://getfootnote.vercel.app/docs/tools/
@@ -141,3 +145,4 @@ Footnote is under the [Apache License 2.0](LICENSE). You keep the copyright in y
 [where-to-run]: https://getfootnote.vercel.app/docs/where-to-run/
 [configuration]: https://getfootnote.vercel.app/docs/configuration/
 [prove]: https://getfootnote.vercel.app/docs/prove/
+[cli]: https://getfootnote.vercel.app/docs/reference/cli/

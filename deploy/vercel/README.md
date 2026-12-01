@@ -1,12 +1,6 @@
----
-title: Vercel and Neon
-line: The web app as static files, the service as one function, and PostgreSQL 18 on Neon.
-group: Run the service
-order: 4
-reviewed: 2026-11-29
----
+# The maintainers' demo on Vercel and Neon
 
-Run the demo as a Vercel project with its database on Neon. To run it for your own team, see [Where to run Footnote](where-to-run.md) instead.
+The project's maintainers run a hosted copy of the demo as a Vercel project, with its database on Neon. This page is their notes on how it is set up, kept beside the files it uses (`vercel.json`, `api/footnote.js` and the scripts it names). It is not a way to run Footnote for your own team, and it is not on the docs site: see [Where to run Footnote](../../docs/where-to-run.md) instead.
 
 > **Keep it behind a login.** This is a hosted trial, not a public demo. Anyone who can open the deployment can pick any person, an admin included, and change settings. Keep it behind [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication), so only your team gets in.
 
@@ -135,18 +129,18 @@ The demo's story is told relative to the day it was seeded, and its partitions r
 
 Set these as the project's environment variables in Vercel. A key or password goes in only there.
 
-| Setting                        | Value                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                 | `context_layer_api` on Neon's **pooled** address, with `?sslmode=require`                                          |
-| `DATABASE_URL_SERVE`           | `context_layer_serve` with its own password, on the pooled address                                                 |
-| `FOOTNOTE_WEB_ORIGINS`         | The deployment's address, such as `https://footnote-demo.vercel.app`. A preview address needs its own value        |
-| `MCP_RESOURCE_URL`             | `https://<the same address>/mcp`, the address agents connect to                                                    |
-| `FOOTNOTE_OAUTH_SIGNING_KEY`   | The login server's key, for [agents](#agents). Without it, agents cannot connect                                   |
-| `NODE_ENV` and `FOOTNOTE_AUTH` | `development` and `demo` for the people picker. Or production with [company sign-in](company-sign-in.md)           |
-| `MODELS`                       | `live` for Ask's own words from a real model. Start-up refuses until each role's provider has its key              |
-| `VERCEL_AI_GATEWAY_API_KEY`    | The key of the AI Gateway, with a budget on that key. Ask still answers without the model when the budget is spent |
-| `FOOTNOTE_FIXED_TODAY`         | The day the snapshot was taken, so the demo's today stays its own. Refused in production                           |
-| `LOG_LEVEL`                    | `info` unless set                                                                                                  |
+| Setting                        | Value                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | `context_layer_api` on Neon's **pooled** address, with `?sslmode=require`                                           |
+| `DATABASE_URL_SERVE`           | `context_layer_serve` with its own password, on the pooled address                                                  |
+| `FOOTNOTE_WEB_ORIGINS`         | The deployment's address, such as `https://footnote-demo.vercel.app`. A preview address needs its own value         |
+| `MCP_RESOURCE_URL`             | `https://<the same address>/mcp`, the address agents connect to                                                     |
+| `FOOTNOTE_OAUTH_SIGNING_KEY`   | The login server's key, for [agents](#agents). Without it, agents cannot connect                                    |
+| `NODE_ENV` and `FOOTNOTE_AUTH` | `development` and `demo` for the people picker. Or production with [company sign-in](../../docs/company-sign-in.md) |
+| `MODELS`                       | `live` for Ask's own words from a real model. Start-up refuses until each role's provider has its key               |
+| `VERCEL_AI_GATEWAY_API_KEY`    | The key of the AI Gateway, with a budget on that key. Ask still answers without the model when the budget is spent  |
+| `FOOTNOTE_FIXED_TODAY`         | The day the snapshot was taken, so the demo's today stays its own. Refused in production                            |
+| `LOG_LEVEL`                    | `info` unless set                                                                                                   |
 
 The function sets `FOOTNOTE_TRUSTED_PROXIES=vercel` unless you do, and keeps its own files in `/tmp`.
 
@@ -190,10 +184,23 @@ After every deploy, check the demo as a visitor finds it, from a checkout of the
 VERCEL_AUTOMATION_BYPASS_SECRET='<the bypass secret>' npm run footnote -- check https://<address>
 ```
 
-It signs in as Ravi Kapoor, asks the README's question and needs Checked with the customs rule first, then needs `/mcp` to ask an agent to sign in at this address. It ends with `Footnote is ready: open https://<address>`, or names the step that failed and exits with 1 ([Check that it is ready](administration.md#check-that-it-is-ready)).
+It signs in as Ravi Kapoor, asks the README's question and needs Checked with the customs rule first, then needs `/mcp` to ask an agent to sign in at this address. It ends with `Footnote is ready: open https://<address>`, or names the step that failed and exits with 1 ([Check that it is ready](../../docs/reference/cli.md#footnote-check)).
 
 The secret is the Protection Bypass for Automation one ([Vercel Authentication stops agents](#vercel-authentication-stops-agents)); it is sent with every request and never printed. Leave it out when Vercel Authentication is off.
 
 The first request after a quiet spell waits for Neon to wake, so the first step can take seconds.
 
 To see Ask's words arrive a sentence at a time, sign in as a person and ask a question about a metric.
+
+## How it is built
+
+- The function is `api/footnote.js`, which loads `dist/vercel/footnote.mjs`, built from `src/server/vercel.ts` by `scripts/vercel-build.ts`. It is the same service as `src/server/main.ts`, built by the same `createService` (`src/server/service.ts`).
+- It has no outbox listener: after each change through the API it relays the outbox once, and Vercel keeps the instance up until that is done (`waitUntil`). Running a job now is refused, as the runner is not running.
+- The build always builds the web app as a production build, whatever `NODE_ENV` the project sets. The bundle is about 8 MB, carries the version and the picker's people (`FOOTNOTE_DEV_PEOPLE_FILE`, at build time), and keeps Vercel from tracing every package into the function.
+- The ignored build step, `scripts/vercel-ignore.ts`, runs before the install with nothing but Node and git, so its rule is apart in `scripts/vercel-release.ts`. It reads the version the replaced deployment runs from `VERCEL_GIT_PREVIOUS_SHA`'s `package.json`, fetching that one commit when Vercel's shallow clone lacks it, and the release tag with `git ls-remote`.
+- `vercel.json` carries the web image's security headers (`docker/security-headers.conf`; a test keeps the two the same). Vercel adds HSTS itself.
+- `take` makes the roles when they are missing, and relays the demo's outbox so the inbox items are in the file. `restore` refuses a schema other than `public`, or a table, sequence, function or type in `public`, not counting what an extension made. Migrations take a session lock, which is why they need the direct address.
+- The function opens no serving pool today, as it serves no MCP server. The default for `DATABASE_URL_SERVE` is `DATABASE_URL` with the user changed and the password dropped. Every statement runs inside a transaction, and every setting is local to its transaction, which the pooler supports. The pool is handed to Vercel with `attachDatabasePool`.
+- Ask's words as server-sent events still have to be seen on a real deployment.
+- `npm run db:snapshot` refuses a runtime role that is a superuser, bypasses row security, may create roles or databases, or belongs to another role. `neon_superuser` may create roles and databases and bypass row security. `take` drops its scratch database when done, and `restore` applies the grants.
+- Without the bundle, Vercel would trace every package into the function, over the 250 MB limit.

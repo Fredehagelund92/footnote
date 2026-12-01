@@ -8,7 +8,7 @@ import { readDevPeople } from '../src/server/modules/auth/index.ts'
 import { inlineScriptHashes } from './web-csp.ts'
 
 /*
-  Builds Footnote for Vercel (vercel.json, docs/vercel.md): `npm run build:vercel`.
+  Builds Footnote for Vercel (vercel.json, deploy/vercel/README.md): `npm run build:vercel`.
 
   1. The web app in http mode into dist/web, which Vercel serves as static files.
   2. Checks that vercel.json lets exactly the built page's inline scripts run.

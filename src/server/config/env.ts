@@ -153,7 +153,7 @@ const envSchema = z
     // The proxies in front of this service whose X-Forwarded-For and X-Forwarded-Proto it believes:
     // addresses, ranges (10.0.0.0/8) or loopback, linklocal and uniquelocal, comma-separated.
     // `vercel` alone believes the one hop in front, whatever its address: Vercel's edge, which
-    // writes X-Forwarded-For itself and drops what the caller sent (docs/vercel.md). Unset
+    // writes X-Forwarded-For itself and drops what the caller sent (deploy/vercel/README.md). Unset
     // believes none, and a caller's address is the connection's peer.
     FOOTNOTE_TRUSTED_PROXIES: z
       .string()

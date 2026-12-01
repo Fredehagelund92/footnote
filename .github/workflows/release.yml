@@ -385,7 +385,7 @@ jobs:
     # Vercel builds the demo only for a release (vercel.json, scripts/vercel-ignore.ts): every push
     # and pull request is skipped, and a tag starts no build there. So once the release exists this
     # asks Vercel to build main, which then runs the release's version. The hook is a secret a
-    # maintainer adds once (docs/vercel.md, "Build"); without it the next push to main does the
+    # maintainer adds once (deploy/vercel/README.md, "Build"); without it the next push to main does the
     # same.
     name: App on Vercel
     needs: release

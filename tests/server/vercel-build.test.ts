@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { bundleService, cspProblem } from '../../scripts/vercel-build.ts'
 import { footnoteVersion } from '../../src/server/version.ts'
 
-/** Footnote on Vercel (vercel.json, scripts/vercel-build.ts, docs/vercel.md), without deploying it. */
+/** Footnote on Vercel (vercel.json, scripts/vercel-build.ts, deploy/vercel/README.md), without deploying it. */
 
 const read = (path: string) => readFile(new URL(`../../${path}`, import.meta.url), 'utf8')
 const sha = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`

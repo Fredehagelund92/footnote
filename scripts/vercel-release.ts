@@ -1,5 +1,5 @@
 /*
-  When the demo on Vercel builds (vercel.json, docs/vercel.md): only for a release. Pure, so the
+  When the demo on Vercel builds (vercel.json, deploy/vercel/README.md): only for a release. Pure, so the
   tests can reach every rule; scripts/vercel-ignore.ts runs it. No imports: the ignored build step
   runs before the install.
 */

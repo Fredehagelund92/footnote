@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { appShouldBuild } from '../../scripts/vercel-release.ts'
 
-/** When the demo on Vercel builds (vercel.json, scripts/vercel-ignore.ts, docs/vercel.md). */
+/** When the demo on Vercel builds (vercel.json, scripts/vercel-ignore.ts, deploy/vercel/README.md). */
 
 const release = {
   production: true,

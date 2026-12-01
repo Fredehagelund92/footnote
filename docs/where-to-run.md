@@ -1,22 +1,22 @@
 ---
 title: Where to run
-line: Docker Compose, a cloud host or container platform, or Vercel for the demo, and what each one asks of you.
+line: Docker Compose on one computer, or a cloud host or container platform for your team, and what each one asks of you.
 group: Run the service
 order: 1
-reviewed: 2026-11-05
+reviewed: 2026-12-01
 ---
 
-Footnote has three parts: the service, the web app and a PostgreSQL 18 database. There are three ways to
+Footnote has three parts: the service, the web app and a PostgreSQL 18 database. There are two ways to
 run them. Docker Compose is the default, and [Try the demo](try-the-demo.md) uses it.
-To run Footnote for your own team, run the same images on a host you choose. Vercel with Neon is only
-for the demo.
+To run Footnote for your own team, run the same images on a host you choose. To run it from a clone
+without Docker, as people who change Footnote do, see [Run it locally](run-locally.md).
 
-|                          | Docker Compose                                                  | A cloud host or container platform                                                  | Vercel with Neon                                                        |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| What it is for           | Trying Footnote on one computer                                 | Running Footnote for your own team, on AWS, Railway, Fly or another host            | The demo, and nothing else                                              |
-| What you run             | `docker compose up`: PostgreSQL 18, the service and the web app | The service image, the web image and a managed PostgreSQL 18, behind an https proxy | A Vercel project with the service as a function, and a database on Neon |
-| What you manage yourself | The computer, Docker, and the backups                           | The database, the https proxy, the keys, sign-in, backups and upgrades              | The demo's snapshot, its roles and its settings                         |
-| What has been tested     | CI starts it with the demo                                      | CI boots the images in production mode. No named host has been tested               | Tests build the function and call it, without deploying it              |
+|                          | Docker Compose                                                  | A cloud host or container platform                                                  |
+| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| What it is for           | Trying Footnote on one computer                                 | Running Footnote for your own team, on AWS, Railway, Fly or another host            |
+| What you run             | `docker compose up`: PostgreSQL 18, the service and the web app | The service image, the web image and a managed PostgreSQL 18, behind an https proxy |
+| What you manage yourself | The computer, Docker, and the backups                           | The database, the https proxy, the keys, sign-in, backups and upgrades              |
+| What has been tested     | CI starts it with the demo                                      | CI boots the images in production mode. No named host has been tested               |
 
 ## Docker Compose
 
@@ -90,19 +90,6 @@ keeps a folder between restarts, and ends https in front of them.
 [the database guide](../db/README.md) says how to set up the roles, and
 [Set up company sign-in](company-sign-in.md) has every sign-in setting.
 
-### The service image on Vercel (beta)
-
-The service image has run on one host so far: Vercel, as one function, with the web app beside it
-as static files and the database on Neon. It runs the demo with the people picker, not Footnote for
-a team, and needs two Vercel features in beta.
-[The service image on Vercel](../deploy/vercel-container/README.md) has the files and the steps,
-tested on Vercel only.
-
 ### The proxy in front
 
 The proxy in front of the containers is now in [Run in production](run-in-production.md#the-proxy-in-front).
-
-## Vercel with Neon
-
-This runs Footnote's demo only. [Run the demo on Vercel and Neon](vercel.md) has the whole setup. It is
-not a way to run Footnote for your own team.

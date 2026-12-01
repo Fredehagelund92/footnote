@@ -9,7 +9,7 @@ import { DOCS_URL } from '@domain/brand'
 import { ConnectAgent } from '@/components/connect-agent'
 
 // Connect an agent on a workspace with no address for agents: the hosted online trial
-// (docs/vercel.md), whose function serves no MCP server, or an install where an admin has not set
+// (deploy/vercel/README.md), whose function serves no MCP server, or an install where an admin has not set
 // one. One wording is true on both and links to both guides.
 
 const bindings = vi.hoisted(() => ({
