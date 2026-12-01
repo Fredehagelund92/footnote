@@ -59,7 +59,8 @@ type Delivery = {
   status?: string
   say?: string
   context?: { id: string; title: string; summary: string }[]
-  options?: { field: string; input: string; options: string[] }[]
+  /** A dates choice is the reading a person would mean, an object; every other choice is words. */
+  options?: { field: string; input: string; options: (string | { reads_as: string })[] }[]
 }
 /** read_context's reply as the scripted answer reads it: the item, and what links to and from it. */
 type Read = {
@@ -93,7 +94,12 @@ const lastDelivery = (prompt: LanguageModelV4Prompt): Delivery | null =>
 function answerFor(delivery: Delivery, linked: Read[] = []): string {
   if (delivery.status === 'need_more_detail') {
     const asks = (delivery.options ?? []).map((o) =>
-      o.options.length ? `${o.field} (${o.options.slice(0, 5).join(', ')})` : o.field,
+      o.options.length
+        ? `${o.field} (${o.options
+            .slice(0, 5)
+            .map((choice) => (typeof choice === 'string' ? choice : choice.reads_as))
+            .join(', ')})`
+        : o.field,
     )
     return `Which ${asks.join(' and ') || 'metric, value and dates'} do you mean?`
   }

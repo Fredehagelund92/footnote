@@ -364,7 +364,14 @@ describe('the command', () => {
     expect(lines).toContain(
       'Scripted model: no AI model is called and nothing is spent. The table shows that the command works, not how an agent answers. Run with --real --cap <dollars> to ask a real agent.',
     )
-    const table = lines.indexOf('') + 1
+    // First a plain line for each pair of ways: two questions cannot make a clear difference.
+    const said = lines.indexOf('') + 1
+    expect(lines.slice(said, said + 3)).toEqual([
+      'Footnote alone was right on 2 questions, one plain file alone on 0: too close to call.',
+      'Footnote alone was right on 2 questions, no context alone on 0: too close to call.',
+      'One plain file alone was right on 0 questions, no context alone on 0: too close to call.',
+    ])
+    const table = said + 4
     expect(lines.slice(table, table + 5)).toEqual([
       '                 Right reason,   Told a note that had     Said nothing is',
       '                 no wrong one    ended or was elsewhere   written when true',
@@ -372,25 +379,42 @@ describe('the command', () => {
       'One plain file   0 of 2 (0, 0)   2 of 2 (2, 2)            0 of 1 (0, 0)',
       'Footnote         2 of 2 (2, 2)   0 of 2 (0, 0)            1 of 1 (1, 1)',
     ])
-    // Question by question, under the table: two questions can show only a direction.
-    const paired = lines.indexOf('', table) + 1
-    expect(lines.slice(paired, paired + 7)).toEqual([
+    // Which rule applies: anyone's own questions get none, only whether the result is clear.
+    const rule = lines.indexOf('', table) + 1
+    expect(lines.slice(rule, rule + 2)).toEqual([
+      'Result: too close to call between Footnote and the plain file.',
+      'More questions could tell the two ways apart.',
+    ])
+    // The interval and p only with --detail.
+    expect(lines.join('\n')).not.toMatch(/interval|Exact|kappa/)
+    expect(lines.at(-1)).toMatch(
+      /^Model: mock\/scripted-answer, judged by mock\/scripted-judge\. Items: this workspace's published context\. Questions: the test file\. Spent: USD \d+\.\d\d\.$/,
+    )
+    expect(lines.join('\n')).not.toContain(canary)
+  })
+
+  it('adds the interval and the exact p of each pair with --detail', async () => {
+    const { lines, io } = output()
+    const code = await prove(
+      io,
+      { tries: 2, real: false, cap: null, detail: true },
+      fileSource(questions, 'the test file'),
+      env,
+    )
+    expect(code, lines.join('\n')).toBe(0)
+    // Under the table, question by question: two questions can show only a direction.
+    const paired = lines.indexOf(
       '                                Questions they   Right alone,   Difference,   95%          Exact',
+    )
+    expect(paired).toBeGreaterThan(0)
+    expect(lines.slice(paired + 1, paired + 7)).toEqual([
       '                                disagree on      each way       in points     interval     p',
       'Footnote and one plain file     2 of 2           2 and 0        +100          +7 to +100   0.5',
       'Footnote and no context         2 of 2           2 and 0        +100          +7 to +100   0.5',
       'One plain file and no context   0 of 2           0 and 0        0             -66 to +66   1',
       "A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them.",
-      'When the interval holds 0, these questions cannot tell the two ways apart.',
+      'A difference is clear when the exact p is under 0.05, and too close to call when it is not.',
     ])
-    // Which rule applies: anyone's own questions get none, only whether the result is clear.
-    expect(lines.slice(paired + 8, paired + 9)).toEqual([
-      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
-    ])
-    expect(lines.at(-1)).toMatch(
-      /^Model: mock\/scripted-answer, judged by mock\/scripted-judge\. Items: this workspace's published context\. Questions: the test file\. Spent: USD \d+\.\d\d\.$/,
-    )
-    expect(lines.join('\n')).not.toContain(canary)
   })
 
   it('names the notes a plain file of questions names that agents are not told', async () => {
@@ -429,15 +453,16 @@ describe('the command', () => {
       `Questions: the test batches (digest ${await proofDigest(questions)}), in 2 dated batches: 2026-11-30, 1 question (digest ${spans[0]!.digest}); 2027-01-15, 1 question (digest ${spans[1]!.digest}).`,
     )
     expect(lines[3]).toBe(`Answers: each question, answer and judge's grade is kept in ${keep}.`)
-    // Under the comparison, each batch on its own: Footnote right on both, the others on neither.
+    // Under the table, each batch on its own: Footnote right on both, the others on neither.
     const by = lines.indexOf(batchWords)
     expect(lines.slice(by - 3, by)).toEqual([
       '                   No context   One plain file   Footnote',
       'Batch 2026-11-30   0 of 1       0 of 1           1 of 1',
       'Batch 2027-01-15   0 of 1       0 of 1           1 of 1',
     ])
-    expect(lines.slice(by + 2, by + 3)).toEqual([
-      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+    expect(lines.slice(by + 2, by + 4)).toEqual([
+      'Result: too close to call between Footnote and the plain file.',
+      'More questions could tell the two ways apart.',
     ])
     expect(lines).not.toContain('By the rule set before the run, it is published as it is.')
     expect(lines).toContain(`Kept 6 answers and the judge's grades in ${keep}.`)

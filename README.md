@@ -5,7 +5,7 @@
   <img alt="Footnote" src="docs/images/footnote-lockup-light.svg" height="56">
 </picture>
 
-[Docs][docs] &nbsp;·&nbsp; [The proof](#the-proof) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [What is true today](#what-is-true-today) &nbsp;·&nbsp; [Contributing](#contributing)
+[Docs][docs] &nbsp;·&nbsp; [How it is tested](#how-footnote-is-tested) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [What is true today](#what-is-true-today) &nbsp;·&nbsp; [Contributing](#contributing)
 
 </div>
 
@@ -17,26 +17,34 @@ footnote that says who checked it and when.
   <img alt="Footnote's Ask on the demo data. Asked why orders in Norway dropped in August, it answers Checked: online sales to Norway stopped on 4 August 2026 under a new customs rule. The panel beside it shows where that sentence comes from: the context item, checked by Jon Abara on 3 Oct 2026, and the customs notice it quotes." src="docs/images/answer.png" width="880">
 </p>
 
-## The proof
+## How Footnote is tested
 
-<!-- PROOF RESULT, a placeholder. After the first funded run of the invented company's proof
-     (`npm run footnote -- prove --real --cap 25 --keep db/seed/prove-answers.yaml`), the owner
-     replaces everything between this comment and the closing one with that run's tables, as the
-     command printed them, whatever they show: the model and the judge, the questions' digest,
-     each dated batch's count, and what it spent. The kept answers are committed with it. -->
+<!-- PROOF RESULT. Until the first funded run of the invented company's proof
+     (`npm run footnote -- prove --real --cap 25 --keep db/seed/prove-answers.yaml`), the third
+     paragraph says the day the result goes up: the owner writes that day in place of [date].
+     After the run, the owner replaces that paragraph with this one, whatever it shows, with the
+     three counts of "Right reason, no wrong one" the command printed, each out of the same 40,
+     and links the review page of every answer:
 
-**Not run yet.** The invented company's questions about a period and a value will be asked three
-ways through a real agent: with no context, with the same facts as one plain file, and with
-Footnote. The table goes here after the first funded run, whatever it shows.
+     With Footnote, the agent gave the right reason to **[X]** of the 40 questions. With the long
+     file, **[Y]**. With nothing, **[Z]**. -->
 
-The questions are open, in [dated batches](db/seed/prove-questions/) that anyone can add to by
-pull request, and a batch is never edited once a run may have asked it. The first batch, 40
-questions, was drafted by an agent for the maintainer, who kept them as they were, and Footnote was
-tuned by people who knew their style. So each result also counts every batch on its own: a batch
-written after a change is the fair test of that change.
+We wrote questions about an invented company, the kind a manager asks: why did orders in Norway
+drop in August? For some of them nothing is written down anywhere, and the right answer is to say
+so.
 
-[Run the proof][prove] says what the command asks, how to read the table, how to add a batch, and
-how to run it on your own context.
+We ask one AI agent every question three ways: with nothing, with all our notes pasted in as one
+long file, and with Footnote. Another AI grades each answer against the note that holds the real
+reason, and I check its grades by hand.
+
+The first result goes up on [date], whatever it shows.
+
+You don't have to trust us. The questions are open now, and every answer and every grade goes up
+with the result. Anyone can [add questions](db/seed/prove-questions/), and questions written after
+we change Footnote are the fair test of that change.
+
+You can run the same test on your own notes today, from the command line: [Run the proof][prove]
+shows how. A button to compare your own saved questions, with and without your context, is coming.
 
 <!-- END OF PROOF RESULT -->
 
@@ -90,10 +98,6 @@ use, and it will change before 1.0.
   in the cloud needs Footnote at an address on the internet.
 - In the demo, Ask answers on scripted models. Started with a model key, it answers on a real
   model, which costs money and sends the context it reads to that provider.
-- Asked each of 30 held-back questions three times on Claude Haiku 5.5, Ask fully answered 10 in
-  all three tries and kept every promise in 25. This was measured live on the demo on 1 December
-  2026, on the code of main after #601 with this change's graders, and graded by code
-  ([how Ask is measured](docs/evaluations.md#asks-evaluation-harness)).
 - There is no measured figure yet for how much better an agent answers with Footnote.
 - Nobody has run it on a named cloud host yet.
 - The demo's sign-in lets anyone be the admin, so keep it off the internet.

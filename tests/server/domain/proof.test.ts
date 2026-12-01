@@ -18,6 +18,7 @@ import {
   proofVerdict,
   resultsFromKept,
   ruleWords,
+  verdictWords,
   proofChecks,
   proofProblems,
   proofScore,
@@ -429,6 +430,10 @@ describe('the second judge and the hand check', () => {
     expect(a.kappa).toBeCloseTo(0.6, 10)
     expect(agreementWords(a, 'The first judge', 'the second')).toEqual([
       'The first judge and the second give the same score to 8 of 10 answers (80%), and the same grade to 8 of 10 checks (80%).',
+    ])
+    // Kappa only with --detail.
+    expect(agreementWords(a, 'The first judge', 'the second', true)).toEqual([
+      'The first judge and the second give the same score to 8 of 10 answers (80%), and the same grade to 8 of 10 checks (80%).',
       "Agreement beyond chance (Cohen's kappa, 1 is full, 0 is chance): 0.60.",
     ])
     // Both say right every time: they agree, but chance alone would too.
@@ -514,30 +519,69 @@ describe('the second judge and the hand check', () => {
 })
 
 describe('the rule for an unclear result', () => {
-  it('reads the first comparison: clear when its interval leaves out 0', () => {
-    expect(proofVerdict({ low: 5, high: 42 })).toBe('ahead')
-    expect(proofVerdict({ low: -40, high: -2 })).toBe('behind')
-    expect(proofVerdict({ low: -3, high: 31 })).toBe('unclear')
+  it('reads the first comparison by the exact test: clear when p is under 0.05', () => {
+    const pair = (firstOnly: number, secondOnly: number) => ({
+      firstOnly,
+      secondOnly,
+      p: exactP(firstOnly, secondOnly),
+    })
+    // The report's rule of thumb on forty questions: 14 against 4 is clear, 13 against 5 is not.
+    expect(proofVerdict(pair(14, 4))).toBe('ahead')
+    expect(proofVerdict(pair(4, 14))).toBe('behind')
+    expect(proofVerdict(pair(13, 5))).toBe('unclear')
+    // Newcombe's interval leaves out 0 at 12 against 4; the exact test does not call it.
+    expect(proofVerdict(pair(12, 4))).toBe('unclear')
+    expect(proofVerdict(pair(0, 0))).toBe('unclear')
+  })
+
+  it('says each pair of ways in one plain line', () => {
+    const line = (firstOnly: number, secondOnly: number) =>
+      verdictWords(
+        {
+          first: 'footnote',
+          second: 'file',
+          firstOnly,
+          secondOnly,
+          p: exactP(firstOnly, secondOnly),
+        },
+        'Footnote',
+      )
+    expect(line(14, 4)).toBe(
+      'Footnote alone was right on 14 questions, one plain file alone on 4: a clear difference.',
+    )
+    expect(line(1, 0)).toBe(
+      'Footnote alone was right on 1 question, one plain file alone on 0: too close to call.',
+    )
+    expect(
+      verdictWords(
+        { first: 'file', second: 'none', firstOnly: 3, secondOnly: 9, p: exactP(3, 9) },
+        'Footnote',
+      ),
+    ).toBe(
+      'One plain file alone was right on 3 questions, no context alone on 9: too close to call.',
+    )
   })
 
   it("says which rule applies, by the invented company's batches, and none for anyone's own", () => {
-    expect(ruleWords({ low: 5, high: 42 }, 1)).toEqual([
-      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
+    const clear = { firstOnly: 14, secondOnly: 4, p: exactP(14, 4) }
+    const close = { firstOnly: 10, secondOnly: 4, p: exactP(10, 4) }
+    expect(ruleWords(clear, 1, 'Footnote')).toEqual([
+      'Result: a clear difference between Footnote and the plain file.',
       'By the rule set before the run, it is published as it is.',
     ])
-    expect(ruleWords({ low: -3, high: 31 }, 1)).toEqual([
-      'Result: unclear. The interval of the first comparison holds 0.',
+    expect(ruleWords(close, 1, 'Footnote')).toEqual([
+      'Result: too close to call between Footnote and the plain file.',
       'By the rule set before the run, a second batch of about 40 questions is written after this run, and the proof runs again on both batches together.',
     ])
-    expect(ruleWords({ low: -3, high: 31 }, 2)).toEqual([
-      'Result: unclear. The interval of the first comparison holds 0.',
-      'By the rule set before the run, it is published as unclear. A batch added later tests a later change, not this result again.',
+    expect(ruleWords(close, 2, 'Footnote')).toEqual([
+      'Result: too close to call between Footnote and the plain file.',
+      'By the rule set before the run, it is published as too close to call. A batch added later tests a later change, not this result again.',
     ])
-    expect(ruleWords({ low: -40, high: -2 }, null)).toEqual([
-      'Result: clear. The interval of the first comparison leaves out 0, so these questions tell the two ways apart.',
-    ])
-    expect(ruleWords({ low: -3, high: 31 }, null)).toEqual([
-      'Result: unclear. The interval of the first comparison holds 0.',
+    expect(ruleWords({ firstOnly: 4, secondOnly: 14, p: exactP(4, 14) }, null, 'Footnote')).toEqual(
+      ['Result: a clear difference between Footnote and the plain file.'],
+    )
+    expect(ruleWords(close, null, 'Footnote')).toEqual([
+      'Result: too close to call between Footnote and the plain file.',
       'More questions could tell the two ways apart.',
     ])
   })

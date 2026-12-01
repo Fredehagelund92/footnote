@@ -81,13 +81,27 @@ describe('the tokens', () => {
 describe('the page', () => {
   const page = provePage({ run: kept(), product: 'Footnote', ...look })
 
-  it('shows the table, the comparison with its interval, each batch, the rule and the judges', () => {
+  it('says each pair first, then the table, each batch, the rule and the judges', () => {
     expect(page).toContain('<title>Footnote proof: answer by answer</title>')
     expect(page).toContain('Run on <b>30 November 2026</b>')
     expect(page).toContain('Questions digest <b class="mono">0123456789abcdef</b>')
-    // Only Footnote was right: one question it got alone, against each of the others.
+    // Only Footnote was right: one question it got alone, against each of the others, and
+    // that is said in words before the table.
+    expect(page).toContain(
+      '<div class="said"><p>Footnote alone was right on 1 question, one plain file alone on 0: too close to call.</p>',
+    )
+    expect(page.indexOf('class="said"')).toBeLessThan(page.indexOf('Right reason, no wrong one'))
+    // The interval, p and kappa are folded away for statisticians, after the judges.
+    const detail = page.indexOf('<details class="detail">')
+    expect(detail).toBeGreaterThan(page.indexOf('How far the judge can be trusted'))
     expect(page).toMatch(
       /Footnote and one plain file<\/td><td data-label="Questions they disagree on">1 of 1/,
+    )
+    expect(page.indexOf('95% interval')).toBeGreaterThan(detail)
+    // Escaped, as every word of the page is.
+    expect(page.indexOf('Cohen&#39;s kappa')).toBeGreaterThan(detail)
+    expect(page).toContain(
+      'The first judge and the second: agreement beyond chance (Cohen&#39;s kappa, 1 is full, 0 is chance)',
     )
     expect(page).toContain(
       'Batch 2026-11-30: <b>1</b> question, digest <b class="mono">fedcba9876543210</b>',
@@ -96,7 +110,7 @@ describe('the page', () => {
       /<td class="way">Batch 2026-11-30<\/td><td data-label="No context">0 of 1<\/td><td data-label="One plain file">0 of 1<\/td><td data-label="Footnote">1 of 1<\/td>/,
     )
     // One batch of the invented company's, unclear: the rule asks for a second batch.
-    expect(page).toContain('Result: unclear. The interval of the first comparison holds 0.')
+    expect(page).toContain('Result: too close to call between Footnote and the plain file.')
     expect(page).toContain('a second batch of about 40 questions is written after this run')
     expect(page).toContain(
       'The first judge and the second give the same score to 2 of 3 answers (67%)',
@@ -145,14 +159,14 @@ describe('the page', () => {
       ...look,
     })
     expect(scripted).toContain('Scripted model: no AI model answered or judged these.')
-    expect(scripted).toContain('Result: unclear')
+    expect(scripted).toContain('Result: too close to call')
     expect(scripted).not.toContain('rule set before the run')
     expect(scripted).not.toContain('a second batch of about 40 questions')
   })
 
   it('gives a run that stopped early the verdict and no rule', () => {
     const stopped = provePage({ run: kept({ state: 'incomplete' }), product: 'Footnote', ...look })
-    expect(stopped).toContain('Result: unclear')
+    expect(stopped).toContain('Result: too close to call')
     expect(stopped).not.toContain('rule set before the run')
     expect(stopped).not.toContain('a second batch of about 40 questions')
   })

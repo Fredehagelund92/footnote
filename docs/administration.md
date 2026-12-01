@@ -200,7 +200,7 @@ VERCEL_AUTOMATION_BYPASS_SECRET=<the bypass secret> npm run footnote -- check ht
 
 ### Run the proof
 
-`footnote prove` is the one command that runs the service's own code on its database (`DATABASE_URL`) and model keys, rather than calling the service. It asks the same questions three ways and prints a table, as [Run the proof](prove.md) explains:
+`footnote prove` is the one command that runs the service's own code on its database (`DATABASE_URL`) and model keys, rather than calling the service. It asks the same questions three ways and says in plain words which way got more right, as [Run the proof](prove.md) explains:
 
 ```sh
 npm run footnote -- prove --questions my-questions.yaml                  # the scripted model, free

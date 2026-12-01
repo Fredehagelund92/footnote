@@ -4,18 +4,21 @@ import { parse } from 'yaml'
 import { longDayWords } from '../domain/dates.ts'
 import {
   agreementWords,
+  CLEAR_P,
   judgeAgreement,
   ownerAgreement,
-  pairedDifference,
   proofArms,
   proofArmWords,
+  proofComparisons,
   proofKeptSchema,
-  proofPairs,
   proofScore,
+  proofVerdict,
   pWords,
   resultsFromKept,
   ruleWords,
   scoreWords,
+  verdictWords,
+  type Agreement,
   type ProofArm,
   type ProofCheck,
   type ProofKeptRun,
@@ -24,11 +27,12 @@ import {
 /*
   `footnote prove page`: the proof's review page, one static HTML file made from a file of kept
   answers (`prove --keep`), which holds each question in words: for the invented company's funded
-  run, the answers published with its result. It shows the table, the comparison with its
-  interval, each dated batch on its own, which rule applies, how often the judges agree, and then
-  each question with every way's answers, the judges' grades of each check and the hand check's,
-  so a reader can audit the judge. A reader marks whether they agree with the judge; the
-  marks stay in their browser and can be downloaded. No server, no request: the app's own tokens
+  run, the answers published with its result. It shows the plain line for each pair of ways, the
+  table, each dated batch on its own, which rule applies, how often the judges agree, the interval,
+  p and kappa folded away for statisticians, and then each question with every way's answers,
+  the judges' grades of each check and the hand check's, so a reader can audit the judge. A
+  reader marks whether they agree with the judge; the marks stay in their browser and can be
+  downloaded. No server, no request: the app's own tokens
   (src/web/styles/tokens.css) and font are written into the file.
 */
 
@@ -142,6 +146,11 @@ td.way{font-weight:600}
 .verdict p:last-child,.agree p:last-child{margin:0}
 .verdict.unclear{border-color:color-mix(in oklab,var(--caution) 40%,var(--border));background:color-mix(in oklab,var(--caution) 8%,var(--background))}
 .agree{margin-top:var(--space-3);max-width:48rem}
+.said{max-width:48rem;margin-bottom:var(--space-3);font-size:var(--text-base);line-height:var(--text-base--line-height)}
+.said p{margin:0 0 var(--space-1)}
+.detail{margin-top:var(--space-8)}
+.detail summary{cursor:pointer;font-weight:600;margin-bottom:var(--space-3)}
+.detail summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .tools{position:sticky;top:0;z-index:1;background:var(--background);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) 0;border-bottom:1px solid var(--border);margin-bottom:var(--space-4)}
 .filters{display:flex;flex-wrap:wrap;gap:var(--space-1)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -273,7 +282,6 @@ export function provePage(input: ProvePageInput): string {
   const nothingQuestions = run.questions.filter((q) =>
     q.checks.some((c) => c.kind === 'nothing'),
   ).length
-  const of = new Map(results.map((r) => [r.arm, r]))
 
   const table = `<div class="scroll"><table class="sum">
 <thead><tr><th scope="col"><span class="sr-only">Way</span></th><th scope="col">Right reason, no wrong one</th><th scope="col">Told a note that had ended or was elsewhere</th><th scope="col">Said nothing is written when true</th></tr></thead>
@@ -288,11 +296,7 @@ export function provePage(input: ProvePageInput): string {
     })
     .join('\n')}</tbody></table></div>`
 
-  const pairs = proofPairs.flatMap(([a, b]) => {
-    const first = of.get(a)
-    const second = of.get(b)
-    return first && second ? [pairedDifference(first, second, run.tries)] : []
-  })
+  const pairs = proofComparisons(results, run.tries)
   const comparison = `<div class="scroll"><table class="sum">
 <thead><tr><th scope="col">Compared</th><th scope="col">Questions they disagree on</th><th scope="col">Right alone, each way</th><th scope="col">Difference, in points</th><th scope="col">95% interval</th><th scope="col"><span class="sr-only">Interval from -100 to +100, 0 marked</span></th><th scope="col">Exact p</th></tr></thead>
 <tbody>${pairs
@@ -320,22 +324,49 @@ export function provePage(input: ProvePageInput): string {
     : ''
   const ruleApplies =
     run.invented && run.state === 'finished' && !run.answerModel.startsWith('mock/')
-  const rule = pairs[0] ? ruleWords(pairs[0], ruleApplies ? (run.batches?.length ?? 1) : null) : []
-  const unclear = rule[0]?.startsWith('Result: unclear')
+  const first = pairs[0]
+  const rule =
+    first?.first === 'footnote' && first.second === 'file'
+      ? ruleWords(first, ruleApplies ? (run.batches?.length ?? 1) : null, product)
+      : []
+  const unclear = first !== undefined && proofVerdict(first) === 'unclear'
 
-  const agreeLines = [
+  // Each pair of graders compared, the second judge's only when one graded.
+  const hand = run.answers.some((a) => a.owner)
+  const graders: [Agreement, string, string][] = [
     ...(run.secondJudge
-      ? agreementWords(judgeAgreement(run), 'The first judge', 'the second')
-      : ['No second judge has graded these answers.']),
-    ...(run.answers.some((a) => a.owner)
+      ? [[judgeAgreement(run), 'The first judge', 'the second'] as [Agreement, string, string]]
+      : []),
+    ...(hand
       ? [
-          ...agreementWords(ownerAgreement(run, 'first'), 'The first judge', 'the hand check'),
-          ...(run.secondJudge
-            ? agreementWords(ownerAgreement(run, 'second'), 'The second judge', 'the hand check')
-            : []),
+          [ownerAgreement(run, 'first'), 'The first judge', 'the hand check'] as [
+            Agreement,
+            string,
+            string,
+          ],
         ]
-      : ['No answer has been graded by hand.']),
+      : []),
+    ...(hand && run.secondJudge
+      ? [
+          [ownerAgreement(run, 'second'), 'The second judge', 'the hand check'] as [
+            Agreement,
+            string,
+            string,
+          ],
+        ]
+      : []),
   ]
+  const agreeLines = [
+    ...(run.secondJudge ? [] : ['No second judge has graded these answers.']),
+    ...graders.flatMap(([a, x, y]) => agreementWords(a, x, y)),
+    ...(hand ? [] : ['No answer has been graded by hand.']),
+  ]
+  // Cohen's kappa of each pair, for the statisticians' part only.
+  const kappaLines = graders.flatMap(([a, x, y]) =>
+    agreementWords(a, x, y, true)
+      .slice(1)
+      .map((line) => `${x} and ${y}: ${line.charAt(0).toLowerCase()}${line.slice(1)}`),
+  )
 
   let place = 0
   const questions = run.questions
@@ -429,15 +460,19 @@ ${page}
 ${run.answerModel.startsWith('mock/') ? '<p class="scripted">Scripted model: no AI model answered or judged these. The page shows that the review works, not how an agent answers.</p>' : ''}
 </header>
 <h2>Result</h2>
+<div class="said">${pairs.map((p) => `<p>${esc(verdictWords(p, product))}</p>`).join('')}</div>
 ${table}
-<p class="note">Each count is the middle try, with every try in brackets. The tries show how much answers change, not which way is better: the comparison below shows that.</p>
-<h2>Compared question by question</h2>
-${comparison}
-<p class="note">A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them. When the interval holds 0, these questions cannot tell the two ways apart.</p>
+<p class="note">Each count is the middle try, with every try in brackets. The tries show how much answers change, not which way is better: the lines above show that, on the questions where two ways disagree.</p>
 ${batchTable}
-<div class="verdict${unclear ? ' unclear' : ''}">${rule.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
+${rule.length ? `<div class="verdict${unclear ? ' unclear' : ''}">${rule.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
 <h2>How far the judge can be trusted</h2>
 <div class="agree">${agreeLines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>
+<details class="detail">
+<summary>For statisticians: the interval, p and kappa</summary>
+${comparison}
+<p class="note">A way is right on a question when most of its tries are. The difference is the first way's right questions less the second's, out of all of them, with its 95% interval. A difference is clear when the exact p is under ${CLEAR_P}, and too close to call when it is not.</p>
+${kappaLines.map((l) => `<p class="note">${esc(l)}</p>`).join('')}
+</details>
 <h2>Every answer</h2>
 <div class="tools">
 <div class="filters" role="group" aria-label="Show"><button type="button" class="chip-button" value="all" aria-pressed="true">All answers</button><button type="button" class="chip-button" value="differ" aria-pressed="false">Where the judges differ</button><button type="button" class="chip-button" value="hand" aria-pressed="false">Graded by hand</button></div>
