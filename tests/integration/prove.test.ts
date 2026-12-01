@@ -1,15 +1,26 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Writable } from 'node:stream'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 import type { ProposalRecord } from '../../src/contract/proposals.ts'
 import type { Draft } from '../../src/domain/draft.ts'
-import type { ProofQuestion } from '../../src/domain/proof.ts'
+import { batchWords, proofKeptSchema, type ProofQuestion } from '../../src/domain/proof.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { systemClock } from '../../src/server/clock.ts'
 import { planProof, proofDigest, runProof } from '../../src/server/modules/evals/index.ts'
 import { createModelPort } from '../../src/server/modules/models/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
-import { fileSource, prove } from '../../src/server/run-prove.ts'
+import {
+  fileSource,
+  handCheck,
+  prove,
+  readKeptAnswers,
+  secondJudge,
+  writeKeptAnswers,
+} from '../../src/server/run-prove.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
 import { apiDatabase, testDatabase, transaction } from './support.ts'
@@ -17,10 +28,11 @@ import { apiDatabase, testDatabase, transaction } from './support.ts'
 /*
   The proof (`footnote prove`) through the real runner and database, with the scripted mock model:
   each question asked three ways (no context, the published notes as one plain file, Footnote
-  through the MCP wire), graded by the same judge, counted by try, and kept only as counts. The
-  scripted agent reads the plain file carelessly, by place alone, so it tells a note that had
-  ended, and Footnote's matching does not: what the table shows here is the instrument working,
-  never how a real agent answers.
+  through the MCP wire), graded by the same judge, counted by try, and kept in the database only
+  as counts. The scripted agent reads the plain file carelessly, by place alone, so it tells a
+  note that had ended, and Footnote's matching does not: what the table shows here is the
+  instrument working, never how a real agent answers. Questions in dated batches are also counted
+  batch by batch, and --keep writes every answer to a plain file the judge is then checked on.
 */
 
 const { client, url } = testDatabase()
@@ -175,8 +187,10 @@ beforeAll(async () => {
     },
   ]
 })
+const dir = mkdtempSync(join(tmpdir(), 'footnote-prove-run-'))
 afterAll(async () => {
   await app.close()
+  rmSync(dir, { recursive: true, force: true })
 })
 
 /** Every row of every table of the database, as text. */
@@ -343,8 +357,10 @@ describe('the command', () => {
       /^Items: this workspace's published context, edition .+, 3 notes agents are told; as one plain file, about \d+ tokens\.$/,
     )
     expect(lines[2]).toBe(`Questions: the test file (digest ${await proofDigest(questions)}).`)
-    // Anyone's own questions keep no answer.
-    expect(lines[3]).toBe('Answers: none are kept. The run keeps its counts only.')
+    // Without --keep, no answer is kept.
+    expect(lines[3]).toBe(
+      'Answers: none are kept. The run keeps its counts only (--keep <file> keeps every answer).',
+    )
     expect(lines).toContain(
       'Scripted model: no AI model is called and nothing is spent. The table shows that the command works, not how an agent answers. Run with --real --cap <dollars> to ask a real agent.',
     )
@@ -385,5 +401,150 @@ describe('the command', () => {
     expect(lines.at(-1)).toBe(
       'error: These notes are not published for every agent in this edition, so the questions do not fit these items: itm_neverpub01.',
     )
+  })
+
+  /** The two questions as two dated batches of one question each. */
+  const batches = async () => [
+    { name: '2026-11-30', questions: 1, digest: await proofDigest([questions[0]!]) },
+    { name: '2027-01-15', questions: 1, digest: await proofDigest([questions[1]!]) },
+  ]
+
+  it('counts each dated batch on its own, and keeps every answer in plain words with --keep', async () => {
+    const keep = join(dir, 'answers.yaml')
+    const spans = await batches()
+    const { lines, io } = output()
+    const code = await prove(
+      io,
+      { tries: 1, real: false, cap: null, keep },
+      fileSource(questions, 'the test batches', spans),
+      env,
+    )
+    expect(code, lines.join('\n')).toBe(0)
+    expect(lines[2]).toBe(
+      `Questions: the test batches (digest ${await proofDigest(questions)}), in 2 dated batches: 2026-11-30, 1 question (digest ${spans[0]!.digest}); 2027-01-15, 1 question (digest ${spans[1]!.digest}).`,
+    )
+    expect(lines[3]).toBe(`Answers: each question, answer and judge's grade is kept in ${keep}.`)
+    // Under the comparison, each batch on its own: Footnote right on both, the others on neither.
+    const by = lines.indexOf(batchWords)
+    expect(lines.slice(by - 3, by)).toEqual([
+      '                   No context   One plain file   Footnote',
+      'Batch 2026-11-30   0 of 1       0 of 1           1 of 1',
+      'Batch 2027-01-15   0 of 1       0 of 1           1 of 1',
+    ])
+    expect(lines).toContain(`Kept 6 answers and the judge's grades in ${keep}.`)
+
+    // The file is plain YAML anyone can read: each question in words, each answer and its grades.
+    const kept = proofKeptSchema.parse(parse(readFileSync(keep, 'utf8')))
+    expect(kept.runs).toHaveLength(1)
+    const [run] = kept.runs
+    expect(run).toMatchObject({ batches: spans, tries: 1, state: 'finished' })
+    expect(run!.questions.map((q) => q.question)).toEqual(questions.map((q) => q.question))
+    expect(run!.answers.map((a) => `${a.question} ${a.arm} ${a.try}`)).toEqual([
+      'orders-norway-october none 1',
+      'orders-norway-october file 1',
+      'orders-norway-october footnote 1',
+      'orders-spain-october none 1',
+      'orders-spain-october file 1',
+      'orders-spain-october footnote 1',
+    ])
+    for (const answer of run!.answers)
+      expect(answer.grades).toHaveLength(
+        run!.questions.find((q) => q.id === answer.question)!.checks.length,
+      )
+    // The database keeps the batches as places and counts, and still no word of a question.
+    const [row] = (
+      await client.query<{ summary: { proof: Record<string, unknown> } }>(
+        'select summary from eval_runs where id=$1',
+        [run!.run],
+      )
+    ).rows
+    expect(row!.summary.proof.batches).toEqual(spans)
+    expect(await everyRow()).not.toContain(canary)
+  })
+
+  it('asks nothing when the file to keep the answers in is not one', async () => {
+    const keep = join(dir, 'not-answers.yaml')
+    writeFileSync(keep, 'runs: 3\n')
+    const { lines, io } = output()
+    const code = await prove(
+      io,
+      { tries: 1, real: false, cap: null, keep },
+      fileSource(questions, 'the test file'),
+      env,
+    )
+    expect(code).toBe(1)
+    expect(lines).toEqual([
+      expect.stringMatching(/^error: .*not-answers\.yaml is not a file of kept answers: runs: /),
+    ])
+  })
+
+  it('checks the judge on the kept answers: a second judge and a hand check, at no cost', async () => {
+    const answers = join(dir, 'answers.yaml')
+    const judged = output()
+    expect(await secondJudge(judged.io, { answers, real: false, cap: null }, env)).toBe(0)
+    expect(judged.lines[0]).toMatch(
+      /^Second judge: mock\/scripted-judge, on 6 kept answers of proof run [0-9a-f-]{36}, first judged by mock\/scripted-judge\.$/,
+    )
+    expect(judged.lines[1]).toMatch(/^Scripted judge: no AI model is called and nothing is spent\./)
+    // The scripted judges grade by the same rules, so they agree on every answer.
+    expect(judged.lines).toContainEqual(
+      expect.stringMatching(
+        /^The first judge and the second give the same score to 6 of 6 answers \(100%\), and the same grade to \d+ of \d+ checks \(100%\)\.$/,
+      ),
+    )
+    expect(judged.lines.at(-1)).toMatch(
+      /Spent: USD 0\.00\. Next: npm run footnote -- prove hand-check/,
+    )
+    const after = await readKeptAnswers(answers)
+    if ('problem' in after) throw new Error(after.problem)
+    expect(after.runs[0]!.secondJudge).toBe('mock/scripted-judge')
+    expect(after.runs[0]!.answers.every((a) => a.second?.grades)).toBe(true)
+
+    // The sheet holds every answer (fewer than ten) and its question, and no judge's grade.
+    const sheet = join(dir, 'hand-check.yaml')
+    const wrote = output()
+    expect(await handCheck(wrote.io, { answers, out: sheet })).toBe(0)
+    expect(wrote.lines).toEqual([
+      `Wrote 6 answers to grade by hand to ${sheet}: 0 where the two judges differ, and 6 at random.`,
+    ])
+    const again = output()
+    expect(await handCheck(again.io, { answers, out: sheet })).toBe(1)
+    expect(again.lines).toEqual([
+      `error: ${sheet} already exists. Give a new file, or delete the old sheet first.`,
+    ])
+    const text = readFileSync(sheet, 'utf8')
+    expect(text).toContain(canary)
+    expect(text).not.toMatch(/Scripted judge|grades:/)
+
+    // The owner says no to every check: each judge agrees where it said no too.
+    writeFileSync(sheet, text.replaceAll('owner: null', 'owner: no'))
+    const marked = output()
+    expect(await handCheck(marked.io, { answers, marks: sheet })).toBe(0)
+    expect(marked.lines[0]).toBe(`Kept your grades of 6 answers in ${answers}.`)
+    expect(marked.lines).toContainEqual(
+      expect.stringMatching(/^The first judge and you give the same score to \d of 6 answers/),
+    )
+    expect(marked.lines).toContainEqual(
+      expect.stringMatching(/^The second judge and you give the same score to \d of 6 answers/),
+    )
+    writeFileSync(sheet, text.replace('owner: null', 'owner: maybe'))
+    const wrong = output()
+    expect(await handCheck(wrong.io, { answers, marks: sheet })).toBe(1)
+    expect(wrong.lines[0]).toMatch(/does not fit the hand check:\n {2}answers\.0\.checks\.0\.owner/)
+  })
+
+  it('refuses a scripted second judge on answers a real model gave, and writes nothing', async () => {
+    const real = join(dir, 'real-answers.yaml')
+    const kept = await readKeptAnswers(join(dir, 'answers.yaml'))
+    if ('problem' in kept) throw new Error(kept.problem)
+    for (const r of kept.runs) r.answerModel = 'openai:gpt-5.5'
+    await writeKeptAnswers(real, kept)
+    const before = readFileSync(real, 'utf8')
+    const { lines, io } = output()
+    expect(await secondJudge(io, { answers: real, real: false, cap: null }, env)).toBe(1)
+    expect(lines).toEqual([
+      expect.stringMatching(/^error: The kept answers came from a real model.*--real --judge/),
+    ])
+    expect(readFileSync(real, 'utf8')).toBe(before)
   })
 })

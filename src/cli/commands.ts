@@ -43,9 +43,11 @@ Commands that use the database directly (the owner's address in DATABASE_URL_MIG
 
 Commands that run the service's code on its database (DATABASE_URL) and model keys:
   prove               Ask the same questions three ways (no context, one plain file, this
-                      service's tools) and print a table of what each got right. --questions <file> gives your
-                      own (docs/templates/prove-questions.yaml); --tries <n> (default 3); the
-                      scripted model unless --real --cap <dollars>, which asks for a yes first.
+                      service's tools) and print a table of what each got right. Without
+                      --questions <file or folder>, the invented company's dated batches;
+                      --tries <n> (default 3); the scripted model unless --real --cap <dollars>,
+                      which asks for a yes first; --keep <file> writes every answer and grade.
+                      prove second-judge and prove hand-check check the judge on kept answers.
                       Its own options only; docs/prove.md explains the table.
 
 Commands that use the service:

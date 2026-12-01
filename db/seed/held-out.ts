@@ -1,17 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { armor, Decrypter, Encrypter, identityToRecipient } from 'age-encryption'
-import { parse, stringify, YAMLParseError } from 'yaml'
+import { parse, YAMLParseError } from 'yaml'
 import * as z from 'zod/mini'
 import { goldenCaseSchema, type GoldenCase, type GoldenSet } from '../../src/domain/golden-set.ts'
-import {
-  proofKeptSchema,
-  proofProblems,
-  proofSetSchema,
-  type ProofKept,
-  type ProofKeptRun,
-  type ProofSet,
-} from '../../src/domain/proof.ts'
 
 /*
   The sealed held-out cases of the golden set (output test plan, "How it stays honest"; FR-525).
@@ -25,19 +17,6 @@ import {
   with a new key (`npm run held-out -- edit`). Without it, every runner says plainly that the
   held-out cases did not run, counts none and fails nothing.
 
-  The invented company's proof questions (`footnote prove`, src/domain/proof.ts) are sealed the
-  same way, with the same key, in prove-questions.age, until its first funded run: the key holder
-  writes them (`npm run held-out -- edit --set prove`) and runs them (`npm run held-out -- prove`),
-  which prints the same table as `footnote prove` and nothing of a question. With the published
-  result the key holder commits them opened, as prove-questions.yml, so anyone can ask the same
-  questions again; the digest each run prints shows they are the same.
-
-  A sealed proof run also keeps every answer and the judge's grade of each check, sealed with the
-  same key in prove-answers.age, one entry for each run: a real run always, a run of the scripted
-  model only when asked. They are opened and published with the questions (prove-answers.yml), so
-  anyone can read why the judge passed or failed an answer. This is for the invented company's
-  questions only: a run of anyone else's questions (`footnote prove --questions`) keeps none.
-
   Only the seal's own files open the sealed file (`sealFiles` in scripts/check-held-out-seal.ts,
   which fails a change that opens it anywhere else). A runner gets the held-out results from
   held-out-runs.ts, which runs them through runHeldOut, and a whole-set check goes through
@@ -48,12 +27,6 @@ import {
 /** The sealed file, in the repository next to the visible golden set. */
 export const sealedFile = new URL('./golden-held-out.age', import.meta.url)
 
-/** The invented company's sealed proof questions. */
-export const proofSealedFile = new URL('./prove-questions.age', import.meta.url)
-
-/** Every answer of the sealed proof runs, and the judge's grades, sealed with the same key. */
-export const proofKeptFile = new URL('./prove-answers.age', import.meta.url)
-
 /** What a command reads the key from: the key itself, or a file that holds it. */
 export const keyVariables = ['FOOTNOTE_HELDOUT_KEY', 'FOOTNOTE_HELDOUT_KEY_FILE'] as const
 
@@ -63,18 +36,6 @@ export const noKey = `No held-out key was given (${keyVariables.join(' or ')}), 
 /** Why the held-out part did not run without a sealed file, as every runner says it. */
 export const noSealedCases =
   'There are no sealed held-out cases (db/seed/golden-held-out.age is absent), so the held-out cases did not run: only the visible ones did.'
-
-/** Why the invented company's proof did not run without its sealed questions. */
-export const noSealedProof =
-  "There are no sealed proof questions (db/seed/prove-questions.age is absent): the key holder writes and seals the invented company's questions with npm run held-out -- edit --set prove."
-
-/** Why a sealed file was not opened: it is absent, or no key was given. */
-export type UnavailableWords = { absent: string; keyless: string }
-const heldOutWords: UnavailableWords = { absent: noSealedCases, keyless: noKey }
-export const proofWords: UnavailableWords = {
-  absent: noSealedProof,
-  keyless: `No held-out key was given (${keyVariables.join(' or ')}), so the invented company's sealed proof questions did not run.`,
-}
 
 /** A held-out failure whose message never quotes a case. */
 export class HeldOutError extends Error {
@@ -106,10 +67,9 @@ export const heldOutKeyGiven = (env: NodeJS.ProcessEnv = process.env) =>
 export function heldOutUnavailable(
   env: NodeJS.ProcessEnv = process.env,
   file: URL | string = sealedFile,
-  words: UnavailableWords = heldOutWords,
 ): string | null {
-  if (!existsSync(file)) return words.absent
-  return heldOutKeyGiven(env) ? null : words.keyless
+  if (!existsSync(file)) return noSealedCases
+  return heldOutKeyGiven(env) ? null : noKey
 }
 
 /**
@@ -169,43 +129,6 @@ export function heldOutProblems(text: string): string[] {
     : parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`)
 }
 
-/** Where a text fails the proof question format: paths and rules only, never the values. */
-export function proofSetProblems(text: string): string[] {
-  let value: unknown
-  try {
-    value = parse(text)
-  } catch (error) {
-    const line = error instanceof YAMLParseError ? error.linePos?.[0]?.line : undefined
-    return [`Not valid YAML${line ? ` at line ${line}` : ''}`]
-  }
-  return proofProblems(value)
-}
-
-/** The proof questions a decrypted text holds, checked against the format. */
-export function parseSealedProof(text: string): ProofSet {
-  const problems = proofSetProblems(text)
-  if (problems.length)
-    throw new HeldOutError(`The sealed file does not fit the format: ${problems.join('; ')}`)
-  return proofSetSchema.parse(parse(text))
-}
-
-/** The kept proof runs a decrypted text holds, checked against the format. */
-export function parseKeptProof(text: string): ProofKept {
-  let value: unknown
-  try {
-    value = parse(text)
-  } catch {
-    // A parse error can quote the text, so only its kind is said.
-    throw new HeldOutError('The kept answers are not valid YAML')
-  }
-  const parsed = proofKeptSchema.safeParse(value)
-  if (!parsed.success)
-    throw new HeldOutError(
-      `The kept answers do not fit the format: ${parsed.error.issues.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`).join('; ')}`,
-    )
-  return parsed.data
-}
-
 /** The cases a decrypted text holds, checked against the format. */
 export function parseHeldOut(text: string): HeldOutSet {
   const problems = heldOutProblems(text)
@@ -227,50 +150,6 @@ export async function seal(text: string, identity: string): Promise<string> {
   return encrypt(text, identity)
 }
 
-/** A text of proof questions, checked and encrypted to the key. */
-export async function sealProof(text: string, identity: string): Promise<string> {
-  parseSealedProof(text)
-  return encrypt(text, identity)
-}
-
-/** A text of kept proof runs, checked and encrypted to the key. */
-export async function sealKeptProof(text: string, identity: string): Promise<string> {
-  parseKeptProof(text)
-  return encrypt(text, identity)
-}
-
-/** The runs already in the sealed file of kept runs: none when there is no file; the key must open it. */
-export async function readKeptProof(
-  identity: string,
-  file: URL | string = proofKeptFile,
-): Promise<ProofKept> {
-  return existsSync(file)
-    ? parseKeptProof(await unseal(readFileSync(file, 'utf8'), identity))
-    : { runs: [] }
-}
-
-/** Seals the kept proof runs to the key, in place of what the file held. */
-export async function writeKeptProof(
-  kept: ProofKept,
-  identity: string,
-  file: URL | string = proofKeptFile,
-): Promise<void> {
-  await writeFile(file, await sealKeptProof(stringify(kept, { lineWidth: 0 }), identity))
-}
-
-/**
- * Adds a run's answers to the sealed file of kept runs, starting it when there is none: the file
- * is opened with the key, the run goes after the others, and it is sealed again.
- */
-export async function keepProofRun(
-  run: ProofKeptRun,
-  identity: string,
-  file: URL | string = proofKeptFile,
-): Promise<void> {
-  const kept = await readKeptProof(identity, file)
-  await writeKeptProof({ runs: [...kept.runs, run] }, identity, file)
-}
-
 /**
  * The key that opens the sealed file, or why the held-out cases do not run: there is no sealed
  * file, or no key was given.
@@ -278,20 +157,14 @@ export async function keepProofRun(
 export async function openingKey(
   env: NodeJS.ProcessEnv = process.env,
   file: URL | string = sealedFile,
-  words: UnavailableWords = heldOutWords,
 ): Promise<{ ran: true; identity: string } | { ran: false; reason: string }> {
-  const reason = heldOutUnavailable(env, file, words)
+  const reason = heldOutUnavailable(env, file)
   return reason ? { ran: false, reason } : { ran: true, identity: (await readHeldOutKey(env))! }
 }
 
 /** The sealed cases, opened with the key. */
 export async function readHeldOut(identity: string, file: URL | string = sealedFile) {
   return parseHeldOut(await unseal(readFileSync(file, 'utf8'), identity))
-}
-
-/** The sealed proof questions, opened with the key. */
-export async function readSealedProof(identity: string, file: URL | string = proofSealedFile) {
-  return parseSealedProof(await unseal(readFileSync(file, 'utf8'), identity))
 }
 
 /** The whole golden set: the visible cases and the held-out ones. An id is used once. */

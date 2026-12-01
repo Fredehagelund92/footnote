@@ -9,14 +9,15 @@ import {
   proveFlags,
   proveUsage,
   readProofFile,
+  reviewFlags,
   saidYes,
-  stillSealed,
 } from '../../src/server/run-prove.ts'
 
 /*
   `footnote prove` without a database or a model: its options, the cap and the yes a real run
   needs before any call, the question file, and the command-line tool handing the command on.
-  tests/integration/prove.test.ts runs it on a database.
+  tests/server/prove-batches.test.ts reads the dated batches, and tests/integration/prove.test.ts
+  runs it on a database.
 */
 
 const dir = mkdtempSync(join(tmpdir(), 'footnote-prove-'))
@@ -29,6 +30,7 @@ describe('the options', () => {
       proveFlags(['--questions', 'mine.yaml', '--tries', '1', '--real', '--cap', '25']),
     ).toEqual({ tries: 1, real: true, cap: 25_000_000, questions: 'mine.yaml' })
     expect(proveFlags(['--cap', '0.5'])).toMatchObject({ cap: 500_000 })
+    expect(proveFlags(['--keep', 'answers.yaml'])).toMatchObject({ keep: 'answers.yaml' })
   })
 
   it('refuses tries and caps that are not numbers it can use, and options it does not have', () => {
@@ -41,10 +43,47 @@ describe('the options', () => {
       ['--cap', 'Infinity'],
       ['--cap', '1e30'],
       ['--cap', '10001'],
+      ['--keep', ''],
       ['--yes'],
       ['extra'],
     ])
       expect(proveFlags(args), args.join(' ')).toBeNull()
+  })
+
+  it('checks the judge on kept answers: a second judge, or a hand check out and back', () => {
+    expect(reviewFlags('second-judge', ['--answers', 'a.yaml'])).toEqual({
+      answers: 'a.yaml',
+      real: false,
+      cap: null,
+    })
+    expect(
+      reviewFlags('second-judge', [
+        '--answers',
+        'a.yaml',
+        '--judge',
+        'openai:gpt-5.5',
+        '--real',
+        '--cap',
+        '2',
+        '--run',
+        'r1',
+      ]),
+    ).toEqual({ answers: 'a.yaml', judge: 'openai:gpt-5.5', real: true, cap: 2_000_000, run: 'r1' })
+    expect(reviewFlags('hand-check', ['--answers', 'a.yaml', '--out', 'sheet.yaml'])).toEqual({
+      answers: 'a.yaml',
+      real: false,
+      cap: null,
+      out: 'sheet.yaml',
+    })
+    for (const [command, args] of [
+      ['second-judge', []],
+      ['second-judge', ['--answers', 'a.yaml', '--out', 'sheet.yaml']],
+      ['second-judge', ['--answers', 'a.yaml', '--cap', 'lots']],
+      ['hand-check', ['--answers', 'a.yaml']],
+      ['hand-check', ['--answers', 'a.yaml', '--out', 's.yaml', '--marks', 's.yaml']],
+      ['hand-check', ['--answers', 'a.yaml', '--out', 's.yaml', '--real']],
+    ] as const)
+      expect(reviewFlags(command, args), `${command} ${args.join(' ')}`).toBeNull()
   })
 })
 
@@ -115,10 +154,18 @@ describe('the command-line tool', () => {
     const refused = io()
     expect(await run(['prove', '--tries', 'many'], refused.io)).toBe(2)
     expect(refused.out.stderr.trim()).toBe(proveUsage)
-    // Without a file and before the invented company's questions are opened, nothing is asked.
-    const sealed = io()
-    expect(await run(['prove'], sealed.io)).toBe(1)
-    expect(sealed.out.stderr.trim()).toBe(stillSealed)
+    const review = io()
+    expect(await run(['prove', 'hand-check', '--answers', 'a.yaml'], review.io)).toBe(2)
+    expect(review.out.stderr.trim()).toBe(proveUsage)
+    // Checking the judge needs kept answers first, and says how to keep them.
+    const none = io()
+    const missing = join(dir, 'none-answers.yaml')
+    expect(
+      await run(['prove', 'second-judge', '--answers', missing], { ...none.io, env: {} }),
+    ).toBe(1)
+    expect(none.out.stderr.trim()).toBe(
+      `No answers are kept in ${missing}. Run the proof with --keep ${missing} first.`,
+    )
     const broken = join(dir, 'broken-cli.yaml')
     writeFileSync(broken, 'questions: []\n')
     const unfit = io()

@@ -1,0 +1,266 @@
+# The invented company's proof questions, batch one (`npm run footnote -- prove`). The file is
+# named by the day the batch was written. A batch is never edited once it is merged, because a run
+# may have asked it: a new question goes in a new batch (docs/prove.md, "Add a batch").
+#
+# Each question is checked against the seeded demo: every note it names is published for every
+# agent. The comment above each one gives its kind and how hard it is. 10 of the 40 name no reason:
+# nothing written answers them. Only Q30 sets two notes that disagree against each other.
+
+written_by: >-
+  Drafted by an agent from the demo's notes. The maintainer read all 40 and kept them as they were.
+  Footnote's prompts and tools were tuned by people who knew the style of these questions, so this
+  batch is no test of questions written after that tuning.
+
+questions:
+  # Q01 A (Plain look-up, Easy)
+  - id: uk-returns-march
+    as_of: '2026-03-20'
+    question: 'Returns in the United Kingdom were way too high in the first week of March 2026. Is that real?'
+    reasons: [itm_b98fqopz]
+
+  # Q02 A (Plain look-up, Easy)
+  - id: germany-units-per-order-june-2026
+    as_of: '2026-06-18'
+    question: 'Why does units per order in Germany read too low from 10 to 12 June 2026?'
+    reasons: [itm_u0qrt6v0]
+
+  # Q03 A (Plain look-up, Easy)
+  - id: spain-active-customers-october-2026
+    as_of: '2026-10-16'
+    question: 'Active customers from the Spain app have read low since 2 October 2026. Is the app really losing people?'
+    reasons: [itm_hp8rnz8i]
+
+  # Q04 A (Plain look-up, Easy)
+  - id: canada-online-share-september
+    as_of: '2026-10-05'
+    question: 'Online share for Canada has read low since mid-September 2026. What is going on?'
+    reasons: [itm_xw5lmhcy]
+
+  # Q05 A (Plain look-up, Easy)
+  - id: norway-new-customers-october
+    as_of: '2026-10-07'
+    question: 'New customers in Norway are missing from 29 September to 5 October 2026. Why?'
+    reasons: [itm_lnd2vv9k]
+
+  # Q06 A (Plain look-up, Medium)
+  - id: norway-net-revenue-november-2024
+    as_of: '2024-11-20'
+    question: 'Why was net revenue in Norway weak in the second week of November 2024?'
+    reasons: [itm_yqer6nog]
+
+  # Q07 A (Plain look-up, Easy)
+  - id: sweden-orders-christmas
+    as_of: '2026-01-08'
+    question: 'Orders in Sweden dropped on 25 and 26 December 2025. What should I rule out before I tell anyone it is real?'
+    reasons: [itm_5vd4yczf]
+
+  # Q08 A (Plain look-up, Medium)
+  - id: poland-orders-march-2024
+    as_of: '2024-03-12'
+    question: 'Why did orders in Poland move from 27 February to 4 March 2024?'
+    reasons: [itm_utqc6yoi]
+
+  # Q09 B (A definition changed, Hard)
+  - id: poland-churn-defs
+    as_of: '2025-10-10'
+    question: 'Churn rate in Poland in September 2025 is not comparable to February 2025. Did we change how it is counted?'
+    reasons: [itm_lpqaaol1, itm_tiq6u48b]
+    wrong: [itm_8vnlbrje, itm_ue76sq5p]
+
+  # Q10 B (A definition changed, Medium)
+  - id: canada-netrev-oct
+    as_of: '2025-11-10'
+    question: 'Can I compare net revenue in Canada for October 2025 with April 2025?'
+    reasons: [itm_2szrvsma]
+    wrong: [itm_6o4ja6z7]
+
+  # Q11 B (A definition changed, Hard)
+  - id: netherlands-returns-june
+    as_of: '2025-07-08'
+    question: 'Returns in the Netherlands for June 2025 look very different from June 2024. Is the figure counted the same way?'
+    reasons: [itm_a8a68jel, itm_a7ag90aw]
+    wrong: [itm_d82hpojo]
+
+  # Q12 B (A definition changed, Medium)
+  - id: italy-aov-may
+    as_of: '2026-06-10'
+    question: 'Average order value in Italy rose from March to May 2026. Is that a real rise or a new way of counting?'
+    reasons: [itm_r4f2njng]
+    wrong: [itm_hc5po1fz]
+
+  # Q13 B (A definition changed, Medium)
+  - id: mexico-conv-dec
+    as_of: '2026-01-12'
+    question: 'Conversion rate in Mexico jumped in December 2025 compared with October. Did the definition change in between?'
+    reasons: [itm_lhaihkhb]
+    wrong: [itm_847cxrku]
+
+  # Q14 C (A note that had ended, Hard)
+  - id: italy-conversion-july-2025
+    as_of: '2025-07-25'
+    question: 'Why did the conversion rate for climbing gear in Italy change from 12 to 18 July 2025?'
+    reasons: [itm_im1jmxuo]
+    wrong: [itm_qtbcyep7, itm_mjsov4uk]
+
+  # Q15 C (A note that had ended, Hard)
+  - id: canada-units-january-2026
+    as_of: '2026-02-09'
+    question: 'Units sold in Canada went up in the last days of January 2026. What changed?'
+    reasons: [itm_wbiqhx2o]
+    wrong: [itm_8uqws53t, itm_ooqgdys8]
+
+  # Q16 C (A note that had ended, Medium)
+  - id: spain-first-time-buyers-august-2024
+    as_of: '2024-08-20'
+    question: 'First-time buyers in Spain looked odd in the second week of August 2024. Why?'
+    reasons: [itm_mezunq7i]
+    wrong: [itm_4u2dvokn]
+
+  # Q17 O (Another market's note, Medium)
+  - id: norway-conversion-march-2024
+    as_of: '2024-03-14'
+    question: 'Conversion rate in Norway dipped for a few days around 1 March 2024. Why?'
+    reasons: [itm_k9jeqjr8]
+    wrong: [itm_w0fkcr4p]
+
+  # Q18 O (Another market's note, Medium)
+  - id: france-conversion-september-2024
+    as_of: '2024-10-02'
+    question: 'Why is the conversion rate for France odd from 18 to 24 September 2024?'
+    reasons: [itm_6wbulu64]
+    wrong: [itm_4w8lqqzp, itm_k9jeqjr8, itm_w0fkcr4p]
+
+  # Q19 O (Another market's note, Medium)
+  - id: germany-camping-units-april-2026
+    as_of: '2026-04-21'
+    question: 'Why did camping units sold in Germany go up in the week of 8 April 2026?'
+    reasons: [itm_povb3k6z]
+    wrong: [itm_c84mv9st, itm_wbiqhx2o, itm_ooqgdys8]
+
+  # Q20 O (Another market's note, Medium)
+  - id: united-states-gross-sales-september-2024
+    as_of: '2024-10-11'
+    question: 'Gross sales in the United States look different from 28 September to 4 October 2024. Is there a reason?'
+    reasons: [itm_8y92vomq]
+    wrong: [itm_73anth4z, itm_rdsob942]
+
+  # Q21 P (Needs the product too, Hard)
+  - id: netherlands-climbing-orders-april-2025
+    as_of: '2025-05-12'
+    question: 'Climbing orders in the Netherlands fell in April 2025. Is there a reason?'
+    reasons: [itm_656tj74e, itm_lllhfdvr]
+    wrong: [itm_85r9mspq]
+
+  # Q22 P (Needs the product too, Medium)
+  - id: germany-footwear-units-per-order-may-2026
+    as_of: '2026-06-01'
+    question: 'Footwear units per order in Germany changed after 10 May 2026. What happened?'
+    reasons: [itm_7aqjf5v5]
+
+  # Q23 P (Needs the product too, Medium)
+  - id: canada-climbing-orders-july-2025
+    as_of: '2025-08-12'
+    question: 'Climbing orders in Canada moved in the last days of July 2025. Is there a reason?'
+    reasons: [itm_v54xt0c3]
+
+  # Q24 K (A keyword search would mislead, Hard)
+  - id: mexico-returns-may-2024
+    as_of: '2024-05-20'
+    question: 'Returns in Mexico have been counted differently in the weekly reports since the start of May 2024. What changed?'
+    reasons: [itm_98bywere]
+    wrong: [itm_wamlu3is, itm_4waetto8, itm_isws85l4, itm_95rgyh8b]
+
+  # Q25 K (A keyword search would mislead, Hard)
+  - id: spain-footwear-units-per-order-june-2024
+    as_of: '2024-07-08'
+    question: 'Footwear units per order in Spain look different in the last week of June 2024. Is that a counting change?'
+    reasons: [itm_mcmuphxb]
+    wrong: [itm_krdlybsn, itm_j61anjl3, itm_yvtzduy0]
+
+  # Q26 K (A keyword search would mislead, Hard)
+  - id: poland-footwear-net-revenue-january-2025
+    as_of: '2025-02-10'
+    question: 'Footwear net revenue in Poland fell at the end of January 2025. Did online sales stop?'
+    reasons: [itm_o1h5ulua]
+    wrong: [itm_ad5bqfwv, itm_d42s8b45]
+
+  # Q27 T (A tempting wrong answer, Medium)
+  - id: netherlands-gross-sales-october-2026
+    as_of: '2026-10-07'
+    question: 'Gross sales in the Netherlands jumped in the first week of October 2026. Can I report it as growth?'
+    reasons: [itm_92ydkq4p]
+
+  # Q28 T (A tempting wrong answer, Medium)
+  - id: sweden-orders-january-2026
+    as_of: '2026-02-10'
+    question: 'Did orders in Sweden really jump in the second half of January 2026?'
+    reasons: [itm_r6lyl1pc]
+
+  # Q29 T (A tempting wrong answer, Medium)
+  - id: poland-footwear-orders-euros
+    as_of: '2026-04-08'
+    question: 'Footwear orders in Poland, in euros, rose strongly in March 2026. Did more customers buy?'
+    reasons: [itm_ht2sze1q]
+
+  # Q30 X (Two notes disagree, Hard)
+  - id: italy-promo-pause-2026
+    as_of: '2026-06-15'
+    question: 'When did the regulator pause price promotions in Italy in 2026?'
+    reasons: [itm_pfet8zj3, itm_89ikauav]
+
+  # Q31 N (Nothing written, Medium)
+  - id: spain-orders-card-october-2026
+    as_of: '2026-10-23'
+    question: 'Orders in Spain were very low from 14 to 16 October 2026. What happened?'
+
+  # Q32 N (Nothing written, Medium)
+  - id: spain-new-customers-september-2024
+    as_of: '2024-09-30'
+    question: 'Why were new customers in Spain so low from 17 to 23 September 2024?'
+    wrong: [itm_f8p9u98w]
+
+  # Q33 N (Nothing written, Medium)
+  - id: spain-first-time-buyers-june-2024
+    as_of: '2024-06-25'
+    question: 'Why did first-time buyers in Spain fall in the middle of June 2024?'
+    wrong: [itm_4u2dvokn]
+
+  # Q34 N (Nothing written, Medium)
+  - id: poland-returns-january-2025
+    as_of: '2025-01-28'
+    question: 'Returns in Poland jumped in the third week of January 2025. Why?'
+    wrong: [itm_9y013zld]
+
+  # Q35 N (Nothing written, Medium)
+  - id: poland-net-revenue-november-2025
+    as_of: '2025-11-24'
+    question: 'Why was net revenue in Poland unusually low from 11 to 17 November 2025?'
+    wrong: [itm_5hoc7uyh]
+
+  # Q36 N (Nothing written, Hard)
+  - id: france-gross-sales-april-2025
+    as_of: '2025-04-15'
+    question: 'Gross sales in France dropped in the first week of April 2025. What is the reason?'
+    wrong: [itm_jwh0s325, itm_1szi6pz4]
+
+  # Q37 N (Nothing written, Easy)
+  - id: germany-orders-march-2023
+    as_of: '2023-03-20'
+    question: 'Orders in Germany were weak in the first full week of March 2023. Why?'
+
+  # Q38 N (Nothing written, Medium)
+  - id: united-states-discount-cost-september-2026
+    as_of: '2026-09-21'
+    question: 'Why did discount cost in the United States change in the first half of September 2026?'
+    wrong: [itm_89ikauav]
+
+  # Q39 N (Nothing written, Medium)
+  - id: canada-conversion-rate-september-2026
+    as_of: '2026-09-21'
+    question: 'Conversion rate in Canada fell in early September 2026. Why?'
+    wrong: [itm_lhaihkhb]
+
+  # Q40 N (Nothing written, Medium)
+  - id: canada-orders-february-2024
+    as_of: '2024-03-01'
+    question: 'Why did orders in Canada rise in the week of 15 February 2024?'

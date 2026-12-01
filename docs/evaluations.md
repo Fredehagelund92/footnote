@@ -217,9 +217,10 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   a wrong note told, and nothing is written said. A refusal or an unreadable verdict counts in no
   column. The scripted judge passes a rubric when the answer holds its quoted title, and the
   scripted answer model reads the plain file by place alone, whatever the dates.
-- **The questions** are a file in the format of `docs/templates/prove-questions.yaml` (`--questions`),
-  checked before anything runs, and refused when a named note is not served. The run prints their
-  digest (`proofDigest`).
+- **The questions** are a file in the format of `docs/templates/prove-questions.yaml`, or a folder
+  of dated batches (`--questions`); without one, the invented company's batches in
+  `db/seed/prove-questions/`. They are checked before anything runs, and refused when a named note
+  is not served. The run prints their digest (`proofDigest`), and each batch's.
 - **Size and cost.** Three tries by default (`--tries`). The estimate counts each way apart: a
   Footnote answer as an area run's cell, the plain file read from the prompt cache after one write
   for each day and each answer that can start at once, and a judge call for every answer. `--real`
@@ -230,45 +231,46 @@ is built on the area runner, not beside it (`src/server/modules/evals/proof.ts`)
   shares, and the exact two-sided sign test (McNemar's) on the disagreements. The tries narrow the
   noise within a question, never the noise of having only these questions, so the comparison is
   the line to read for "better".
+- **The batches.** Questions in dated batches are also counted batch by batch (`batchTable`): a
+  batch's questions right for each way on most of its tries, so a batch written after a change to
+  Footnote reads apart from the ones its makers could see.
 - **What is kept.** One run of kind `proof` (migration 0018), worked only by its command under a
   lease, as a held-out run is: its model calls, its cost and, in its summary, whose questions,
-  their digest and the counts by way and try, and by the question's place in the set (how many
-  tries were right). No cell, transcript, question or answer in the database. Only the
-  invented company's sealed run keeps its answers, sealed (below); a run of anyone else's
-  questions (`--questions`) keeps none, and the command says which before it starts.
+  their digest, the dated batches and the places each holds, and the counts by way and try, and
+  by the question's place in the set (how many tries were right). No cell, transcript, question or
+  answer in the database. With `--keep <file>`, the command also writes every question, answer
+  and judge's grade to that file, in plain YAML; without it no answer is kept, and the command
+  says which before it starts.
 
-The invented company's questions are sealed with the held-out key in
-`db/seed/prove-questions.age` until its first funded run (the held-out seal's guard no longer covers it). The key
-holder writes them (`npm run held-out -- edit --set prove`), counts them (`count --set prove`) and
-runs them (`npm run held-out -- prove [--real --cap <dollars>]`), which prints the same table and
-nothing of a question. With the published result the key holder commits them opened, as
-`db/seed/prove-questions.yml`, which `npm run footnote -- prove` asks when it is given no file;
-until then it says the questions are sealed and asks nothing.
+The invented company's questions are open, in dated batches in `db/seed/prove-questions/`: one
+file for each batch, named by the day it was written (`YYYY-MM-DD.yaml`), holding `written_by`
+and the questions in the question format (`proofBatchSchema` in `src/domain/proof.ts`).
+`npm run footnote -- prove` with no file asks every batch, oldest first, refusing a file not
+named by a day and a question id an earlier batch has. A batch is never edited once it is merged,
+because a run may have asked it: `scripts/check-proof-batches.ts`, in the "Migration numbers and
+held-out seal" job of CI, fails a pull request that changes, deletes or moves a batch on the base
+branch, or adds a file there not named by a day, and the base branch's copy judges the change.
+The first batch was drafted by an agent for the maintainer, who kept all 40 as they were, and
+Footnote was tuned by people who knew their style; `docs/prove.md` says so to readers.
 
-Each sealed run also keeps every answer and the judge's grades, sealed with the same key in
-`db/seed/prove-answers.age`, one entry for each run (`proofKeptSchema` in `src/domain/proof.ts`:
-the run, the digest, the answering model and the judge, each question's checks and the judge's rubric for each, and each
-answer with its words, the judge's grade of every check and its reason). A real run always keeps
-them; a run of the scripted model only with `--keep <file>`. This reverses the earlier rule that
-the run keeps no answer, for this sealed set alone: counts the owner sealed cannot be audited, and
-a sceptic needs to read why the judge passed or failed an answer, and to check the judge against a
-second judge and a person. The answers are written about the invented company, so publishing them
-gives nothing of anyone's own context away. The judge is checked on the kept answers before they are opened.
-`npm run held-out -- second-judge --judge <provider>:<model> --real --cap <dollars>` grades every
-kept answer of the last run again (`secondJudgeRun` in `src/server/modules/evals/proof.ts`, a proof
-run of its own under a lease and the cap), with a judge refused when it is of the answering model's
-vendor or is the first judge; its grades go into the sealed answers, and it prints how often the
-two judges agree (`judgeAgreement`: the same score, the same grade of each check, and Cohen's
-kappa on the score). `hand-check --out <file>` writes a sheet outside the repository with every
-answer the two judges grade differently and ten more drawn the same way for the same run
-(`handCheckPicks`), without the judges' grades; the key holder writes yes or no for each check, and
-`hand-check --marks <file>` seals those grades with the answers and prints how often each judge
-agrees with them (`ownerAgreement`). Without `--real` the scripted judge stands in and spends
-nothing, so the whole round can be tried free on a scripted run's answers; on answers from a real
-model it is refused, and nothing is written. `npm run held-out -- open --set prove` writes the
-questions and the kept answers opened (`prove-questions.yml` and `prove-answers.yml`), to commit
-with the published result and never before; `rotate --set prove` seals the answers again with the
-new key.
+The kept file (`proofKeptSchema` in `src/domain/proof.ts`) holds one entry for each run: the run,
+the digest and the batches, the answering model and the judge, each question with its words, its
+checks and the judge's rubric for each, and each answer with its words, the judge's grade of
+every check and its reason. The funded run keeps its answers, and they are published with the
+result, so a sceptic can read why the judge passed or failed an answer. The judge is checked on
+the kept answers before the result is published. `npm run footnote -- prove second-judge
+--answers <file> --judge <provider>:<model> --real --cap <dollars>` grades every kept answer of
+the last run again (`secondJudgeRun` in `src/server/modules/evals/proof.ts`, a proof run of its
+own under a lease and the cap), with a judge refused when it is of the answering model's vendor or
+is the first judge; its grades go into the kept file, and it prints how often the two judges agree
+(`judgeAgreement`: the same score, the same grade of each check, and Cohen's kappa on the score).
+`prove hand-check --answers <file> --out <sheet>` writes a new sheet with every answer the two
+judges grade differently and ten more drawn the same way for the same run (`handCheckPicks`),
+without the judges' grades; a person writes yes or no for each check, and `--marks <sheet>` adds
+those grades to the kept file and prints how often each judge agrees with them
+(`ownerAgreement`). Without `--real` the scripted judge stands in and spends nothing, so the whole
+round can be tried free on a scripted run's answers; on answers from a real model it is refused,
+and nothing is written.
 
 ## Ask's promises and the burned cases
 
