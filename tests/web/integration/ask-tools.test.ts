@@ -300,12 +300,12 @@ describe.each(persons)('as %s', (name) => {
   it("definitions gives a domain's owners by the domain's name", async () => {
     await world.withTools(name, async (tools) => {
       const paid = await ok(tools, 'definitions', { names: ['Paid media'] })
-      expect(paid.domains).toMatchObject([
-        { domain: 'Paid media', owners: domains.paid_media.owners },
-      ])
+      const owners = domains.paid_media?.owners ?? []
+      expect(owners).not.toEqual([])
+      expect(paid.domains).toMatchObject([{ domain: 'Paid media', owners }])
       expect(paid.notFound).toEqual([])
       expect(paid.names.map((n) => n.name)).toEqual(
-        expect.arrayContaining(['Paid media', ...domains.paid_media.owners]),
+        expect.arrayContaining(['Paid media', ...owners]),
       )
     })
   })
