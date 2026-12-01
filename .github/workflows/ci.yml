@@ -298,6 +298,32 @@ jobs:
           pg_dump --version
           npm run test:integration -- --shard=${{ matrix.shard }}/2
 
+  embedded-postgres:
+    # footnote db on the PostgreSQL it downloads itself, with no service container: the pinned
+    # build fetched and its digest checked, started on loopback, a doctor with every check ok, a
+    # port another program holds left alone, a crash cleaned up and a clean stop
+    # (tests/embedded-postgres). On Linux and macOS, the two it runs on.
+    name: 'footnote db on its own PostgreSQL 18 (${{ matrix.os }})'
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: footnote db and doctor on the real server
+        env:
+          FOOTNOTE_CACHE_DIR: ${{ runner.temp }}/footnote-cache
+        run: npm run test:embedded-postgres
+
   seed:
     # The web app on what `docker compose up` gives a new install: a database prepared as the
     # service image prepares it (db/prepare.ts with SEED_DEMO=on: the demo library, its people,
@@ -638,6 +664,7 @@ jobs:
         unit,
         site,
         service,
+        embedded-postgres,
         seed,
         own-data,
         docker,
@@ -669,6 +696,7 @@ jobs:
           expect check "$CHECK"
           expect unit "$CHECK"
           expect service "$CODE"
+          expect embedded-postgres "$CODE"
           expect seed "$CODE"
           expect own-data "$CODE"
           expect docker "$CODE"
