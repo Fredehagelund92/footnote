@@ -505,16 +505,20 @@ FR-720.10 before they are shown (below); the judges' part waits.
 - **The answer as the page draws it** (`src/server/modules/answer/loop-body.ts`). Each result has a
   ref (`r1`) and names every noun it returns by the id a typed mention writes
   (`src/domain/ask-nouns.ts`): `metric:<id>`, `dimension:<id>`, `value:<dimension>/<value>`,
-  `domain:<id>`, `person:<id>`, a value always with its own dimension. The model writes
-  `[@value:<dimension>/<value>]` for a noun, `[#r1.count]` for a number or a day a read holds,
-  `[list:r1]` for a read's items as rows, and Markdown for the rest (bold, italic, code, lists, numbered lists, short tables, links; a heading is drawn as bold words, raw HTML is plain words, and a link goes only to a help page or to an address the reads or the question give word for word). Code
-  checks each against the chat's reads, and repairs the words, never deleting a sentence: a
+  `domain:<id>`, `person:<id>`, a value always with its own dimension. The model writes plain
+  words: names, numbers and days exactly as the reads give them, a list of items as lines with
+  their citations, and Markdown for the rest (bold, italic, code, lists, numbered lists, short tables, links; a heading is drawn as bold words, raw HTML is plain words, and a link goes only to a help page or to an address the reads or the question give word for word). Code
+  draws each name a read returned as its chip where the words first give it, never inside quoted
+  words (a title) and never a name two nouns share; a template language the model wrote holes
+  with ("its definition is in.", "was last checked on [1]") is gone from the prompt. The markup it
+  used before (`[@value:<dimension>/<value>]`, `[#r1.count]`, `[list:r1]`) is still read, and
+  code checks each against the chat's reads, and repairs the words, never deleting a sentence: a
   mention no read named is plain words (its name, also when the model wrote a name in place of an
   id), a reference to a read's words is those words and one to nothing a read holds is left out
   of its sentence, a count's own noun after it is not said twice, a source number written before
   a full stop goes after it, a long enumeration after a colon becomes a list, and what the check
   found (`checks`) is kept for the answer check, never shown as the words. The turn carries
-  the words in plain words (`text`, what the graders read), as the model wrote them with what they
+  the words in plain words (`text`, what the graders read), in plain words with what they
   cite, by id (`said`, what the chat sends back), and as blocks the page draws beside the evidence
   (`body`): a mention that trails its clause or follows its own name is drawn on the words that
   give its name, and under Not found, where the words cite only items written nearby, nothing is
@@ -530,8 +534,12 @@ FR-720.10 before they are shown (below); the judges' part waits.
 - **The answer check** (FR-720.10, `src/server/modules/answer/loop-check.ts`). Before a sentence
   is shown, code holds it to the chat's reads: it fails when it gives a number of its own, in
   digits or in words ("twelve of the 22", "twenty-one"; "one" alone is read as a word, not a
-  count), that no read returned and the person did not write, cites an item no read returned, gives
-  a count of what agents asked that the reader sees only as a floor or not at all, or breaks
+  count), that no read returned and the person did not write, gives a count out of a total that a
+  read counted something out of but not that count ("7 of 22" where the reads give 7 and 22
+  apart), cites an item no read returned, gives a count of what agents asked that the reader sees
+  only as a floor or not at all, is in a paragraph written in another language than the person's
+  latest message (`src/domain/answer-language.ts`; the language is said once, in the
+  instructions, not beside each message), or breaks
   Ask's one voice: it speaks as I, tells of the reads, gives the same days twice, or says what
   Footnote does not record or hold beyond its fixed facts (`src/domain/answer-voice.ts`, the
   harness's voice grader). The page shows

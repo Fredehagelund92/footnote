@@ -987,7 +987,77 @@ export function wordsOf(text: string, ctx: WordsContext, cited: string[] = []): 
   }
   endProse()
   endBullets()
-  return { body, cited, marked, does, checks }
+  return { body: linkedNames(body, ctx.nouns), cited, marked, does, checks }
+}
+
+/** Quoted words, such as an item's title: a name inside them is the title's, not a chip. */
+const QUOTED = /“[^”\n]*”|"[^"\n]*"/g
+
+/**
+ * The blocks with each noun a read returned drawn as its chip where the words first name it, in
+ * plain words as the model writes them (FR-718.8): the page links names, the model writes none
+ * of the markup it used to. A name two nouns share, a name inside quoted words (a title) and a
+ * noun the words already mark are left as they are. Only words in the case the reads give them.
+ */
+export function linkedNames(blocks: readonly LoopBlock[], nouns: ReadonlyMap<string, Noun>) {
+  const byName = new Map<string, string | null>()
+  for (const n of nouns.values())
+    if (n.name.trim().length > 1)
+      byName.set(n.name, byName.has(n.name) && byName.get(n.name) !== n.id ? null : n.id)
+  const runsOf = (b: LoopBlock) =>
+    b.t === 'p' ? [b.runs] : b.t === 'ul' ? b.items : b.t === 'table' ? b.rows.flat() : []
+  const seen = new Set(
+    blocks.flatMap((b) =>
+      runsOf(b)
+        .flat()
+        .flatMap((r) => (r.t === 'noun' ? [r.id] : [])),
+    ),
+  )
+  // Longer names first, so "Net revenue" is drawn before a "Revenue" inside it.
+  const names = [...byName]
+    .filter((x): x is [string, string] => x[1] !== null)
+    .sort((a, b) => b[0].length - a[0].length)
+    .map(([name, id]) => ({
+      id,
+      re: new RegExp(
+        `(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+        'gu',
+      ),
+    }))
+  const link = (runs: readonly LoopRun[]): LoopRun[] =>
+    runs.flatMap((r): LoopRun[] => {
+      if (r.t !== 'text' || r.link) return [r]
+      const quoted = [...r.text.matchAll(QUOTED)].map((q) => [q.index, q.index + q[0].length])
+      const free = (at: number, end: number) => !quoted.some(([a, b]) => at < b! && end > a!)
+      const hits: { at: number; end: number; id: string }[] = []
+      for (const { id, re } of names) {
+        if (seen.has(id)) continue
+        for (const m of r.text.matchAll(re)) {
+          const at = m.index
+          const end = at + m[0].length
+          if (!free(at, end) || hits.some((h) => at < h.end && end > h.at)) continue
+          hits.push({ at, end, id })
+          seen.add(id)
+          break
+        }
+      }
+      if (!hits.length) return [r]
+      const out: LoopRun[] = []
+      let from = 0
+      for (const h of hits.sort((a, b) => a.at - b.at)) {
+        if (h.at > from) out.push({ ...r, text: r.text.slice(from, h.at) })
+        out.push({ t: 'noun', id: h.id })
+        from = h.end
+      }
+      if (from < r.text.length) out.push({ ...r, text: r.text.slice(from) })
+      return out
+    })
+  return blocks.map((b): LoopBlock => {
+    if (b.t === 'p') return { ...b, runs: link(b.runs) }
+    if (b.t === 'ul') return { ...b, items: b.items.map(link) }
+    if (b.t === 'table') return { ...b, rows: b.rows.map((row) => row.map(link)) }
+    return b
+  })
 }
 
 /** A table's row as the words of its cells: between its pipes, but not one a backslash or code holds. */
@@ -1331,9 +1401,9 @@ export function overviewWords(
 }
 
 /**
- * The blocks as the model writes them: each noun as its typed mention, each citation as the id it
- * cites, each number and day in words. What the chat sends back as Ask's earlier reply, so the
- * model reads its own words as it wrote them.
+ * The blocks as the model writes them: each noun by its name in plain words, each citation as the
+ * id it cites, each number and day in words. What the chat sends back as Ask's earlier reply, so
+ * the model reads its own words as it wrote them.
  */
 export function bodyMarkup(
   body: readonly LoopBlock[],
@@ -1345,13 +1415,11 @@ export function bodyMarkup(
   const marked = (runs: readonly LoopRun[]) =>
     runWords(
       runs.map((r) =>
-        r.t === 'noun'
-          ? { t: 'text' as const, text: `[@${r.id}]` }
-          : r.t === 'cite'
-            ? { t: 'text' as const, text: mark(r.n) }
-            : r.t === 'text'
-              ? { t: 'text' as const, text: markdownOf(r) }
-              : r,
+        r.t === 'cite'
+          ? { t: 'text' as const, text: mark(r.n) }
+          : r.t === 'text'
+            ? { t: 'text' as const, text: markdownOf(r) }
+            : r,
       ),
       nouns,
     )

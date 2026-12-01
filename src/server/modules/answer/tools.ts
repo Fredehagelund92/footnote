@@ -1888,6 +1888,8 @@ const definitionsOutput = z.object({
   ),
   more: z.number(),
   notFound: z.array(z.object({ name: z.string(), closest: z.nullable(z.string()) })),
+  /** Each domain a name looked up names, with its owners by name and by id. */
+  domains: ownersSchema,
   names: namesSchema,
   ids,
 })
@@ -2178,8 +2180,11 @@ async function definitions(view: View, reads: ToolReads, input: z.output<typeof 
     return inText
   }
   const found = new Set(asked.flatMap(finds))
+  // A name that names a domain gives the domain and its owners ("who runs Paid media?").
+  const domainsNamed = [...new Set(asked.flatMap((n) => domainNamed(view, n)?.id ?? []))]
+  const domainsOwned = ownersFor(view, domainsNamed, [])
   const notFound = asked
-    .filter((n) => !finds(n).length)
+    .filter((n) => !finds(n).length && !domainNamed(view, n))
     .map((n) => ({ name: n, closest: closest(n, all, (d) => d.names)?.name ?? null }))
   const chosen = asked.length ? all.filter((d) => found.has(d)) : all
   // Names looked up get what they are related to, and one name its history; a listing stays light.
@@ -2234,9 +2239,11 @@ async function definitions(view: View, reads: ToolReads, input: z.output<typeof 
     definitions: shown,
     more: chosen.length - shown.length,
     notFound,
+    domains: domainsOwned,
     names: namesFor(view, {
       terms: [...shown.map((d) => d.id), ...valueKeys, ...relatedKeys],
-      areas: chosen.slice(0, input.limit).map((d) => d.areaId),
+      areas: [...chosen.slice(0, input.limit).map((d) => d.areaId), ...domainsNamed],
+      people: ownerPeople(domainsOwned),
     }),
     ids: shown.map((d) => d.id),
   }
@@ -2545,7 +2552,9 @@ const askedInput = z.strictObject({
   found_nothing: z
     .boolean()
     .optional()
-    .describe('Only topics where some calls this week found no context.'),
+    .describe(
+      'Only topics whose count of calls that found no context is shown and more than 0; a topic whose count is hidden is left out, since it may be 0.',
+    ),
   limit: z.number().int().min(1).max(25).default(10),
 })
 const askedOutput = z.object({
@@ -2560,7 +2569,10 @@ const askedOutput = z.object({
       calls: z.string(),
       exact: z.nullable(z.number()),
       atLeast: z.number(),
-      /** How many of those calls found no context, as the page shows it. */
+      /**
+       * How many of those calls found no context, in words: a count, "none: every call found
+       * context", or "hidden: fewer than 5, may be none".
+       */
       foundNothing: z.string(),
       /** The state an agent's question about it gets now, and how many items it gives. */
       stateNow: z.enum(answerStates),
@@ -2572,8 +2584,8 @@ const askedOutput = z.object({
   more: z.number(),
   /** Every call this week, when the person's page may show it; null when it may not. */
   total: z.nullable(z.number()),
-  /** What the listed topics show together: a floor when one of them is. */
-  listedAtLeast: z.number(),
+  /** The listed topics' calls added up, a floor when one of them is: calls, not topics. */
+  callsListedAtLeast: z.number(),
   notListed: z.array(z.string()),
   note: z.string(),
   names: namesSchema,
@@ -2604,7 +2616,8 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     )
     return (
       about.every((keys) => keys.some((k) => named.has(k))) &&
-      (!input.found_nothing || r.nothing === null || r.nothing > 0)
+      // A hidden count may be 0: only a count shown says that calls found nothing.
+      (!input.found_nothing || (r.nothing !== null && r.nothing > 0))
     )
   })
   const nowOf = (scope: ResolvedScope) => {
@@ -2619,8 +2632,14 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     calls: shown(r.count, r.atLeast),
     exact: r.count,
     atLeast: r.atLeast,
-    // Under the minimum the page says so, and never zero (FR-614).
-    foundNothing: r.nothing === null ? `fewer than ${minimum}` : r.nothing.toLocaleString('en-GB'),
+    // Under the minimum the page says so, and never zero (FR-614); words, so neither a hidden
+    // count nor a 0 reads as "came up empty".
+    foundNothing:
+      r.nothing === null
+        ? `hidden: fewer than ${minimum}, may be none`
+        : r.nothing === 0
+          ? 'none: every call found context'
+          : r.nothing.toLocaleString('en-GB'),
     // What a question about it gets now, read on the person's own view of the edition.
     ...nowOf(r.scope),
     about: [...r.scope.metrics, ...Object.values(r.scope.filters).flat()]
@@ -2635,7 +2654,7 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     more: rows.length - topics.length,
     // A total names every call, so it is given only for the whole list, as the page gives it.
     total: input.about?.length || input.found_nothing ? null : asked.asked,
-    listedAtLeast: rows.reduce((n, r) => n + (r.count ?? r.atLeast), 0),
+    callsListedAtLeast: rows.reduce((n, r) => n + (r.count ?? r.atLeast), 0),
     notListed: about.length && !rows.length ? [(input.about ?? []).join(' in ')] : [],
     note: `A topic is listed only when agents asked about it at least ${minimum} times in these days; one asked fewer times, or never, is not listed, and the two read the same. A count with + is a floor: the page shows no more.`,
     names: namesFor(view, {
@@ -2992,7 +3011,7 @@ const definitionsFor = {
   },
   definitions: {
     description:
-      "What Definitions shows the person: each metric's and dimension's own definition as its source words it, the words people wrote, other names, the domain and its owners, and how many items are about it. Look names up, by a name, another name, another form or order of it, a short name of its initials (ROAS for Return on ad spend) or a word only its name holds (churn for Churn rate), as every read reads names, or count them by kind as the page does. A name none of them goes by finds those whose own words say it as a whole word, marked mentions: found in text, so check it is what was meant. A name looked up also gives a dimension's values, a metric's group and the other metrics in it, and how many items name it; one name alone gives what changed in its definition and when.",
+      "What Definitions shows the person: each metric's and dimension's own definition as its source words it, the words people wrote, other names, the domain and its owners, and how many items are about it. Look names up, by a name, another name, another form or order of it, a short name of its initials (ROAS for Return on ad spend) or a word only its name holds (churn for Churn rate), as every read reads names, or count them by kind as the page does. A name none of them goes by finds those whose own words say it as a whole word, marked mentions: found in text, so check it is what was meant. A name looked up also gives a dimension's values, a metric's group and the other metrics in it, and how many items name it; one name alone gives what changed in its definition and when. A domain's name gives that domain and its owners by name (domains): who owns or runs it.",
     input: definitionsInput,
     output: definitionsOutput,
   },
@@ -3016,7 +3035,7 @@ const definitionsFor = {
   },
   agent_questions: {
     description:
-      'What AI agents asked about in the last 7 full days, as the person\'s Observability may show it: each topic with its count or a floor such as "13+", how many calls found no context, and the state a question about it gets now. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.',
+      'What AI agents asked about in the last 7 full days, as the person\'s Observability may show it: each topic with its count or a floor such as "13+", how many of its calls found no context (a count; "none" when every call found context; "hidden" when fewer than the minimum, which may be none, so never say such a topic came up empty), and the state a question about it gets now. callsListedAtLeast is the listed topics\' calls added up: calls, never a number of topics. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.',
     input: askedInput,
     output: askedOutput,
   },

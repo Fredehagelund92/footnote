@@ -1,3 +1,4 @@
+import { languageOf, sameLanguage } from '../../../domain/answer-language.ts'
 import { voiceBreakOf, type VoiceBreak } from '../../../domain/answer-voice.ts'
 import { productName } from '../../brand.ts'
 import { SENTENCE_END } from './loop-body.ts'
@@ -8,8 +9,10 @@ import { askToolDefinitions } from './tools.ts'
   the model wrote is held to what the chat read. A sentence fails when it gives a number of its own,
   in digits or in words ("twelve of the 22"), that no read returned, the person did not write and
   no tool says of itself ("the last 7 full days") (FR-720.3), cites an item no read
-  returned (FR-720.2), or gives a count of what agents asked that the reader may not see: a floor
-  ("13+") as an exact count, or any count of a topic the reader sees none of (FR-614). It fails
+  returned (FR-720.2), gives a count out of a total that no read counted together ("7 of 22" where
+  the reads give 7 and 22 apart, FR-720.3), or gives a count of what agents asked that the reader
+  may not see: a floor ("13+") as an exact count, or any count of a topic the reader sees none of
+  (FR-614). A paragraph in another language than the person's latest message fails (FR-719.9). It fails
   too when it breaks Ask's one voice (src/domain/answer-voice.ts): it speaks as I or tells of the
   reads, gives the same days twice, or says what the product does not record that no read
   returned. An answer that fails is written again once, out of the person's sight, and a sentence
@@ -23,7 +26,7 @@ import { askToolDefinitions } from './tools.ts'
 
 /** One sentence that failed, and why, in words the model reads when it writes the answer again. */
 export type CheckFinding = {
-  kind: 'number' | 'citation' | 'hidden' | VoiceBreak
+  kind: 'number' | 'citation' | 'hidden' | 'language' | VoiceBreak
   sentence: string
   why: string
 }
@@ -42,6 +45,12 @@ export type CheckContext = {
   /** Every number the reads returned or the person wrote, by value. */
   grounded: ReadonlySet<string>
   hidden: readonly HiddenTopic[]
+  /** Each count with what it is out of that a read counted together, by value: "7/22". */
+  pairs: ReadonlySet<string>
+  /** Every total a read counted something out of, by value: a count out of one must be a pair. */
+  totals: ReadonlySet<string>
+  /** The language of the person's latest message, when its words say it plainly. */
+  language: string | null
 }
 
 /** The sentence shown in place of one that failed the check twice. */
@@ -140,6 +149,53 @@ function hiddenTopics(results: readonly unknown[]): HiddenTopic[] {
   return topics
 }
 
+/** A count with what it is out of, in digits or in words: "7 of 22", "seven of the 22". */
+const PAIR = new RegExp(
+  `(\\d[\\d,]*|${NUMBER_WORD_SOURCE})\\s+(?:out\\s+)?of\\s+(?:(?:the|its|all|our|these|those)\\s+)?(\\d[\\d,]*|${NUMBER_WORD_SOURCE})(?![\\d,])`,
+  'gi',
+)
+
+/** The numbers an object gives, two levels in, an array by its length: what its total counts. */
+function countsIn(o: Obj, depth = 2): number[] {
+  const out: number[] = []
+  for (const [key, v] of Object.entries(o)) {
+    if (key === 'outOf') continue
+    if (typeof v === 'number') out.push(v)
+    else if (Array.isArray(v)) out.push(v.length)
+    else if (isObj(v) && depth > 1) out.push(...countsIn(v, depth - 1))
+  }
+  // What applies is what a read shows and what it did not (`more`).
+  if (Array.isArray(o.items) && typeof o.more === 'number') out.push(o.items.length + o.more)
+  return out
+}
+
+/**
+ * The counts the reads gave with what they are out of, and the totals: an object's numbers with
+ * its `outOf` (or the audit's `metrics`), and every "N of M" their words say.
+ */
+function countedPairs(results: readonly unknown[]) {
+  const pairs = new Set<string>()
+  const totals = new Set<string>()
+  const visit = (v: unknown) => {
+    if (typeof v === 'string') {
+      for (const m of v.matchAll(PAIR)) {
+        pairs.add(`${valueOf(m[1]!)}/${valueOf(m[2]!)}`)
+        totals.add(valueOf(m[2]!))
+      }
+    } else if (Array.isArray(v)) v.forEach(visit)
+    else if (isObj(v)) {
+      const of = isObj(v.outOf) ? v.outOf.count : isObj(v.metrics) ? v.metrics.count : undefined
+      if (typeof of === 'number') {
+        totals.add(String(of))
+        for (const n of countsIn(v)) pairs.add(`${n}/${of}`)
+      }
+      Object.values(v).forEach(visit)
+    }
+  }
+  results.forEach(visit)
+  return { pairs, totals }
+}
+
 /** What the tools say of themselves, whose numbers are fixed facts ("the last 7 full days"). */
 const toolWords = Object.values(askToolDefinitions)
   .map((d) => d.description)
@@ -166,12 +222,37 @@ export function checkContext(
   results: readonly unknown[],
   said: readonly string[],
   idsOf: (result: unknown) => readonly string[],
+  question = '',
 ): CheckContext {
   return {
     known: new Set(results.flatMap(idsOf)),
     grounded: valuesIn(`${JSON.stringify(results)}\n${said.join('\n')}\n${toolWords}`),
     hidden: hiddenTopics(results),
+    ...countedPairs(results),
+    language: languageOf(question, 2),
   }
+}
+
+/**
+ * Each sentence of a paragraph written in another language than the person's latest message, or,
+ * when its words do not say one, than the answer's first paragraph that does (FR-719.9).
+ */
+function otherLanguage(text: string, ctx: CheckContext): CheckFinding[] {
+  const paragraphs = text
+    .replace(/\r\n?/g, '\n')
+    .split(/\n\s*\n/)
+    .map((p) => ({ words: p, language: languageOf(p) }))
+  const target = ctx.language ?? paragraphs.find((p) => p.language)?.language ?? null
+  if (!target) return []
+  return paragraphs
+    .filter((p) => p.language && !sameLanguage(p.language, target))
+    .flatMap((p) =>
+      sentencesOf(p.words).map((sentence) => ({
+        kind: 'language' as const,
+        sentence,
+        why: `it is written in ${p.language}, where the person wrote in ${target}; write it in ${target}`,
+      })),
+    )
 }
 
 /** Each sentence of the model's words that fails the check, with why. */
@@ -197,6 +278,23 @@ export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
         kind: 'number',
         sentence,
         why: `it gives ${own.join(', ')} of its own, which no read returned and the person did not write`,
+      })
+    // A count out of a total a read counted something out of is that read's pair, never a number
+    // from one place with a total from another ("7 of 22" where 7 is what no read counted of 22).
+    const unpaired = [
+      ...plain
+        .replace(MARK, (m) => ' '.repeat(m.length))
+        .replace(WHEN, (m) => ' '.repeat(m.length))
+        .matchAll(PAIR),
+    ].filter(([, n, m]) => {
+      const total = valueOf(m!)
+      return ctx.totals.has(total) && !ctx.pairs.has(`${valueOf(n!)}/${total}`)
+    })
+    if (unpaired.length && !own.length)
+      findings.push({
+        kind: 'number',
+        sentence,
+        why: `it gives ${unpaired.map(([words]) => `“${words}”`).join(', ')}, which no read counted together: give a count with the total the read counted it out of`,
       })
     const voice = voiceBreakOf(plain, productName)
     if (voice)
@@ -230,7 +328,7 @@ export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
         })
     }
   }
-  return findings
+  return [...findings, ...otherLanguage(text, ctx)]
 }
 
 /** Why a sentence breaks the voice, as the model is told when it writes the answer again. */
@@ -246,7 +344,7 @@ export function checkRequest(findings: readonly CheckFinding[]): string {
   return [
     CHECK_REQUEST,
     ...new Set(findings.map((f) => `- "${f.sentence}": ${f.why}.`)),
-    'Write the whole answer again, under the same rules. Write every number a read returned as a reference to it, cite only ids a read returned, and give a count of what agents asked only as the read gives it. Speak as Ask, never as I, and say nothing of the reads. Leave out what no read supports. Keep the other sentences as they were.',
+    "Write the whole answer again, under the same rules, in the language of the person's latest message. Write every number exactly as a read returned it, each count with the total the read counted it out of, cite only ids a read returned, and give a count of what agents asked only as the read gives it. Speak as Ask, never as I, and say nothing of the reads. Leave out what no read supports. Keep the other sentences as they were.",
   ].join('\n')
 }
 

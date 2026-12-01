@@ -1206,6 +1206,25 @@ describe("Ask's loop on a scripted model", () => {
     expect(turn.text).toBe('2 of 23 context items you can see are about Norway.')
   })
 
+  it("sends the person's message alone: the answer's language is said once, in the instructions", async () => {
+    const sent: ScriptedPrompt['prompt'][] = []
+    await turnWith(
+      ({ prompt }) => {
+        sent.push(prompt)
+        return { text: 'Germany lags [itm_germany01].' }
+      },
+      { question: 'Wie hinkt Deutschland hinterher?' },
+    )
+    const user = sent[0]!.filter((m) => m.role === 'user')
+    expect(user.at(-1)?.content).toEqual([
+      { type: 'text', text: 'Wie hinkt Deutschland hinterher?' },
+    ])
+    const system = sent[0]!.find((m) => m.role === 'system')
+    expect(JSON.stringify(system?.content)).toContain(
+      "Write the whole answer in the language of the person's latest message, whatever language the chat used before it.",
+    )
+  })
+
   it('reads, then answers, saying what each read does as it starts', async () => {
     const { turn, events } = await turnWith(({ results }) =>
       results.length
