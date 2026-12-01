@@ -518,18 +518,24 @@ test('from an own semantic manifest to a Checked answer', async ({ page }) => {
   expect(JSON.stringify(reply)).toContain(
     '"source":{"url":null,"said_by":"Payments team, in the incident call","note":"No link to open: said_by is who or what says so."}',
   )
-  // The agent's request is recorded a moment after its reply, so the Inbox is read again until it
-  // has the agent's step. The Next card takes the checklist's place once it is done, so seeing it
-  // proves the Inbox has drawn and the checklist is gone.
-  const next = page.getByRole('region', { name: 'Next: write down what agents will ask about' })
-  await expect(async () => {
-    await page.goto('/inbox')
-    await expect(next).toBeVisible({ timeout: 10_000 })
-  }).toPass({ timeout: 90_000 })
+  // The service writes an agent's call down after it has answered (src/server/mcp/records.ts), so
+  // the agent's step is done a moment after the reply: a page loaded at once read it undone and
+  // kept the checklist.
+  await expect
+    .poll(
+      async () =>
+        (await read<{ steps: { id: string; done: boolean }[] }>('/setup')).steps.find(
+          (s) => s.id === 'agent',
+        )?.done,
+    )
+    .toBe(true)
+  await page.goto('/inbox')
 
   // After the checklist, the Inbox keeps a Next card until five items are published: three are.
-  await expect(page.getByText(/ of 4 done$/)).toHaveCount(0)
+  // The card takes the checklist's place, so once it has drawn the checklist is gone.
+  const next = page.getByRole('region', { name: 'Next: write down what agents will ask about' })
   await expect(next).toContainText('3 of 5 published')
+  await expect(page.getByText(/ of 4 done$/)).toHaveCount(0)
   await expect(next.getByRole('listitem')).toHaveCount(5)
   await expect(next.getByRole('listitem').last()).toContainText('Connect your documents')
   await shot('16-next-card')
@@ -540,6 +546,14 @@ test('from an own semantic manifest to a Checked answer', async ({ page }) => {
     metrics: ['Orders'],
   })
   expect(unanswered).toMatchObject({ status: 'no_match' })
+  // Its card is made as the call is written down, after the reply.
+  await expect
+    .poll(async () =>
+      (await read<{ cards: { group: string }[] }>('/inbox/feed?tab=all')).cards.some(
+        (c) => c.group === 'gap',
+      ),
+    )
+    .toBe(true)
   await page.reload()
   await expect(
     page.getByRole('main').getByText('Nothing written yet', { exact: true }).first(),
