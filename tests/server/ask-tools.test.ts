@@ -13,13 +13,18 @@ import {
   recordsInput,
   type RecordsTable,
 } from '../../src/server/modules/answer/tool-records.ts'
+import {
+  auditInput,
+  queryAudit,
+  type AuditTable,
+} from '../../src/server/modules/answer/tool-audit.ts'
 import { UTC_CALENDAR } from '../../src/domain/dates.ts'
 import { bundle } from './mcp/fixtures.ts'
 
 /*
   Ask's tools without a database (FR-718 to FR-720): the registry the loop will offer, what it
   leaves unchanged for agents, the errors an input that does not fit gets, and the records tool's
-  counting, ranking and denominators, by code. The tools as each person, on the real service, are
+  counting, ranking and denominators, and the audit tool's, by code. The tools as each person, on the real service, are
   tests/web/integration/ask-tools.test.ts.
 */
 
@@ -41,6 +46,7 @@ const noReads: ToolReads = {
   termHistory: unread,
   conflicts: unread,
   inbox: unread,
+  owns: unread,
   asked: unread,
   calendar: UTC_CALENDAR,
   today: '2026-10-23',
@@ -209,21 +215,45 @@ describe('the records tool (FR-720.3)', () => {
     expect(named('value')).not.toMatch(/sweden|Sweden/)
   })
 
-  it('says what every count is out of, by the domain and the statuses asked', () => {
+  it('says what every count is out of: the domain, never the filter itself', () => {
     expect(query({ show: 'count' })).toMatchObject({
       count: 4,
+      which: null,
       counted: '4 of 4 context items you can see',
       byStatus: { live: 2, due: 1, archived: 1 },
     })
     expect(query({ show: 'count', status: ['live', 'due'], about: ['Norway'] })).toMatchObject({
       count: 2,
-      counted: '2 of 3 published context items you can see',
+      counted: '2 of 3 published context items you can see: those that are about Norway',
     })
+    // A status asked is counted out of the domain's published items, not "1 of 1".
     expect(query({ show: 'count', domain: 'sales', status: ['due'] })).toMatchObject({
-      counted: '1 of 1 context item needing a recheck in Sales you can see',
+      count: 1,
+      outOf: { count: 3, of: 'published context items in Sales you can see' },
+      which: 'needs a recheck',
+      counted: '1 of 3 published context items in Sales you can see: the one that needs a recheck',
     })
+    // Archived ones asked for are out of every item, published or archived.
     expect(query({ show: 'count', status: ['live', 'archived'] })).toMatchObject({
-      counted: '3 of 3 live or archived context items you can see',
+      counted: '3 of 4 context items you can see: those that are live or archived',
+    })
+    expect(query({ show: 'count', status: ['archived'], domain: 'Marketing' })).toMatchObject({
+      counted: '1 of 1 context item in Marketing you can see: the one that is archived',
+    })
+    // A kind, a date and a name are said with the count, agreeing with it.
+    expect(query({ show: 'count', kinds: ['rule'], status: ['due'] })).toMatchObject({
+      which: 'is a rule and needs a recheck',
+      counted:
+        '1 of 3 published context items you can see: the one that is a rule and needs a recheck',
+    })
+    expect(
+      query({
+        show: 'count',
+        about: ['Orders', 'Norway'],
+        dated: { field: 'checked', from: '2026-10-03', to: '2026-10-03' },
+      }),
+    ).toMatchObject({
+      which: 'is about Orders and Norway and was last checked on 3 Oct 2026',
     })
   })
 
@@ -298,6 +328,120 @@ describe('the records tool (FR-720.3)', () => {
       error: 'No domain is called "Sails". The domains are Sales, Marketing.',
     })
     expect(read({ about: ['Orders', 'Atlantis'] })).toEqual({ error: '"Atlantis" names nothing.' })
+  })
+})
+
+const metric = (key: string, name: string, areaId: string | null, group: string | null) => ({
+  key,
+  name,
+  areaId,
+  group: group ? { key: `group:${group.toLowerCase()}`, name: group } : null,
+})
+const auditTable: AuditTable = {
+  metrics: [
+    metric('metric:orders', 'Orders', 'area_sales', 'Sales'),
+    metric('metric:net_revenue', 'Net revenue', 'area_sales', 'Sales'),
+    metric('metric:refunds', 'Refunds', 'area_sales', null),
+    metric('metric:roas', 'Return on ad spend', 'area_marketing', 'Marketing'),
+    metric('metric:clicks', 'Clicks', 'area_marketing', 'Marketing'),
+    metric('metric:margin', 'Gross margin', null, null),
+  ],
+  items: [
+    item({ id: 'itm_a', title: 'Norway stop', values: ['val:market/norway'] }),
+    // The same title and scope twice, whatever the case and spaces of the title.
+    item({ id: 'itm_b', title: 'Payment provider switched', metrics: ['metric:net_revenue'] }),
+    item({
+      id: 'itm_c',
+      title: 'Payment provider  SWITCHED ',
+      metrics: ['metric:net_revenue'],
+      status: 'due',
+    }),
+    // Another scope is another thing, and an archived item covers nothing.
+    item({ id: 'itm_d', title: 'Payment provider switched', metrics: ['metric:orders'] }),
+    item({ id: 'itm_e', title: 'Old campaign', metrics: ['metric:roas'], status: 'archived' }),
+    // An item of Sales about a metric of Marketing covers it there too.
+    item({ id: 'itm_f', title: 'Clicks counted twice', metrics: ['metric:clicks'] }),
+  ],
+  areas: [
+    { id: 'area_sales', name: 'Sales', ownerIds: ['p_ada'] },
+    { id: 'area_marketing', name: 'Marketing', ownerIds: [] },
+  ],
+  isGroupShown: (key) => key !== 'group:marketing',
+}
+const audited = (input: object) => {
+  const found = queryAudit(auditInput.parse(input), auditTable)
+  if ('error' in found) throw new Error(found.error)
+  return found
+}
+
+describe('the audit tool (FR-720.3)', () => {
+  it('counts the metrics with no published item and with no owner, out of all of them', () => {
+    expect(audited({})).toMatchObject({
+      metrics: { count: 6, of: 'metrics you can see' },
+      noItem: {
+        count: 3,
+        metrics: ['metric:margin', 'metric:refunds', 'metric:roas'],
+        more: 0,
+      },
+      // No owner: in no domain, or in a domain no one owns.
+      noOwner: {
+        count: 3,
+        metrics: ['metric:clicks', 'metric:margin', 'metric:roas'],
+      },
+      counted:
+        '3 of 6 metrics you can see have no published context item, and 3 no owner; 1 thing is written twice',
+    })
+    expect(audited({ limit: 1 }).noItem).toEqual({
+      count: 3,
+      metrics: ['metric:margin'],
+      more: 2,
+    })
+  })
+
+  it('ranks domains and groups by the share with no item, each out of its own metrics', () => {
+    const { byDomain, byGroup } = audited({})
+    expect(byDomain.rows.map((r) => [r.key, r.noItem, r.outOf])).toEqual([
+      ['domain:area_marketing', 1, { count: 2, of: 'metrics in Marketing you can see' }],
+      ['domain:area_sales', 1, { count: 3, of: 'metrics in Sales you can see' }],
+      [null, 1, { count: 1, of: 'metric with no domain you can see' }],
+    ])
+    expect(byDomain.rows[0]).toMatchObject({ noOwner: 2, noItemMetrics: ['metric:roas'] })
+    // A group the person may not name has no id; metrics in no group come last.
+    expect(byGroup.rows.map((r) => [r.key, r.name, r.noItem, r.metrics])).toEqual([
+      [null, 'Marketing', 1, 2],
+      ['group:sales', 'Sales', 0, 2],
+      [null, 'no group', 2, 2],
+    ])
+  })
+
+  it('finds the published items written twice: the same title and the same scope', () => {
+    expect(audited({}).twice).toEqual({
+      count: 1,
+      items: 2,
+      outOf: { count: 5, of: 'published context items you can see' },
+      sets: [
+        {
+          title: 'Payment provider switched',
+          domainId: 'domain:area_sales',
+          items: ['itm_b', 'itm_c'],
+        },
+      ],
+      more: 0,
+    })
+  })
+
+  it("reads one domain's metrics and items, and names the domains when one is unknown", () => {
+    expect(audited({ domain: 'marketing' })).toMatchObject({
+      metrics: { count: 2, of: 'metrics in Marketing you can see' },
+      noItem: { count: 1, metrics: ['metric:roas'] },
+      twice: {
+        count: 0,
+        outOf: { count: 0, of: 'published context items in Marketing you can see' },
+      },
+    })
+    expect(queryAudit(auditInput.parse({ domain: 'Finance' }), auditTable)).toEqual({
+      error: 'No domain is called "Finance". The domains are Sales, Marketing.',
+    })
   })
 })
 

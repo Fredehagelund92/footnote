@@ -63,6 +63,7 @@ const battery: { [N in AskToolName]: object[] } = {
     { about: ['Orders'], sort_by: 'last_checked', order: 'oldest_first' },
     { dated: { field: 'published', from: '2026-09-01', to: '2026-10-23' }, group_by: 'kind' },
   ],
+  audit: [{}, { domain: 'Marketing' }],
   conflicts: [{}, { domain: 'Sales' }],
   agent_questions: [{ limit: 25 }, { about: ['Norway'] }, { found_nothing: true }],
   inbox: [{ limit: 25 }],
@@ -128,9 +129,12 @@ describe.each(persons)('as %s', (name) => {
         status: ['due'],
       })
       expect(salesDue.count).toBe(sales.filter((f) => f.status === 'Needs a recheck').length)
-      // The denominator is the domain and status asked about, by code.
+      // A status asked is out of the domain's published items, by code, never out of itself.
+      expect(salesDue.outOf.count).toBe(
+        sales.filter((f) => f.status === 'Live' || f.status === 'Needs a recheck').length,
+      )
       expect(salesDue.counted).toBe(
-        `${salesDue.count} of ${salesDue.outOf.count} context ${salesDue.outOf.count === 1 ? 'item' : 'items'} needing a recheck in Sales you can see`,
+        `${salesDue.count} of ${salesDue.outOf.count} published context items in Sales you can see: ${salesDue.count === 1 ? 'the one that needs' : 'those that need'} a recheck`,
       )
       const published = await ok(tools, 'records', {
         show: 'count',
@@ -140,7 +144,71 @@ describe.each(persons)('as %s', (name) => {
       expect(published.outOf.count).toBe(
         listed.filter((f) => f.status === 'Live' || f.status === 'Needs a recheck').length,
       )
-      expect(published.counted).toMatch(/ of \d+ published context items you can see$/)
+      expect(published.counted).toMatch(
+        / of \d+ published context items you can see: (?:those that are|the one that is) about Orders$/,
+      )
+    })
+  })
+
+  it('audit counts the metrics Definitions shows with no published item and no owner (FR-720.3)', async () => {
+    const api = await world.as(name)
+    const page = await api.getDefinitions()
+    await world.withTools(name, async (tools) => {
+      const found = await ok(tools, 'audit', {})
+      const metrics = await ok(tools, 'definitions', { kind: 'metric', limit: 25 })
+      expect(found.metrics.count).toBe(page.filter((d) => d.type === 'metric').length)
+      // A metric with no item is one Definitions counts no published item about.
+      expect(new Set(found.noItem.metrics)).toEqual(
+        new Set(metrics.definitions.filter((d) => d.items === 0).map((d) => d.id)),
+      )
+      expect(found.noItem.count).toBeGreaterThan(0)
+      // Each domain's row is out of its own metrics, and the rows add up to the whole.
+      expect(found.byDomain.rows.reduce((n, r) => n + r.metrics, 0)).toBe(found.metrics.count)
+      expect(found.byDomain.rows.reduce((n, r) => n + r.noItem, 0)).toBe(found.noItem.count)
+      expect(found.byGroup.rows.reduce((n, r) => n + r.noItem, 0)).toBe(found.noItem.count)
+      for (const r of found.byDomain.rows) expect(r.outOf.count).toBe(r.metrics)
+      // Written twice: published items with the same title and the same scope, as the list has them.
+      const listed = await ok(tools, 'records', {
+        status: ['live', 'due'],
+        show: 'list',
+        limit: 25,
+      })
+      const same = new Map<string, string[]>()
+      for (const i of listed.items) {
+        const key = `${i.title.toLowerCase()}|${[...i.about].sort().join(',')}`
+        same.set(key, [...(same.get(key) ?? []), i.id])
+      }
+      expect(found.twice.outOf.count).toBe(listed.count)
+      expect(found.twice.sets.map((t) => new Set(t.items))).toEqual(
+        [...same.values()].filter((ids) => ids.length > 1).map((ids) => new Set(ids)),
+      )
+    })
+  })
+
+  it('inbox says what needs doing across the workspace when nothing waits on the person (FR-719.3)', async () => {
+    const owns = people.find((p) => p.name === name)!.owns.length > 0
+    await world.withTools(name, async (tools) => {
+      const inbox = await ok(tools, 'inbox', {})
+      if (owns && inbox.count > 0) {
+        expect(inbox.workspace).toBeNull()
+        return
+      }
+      const due = await ok(tools, 'records', { status: ['due'], show: 'count' })
+      const asked = await ok(tools, 'agent_questions', { limit: 25 })
+      const gaps = asked.topics.filter((t) => t.stateNow === 'missing')
+      expect(inbox.workspace?.why).toMatch(owns ? /Inbox holds no card/ : /own no domain/)
+      expect(Object.fromEntries(inbox.workspace!.groups.map((g) => [g.group, g.count]))).toEqual({
+        ...(due.count ? { due: due.count } : {}),
+        ...(gaps.length ? { asked: gaps.length } : {}),
+      })
+      // The topics asked about most first, each one a reader may see listed.
+      const topics = inbox.workspace!.groups.find((g) => g.group === 'asked')?.cards ?? []
+      expect(topics.map((c) => c.title)).toEqual(
+        [...gaps]
+          .sort((a, b) => b.atLeast - a.atLeast)
+          .map((t) => t.title)
+          .slice(0, 10),
+      )
     })
   })
 
@@ -165,10 +233,21 @@ describe.each(persons)('as %s', (name) => {
   it('conflicts lists what the Conflicts filter lists (FR-718.1)', async () => {
     const api = await world.as(name)
     const page = await api.conflicts({ whose: 'all' })
+    const listed = (await api.getLibrary()).items.filter((f) => !unpublished(f))
     await world.withTools(name, async (tools) => {
       const found = await ok(tools, 'conflicts', { limit: 25 })
       expect(found.count).toBe(page.length)
       expect(found.pairs.map((p) => p.id)).toEqual(page.map((c) => c.key))
+      // A domain's pairs are out of its own published items, never the workspace's.
+      const sales = await ok(tools, 'conflicts', { domain: 'Sales' })
+      expect(sales.outOf).toEqual({
+        count: listed.filter(
+          (f) =>
+            (f.domain === 'area_sales' || f.domain === 'sales') &&
+            (f.status === 'Live' || f.status === 'Needs a recheck'),
+        ).length,
+        of: 'published context items in Sales you can see',
+      })
     })
   })
 

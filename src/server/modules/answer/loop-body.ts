@@ -1110,20 +1110,39 @@ export function overviewProblem(ask: OverviewAsk, reads: readonly NumberedRead[]
   return null
 }
 
-type Group = { key: string | null; name: string; count: number; rows: Obj[]; more: number }
+type Group = {
+  key: string | null
+  name: string
+  count: number
+  rows: Obj[]
+  more: number
+  /** A group of what needs doing across the workspace, not of the person's own Inbox. */
+  workspace?: true
+}
 
-/** A read's groups: the Inbox's, or the records' by one part; null when it has none. */
+/** The groups of an Inbox read's workspace part: what needs doing beyond the person's Inbox. */
+const workspaceGroups = (r: Obj) => (isObj(r.workspace) ? arr(r.workspace.groups) : [])
+
+/**
+ * A read's groups: the Inbox's, then what needs doing across the workspace when it gives that, or
+ * the records' by one part; null when it has none.
+ */
 function groupsOf(read: NumberedRead): Group[] | null {
   const r = read.result
   if (!isObj(r)) return null
-  if (read.tool === 'inbox')
-    return arr(r.groups).map((g) => ({
+  if (read.tool === 'inbox') {
+    const group = (g: Obj) => ({
       key: str(g.group),
       name: str(g.name),
       count: typeof g.count === 'number' ? g.count : 0,
       rows: arr(g.cards),
       more: typeof g.more === 'number' ? g.more : 0,
-    }))
+    })
+    return [
+      ...arr(r.groups).map(group),
+      ...workspaceGroups(r).map((g) => ({ ...group(g), workspace: true as const })),
+    ]
+  }
   if (read.tool === 'records' && isObj(r.groups))
     return arr(r.groups.rows).map((g) => ({
       key: typeof g.key === 'string' ? g.key : null,
@@ -1187,7 +1206,8 @@ export function overviewOf(
             : row.why === 'its check date passed'
               ? str(row.checkDate) || null
               : str(row.lastChecked) || null,
-        card: read.tool === 'inbox' ? str(row.id) || null : null,
+        // A row of the workspace's is no card of the person's Inbox: it opens what it is about.
+        card: read.tool === 'inbox' && !g.workspace ? str(row.id) || null : null,
       }
     }),
   }))
@@ -1196,17 +1216,35 @@ export function overviewOf(
   let headline: LoopRun[]
   let page: LoopOverview['page'] = null
   if (read.tool === 'inbox') {
-    headline = [
-      count(total),
-      {
-        t: 'text',
-        text: ` ${plural(total, 'card waits', 'cards wait')} on you in your Inbox, in `,
-      },
-      count(groups.length),
-      { t: 'text', text: ` ${plural(groups.length, 'group', 'groups')}.` },
-    ]
-    const own = typeof r.count === 'number' ? r.count : total
-    if (whole && own !== total) page = { count: own, why: str(r.differs) }
+    const mine = groups.filter((g) => !g.workspace)
+    const work = groups.filter((g) => g.workspace)
+    const mineTotal = mine.reduce((n, g) => n + g.count, 0)
+    const workTotal = total - mineTotal
+    // The person's own cards first; then, when the read gives it, what needs doing beyond them.
+    headline = mine.length
+      ? [
+          count(mineTotal),
+          {
+            t: 'text',
+            text: ` ${plural(mineTotal, 'card waits', 'cards wait')} on you in your Inbox, in `,
+          },
+          count(mine.length),
+          {
+            t: 'text',
+            text: ` ${plural(mine.length, 'group', 'groups')}${work.length ? ';' : '.'}`,
+          },
+        ]
+      : [{ t: 'text', text: 'Nothing waits on you in your Inbox;' }]
+    if (work.length)
+      headline.push(
+        { t: 'text', text: ' across the workspace, ' },
+        count(workTotal),
+        { t: 'text', text: ` ${plural(workTotal, 'thing needs', 'things need')} doing, in ` },
+        count(work.length),
+        { t: 'text', text: ` ${plural(work.length, 'group', 'groups')}.` },
+      )
+    const own = typeof r.count === 'number' ? r.count : mineTotal
+    if (whole && own !== mineTotal) page = { count: own, why: str(r.differs) }
   } else {
     const outOf = isObj(r.outOf) ? r.outOf : {}
     const counted = typeof r.count === 'number' ? r.count : total
@@ -1219,7 +1257,8 @@ export function overviewOf(
         value: (typeof outOf.count === 'number' ? outOf.count : counted).toLocaleString('en-GB'),
         of: str(outOf.of) || null,
       },
-      { t: 'text', text: `, by ${by}.` },
+      // What the counted items are, when they are not the whole: "need a recheck".
+      { t: 'text', text: `${str(r.which) ? ` ${str(r.which)}` : ''}, by ${by}.` },
     ]
     if (whole && counted !== total)
       page = {
@@ -1244,7 +1283,14 @@ export function overviewOf(
       total,
       headline,
       page,
-      order: read.tool === 'inbox' ? str(r.order) : isObj(r.groups) ? str(r.groups.order) : '',
+      order:
+        read.tool === 'inbox'
+          ? groups.some((g) => !g.workspace) || !isObj(r.workspace)
+            ? str(r.order)
+            : str(r.workspace.order)
+          : isObj(r.groups)
+            ? str(r.groups.order)
+            : '',
       groups: shown,
       note,
     },
