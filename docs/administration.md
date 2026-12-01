@@ -228,7 +228,7 @@ footnote db stop stops it.
 
 ```text
 ok    Node         26.0.0 (.nvmrc asks for 26)
-ok    PostgreSQL   18.6, the pinned build, its digest checked (/Users/you/Library/Caches/footnote/postgres/18.6.0-beta.19-darwin-arm64)
+ok    PostgreSQL   18.6, the pinned build, install marker matches the pinned build (/Users/you/Library/Caches/footnote/postgres/18.6.0-beta.19-darwin-arm64); footnote doctor --verify re-hashes every file
 ok    Port         55142 on 127.0.0.1 is free
 ok    Data folder  /Users/you/footnote/.footnote/dev/postgres can be written
 ok    Database     not running: footnote db start starts it
@@ -236,7 +236,7 @@ ok    Disk         34.2 GB free
 Every check passed.
 ```
 
-Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet. When the database runs, the Database line connects to it. The doctor downloads, starts and keeps nothing, and prints no secret.
+Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet. When the database runs, the Database line connects to it. The default run is fast: it checks that the install marker matches the pinned build, and that the programs run. `footnote doctor --verify` also re-hashes every installed file against the digests the download recorded, and says "digest verified" only when all match; a missing, changed or added file fails the line with the file named. The doctor downloads, starts and keeps nothing, and prints no secret.
 
 ### Run the proof
 
