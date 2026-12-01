@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -45,9 +45,20 @@ const status = async (checkout: string) =>
     pid?: number
   }
 
-async function query<T extends pg.QueryResultRow>(port: number, sql: string): Promise<T[]> {
+/** The superuser's password of the checkout the tests start, read from its file. */
+let password = ''
+
+async function query<T extends pg.QueryResultRow>(
+  port: number,
+  sql: string,
+  as = password,
+): Promise<T[]> {
   const client = new pg.Client({
-    connectionString: `postgres://postgres@127.0.0.1:${port}/postgres`,
+    host: '127.0.0.1',
+    port,
+    user: 'postgres',
+    database: 'postgres',
+    password: as,
   })
   await client.connect()
   try {
@@ -82,9 +93,10 @@ describe('footnote db on the real PostgreSQL 18', () => {
     expect(started.err).not.toMatch(/Error/)
     expect(started.code).toBe(0)
     expect(started.out).toMatch(
-      /^Started this checkout's PostgreSQL 18\.6 on 127\.0\.0\.1:(\d+) \(process \d+\) in [\d.]+ s, with a new, empty cluster\.\nAddress: postgres:\/\/postgres@127\.0\.0\.1:\d+\/postgres\n/,
+      /^Started this checkout's PostgreSQL 18\.6 on 127\.0\.0\.1:(\d+) \(process \d+\) in [\d.]+ s, with a new, empty cluster\.\nAddress: postgres:\/\/postgres@127\.0\.0\.1:\d+\/postgres, its password in .*postgres\.password\n/,
     )
     ;({ port } = await status(checkout))
+    password = (await readFile(clusterIn(checkout).password, 'utf8')).trim()
     const [settings] = await query<{ listen: string; socket: string; version: string }>(
       port,
       "select current_setting('listen_addresses') listen, current_setting('unix_socket_directories') socket, current_setting('server_version') version",
@@ -97,6 +109,20 @@ describe('footnote db on the real PostgreSQL 18', () => {
     const build = buildFor(process.platform, process.arch)
     if ('unsupported' in build) throw new Error(build.unsupported)
     expect(await findPrograms(cacheDir(process.env), build)).toMatchObject({ server: '18.6' })
+  })
+
+  it('lets no one in without the password, which only this user can read and nothing prints', async () => {
+    expect(password).toMatch(/^[\w-]{32}$/)
+    expect((await stat(clusterIn(checkout).password)).mode & 0o777).toBe(0o600)
+    await expect(query(port, 'select 1', 'not-the-password')).rejects.toThrow(
+      /password authentication failed for user "postgres"/,
+    )
+    const said = [
+      await footnote(checkout, 'db', 'status'),
+      await footnote(checkout, 'db', 'status', '--json'),
+      await footnote(checkout, 'doctor', '--json'),
+    ]
+    for (const { out, err } of said) expect(out + err).not.toContain(password)
   })
 
   it('has what Footnote’s migrations use: btree_gist, pg_trgm and uuidv7()', async () => {

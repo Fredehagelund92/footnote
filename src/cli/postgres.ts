@@ -4,6 +4,8 @@
  * ordinary `initdb`, `pg_ctl` and `postgres`), pinned to one version and its registry digest,
  * downloaded once into the user's cache and checked before anything is unpacked. Each checkout
  * keeps its cluster in `.footnote/dev/postgres`, on a loopback port it keeps, with no Unix socket.
+ * Every login needs a password (scram-sha-256): the superuser's is made at random with the cluster
+ * and kept in a file only this user can read, so no one else on the computer can connect.
  *
  * It never touches a PostgreSQL or a process it did not start. A start records the server's process
  * id, its start time and a marker on its command line (cluster_name), and a stop signals only a
@@ -11,7 +13,7 @@
  * files alone. A port another program holds is named, never taken. macOS and Linux only for now.
  */
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import {
   access,
@@ -267,6 +269,8 @@ export type Cluster = {
   home: string
   data: string
   log: string
+  /** The superuser's password, readable by this user only (0600): postgres.password. */
+  password: string
   /** The port this checkout keeps: postgres.json. */
   settings: string
   /** Who runs it, while it runs: postgres.owner.json. */
@@ -283,13 +287,14 @@ export function clusterIn(checkout: string): Cluster {
     home,
     data,
     log: join(home, 'postgres.log'),
+    password: join(home, 'postgres.password'),
     settings: join(home, 'postgres.json'),
     owner: join(home, 'postgres.owner.json'),
     marker: `cluster_name=footnote-${id}`,
   }
 }
 
-/** The superuser's address. Trust on 127.0.0.1 only, as compose's database: no password to keep. */
+/** The superuser's address, without its password (Cluster.password), so it can be printed. */
 export const addressOf = (port: number, database = 'postgres') =>
   `postgres://postgres@127.0.0.1:${port}/${database}`
 
@@ -451,9 +456,13 @@ async function choosePort(cluster: Cluster): Promise<number> {
 }
 
 /** The server's version and that it answers, as its superuser. */
-export async function ask(port: number): Promise<string> {
+export async function ask(cluster: Cluster, port: number): Promise<string> {
   const client = new pg.Client({
-    connectionString: addressOf(port),
+    host: '127.0.0.1',
+    port,
+    user: 'postgres',
+    database: 'postgres',
+    password: await readPassword(cluster),
     connectionTimeoutMillis: 5_000,
   })
   await client.connect()
@@ -462,6 +471,17 @@ export async function ask(port: number): Promise<string> {
     return result.rows[0]!.server_version
   } finally {
     await client.end()
+  }
+}
+
+/** The superuser's password, which the cluster was made with. */
+export async function readPassword(cluster: Cluster): Promise<string> {
+  try {
+    return (await readFile(cluster.password, 'utf8')).trim()
+  } catch {
+    throw new PostgresError(
+      `${cluster.password} is missing, so footnote cannot sign in to its PostgreSQL: footnote db reset makes a new cluster with a new password.`,
+    )
   }
 }
 
@@ -493,7 +513,9 @@ async function initialise(cluster: Cluster, programs: Programs): Promise<void> {
     )
   const making = `${cluster.data}.init`
   await rm(making, { recursive: true, force: true })
-  await mkdir(cluster.home, { recursive: true })
+  await mkdir(cluster.home, { recursive: true, mode: 0o700 })
+  await rm(cluster.password, { force: true })
+  await writeFile(cluster.password, randomBytes(24).toString('base64url') + '\n', { mode: 0o600 })
   try {
     await run(
       join(programs.dir, 'bin', 'initdb'),
@@ -502,7 +524,8 @@ async function initialise(cluster: Cluster, programs: Programs): Promise<void> {
         making,
         '-U',
         'postgres',
-        '--auth=trust',
+        '--auth=scram-sha-256',
+        `--pwfile=${cluster.password}`,
         '-E',
         'UTF8',
         '--no-locale',
@@ -563,7 +586,9 @@ export async function start(
   const port = options.port ?? (kept.kept ? kept.port : await choosePort(cluster))
   if (!(await portFree(port))) throw new PostgresError(portTaken(port))
   const initialised = !(await exists(join(cluster.data, 'PG_VERSION')))
+  // A cluster footnote cannot sign in to is not started.
   if (initialised) await initialise(cluster, programs)
+  else await readPassword(cluster)
   if (!kept.kept || port !== kept.port) await writeJson(cluster.settings, { port })
   const settings = [
     `-p ${port}`,
@@ -598,7 +623,7 @@ export async function start(
     server: programs.server,
   }
   await writeJson(cluster.owner, owner)
-  const server = await ask(port)
+  const server = await ask(cluster, port)
   return {
     port,
     pid,
@@ -638,13 +663,14 @@ export async function stop(cluster: Cluster, timeoutMs = 60_000): Promise<Stoppe
   return { was: 'running', pid: owner.pid, ms: performance.now() - began }
 }
 
-/** Deletes the cluster: its data folder, its log and its record. The port is kept. */
+/** Deletes the cluster: its data folder, its log, its password and its record. The port is kept. */
 export async function deleteCluster(cluster: Cluster): Promise<void> {
   const state = await inspect(cluster)
   if (state.state !== 'stopped') throw new PostgresError('Stop it first.')
   await rm(cluster.data, { recursive: true, force: true })
   await rm(`${cluster.data}.init`, { recursive: true, force: true })
   await rm(cluster.log, { force: true })
+  await rm(cluster.password, { force: true })
   await rm(cluster.owner, { force: true })
 }
 
