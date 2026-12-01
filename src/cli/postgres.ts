@@ -19,7 +19,9 @@ import {
   access,
   constants,
   mkdir,
+  readdir,
   readFile,
+  readlink,
   rename,
   rm,
   stat,
@@ -123,6 +125,54 @@ function hashing() {
 
 export type Programs = { dir: string; server: string }
 
+/** Every file under a folder, by path inside it: a file's sha512, or a link's target. */
+async function fileDigests(root: string, folder = root): Promise<Record<string, string>> {
+  const digests: Record<string, string> = {}
+  for (const entry of (await readdir(folder, { withFileTypes: true })).sort((a, b) =>
+    a.name < b.name ? -1 : 1,
+  )) {
+    const full = join(folder, entry.name)
+    const name = relative(root, full)
+    if (name === MARK) continue
+    if (entry.isDirectory()) Object.assign(digests, await fileDigests(root, full))
+    else if (entry.isSymbolicLink()) digests[name] = `link:${await readlink(full)}`
+    else
+      digests[name] = `sha512-${createHash('sha512')
+        .update(await readFile(full))
+        .digest('base64')}`
+  }
+  return digests
+}
+
+/**
+ * Re-hashes every file of the unpacked build against the list its download recorded, and names
+ * each one that is missing, changed or not in the list. Empty when all match. Reads only.
+ */
+export async function verifyPrograms(cache: string, build: Build): Promise<string[]> {
+  const dir = programsDir(cache, build)
+  let recorded: Record<string, string> | undefined
+  try {
+    recorded = (JSON.parse(await readFile(join(dir, MARK), 'utf8')) as { files?: typeof recorded })
+      .files
+  } catch {
+    return [`${dir} has no readable ${MARK}`]
+  }
+  if (!recorded)
+    return [`${dir} recorded no file digests: delete it, and footnote db start downloads it again`]
+  const found = await fileDigests(dir)
+  return [
+    ...Object.keys(recorded)
+      .filter((name) => !(name in found))
+      .map((name) => `${name} is missing`),
+    ...Object.keys(recorded)
+      .filter((name) => name in found && found[name] !== recorded[name])
+      .map((name) => `${name} has changed`),
+    ...Object.keys(found)
+      .filter((name) => !(name in recorded))
+      .map((name) => `${name} is not part of the build`),
+  ]
+}
+
 /**
  * The build's programs, when they are unpacked, marked as this build and its digest, and say the
  * pinned PostgreSQL when asked their version; or why not. Reads only.
@@ -212,6 +262,7 @@ export async function ensurePrograms(
         version: build.version,
         platform: build.platform,
         integrity: build.integrity,
+        files: await fileDigests(partial),
       }) + '\n',
     )
     try {

@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, readdir, readFile, readlink, rm, writeFile } fro
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { parse } from 'yaml'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { run } from '../../src/cli/commands.ts'
 import { describeDoctor, doctor } from '../../src/cli/doctor.ts'
@@ -82,8 +83,10 @@ const linux = () => {
 
 describe('the pinned PostgreSQL', () => {
   it('is the shipped image’s 18.6, from the registry, for macOS and Linux on arm64 and x64', async () => {
-    const compose = await readFile(new URL('../../compose.yaml', import.meta.url), 'utf8')
-    expect(compose).toContain(`image: postgres:${pinned.server}@`)
+    const compose = parse(
+      await readFile(new URL('../../compose.yaml', import.meta.url), 'utf8'),
+    ) as { services: { db: { image: string } } }
+    expect(compose.services.db.image.startsWith(`postgres:${pinned.server}@`)).toBe(true)
     for (const [platform, arch] of [
       ['darwin', 'arm64'],
       ['darwin', 'x64'],
@@ -307,6 +310,42 @@ describe('footnote doctor', () => {
     }
   })
 
+  it('says the marker matches by default, and verifies every file only on --verify', async () => {
+    const input = await base()
+    const { bytes, integrity } = await standInPackage()
+    const build = { ...linux(), integrity, url: 'https://registry.test/linux-x64.tgz' }
+    await ensurePrograms(input.cache, build, { fetch: serving(bytes).fetch })
+    const pinnedBuild = buildFor('linux', 'x64') as typeof build
+    const real = programsDir(input.cache, pinnedBuild)
+    const marker = JSON.parse(await readFile(join(real, 'footnote-build.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    await writeFile(
+      join(real, 'footnote-build.json'),
+      JSON.stringify({ ...marker, integrity: pinnedBuild.integrity }),
+    )
+    const plain = await doctor(input)
+    expect(plain[1]).toMatchObject({ ok: true })
+    expect(plain[1]!.said).toContain('install marker matches the pinned build')
+    expect(plain[1]!.said).not.toContain('digest verified')
+    const good = await doctor({ ...input, verify: true })
+    expect(good[1]).toMatchObject({ ok: true })
+    expect(good[1]!.said).toContain('digest verified')
+
+    await writeFile(join(real, 'bin', 'initdb'), '#!/bin/sh\necho tampered\n')
+    const changed = await doctor({ ...input, verify: true })
+    expect(changed[1]).toMatchObject({ ok: false })
+    expect(changed[1]!.said).toContain('bin/initdb has changed')
+    expect((await doctor(input))[1]!.said).not.toContain('digest verified')
+
+    await rm(join(real, 'pg-symlinks.json'))
+    await writeFile(join(real, 'bin', 'extra'), 'x')
+    const lost = await doctor({ ...input, verify: true })
+    expect(lost[1]!.said).toContain('pg-symlinks.json is missing')
+    expect(lost[1]!.said).toContain('bin/extra is not part of the build')
+  })
+
   it('reads only: it makes no folder and keeps no port', async () => {
     const input = await base()
     await doctor(input)
@@ -341,6 +380,8 @@ describe('footnote db, as typed', () => {
       ['db', 'start', '--port', '80'],
       ['db', 'stop', '--port', '55000'],
       ['doctor', 'now'],
+      ['db', 'status', '--verify'],
+      ['verify', 'file.json', '--verify'],
     ]) {
       const t = io(checkout)
       expect(await run(argv, t.io), argv.join(' ')).toBe(2)

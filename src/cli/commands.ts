@@ -76,8 +76,10 @@ Commands for this checkout's own PostgreSQL 18 (macOS and Linux), which needs no
   db reset            Delete its data folder, every database in it, after a yes (--yes to skip
                       the question). If it was running, it starts again with a new, empty one.
   doctor              Check, reading only, that this computer can run it: Node, the PostgreSQL
-                      programs and their digest, the port, the data folder, the database when it
-                      runs, and the disk. One ok or fail line each; exit status 1 when one fails.
+                      programs (the install marker matches the pinned build; --verify re-hashes
+                      every file against the digests the download recorded), the port, the data
+                      folder, the database when it runs, and the disk. One ok or fail line each;
+                      exit status 1 when one fails.
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -157,6 +159,7 @@ export const options = {
   'if-demo': { type: 'boolean', default: false },
   port: { type: 'string' },
   yes: { type: 'boolean', default: false },
+  verify: { type: 'boolean', default: false },
 } as const
 
 type Values = ReturnType<
@@ -273,6 +276,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     return rest[0]!
   }
   try {
+    if (values.verify && command !== 'doctor') throw new UsageError('--verify goes with doctor')
     switch (command) {
       case 'validate': {
         const file = readItemFile(await readDocument(one('file')))
@@ -330,6 +334,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         platform: process.platform,
         arch: process.arch,
         uid: process.getuid?.() ?? null,
+        verify: values.verify,
       })
       print(describeDoctor(lines), { ok: lines.every((line) => line.ok), checks: lines })
       return lines.every((line) => line.ok) ? 0 : 1

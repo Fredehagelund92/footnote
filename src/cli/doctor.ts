@@ -17,6 +17,7 @@ import {
   nearestFolder,
   portFree,
   programsDir,
+  verifyPrograms,
 } from './postgres.ts'
 
 export type DoctorLine = {
@@ -34,6 +35,8 @@ export type DoctorInput = {
   arch: string
   /** The user's id, where there is one: PostgreSQL does not run as root (0). */
   uid: number | null
+  /** Re-hash every installed file against the list the download recorded (slower). */
+  verify?: boolean
 }
 
 /** What a first start needs on disk: the programs once (about 0.5 GB), and room for the demo. */
@@ -92,18 +95,27 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
   else {
     const programs = await findPrograms(input.cache, build)
     installed = 'dir' in programs
+    const bad = 'dir' in programs && input.verify ? await verifyPrograms(input.cache, build) : []
     lines.push(
-      'dir' in programs
+      !('dir' in programs)
         ? {
-            check: 'postgres',
-            ok: true,
-            said: `${programs.server}, the pinned build, its digest checked (${programs.dir})`,
-          }
-        : {
             check: 'postgres',
             ok: false,
             said: `${build.server}: ${programs.missing}. footnote db start downloads it once`,
-          },
+          }
+        : bad.length
+          ? {
+              check: 'postgres',
+              ok: false,
+              said: `${programs.dir} does not match its download: ${bad.join('; ')}. Delete it, and footnote db start downloads it again`,
+            }
+          : {
+              check: 'postgres',
+              ok: true,
+              said: input.verify
+                ? `${programs.server}, the pinned build, digest verified (${programs.dir})`
+                : `${programs.server}, install marker matches the pinned build (${programs.dir}); footnote doctor --verify re-hashes every file`,
+            },
     )
   }
 
