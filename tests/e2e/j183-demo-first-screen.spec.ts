@@ -44,11 +44,11 @@ for (const { name, viewport } of [
       const chips = page.getByRole('group', { name: 'Questions to try' })
       await expect(chips.getByRole('button')).toHaveText([
         'Try: How did orders in Norway change in October 2026?',
-        'Then try one nobody wrote about: Why did revenue drop in Germany last week?',
+        'Then try one nobody wrote about: Why did returns in Sweden jump in March 2023?',
       ])
       await chips.getByRole('button', { name: /^Then try one nobody wrote about/ }).click()
       const log = page.getByRole('log')
-      await expect(log).toContainText('Why did revenue drop in Germany last week?')
+      await expect(log).toContainText('Why did returns in Sweden jump in March 2023?')
       await expect(log.getByText('Not found', { exact: true })).toBeVisible({ timeout: 20_000 })
       // Once asked, the chips are not under the answer.
       await expect(chips).toHaveCount(0)

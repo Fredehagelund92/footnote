@@ -331,7 +331,7 @@ checks that a pull request people will notice changes the docs too
 ([The docs follow the change](#the-docs-follow-the-change)).
 
 `demo-images.yml` builds `main`'s images every night at 04:41 UTC, starts the demo from them with
-`docker compose up`, and runs the demo journey and the eight demo questions
+`docker compose up`, and runs the demo journey and the nine demo questions
 (`tests/e2e-seed/demo.spec.ts` and `demo-questions.spec.ts`) in a browser against it. `release.yml`
 runs the same on the images it published. To run them against a demo you started yourself, set
 `PW_SEED_BASE_URL=http://localhost:8080` for `npm run test:e2e:seed`: nothing is built or started

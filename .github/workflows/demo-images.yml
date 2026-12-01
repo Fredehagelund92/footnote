@@ -1,7 +1,7 @@
 name: Demo from the images
 
 # The demo as `docker compose up` gives it, from the images themselves rather than from a service
-# run with node: the demo journey (tests/e2e-seed/demo.spec.ts) and the eight demo questions
+# run with node: the demo journey (tests/e2e-seed/demo.spec.ts) and the nine demo questions
 # (tests/e2e-seed/demo-questions.spec.ts), in a browser on http://localhost:8080.
 #
 # - Every night, and by hand, it builds main's images (docker compose build), so a change that
@@ -39,7 +39,7 @@ defaults:
 
 jobs:
   demo:
-    name: The demo journey and the eight demo questions
+    name: The demo journey and the nine demo questions
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -88,7 +88,7 @@ jobs:
           # shellcheck disable=SC2086 # the files are several arguments
           docker compose $FILES up --no-build --detach --wait --wait-timeout 300
           docker compose logs footnote | grep 'Loaded the demo' > /dev/null
-      - name: The demo journey and the eight demo questions
+      - name: The demo journey and the nine demo questions
         env:
           PW_SEED_BASE_URL: http://localhost:8080
         run: npx playwright test -c playwright.seed.config.ts tests/e2e-seed/demo.spec.ts tests/e2e-seed/demo-questions.spec.ts

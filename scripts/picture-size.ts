@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 /*
   The size of a picture of the docs (docs/help/README.md, "Pictures"), read from its file, so the
   app's Docs area and the docs site draw it at its size before it loads. A screen is taken at twice
-  the pixels, so it is drawn at most half as wide as its file, never larger than the screen was.
+  the pixels, so it is drawn at most half as wide as its file, never larger than the screen was. A
+  diagram is drawn at most as wide as it was drawn, so a narrow one keeps the size of its words.
 */
 
 /** A picture's size in pixels: a WebP's from its header, an SVG's from its viewBox. */
@@ -30,6 +31,6 @@ export function pictureSize(path: string): { width: number; height: number } {
   throw new Error(`${path}: a WebP file of a kind the docs do not know, ${kind}`)
 }
 
-/** How wide a picture is drawn at most: a screen at half its pixels, a diagram as wide as its page. */
+/** How wide a picture is drawn at most: a screen at half its pixels, a diagram at its own width. */
 export const drawnWidth = (path: string, width: number) =>
-  path.endsWith('.webp') ? Math.round(width / 2) : undefined
+  path.endsWith('.webp') ? Math.round(width / 2) : Math.round(width)

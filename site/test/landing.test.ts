@@ -278,6 +278,11 @@ describe('where a thing belongs, and the prompt for your own agent', () => {
   it('gives the same prompt as the docs, which say what it gave when it was tried', () => {
     const demo = words('docs/try-the-demo.md')
     expect(demo).toContain(ownPrompt)
-    expect(demo).toContain('Tried in')
+    const tried = demo.slice(
+      demo.indexOf('## Test your own agent'),
+      demo.indexOf('## How you leave'),
+    )
+    expect(tried).toContain(ownPrompt)
+    expect(tried).toMatch(/Tried in \w+ \d{4}\. Once each, with Claude Code/)
   })
 })

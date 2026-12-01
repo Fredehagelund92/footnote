@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 460" width="480" height="460" role="img" aria-labelledby="title desc">
+  <title id="title">Context or model</title>
+  <desc id="desc">Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from 4 August 2026.</desc>
+  <style>
+    .bg { fill: #0f1011; }
+    .box { fill: #151617; stroke: #2e2f31; stroke-width: 1.5; }
+    .card { fill: #0f1011; stroke: #2e2f31; stroke-width: 1.5; }
+    .key { fill: #1b2230; stroke: #7aa2f0; stroke-width: 1.5; }
+    .ok { fill: #14241d; stroke: #4cc38a; stroke-width: 1.5; }
+    .warn { fill: #0f1011; stroke: #82878f; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .line { fill: none; stroke: #82878f; stroke-width: 1.5; }
+    .rail { fill: none; stroke: #2e2f31; stroke-width: 1.5; }
+    .head { fill: #82878f; }
+    .dot { fill: #82878f; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #f7f8f8; }
+    .t { font-size: 18px; font-weight: 600; }
+    .s { font-size: 15.5px; fill: #d0d6e0; }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; fill: #d0d6e0; }
+    .l { font-size: 14.5px; fill: #8a8f98; }
+    .keyt { fill: #7aa2f0; font-weight: 600; font-size: 13px; }
+    .okt { fill: #4cc38a; font-weight: 600; font-size: 13px; }
+  </style>
+  <rect class="bg" width="480" height="460"/>
+<rect class="box" x="16" y="16" width="218" height="428" rx="10"/>
+<text class="t" x="30" y="46">Fix it in the model</text>
+<text class="s" x="30" y="74">What a metric means:</text>
+<text class="s" x="30" y="96">its definition, in your</text>
+<text class="s" x="30" y="118">semantic layer</text>
+<text class="s" x="30" y="140"></text>
+<text class="s" x="30" y="162">What a column holds:</text>
+<text class="s" x="30" y="184">your data model</text>
+<rect class="card" x="26" y="258" width="198" height="174" rx="8"/>
+<text class="l" x="40" y="284">Example</text>
+<text class="s" x="40" y="310">Orders: the value of</text>
+<text class="s" x="40" y="332">orders customers</text>
+<text class="s" x="40" y="354">completed and paid for</text>
+<text class="l" x="40" y="398">A definition: no end</text>
+<rect class="key" x="246" y="16" width="218" height="428" rx="10"/>
+<text class="t" x="260" y="46">Write a context item</text>
+<text class="s" x="260" y="74">What happened, when</text>
+<text class="s" x="260" y="96">and where: with dates,</text>
+<text class="s" x="260" y="118">a place, a source and</text>
+<text class="s" x="260" y="140">an owner</text>
+<text class="s" x="260" y="162"></text>
+<text class="s" x="260" y="184">It ends, or its owner</text>
+<text class="s" x="260" y="206">checks it again</text>
+<rect class="card" x="256" y="258" width="198" height="174" rx="8"/>
+<text class="keyt" x="270" y="284">Example</text>
+<text class="s" x="270" y="310">Online sales to Norway</text>
+<text class="s" x="270" y="332">stopped in August 2026</text>
+<text class="l" x="270" y="398">In Norway, from</text>
+<text class="l" x="270" y="418">4 Aug 2026</text>
+</svg>

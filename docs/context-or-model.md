@@ -10,17 +10,15 @@ Context is not there to patch a model that is unclear. If a note only explains w
 
 ## Ask where it belongs
 
-| What you know                                                           | Where it belongs                                            | Why there                                                                                                     |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| What a metric means, such as what Orders counts                         | Its definition, in your semantic layer, such as Cube or dbt | Every tool and every agent reads the fix there. Footnote reads the definition and shows it beside the context |
-| What one table or column holds, such as which country a column means    | Your data model, at the source                              | A clear name helps every query, not only the ones that read Footnote                                          |
-| What happened to a number, when and where, such as a stop in one market | A context item in Footnote                                  | It has dates, a place, a source and an owner who checks it, and it ends                                       |
+![Two columns. Fix it in the model: what a metric means goes in its definition, in your semantic layer, and what a column holds goes in your data model. Example: Orders, the value of orders customers completed and paid for, a definition, with no end. Write a context item: what happened, when and where, with dates, a place, a source and an owner; it ends, or its owner checks it again. Example: online sales to Norway stopped in August 2026, in Norway from 4 August 2026.](images/docs/context-or-model-light.svg)
+
+What a metric means belongs in its definition, in your semantic layer, such as Cube or dbt, where every tool and agent reads the fix. What one table or column holds belongs in your data model. What happened to a number, when and where, belongs in a context item.
 
 ## What a definition cannot say
 
 A definition says what a metric is. It cannot say that a customs rule stopped online sales to Norway in August 2026, that a connector lost three hours of events one night, or that a promotion pulled orders forward into one week. These are bound to a time and a place, they end, and someone has to check them. No model can declare them ahead of time.
 
-That is what a context item holds. Agents get it only for a question about its dates and its place, and after its check date it is told as possibly out of date until its owner checks it again ([Answer lines](help/answer-lines.md)).
+That is what a context item holds. Agents get it only for a question about its metric, its place and its dates. It has an end date or a check date, and after its check date it is told as possibly out of date until its owner checks it again ([Answer lines](help/answer-lines.md)).
 
 ## Signs it belongs in the model
 

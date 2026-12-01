@@ -11,12 +11,7 @@ run them. Docker Compose is the default, and [Try the demo](try-the-demo.md) use
 To run Footnote for your own team, run the same images on a host you choose. Vercel with Neon is only
 for the demo.
 
-|                          | Docker Compose                                                  | A cloud host or container platform                                                  | Vercel with Neon                                                        |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| What it is for           | Trying Footnote on one computer                                 | Running Footnote for your own team, on AWS, Railway, Fly or another host            | The demo, and nothing else                                              |
-| What you run             | `docker compose up`: PostgreSQL 18, the service and the web app | The service image, the web image and a managed PostgreSQL 18, behind an https proxy | A Vercel project with the service as a function, and a database on Neon |
-| What you manage yourself | The computer, Docker, and the backups                           | The database, the https proxy, the keys, sign-in, backups and upgrades              | The demo's snapshot, its roles and its settings                         |
-| What has been tested     | CI starts it with the demo                                      | CI boots the images in production mode. No named host has been tested               | Tests build the function and call it, without deploying it              |
+![Three ways to run it, as cards. Docker Compose, the place to start: for trying it on one computer, with docker compose up; you look after the computer, Docker and the backups; CI starts it with the demo. A cloud host or a container platform, for your own team: two images, PostgreSQL 18 and a proxy; you look after the database, keys, sign-in and backups; CI boots the images, and no named host has been tested yet. Vercel with Neon, for the demo and nothing else: a Vercel project and Neon; you look after the demo's snapshot, roles and settings; tests build the function and call it.](images/docs/ways-to-run-light.svg)
 
 ## Docker Compose
 
@@ -109,14 +104,14 @@ not a way to run Footnote for your own team.
 
 ## How you leave
 
+![The service runs on machines you choose. It sends nothing about how it is used, and the code is under Apache-2.0. Three things leave with you. What agents read: Export context, one JSON file, or chosen items as Markdown or CSV. What happened: the history log's Export, every change, who made it and when, as JSON Lines. Everything: a database backup, with every earlier version of each item.](images/docs/how-you-leave-light.svg)
+
 Wherever it runs, it runs on machines you choose, and what people wrote can leave with you:
 
-- **What agents read.** In Settings, Import and export, Export context saves what is published as one JSON file, which an import reads back ([Export an edition](administration.md#export-an-edition)). In Context, select items and choose Export, as Markdown or as a spreadsheet (CSV).
-- **What happened.** In Settings, History log, Export saves every change, who made it and when, as JSON Lines.
+- **What agents read.** In Settings, Advanced, Import and export, Export context saves what is published as one JSON file, which an import reads back ([Export an edition](administration.md#export-an-edition)). In Context, select items and choose Export, as Markdown or as a spreadsheet (CSV).
+- **What happened.** In Settings, Advanced, History log, Export saves every change, who made it and when, as JSON Lines.
 - **Everything.** A database backup keeps it all, with every earlier version of each item ([Back up](back-up-restore-and-upgrade.md#back-up)).
 
-It sends nothing about how it is used, and it checks for no licence and no update. It calls a model provider only when you set one up, reads the tools you connect without writing to them, and opens a public page only when someone pastes its link ([What leaves the service](security.md#what-leaves-the-service)).
-
-The code is under the Apache License 2.0, so the copy you run stays yours to run and change.
+It sends nothing about how it is used, and it checks for no licence and no update. What it does send, and to whom, is in [What leaves the service](security.md#what-leaves-the-service). The code is under the Apache License 2.0, so the copy you run stays yours to run and change.
 
 With Docker Compose, `docker compose down --volumes` then removes it and its data.

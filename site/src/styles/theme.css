@@ -977,6 +977,11 @@ footnote-tabs {
   border-top: 1px solid var(--line);
 }
 
+/* Under its heading, Choose a route, the rows start as a page's section does. */
+.sl-markdown-content h2 + .footnote-doors {
+  margin-top: 1rem;
+}
+
 .sl-markdown-content .footnote-doors a {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr) auto;

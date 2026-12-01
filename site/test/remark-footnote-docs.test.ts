@@ -116,6 +116,14 @@ describe('the remark plugin', () => {
     ])
   })
 
+  it('draws a diagram no wider than it was drawn', () => {
+    const figure = read('![The checks.](../images/docs/checks-light.svg)').children[0] as Paragraph
+    expect(figure.data).toEqual({
+      hName: 'figure',
+      hProperties: { className: ['footnote-picture'], style: 'max-width: 440px' },
+    })
+  })
+
   it('draws the ### sections between tabs markers as tabs, each section a panel under its name', () => {
     const tree = read(
       'Before.\n\n<!-- tabs -->\n\n### Claude Code\n\nRun it.\n\n### VS Code\n\nStart it.\n\n<!-- /tabs -->',

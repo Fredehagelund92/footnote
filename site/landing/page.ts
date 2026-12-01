@@ -516,22 +516,22 @@ function copy() {
     const said = button.nextElementSibling
     let timer = 0
     button.hidden = false
-    button.addEventListener('click', () => {
-      navigator.clipboard.writeText(words).then(
-        () => {
-          button.textContent = 'Copied'
-          if (said) said.textContent = 'Copied the prompt.'
-        },
-        () => {
-          button.textContent = 'Select it and copy'
-          if (said) said.textContent = 'Could not copy. Select the prompt and copy it.'
-        },
-      )
+    // Each press says what happened, then goes back to its name two seconds after the copy ends.
+    const tell = (shown: string, heard: string) => {
+      button.textContent = shown
+      if (said) said.textContent = heard
       clearTimeout(timer)
       timer = window.setTimeout(() => {
         button.textContent = label
         if (said) said.textContent = ''
       }, 2000)
+    }
+    button.addEventListener('click', () => {
+      if (said) said.textContent = ''
+      navigator.clipboard.writeText(words).then(
+        () => tell('Copied', 'Copied the prompt.'),
+        () => tell(label ?? '', 'Could not copy. Select the prompt and copy it.'),
+      )
     })
   }
 }

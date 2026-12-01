@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { readmeQuestion } from './readme-question.ts'
 
 /*
-  The eight demo questions: what a visitor to the demo is likely to ask Ask first, with no AI
+  The nine demo questions: what a visitor to the demo is likely to ask Ask first, with no AI
   model connected, so the scripted reader answers. Each answer must be sensible: the right label,
   and the line that makes it right first or on the screen. Two of them are one chat, a question and
   its follow-up. The nightly run asks them of main's images (.github/workflows/demo-images.yml), and a
@@ -74,6 +74,16 @@ const chats: Record<string, Question[]> = {
       },
     },
   ],
+  // The first screen's second question to try (demoFirstScreen in src/web/lib/demo-profiles.ts),
+  // which says nobody wrote about it.
+  "the first screen's question nobody wrote about: not found": [
+    {
+      question: 'Why did returns in Sweden jump in March 2023?',
+      label: 'Not found',
+      shows: (turn) =>
+        expect(answer(turn)).toContainText('Nothing written covers Returns, metric and Sweden'),
+    },
+  ],
   'an index nobody wrote: not found': [
     {
       question: 'Define our customer happiness index.',
@@ -101,8 +111,8 @@ async function ask(page: Page, question: string, n: number) {
   return turn
 }
 
-test('there are eight demo questions', () => {
-  expect(Object.values(chats).flat()).toHaveLength(8)
+test('there are nine demo questions', () => {
+  expect(Object.values(chats).flat()).toHaveLength(9)
 })
 
 for (const [name, questions] of Object.entries(chats)) {

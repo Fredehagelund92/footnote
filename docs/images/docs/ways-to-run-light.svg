@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 616" width="440" height="616" role="img" aria-labelledby="title desc">
+  <title id="title">Where to run</title>
+  <desc id="desc">Three ways to run it, as cards. Docker Compose, the place to start: for trying it on one computer, with docker compose up; you look after the computer, Docker and the backups; CI starts it with the demo. A cloud host or a container platform, for your own team: two images, PostgreSQL 18 and a proxy; you look after the database, keys, sign-in and backups; CI boots the images, and no named host has been tested yet. Vercel with Neon, for the demo and nothing else: a Vercel project and Neon; you look after the demo&#x27;s snapshot, roles and settings; tests build the function and call it.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .box { fill: #f4f5f6; stroke: #d3d4d5; stroke-width: 1.5; }
+    .card { fill: #ffffff; stroke: #d3d4d5; stroke-width: 1.5; }
+    .key { fill: #eaeff8; stroke: #2c5dbd; stroke-width: 1.5; }
+    .ok { fill: #e8f2ed; stroke: #16794c; stroke-width: 1.5; }
+    .warn { fill: #ffffff; stroke: #656b74; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .line { fill: none; stroke: #656b74; stroke-width: 1.5; }
+    .rail { fill: none; stroke: #d3d4d5; stroke-width: 1.5; }
+    .head { fill: #656b74; }
+    .dot { fill: #656b74; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #101113; }
+    .t { font-size: 18px; font-weight: 600; }
+    .s { font-size: 15.5px; fill: #2f3338; }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; fill: #2f3338; }
+    .l { font-size: 14.5px; fill: #5a6069; }
+    .keyt { fill: #2c5dbd; font-weight: 600; font-size: 13px; }
+    .okt { fill: #16794c; font-weight: 600; font-size: 13px; }
+  </style>
+  <rect class="bg" width="440" height="616"/>
+<rect class="ok" x="16" y="16" width="408" height="178" rx="10"/>
+<text class="okt" x="32" y="40">Start here</text>
+<text class="t" x="32" y="64">Docker Compose</text>
+<text class="s" x="32" y="90">For trying it on one computer</text>
+<text class="s" x="32" y="112">You run: docker compose up</text>
+<text class="s" x="32" y="134">You look after: the computer,</text>
+<text class="s" x="32" y="156">Docker and the backups</text>
+<text class="l" x="32" y="182">Tested: CI starts it with the demo</text>
+<rect class="box" x="16" y="208" width="408" height="200" rx="10"/>
+<text class="l" x="32" y="232">For your team</text>
+<text class="t" x="32" y="256">A cloud host or a container platform</text>
+<text class="s" x="32" y="282">For your own team</text>
+<text class="s" x="32" y="304">You run: two images, PostgreSQL 18</text>
+<text class="s" x="32" y="326">and a proxy</text>
+<text class="s" x="32" y="348">You look after: the database, keys,</text>
+<text class="s" x="32" y="370">sign-in and backups</text>
+<text class="l" x="32" y="396">Tested: CI boots the images. No named host yet</text>
+<rect class="box" x="16" y="422" width="408" height="178" rx="10"/>
+<text class="l" x="32" y="446">The demo only</text>
+<text class="t" x="32" y="470">Vercel with Neon</text>
+<text class="s" x="32" y="496">For the demo, and nothing else</text>
+<text class="s" x="32" y="518">You run: a Vercel project and Neon</text>
+<text class="s" x="32" y="540">You look after: the demo&#x27;s</text>
+<text class="s" x="32" y="562">snapshot, roles and settings</text>
+<text class="l" x="32" y="588">Tested: the function is built and called</text>
+</svg>

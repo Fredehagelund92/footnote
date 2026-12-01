@@ -48,12 +48,14 @@ export function profilesIn(workspace: {
 /**
  * What a visitor to the hosted demo reads first, on the Inbox and on Ask: a note saying it is a demo
  * with invented data, and two questions to try. The service answers the first from what the demo
- * wrote about Norway; nobody wrote about the second, which shows Not found on purpose.
+ * wrote about Norway; nobody wrote about the second, which shows Not found on purpose. Its dates
+ * are fixed and before what the demo wrote about Sweden, so no day the demo is started on changes
+ * that (tests/e2e-seed/demo-questions.spec.ts).
  */
 export const demoFirstScreen = {
   note: `This is the ${PRODUCT} demo. Larchwood Outdoor is an invented company, so every name and number here is made up. Start with Ask: try`,
   question: 'How did orders in Norway change in October 2026?',
-  second: 'Why did revenue drop in Germany last week?',
+  second: 'Why did returns in Sweden jump in March 2023?',
   tryFirst: 'Try:',
   trySecond: 'Then try one nobody wrote about:',
 } as const

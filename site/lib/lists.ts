@@ -24,19 +24,19 @@ export const lists: readonly List[] = [
   {
     file: 'tools.json',
     title: 'Agent tools',
-    line: 'The seven tools an agent can call over MCP: what each does, takes and returns.',
+    line: 'The tools an agent can call over MCP: what each does, takes and returns.',
     data: () => ({ tools: AGENT_TOOLS }),
   },
   {
     file: 'answer-states.json',
     title: 'Answer states',
-    line: 'The six answer states every answer starts with: the status an agent reads, the words people read, what each means and what to do.',
+    line: 'The answer states every answer starts with: the status an agent reads, the words people read, what each means and what to do.',
     data: () => ({ states: ANSWER_LINES }),
   },
   {
     file: 'kinds.json',
     title: 'Kinds',
-    line: 'The four kinds of context item: the name an agent uses, the label people read, a hint and the value stored.',
+    line: 'The kinds of context item: the name an agent uses, the label people read, a hint and the value stored.',
     data: () => ({
       kinds: Object.entries(kinds).map(([stored, words]) => ({
         name: agentKinds[stored as keyof typeof agentKinds],

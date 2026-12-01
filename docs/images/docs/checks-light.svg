@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 972" width="440" height="972" role="img" aria-labelledby="title desc">
+  <title id="title">What checks prove</title>
+  <desc id="desc">A ladder from one answer up to the owner&#x27;s yes. At the bottom, an answer marked Checked: online sales to Norway stopped. The answer line Checked looks at a published item that fits the question, and stops at: is the item true. Ask&#x27;s check of each sentence looks at each number and item against what Ask read, and stops at: is the reasoning right. Compared with the source looks at the summary against the sentence it copied, and stops at: is that sentence on the page. Try it looks at what agents would get after a change, and stops at: how an agent words its answer. Saved questions looks at the same items and line after each change, and stops at: a change to an item&#x27;s text alone. Conflict looks at items a person marked as disagreeing, and stops at: a disagreement nobody marked. Outdated looks at its check date, and the definition it uses, and stops at: is it still true before then. Above them, the owner&#x27;s yes: they read the item and open its source. Above that is the gap no check finds: a wrong item that quotes its source right, a quote that is not on its page, a link that no longer works, an owner who did not read, two items that disagree, never marked.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .box { fill: #f4f5f6; stroke: #d3d4d5; stroke-width: 1.5; }
+    .card { fill: #ffffff; stroke: #d3d4d5; stroke-width: 1.5; }
+    .key { fill: #eaeff8; stroke: #2c5dbd; stroke-width: 1.5; }
+    .ok { fill: #e8f2ed; stroke: #16794c; stroke-width: 1.5; }
+    .warn { fill: #ffffff; stroke: #656b74; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .line { fill: none; stroke: #656b74; stroke-width: 1.5; }
+    .rail { fill: none; stroke: #d3d4d5; stroke-width: 1.5; }
+    .head { fill: #656b74; }
+    .dot { fill: #656b74; }
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #101113; }
+    .t { font-size: 18px; font-weight: 600; }
+    .s { font-size: 15.5px; fill: #2f3338; }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14.5px; fill: #2f3338; }
+    .l { font-size: 14.5px; fill: #5a6069; }
+    .keyt { fill: #2c5dbd; font-weight: 600; font-size: 13px; }
+    .okt { fill: #16794c; font-weight: 600; font-size: 13px; }
+  </style>
+  <rect class="bg" width="440" height="972"/>
+<rect class="warn" x="52" y="16" width="372" height="160" rx="10"/>
+<text class="t" x="68" y="47">What no check finds</text>
+<text class="s" x="68" y="74">A wrong item that quotes its source right</text>
+<text class="s" x="68" y="96">A quote that is not on its page</text>
+<text class="s" x="68" y="118">A link that no longer works</text>
+<text class="s" x="68" y="140">An owner who did not read</text>
+<text class="s" x="68" y="162">Two items that disagree, never marked</text>
+<rect class="key" x="52" y="190" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="221">The owner&#x27;s yes</text>
+<text class="s" x="68" y="246">Reads the item, and opens its source</text>
+<rect class="box" x="52" y="280" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="308">Outdated</text>
+<text class="s" x="68" y="330">Its check date, and the definition it uses</text>
+<text class="l" x="68" y="349">Stops at: is it still true before then</text>
+<rect class="box" x="52" y="366" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="394">Conflict</text>
+<text class="s" x="68" y="416">Items a person marked as disagreeing</text>
+<text class="l" x="68" y="435">Stops at: a disagreement nobody marked</text>
+<rect class="box" x="52" y="452" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="480">Saved questions</text>
+<text class="s" x="68" y="502">The same items and line after each change</text>
+<text class="l" x="68" y="521">Stops at: a change to an item&#x27;s text alone</text>
+<rect class="box" x="52" y="538" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="566">Try it</text>
+<text class="s" x="68" y="588">What agents would get after a change</text>
+<text class="l" x="68" y="607">Stops at: how an agent words its answer</text>
+<rect class="box" x="52" y="624" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="652">Compared with the source</text>
+<text class="s" x="68" y="674">The summary against the sentence it copied</text>
+<text class="l" x="68" y="693">Stops at: is that sentence on the page</text>
+<rect class="box" x="52" y="710" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="738">Ask&#x27;s check of each sentence</text>
+<text class="s" x="68" y="760">Each number and item against what Ask read</text>
+<text class="l" x="68" y="779">Stops at: is the reasoning right</text>
+<rect class="box" x="52" y="796" width="372" height="76" rx="10"/>
+<text class="t" x="68" y="824">The answer line Checked</text>
+<text class="s" x="68" y="846">A published item that fits the question</text>
+<text class="l" x="68" y="865">Stops at: is the item true</text>
+<rect class="ok" x="52" y="886" width="372" height="70" rx="10"/>
+<text class="okt" x="68" y="913">Checked</text>
+<text class="s" x="68" y="937">Online sales to Norway stopped</text>
+<path class="line" d="M26 921 L26 237"/>
+<path class="head" d="M26 228 L21 237 L31 237 Z"/>
+<path class="line" d="M26 921 L52 921"/>
+<circle class="dot" cx="26" cy="318.0" r="3.5"/>
+<path class="rail" d="M30 318.0 L52 318.0"/>
+<circle class="dot" cx="26" cy="404.0" r="3.5"/>
+<path class="rail" d="M30 404.0 L52 404.0"/>
+<circle class="dot" cx="26" cy="490.0" r="3.5"/>
+<path class="rail" d="M30 490.0 L52 490.0"/>
+<circle class="dot" cx="26" cy="576.0" r="3.5"/>
+<path class="rail" d="M30 576.0 L52 576.0"/>
+<circle class="dot" cx="26" cy="662.0" r="3.5"/>
+<path class="rail" d="M30 662.0 L52 662.0"/>
+<circle class="dot" cx="26" cy="748.0" r="3.5"/>
+<path class="rail" d="M30 748.0 L52 748.0"/>
+<circle class="dot" cx="26" cy="834.0" r="3.5"/>
+<path class="rail" d="M30 834.0 L52 834.0"/>
+</svg>

@@ -59,7 +59,7 @@ so in its notes.
    6. it checks that `compose.images.yaml` names exactly the images it pushed, then starts the
       demo from them as a stranger would at the tag, without signing in to ghcr.io:
       `docker compose -f compose.yaml -f compose.images.yaml up`. On that demo it runs the demo
-      journey and the eight demo questions in a browser (`.github/workflows/demo-images.yml`).
+      journey and the nine demo questions in a browser (`.github/workflows/demo-images.yml`).
       Until they pass, there is no GitHub Release;
    7. it builds the release's offline copy of the site at the tag ([The site](#the-site)), in parallel and apart
       from the release, so a failed site build never stops it;

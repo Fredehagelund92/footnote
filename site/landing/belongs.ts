@@ -27,7 +27,7 @@ export const places = [
   {
     what: 'What happened, when and where',
     where: 'Footnote.',
-    why: 'A note with its dates, its place, a source and an owner who checks it. It ends.',
+    why: 'A note with its dates, its place, a source and an owner. It ends, or is checked again.',
     example: `${note.title}.`,
   },
 ] as const

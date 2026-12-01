@@ -13,6 +13,7 @@ import sharp from 'sharp'
     npm run capture                      # or BASE=http://localhost:5517 npm run capture
     npm run capture -- landing           # only the landing page's; `-- readme` or `-- docs` the same
     npm run capture -- hubs              # only the hubs' pictures, from the docs' pictures as they are
+    npm run capture -- demo              # Try the demo's strip, from the demo itself (below)
 
   The landing page's are taken in English, in light and dark, at 1280 x 800 and twice the pixels,
   with motion reduced; its tour shows three of the docs' beside them. The README's is one wide
@@ -22,6 +23,11 @@ import sharp from 'sharp'
   after them: each cut to the part that matters, with one label pointing at one thing, in the site's
   blue. They need no running app, and their cuts are in source pixels, so look at them again after
   taking the docs' pictures.
+
+  Try the demo's strip is taken only when named, from the demo as `docker compose up` serves it
+  (DEMO_BASE, http://localhost:8080 by default), because Ask's two questions to try and their
+  answers come from the service: the two questions, the Norway answer, and the one nobody wrote
+  about, stacked with a numbered line over each, in light and dark.
 */
 
 const base = process.env.BASE ?? 'http://localhost:5517'
@@ -30,11 +36,11 @@ mkdirSync(out, { recursive: true })
 const readmePicture = join(import.meta.dirname, '../../docs/images/answer.png')
 const docsOut = join(import.meta.dirname, '../../docs/images/docs')
 const only = process.argv[2]
-if (only && !['landing', 'readme', 'docs', 'hubs'].includes(only))
+if (only && !['landing', 'readme', 'docs', 'hubs', 'demo'].includes(only))
   throw new Error(
-    `Take "landing", "readme", "docs", "hubs" or, with nothing named, all: not "${only}".`,
+    `Take "landing", "readme", "docs", "hubs", "demo" or, with nothing named, all but "demo": not "${only}".`,
   )
-const takes = (set: string) => !only || only === set
+const takes = (set: string) => (!only && set !== 'demo') || only === set
 
 type Shot = {
   name: string
@@ -412,6 +418,110 @@ async function drawHubPictures() {
   }
 }
 
+/** Try the demo's strip: what each step shows, over the part of Ask that shows it. */
+const demoSteps = [
+  'Open Ask. Two questions to try wait for a press.',
+  'The Norway question: Checked, with the customs rule first.',
+  'The one nobody wrote about: Not found.',
+]
+
+/**
+ * Try the demo's strip (docs/try-the-demo.md), from the running demo: Ask with its two questions
+ * to try, then each question's answer down to the words that matter, stacked with a numbered
+ * line over each, as one picture for each theme. It is taken in a phone's width, so the app's words
+ * stay large enough to read when the docs show it on a phone.
+ */
+async function takeDemoStrip() {
+  const demo = process.env.DEMO_BASE ?? 'http://localhost:8080'
+  const font = readFileSync(inter).toString('base64')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const phone = { width: 480, height: 900 }
+    const context = await browser.newContext({
+      viewport: phone,
+      deviceScaleFactor: 2,
+      locale: 'en-GB',
+      timezoneId: 'Europe/London',
+      colorScheme,
+      reducedMotion: 'reduce',
+    })
+    const page = await context.newPage()
+    // The demo opens as its admin on its own, and lands on the Inbox.
+    await page.goto(`${demo}/`)
+    await page.waitForURL(/\/inbox/, { timeout: 120_000 })
+    await page.goto(`${demo}/ask`)
+    const heading = page.getByRole('heading', { name: /^What do you want to know/ })
+    const tries = page.getByRole('group', { name: 'Questions to try' })
+    await tries.waitFor()
+    await page.mouse.move(0, phone.height - 1)
+    const column = (await tries.boundingBox())!
+    const x = Math.max(0, Math.round(column.x - 16))
+    const width = Math.min(phone.width - x, Math.round(column.width + 32))
+    /** The column from the top of one part to the bottom of another, with room around. */
+    const between = async (top: Box, bottom: Box, below = 20, above = 20) => {
+      const y = Math.round(top.y - above)
+      return { x, y, width, height: Math.round(bottom.y + bottom.height + below - y) }
+    }
+    const shots: Buffer[] = []
+    shots.push(
+      await page.screenshot({
+        clip: await between((await heading.boundingBox())!, column),
+      }),
+    )
+    for (const [n, name] of [
+      [0, /^Try:/],
+      [1, /^Then try one nobody wrote about/],
+    ] as const) {
+      if (n > 0) await page.getByRole('button', { name: 'New chat' }).first().click()
+      await page
+        .getByRole('group', { name: 'Questions to try' })
+        .getByRole('button', { name })
+        .click()
+      const turn = page.locator('[data-turn="0"]')
+      await turn.locator('[aria-label="Ask again"]').waitFor({ timeout: 120_000 })
+      await page.mouse.move(0, phone.height - 1)
+      await page.waitForTimeout(1200)
+      // The question, its answer line, and the answer's first item, or its one sentence.
+      const words = turn.locator('[data-answer-words] > *')
+      const last = words.nth(Math.min(1, (await words.count()) - 1))
+      shots.push(
+        await page.screenshot({
+          // Less room below and above, so the next part of the answer and the header stay out.
+          clip: await between((await turn.boundingBox())!, (await last.boundingBox())!, 8, 12),
+        }),
+      )
+    }
+    const sizes = await Promise.all(shots.map((shot) => sharp(shot).metadata()))
+    const ground = colorScheme === 'light' ? '#ffffff' : '#0f1011'
+    const ink = colorScheme === 'light' ? '#101113' : '#f7f8f8'
+    const blue = labelColours[colorScheme]
+    await page.setViewportSize({ width: width + 48, height: 800 })
+    await page.setContent(`<!doctype html>
+<style>
+  @font-face { font-family: Inter; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 100 900; }
+  * { margin: 0; }
+  body { background: ${ground}; padding: 24px; display: grid; gap: 24px; width: ${width}px; }
+  p { display: flex; align-items: center; gap: 10px; font: 510 15px/24px Inter; color: ${ink}; margin-bottom: 10px; }
+  b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px;
+    background: ${blue.blue}; color: ${blue.words}; font: 600 13px/1 Inter; }
+  img { display: block; width: ${width}px; border-radius: 10px; outline: 1px solid ${colorScheme === 'light' ? '#d3d4d5' : '#2e2f31'}; }
+</style>
+${shots
+  .map(
+    (shot, i) =>
+      `<section><p><b>${i + 1}</b>${demoSteps[i]}</p><img src="data:image/png;base64,${shot.toString('base64')}" width="${sizes[i]!.width! / 2}" alt=""></section>`,
+  )
+  .join('')}`)
+    await page.evaluate(() => document.fonts.ready)
+    const name = `try-the-demo-${colorScheme}.webp`
+    await sharp(await page.screenshot({ fullPage: true }))
+      .resize({ width: 1440, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toFile(join(docsOut, name))
+    console.log('took', name)
+    await context.close()
+  }
+}
+
 const screen = { width: 1280, height: 800 }
 
 /**
@@ -480,6 +590,7 @@ try {
   if (takes('readme')) await takeReadmePicture()
   if (takes('docs')) await takeDocsPictures()
   if (takes('hubs')) await drawHubPictures()
+  if (takes('demo')) await takeDemoStrip()
 } finally {
   await browser.close()
 }

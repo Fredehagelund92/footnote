@@ -10,9 +10,9 @@ The quick start: install Footnote on your own computer with its demo, ask the qu
 
 ## What you will see
 
-Ask how orders in Norway changed in October 2026. The answer is marked Checked and puts the customs rule first: online sales to Norway stopped in August 2026, and Jon Abara, the owner of Sales, checked that. Connected to the demo, Claude Code gives the same reason, says the owner of Sales checked it and when, and gives no figure, as Footnote holds none.
+![Three steps in Ask on the demo. One: Ask offers two questions to try, How did orders in Norway change in October 2026, and one nobody wrote about, Why did returns in Sweden jump in March 2023. Two: the Norway question is answered Checked, and its first item says online sales to Norway stopped in August 2026 under a new customs rule. Three: the Sweden question is answered Not found: nothing written covers Returns and Sweden, and Sales is owned by Jon Abara and Sofia Brandt.](images/docs/try-the-demo-light.webp)
 
-It takes Docker, two commands to start it, one question in the browser, and one command to connect Claude Code. The first start builds the images and loads the demo, which can take ten minutes.
+Connected to the demo, Claude Code gives the same reason for Norway, says the owner of Sales checked it and when, and gives no figure, as Footnote holds none. It takes Docker, two commands to start it, a press in the browser, and one command to connect Claude Code. The first start can take ten minutes.
 
 > **Only for trying it on one computer.** Anyone who reaches it can sign in as an admin, and nothing is encrypted. Keep both ports on this computer, and put no company data in it.
 
@@ -71,11 +71,11 @@ Orders in our biggest market fell last month. Explain why, and for each reason s
 
 Count the reasons that come with a name and a date, and the ones it had to guess. Then connect it to the demo, as above, and ask about Norway again.
 
-> **Tried in December 2026.** Once each, with Claude Code and Claude Sonnet 5.5. With no tools it said it had no data and did not guess. With the demo connected, it gave each context item that applied with the owner who checked it and the date, and asked for the figures to know which market is the biggest. The demo holds context, not figures.
+> **Tried in December 2026.** Once each, with Claude Code and Claude Sonnet 5.5. With no tools, it said it had no data and did not guess. With the demo connected, it gave each context item that applied, with the owner who checked it and the date. It then asked for the figures, to know which market is the biggest, as the demo holds none.
 
 ## How you leave
 
-Ctrl+C stops it, and `docker compose down --volumes` removes it with its data. On the demo nothing leaves your computer: it calls no AI service, and it sends nothing about how it is used. A team that runs it for real takes its context with it, as [Where to run](where-to-run.md#how-you-leave) says.
+`docker compose down --volumes` removes it with its data. The demo itself calls no AI service and sends nothing about how it is used. An agent you connect sends what it reads to its own model provider. A team that runs it for real takes its context with it, as [Where to run](where-to-run.md#how-you-leave) says.
 
 ## What next
 

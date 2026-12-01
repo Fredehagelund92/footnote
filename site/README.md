@@ -75,7 +75,7 @@ To publish a page, make it pass, then add it to `publishedPages`. Its group show
 
 ### Pictures and tabs
 
-A picture is written as Markdown, named by its light file in `docs/images/docs`, and `lib/remark-footnote-docs.ts` draws it as a figure with its dark file beside it: the reader's theme shows one. A screen is drawn no wider than it was on screen, as it was taken at twice the pixels.
+A picture is written as Markdown, named by its light file in `docs/images/docs`, and `lib/remark-footnote-docs.ts` draws it as a figure with its dark file beside it: the reader's theme shows one. A screen is drawn no wider than it was on screen, as it was taken at twice the pixels, and a diagram no wider than it was drawn.
 
 A `###` or `####` heading that asks a question, ending with a question mark, is drawn with what follows it as a question that opens to its answer (`lib/remark-footnote-docs.ts`), as a FAQ does. The heading stays a heading, so the page keeps its headings and addresses, and a link to one opens it. The app's Docs area shows the same words as plain sections.
 
