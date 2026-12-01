@@ -90,6 +90,14 @@ keeps a folder between restarts, and ends https in front of them.
 [the database guide](../db/README.md) says how to set up the roles, and
 [Set up company sign-in](company-sign-in.md) has every sign-in setting.
 
+### The service image on Vercel (beta)
+
+The service image has run on one host so far: Vercel, as one function, with the web app beside it
+as static files and the database on Neon. It runs the demo with the people picker, not Footnote for
+a team, and needs two Vercel features in beta.
+[The service image on Vercel](../deploy/vercel-container/README.md) has the files and the steps,
+tested on Vercel only.
+
 ### The proxy in front
 
 The proxy in front of the containers is now in [Run in production](run-in-production.md#the-proxy-in-front).

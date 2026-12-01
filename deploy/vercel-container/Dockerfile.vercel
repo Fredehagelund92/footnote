@@ -1,0 +1,42 @@
+# Footnote's service image as one Vercel function (Container Runtime, beta). The `service-deps` and
+# `service` stages of the repository's Dockerfile, unchanged, with only the command changed:
+# footnote-start.sh runs the service, and no migrations run at start. Vercel routes every request
+# of the function to this image's HTTP port (PORT). The web app is not in it: Vercel serves it as
+# static files beside this function (README.md). The build context is the `api/` folder the README
+# makes, not the repository root.
+
+FROM node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS service-deps
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+COPY scripts/check-node-version.mjs scripts/
+RUN npm ci --omit=dev
+
+FROM node:26-bookworm-slim@sha256:0042e17d232a87a2cd485be1da7900fca4d10a4ad11b29e9285da1d2e54798c9 AS service
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
+    && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-18 git \
+    && apt-get purge -y --auto-remove postgresql-common \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install --global npm@11.21.3 && npm cache clean --force
+WORKDIR /app
+COPY --from=service-deps /app/node_modules node_modules
+COPY package.json ./
+COPY src src
+COPY db db
+COPY docs/help docs/help
+RUN mkdir -p /var/lib/footnote && chown node:node /var/lib/footnote
+# The one addition: writes the agents' signing key from the environment, then starts the service.
+COPY --chmod=0755 footnote-start.sh /usr/local/bin/footnote-start
+USER node
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    MCP_DEV_KEY_FILE=/var/lib/footnote/mcp-dev-key.pem \
+    FOOTNOTE_OAUTH_SIGNING_KEY_FILE=/var/lib/footnote/oauth-key.pem
+EXPOSE 3000
+# No migrations at start (db/prepare.ts would need the owner's password in the function): the
+# database is migrated beforehand, from a computer (README.md).
+CMD ["footnote-start"]
