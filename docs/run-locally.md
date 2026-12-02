@@ -90,7 +90,11 @@ The service takes changes only from the web app's own address, so also set `FOOT
 
 ### With no PostgreSQL of your own
 
-> **Not released yet.** [Pull request 616](https://github.com/Fredehagelund92/footnote/pull/616) adds `footnote db start`, which runs PostgreSQL 18 for one clone with nothing else on the computer, and `footnote doctor`, which says whether this computer can run it. This section changes when they land.
+`npm run footnote -- doctor` checks this computer, and `npm run footnote -- db start` runs PostgreSQL 18 for this clone with nothing else installed. [The CLI reference](reference/cli.md#footnote-db-and-footnote-doctor) says how.
+
+The service does not run on it yet. `footnote db` asks every sign-in for a password, and Footnote's own database roles have none yet. So `npm run db:migrate` and `npm run dev:server` against it come with a later `footnote dev`.
+
+Until then, use the PostgreSQL in step 2, or Docker.
 
 ## Check that it is ready
 

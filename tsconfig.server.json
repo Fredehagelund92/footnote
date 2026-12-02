@@ -17,6 +17,7 @@
     "db/seed",
     "tests/server",
     "tests/integration",
+    "tests/embedded-postgres",
     "tests/image"
   ]
 }

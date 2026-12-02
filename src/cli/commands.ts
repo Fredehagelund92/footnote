@@ -20,7 +20,26 @@ import { offlineFindings, readItemFile } from '../domain/item-file.ts'
 import { itemJsonSchema } from '../domain/item-version.ts'
 import { check, describeCheck } from './check.ts'
 import { createClient, type FootnoteClient } from './client.ts'
+import { describeDoctor, doctor } from './doctor.ts'
 import { operatorInvite } from './invite.ts'
+import {
+  addressOf,
+  buildFor,
+  cacheDir,
+  clusterIn,
+  deleteCluster,
+  ensurePrograms,
+  findPrograms,
+  foreign,
+  inspect,
+  startingText,
+  orphanedText,
+  keptPort,
+  notTestedOnWindows,
+  PostgresError,
+  start,
+  stop,
+} from './postgres.ts'
 import { appLook, provePage, readKept } from './prove-page.ts'
 
 export type Io = {
@@ -28,7 +47,14 @@ export type Io = {
   stderr(text: string): void
   env: Record<string, string | undefined>
   fetch?: typeof globalThis.fetch
+  /** The checkout footnote db and doctor keep their state in; this one unless given. */
+  checkout?: string
+  /** Asks the person at the terminal, and gives their answer; absent without a terminal. */
+  ask?(question: string): Promise<string>
 }
+
+/** The checkout this footnote runs from. */
+const thisCheckout = fileURLToPath(new URL('../../', import.meta.url))
 
 export const usage = `Usage: footnote <command> [options]
 
@@ -41,6 +67,24 @@ Commands that need no service:
   prove page          Write the proof's review page, one static HTML file, from the answers a
                       run kept (prove --keep): --answers <file> --out <file>; --run <id>
                       (default the last run kept).
+
+Commands for this checkout's own PostgreSQL 18 (macOS and Linux; Windows not tested yet), which
+need nothing installed:
+  db start            Start it on 127.0.0.1, on the port this checkout keeps: the first start
+                      downloads the pinned PostgreSQL once (digest checked) into the user's cache
+                      (FOOTNOTE_CACHE_DIR to move it) and makes the cluster in .footnote/dev.
+                      --port <port> keeps another port. A port another program holds is named,
+                      never taken.
+  db stop             Stop it, only when it is the PostgreSQL this checkout started. Clears what a
+                      run that crashed left.
+  db status           Say whether it runs, where, and its address (exit status 1 when it does not).
+  db reset            Delete its data folder, every database in it, after a yes (--yes to skip
+                      the question). If it was running, it starts again with a new, empty one.
+  doctor              Check, reading only, that this computer can run it: Node, the PostgreSQL
+                      programs (the install marker matches the pinned build; --verify re-hashes
+                      every file against the digests the download recorded), the port, the data
+                      folder, the database when it runs, and the disk. One ok or fail line each
+                      (warn on Windows: not tested yet); exit status 1 when one fails.
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -118,6 +162,9 @@ export const options = {
   mcp: { type: 'string' },
   agents: { type: 'string' },
   'if-demo': { type: 'boolean', default: false },
+  port: { type: 'string' },
+  yes: { type: 'boolean', default: false },
+  verify: { type: 'boolean', default: false },
 } as const
 
 type Values = ReturnType<
@@ -234,6 +281,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     return rest[0]!
   }
   try {
+    if (values.verify && command !== 'doctor') throw new UsageError('--verify goes with doctor')
     switch (command) {
       case 'validate': {
         const file = readItemFile(await readDocument(one('file')))
@@ -280,6 +328,22 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     }
     if (command === 'invite') return await invite(one('email address'), values, io, print)
     if (command === 'check') return await checkCommand(rest, values, io, print)
+    if (command === 'db') return await dbCommand(rest, values, io, print)
+    if (command === 'doctor') {
+      if (rest.length) throw new UsageError('doctor takes no arguments')
+      const lines = await doctor({
+        checkout: io.checkout ?? thisCheckout,
+        cluster: clusterIn(io.checkout ?? thisCheckout),
+        cache: cacheDir(io.env),
+        node: process.versions.node,
+        platform: process.platform,
+        arch: process.arch,
+        uid: process.getuid?.() ?? null,
+        verify: values.verify,
+      })
+      print(describeDoctor(lines), { ok: lines.every((line) => line.ok), checks: lines })
+      return lines.every((line) => line.ok) ? 0 : 1
+    }
     if (!['draft', 'import', 'import-tests', 'export', 'audit'].includes(command))
       throw new UsageError(`Unknown command: ${command}`)
     const client = await connect(values, io)
@@ -330,6 +394,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
           ...describe(findings ?? []),
         ].join('\n') + '\n',
       )
+      return 1
+    }
+    if (error instanceof PostgresError) {
+      io.stderr(`${error.message}\n`)
       return 1
     }
     if (error instanceof TypeError && /fetch failed/.test(error.message)) {
@@ -398,6 +466,155 @@ async function checkCommand(
   })
   print(describeCheck(result, productNameFrom(io.env.FOOTNOTE_PRODUCT_NAME)), result)
   return result.ready || result.up ? 0 : 1
+}
+
+/** `db start|stop|status|reset`: this checkout's own PostgreSQL (src/cli/postgres.ts). */
+async function dbCommand(
+  rest: string[],
+  values: Values,
+  io: Io,
+  print: (lines: string[], json: unknown) => void,
+): Promise<number> {
+  const [action, ...more] = rest
+  if (!action || !['start', 'stop', 'status', 'reset'].includes(action) || more.length)
+    throw new UsageError('db takes one of start, stop, status or reset')
+  const port = values.port === undefined ? undefined : Number(values.port)
+  if (port !== undefined && (!Number.isInteger(port) || port < 1024 || port > 65535))
+    throw new UsageError(`--port is a number from 1024 to 65535, not ${values.port}`)
+  if (port !== undefined && action !== 'start') throw new UsageError('--port goes with db start')
+  const build = buildFor(process.platform, process.arch)
+  if ('unsupported' in build) throw new PostgresError(build.unsupported)
+  const cluster = clusterIn(io.checkout ?? thisCheckout)
+  const say = (line: string) => io.stderr(`${line}\n`)
+  const warning = notTestedOnWindows()
+  if (warning) say(`Warning: ${warning}`)
+  const stopIt = async () => {
+    const found = await findPrograms(cacheDir(io.env), build)
+    return stop(cluster, 'dir' in found ? { programs: found } : {})
+  }
+  const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`
+  const cleared = (pid: number) =>
+    `The PostgreSQL this checkout last started (process ${pid}) had stopped without footnote: cleared what it left.`
+
+  if (action === 'status') {
+    const state = await inspect(cluster)
+    const { port: kept } = await keptPort(cluster)
+    if (state.state === 'running') {
+      const { owner } = state
+      print(
+        [
+          `PostgreSQL ${owner.server}, this checkout's own, runs on 127.0.0.1:${owner.port} (process ${owner.pid}).`,
+          `Address: ${addressOf(owner.port)}, its password in ${cluster.password}`,
+          `Data: ${cluster.data}`,
+        ],
+        {
+          state: 'running',
+          port: owner.port,
+          pid: owner.pid,
+          server: owner.server,
+          address: addressOf(owner.port),
+          passwordFile: cluster.password,
+          data: cluster.data,
+        },
+      )
+      return 0
+    }
+    if (state.state === 'foreign') {
+      print([foreign(cluster, state.pid)], { state: 'foreign', pid: state.pid, data: cluster.data })
+      return 1
+    }
+    if (state.state === 'orphaned') {
+      print([orphanedText(state.pid)], { state: 'orphaned', pid: state.pid, data: cluster.data })
+      return 1
+    }
+    if (state.state === 'starting') {
+      print([startingText(state.pid)], { state: 'starting', pid: state.pid, data: cluster.data })
+      return 1
+    }
+    print(
+      [
+        `This checkout's PostgreSQL is not running${state.stale ? ` (it stopped without footnote: process ${state.stale.pid})` : ''}. footnote db start starts it on 127.0.0.1:${kept}.`,
+      ],
+      { state: 'stopped', port: kept, data: cluster.data, stale: state.stale !== null },
+    )
+    return 1
+  }
+
+  if (action === 'stop') {
+    const stopped = await stopIt()
+    if (stopped.was === 'running')
+      print(
+        [
+          `Stopped this checkout's ${stopped.orphaned ? 'orphaned ' : ''}PostgreSQL (process ${stopped.pid}) in ${seconds(stopped.ms)}. Its data is kept.`,
+        ],
+        stopped,
+      )
+    else
+      print(
+        [
+          stopped.cleared
+            ? cleared(stopped.cleared.pid)
+            : "This checkout's PostgreSQL was not running.",
+        ],
+        stopped,
+      )
+    return 0
+  }
+
+  if (action === 'reset') {
+    const state = await inspect(cluster)
+    if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+    if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
+    const question = `This deletes ${cluster.data}, every database in it. Type yes to go on: `
+    if (!values.yes) {
+      if (!io.ask)
+        throw new UsageError(
+          `db reset deletes ${cluster.data}, every database in it: run it at a terminal to say yes, or pass --yes`,
+        )
+      if ((await io.ask(question)).trim().toLowerCase() !== 'yes') {
+        print(['Nothing was deleted.'], { reset: false })
+        return 1
+      }
+    }
+    const wasRunning = state.state === 'running' || state.state === 'orphaned'
+    if (wasRunning) await stopIt()
+    await deleteCluster(cluster)
+    say(`Deleted ${cluster.data}.`)
+    if (!wasRunning) {
+      print(['The next footnote db start makes a new, empty cluster.'], {
+        reset: true,
+        running: false,
+      })
+      return 0
+    }
+  }
+
+  const programs = await ensurePrograms(cacheDir(io.env), build, {
+    ...(io.fetch ? { fetch: io.fetch } : {}),
+    say,
+  })
+  const started = await start(cluster, programs, port === undefined ? {} : { port })
+  if (started.cleared) say(cleared(started.cleared.pid))
+  if (started.orphan)
+    say(
+      `Found an orphaned footnote server (process ${started.orphan}), a start cut short: stopped it, and started afresh.`,
+    )
+  print(
+    [
+      started.already
+        ? `This checkout's PostgreSQL ${started.server} runs already on 127.0.0.1:${started.port} (process ${started.pid}).`
+        : `Started this checkout's PostgreSQL ${started.server} on 127.0.0.1:${started.port} (process ${started.pid}) in ${seconds(started.ms)}${started.initialised ? ', with a new, empty cluster' : ''}.`,
+      `Address: ${addressOf(started.port)}, its password in ${cluster.password}`,
+      'footnote db stop stops it.',
+    ],
+    {
+      ...started,
+      address: addressOf(started.port),
+      passwordFile: cluster.password,
+      data: cluster.data,
+    },
+  )
+  return 0
 }
 
 async function liveLabel(client: FootnoteClient): Promise<string> {

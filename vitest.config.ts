@@ -36,6 +36,18 @@ export default defineConfig({
         },
       },
       {
+        // footnote db on the real PostgreSQL it downloads (128 MB once on a Mac), so `npm test`
+        // leaves it out: run `npm run test:embedded-postgres`.
+        extends: true,
+        test: {
+          name: 'embedded-postgres',
+          environment: 'node',
+          include: ['tests/embedded-postgres/**/*.test.ts'],
+          testTimeout: 300_000,
+          hookTimeout: 120_000,
+        },
+      },
+      {
         // Needs PostgreSQL 18, so `npm test` leaves it out: run `npm run test:integration`.
         extends: true,
         test: {

@@ -11,6 +11,8 @@ test-results/
 .tanstack/
 # A Postgres a test run makes for itself (tests/lint/scratch-databases.test.ts).
 .tmp-pg/
+# This checkout's own PostgreSQL and what footnote db keeps about it (src/cli/postgres.ts).
+/.footnote/
 # What `vercel link` and `vercel build` write (deploy/vercel/README.md).
 .vercel/
 
