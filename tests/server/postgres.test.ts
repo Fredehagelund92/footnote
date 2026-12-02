@@ -255,6 +255,27 @@ describe('what footnote owns', () => {
     }
   })
 
+  it('treats a server that ends before the signal arrives as stopped', async () => {
+    const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
+    const server = await fakeServer(cluster, ['-D', cluster.data, '-c', cluster.marker])
+    const exited = new Promise((done) => server.once('exit', done))
+    const real = process.kill.bind(process)
+    const kill = vi.spyOn(process, 'kill').mockImplementation((pid, signal) => {
+      real(pid, signal)
+      throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' })
+    })
+    try {
+      expect(await stop(cluster, { timeoutMs: 5_000 })).toMatchObject({
+        was: 'running',
+        pid: server.pid,
+      })
+      await exited
+    } finally {
+      kill.mockRestore()
+      server.kill()
+    }
+  })
+
   it('leaves a server on its folder without its marker foreign, and never signals it', async () => {
     const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
     const server = await fakeServer(cluster, ['-D', cluster.data])

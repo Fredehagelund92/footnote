@@ -839,7 +839,13 @@ export async function stop(
     } catch {
       throw new PostgresError(`${unproven} See ${cluster.log}.`)
     }
-  } else process.kill(owner.pid, 'SIGINT')
+  } else {
+    try {
+      process.kill(owner.pid, 'SIGINT')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+    }
+  }
   while (isOwned(await processInfo(owner.pid), owner)) {
     if (performance.now() - began > timeoutMs)
       throw new PostgresError(
