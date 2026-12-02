@@ -1,12 +1,20 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { run } from '../../src/cli/commands.ts'
-import { buildFor, cacheDir, clusterIn, findPrograms, processInfo } from '../../src/cli/postgres.ts'
+import {
+  buildFor,
+  cacheDir,
+  clusterIn,
+  findPrograms,
+  portFree,
+  processInfo,
+} from '../../src/cli/postgres.ts'
 
 /*
   footnote db on the real, pinned PostgreSQL 18, in a checkout made for the test: the download
@@ -234,9 +242,40 @@ describe('footnote db on the real PostgreSQL 18', () => {
           /(?:^|\n)A PostgreSQL that footnote did not start \(process \d+\) is using .*\. footnote leaves it alone/,
         )
       }
+      await footnote(checkout, 'doctor')
       expect(await query(port, 'select 1 as one')).toEqual([{ one: 1 }])
     } finally {
       execFileSync(pgCtl, ['stop', '-D', cluster.data, '-m', 'fast', '-s'], { stdio: 'ignore' })
     }
+  })
+
+  it('stops a server whose start was cut short before it was recorded, and frees its port', async () => {
+    const commands = pathToFileURL(join(import.meta.dirname, '../../src/cli/commands.ts')).href
+    const cut = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { run } from ${JSON.stringify(commands)}
+process.exitCode = await run(['db', 'start'], { stdout() {}, stderr() {}, env: process.env, checkout: ${JSON.stringify(checkout)} })`,
+      ],
+      {
+        env: { ...process.env, FOOTNOTE_TEST_EXIT_AFTER_PG_CTL: '1' },
+        cwd: checkout,
+        encoding: 'utf8',
+      },
+    )
+    expect(cut.status).toBe(0)
+    const found = await status(checkout)
+    expect(found).toMatchObject({ state: 'orphaned' })
+    expect(await processInfo(found.pid!)).not.toBeNull()
+    expect(await portFree(port)).toBe(false)
+
+    const stopped = await footnote(checkout, 'db', 'stop')
+    expect(stopped.code).toBe(0)
+    expect(stopped.out).toContain(`orphaned PostgreSQL (process ${found.pid})`)
+    expect(await gone(found.pid!)).toBe(true)
+    expect(await portFree(port)).toBe(true)
+    expect(await status(checkout)).toMatchObject({ state: 'stopped' })
   })
 })

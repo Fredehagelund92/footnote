@@ -223,7 +223,11 @@ footnote db stop stops it.
   - It listens on `127.0.0.1` only, with no Unix socket. Every sign-in needs a password.
   - The superuser is `postgres`. Its password is made at random with the cluster and kept in `.footnote/dev/postgres.password`, which only you can read, so no one else on this computer can connect.
   - The address `footnote db` prints leaves the password out. It is for development and the demo, never for real data.
-- **It touches only what it started.** A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three. After a crash the next start or stop clears what was left. A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
+- **It touches only what it started.**
+  - A start records the server's process id, its start time and a marker on its command line. A stop signals only a process that still matches all three.
+  - A start is recorded before the server runs. If one is cut short, the server is an orphan of this checkout, and `footnote db stop` stops it.
+  - After a crash the next start or stop clears what was left.
+  - A port another program holds is named and left alone, and so is a PostgreSQL that `footnote db` did not start.
 - **Windows** is not tested yet. `footnote db` warns of it and goes on, with conservative process handling:
   - It follows the server by its process id, checked against the recorded start time and command, and never sends a signal.
   - It stops the server with `pg_ctl stop`, only after that check, and says so when it cannot prove a clean stop.

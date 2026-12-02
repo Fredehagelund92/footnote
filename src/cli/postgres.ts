@@ -368,6 +368,17 @@ export type Owner = {
   server: string
 }
 
+/** The record a start leaves before pg_ctl runs: who is starting the server, and where. */
+export type Starting = {
+  starting: true
+  /** The footnote command that is starting it, so a start cut short can be told from one going on. */
+  pid: number
+  started: string
+  marker: string
+  port: number
+  data: string
+}
+
 export type ProcessInfo = { started: string; command: string }
 
 /** A process's start time and command line, or null when there is none with that id. */
@@ -410,7 +421,10 @@ export async function processInfo(pid: number): Promise<ProcessInfo | null> {
 }
 
 /** The process is the server a start recorded: same id, same start time, the marker on its line. */
-export function isOwned(info: ProcessInfo | null, owner: Owner): boolean {
+export function isOwned(
+  info: ProcessInfo | null,
+  owner: Pick<Owner, 'started' | 'marker'>,
+): boolean {
   return !!info && info.started === owner.started && info.command.includes(owner.marker)
 }
 
@@ -420,6 +434,10 @@ export type ClusterState =
   | { state: 'running'; owner: Owner }
   /** A PostgreSQL footnote did not start, or has no record of, holds the data folder. */
   | { state: 'foreign'; pid: number; stale: Owner | null }
+  /** Another footnote command is starting it now. */
+  | { state: 'starting'; pid: number }
+  /** A server of this checkout's own (its data folder and marker) that no record names: a start was cut short. */
+  | { state: 'orphaned'; pid: number; started: string }
 
 async function readJson<T>(file: string): Promise<T | null> {
   try {
@@ -452,11 +470,19 @@ const mayBePostgres = (info: ProcessInfo) => /(^|[\\/"])postgres(\.exe)?("|\s|$)
 
 /** What runs on this checkout's cluster. Reads only. */
 export async function inspect(cluster: Cluster): Promise<ClusterState> {
-  const owner = await readJson<Owner>(cluster.owner)
+  const record = await readJson<Owner | Starting>(cluster.owner)
+  const starting = record && 'starting' in record ? record : null
+  const owner = record && !('starting' in record) ? record : null
   if (owner && isOwned(await processInfo(owner.pid), owner)) return { state: 'running', owner }
+  if (starting && (await processInfo(starting.pid))?.started === starting.started)
+    return { state: 'starting', pid: starting.pid }
   const pid = await lockPid(cluster)
   const info = pid ? await processInfo(pid) : null
-  if (pid && info && mayBePostgres(info)) return { state: 'foreign', pid, stale: owner }
+  if (pid && info && mayBePostgres(info)) {
+    if (info.command.includes(cluster.data) && info.command.includes(cluster.marker))
+      return { state: 'orphaned', pid, started: info.started }
+    return { state: 'foreign', pid, stale: owner }
+  }
   return { state: 'stopped', stale: owner }
 }
 
@@ -513,6 +539,14 @@ export async function portFree(port: number): Promise<boolean> {
     socket.once('error', () => done(true))
   })
 }
+
+/** Another footnote command is starting this checkout's PostgreSQL. */
+export const startingText = (pid: number) =>
+  `Another footnote db start (process ${pid}) is starting this checkout's PostgreSQL: wait for it, then run footnote db status.`
+
+/** A server of this checkout's own that no record names. */
+export const orphanedText = (pid: number) =>
+  `An orphaned footnote server (process ${pid}) runs on this checkout's data folder: a start was cut short before it was recorded. footnote db stop stops it.`
 
 /** A PostgreSQL footnote has no record of starting holds the data folder. */
 export const foreign = (cluster: Cluster, pid: number) =>
@@ -626,6 +660,8 @@ export type Started = {
   initialised: boolean
   /** A crashed run's record it cleared first. */
   cleared: Owner | null
+  /** The orphaned server of this checkout it stopped first, and so started afresh. */
+  orphan: number | null
   ms: number
 }
 
@@ -652,11 +688,14 @@ export async function start(
       already: true,
       initialised: false,
       cleared: null,
+      orphan: null,
       ms: performance.now() - began,
     }
   }
   if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
-  if (state.stale) await clearStale(cluster)
+  if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
+  if (state.state === 'orphaned') await stop(cluster, { programs })
+  await clearStale(cluster)
   const kept = await keptPort(cluster)
   const port = options.port ?? (kept.kept ? kept.port : await choosePort(cluster))
   if (!(await portFree(port))) throw new PostgresError(portTaken(port))
@@ -671,6 +710,16 @@ export async function start(
     ...(process.platform === 'win32' ? [] : ["-c unix_socket_directories=''"]),
     `-c ${cluster.marker}`,
   ].join(' ')
+  const me = await processInfo(process.pid)
+  const recording: Starting = {
+    starting: true,
+    pid: process.pid,
+    started: me?.started ?? '',
+    marker: cluster.marker,
+    port,
+    data: cluster.data,
+  }
+  await writeJson(cluster.owner, recording)
   try {
     // No pipes: the server inherits them and, on Windows, keeps them open, so a read of them
     // never ends. pg_ctl writes what it has to say to the log.
@@ -684,17 +733,27 @@ export async function start(
         .on('exit', (code) => (code === 0 ? done() : fail(new Error(`pg_ctl exited ${code}`))))
     })
   } catch {
+    await rm(cluster.owner, { force: true })
     const log = await tail(cluster.log)
     throw new PostgresError(
       `PostgreSQL did not start.${log ? ` The end of ${cluster.log}:\n${log}` : ''}`,
     )
   }
+  if (process.env.FOOTNOTE_TEST_EXIT_AFTER_PG_CTL === '1') process.exit(0)
   const pid = await lockPid(cluster)
   const info = pid ? await processInfo(pid) : null
-  if (!pid || !info || !info.command.includes(cluster.marker))
+  if (!pid || !info || !info.command.includes(cluster.marker)) {
+    let stopped = true
+    try {
+      await pgCtlStop(cluster, programs, 60_000)
+    } catch {
+      stopped = false
+    }
+    await rm(cluster.owner, { force: true })
     throw new PostgresError(
-      `PostgreSQL started, but its process could not be found to record it. See ${cluster.log}.`,
+      `PostgreSQL started, but its process could not be found to record it, so ${stopped ? 'it was stopped again' : 'it may still be running: footnote db stop stops it'}. See ${cluster.log}.`,
     )
+  }
   const owner: Owner = {
     pid,
     started: info.started,
@@ -711,13 +770,23 @@ export async function start(
     server,
     already: false,
     initialised,
-    cleared: state.stale,
+    cleared: state.state === 'stopped' ? state.stale : null,
+    orphan: state.state === 'orphaned' ? state.pid : null,
     ms: performance.now() - began,
   }
 }
 
 export type Stopped =
-  { was: 'running'; pid: number; ms: number } | { was: 'stopped'; cleared: Owner | null }
+  | { was: 'running'; pid: number; orphaned: boolean; ms: number }
+  | { was: 'stopped'; cleared: Owner | null }
+
+async function pgCtlStop(cluster: Cluster, programs: Programs, timeoutMs: number): Promise<void> {
+  await run(
+    join(programs.dir, 'bin', exe('pg_ctl')),
+    ['stop', '-D', cluster.data, '-m', 'fast', '-w', '-t', String(timeoutMs / 1000), '-s'],
+    { env: postgresEnv(), windowsHide: true },
+  )
+}
 
 /**
  * Stops this checkout's PostgreSQL with a fast shutdown (SIGINT: open sessions end, nothing is
@@ -733,11 +802,15 @@ export async function stop(
   const began = performance.now()
   const state = await inspect(cluster)
   if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+  if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
   if (state.state === 'stopped') {
-    if (state.stale) await clearStale(cluster)
+    await clearStale(cluster)
     return { was: 'stopped', cleared: state.stale }
   }
-  const { owner } = state
+  const owner =
+    state.state === 'running'
+      ? state.owner
+      : { pid: state.pid, started: state.started, marker: cluster.marker }
   if (process.platform === 'win32') {
     const unproven = `PostgreSQL (process ${owner.pid}) may still be running: a clean stop is not proven on Windows.`
     if (!options.programs)
@@ -745,11 +818,7 @@ export async function stop(
         `${unproven} footnote cannot find the PostgreSQL programs to stop it.`,
       )
     try {
-      await run(
-        join(options.programs.dir, 'bin', exe('pg_ctl')),
-        ['stop', '-D', cluster.data, '-m', 'fast', '-w', '-t', String(timeoutMs / 1000), '-s'],
-        { env: postgresEnv(), windowsHide: true },
-      )
+      await pgCtlStop(cluster, options.programs, timeoutMs)
     } catch {
       throw new PostgresError(`${unproven} See ${cluster.log}.`)
     }
@@ -762,7 +831,12 @@ export async function stop(
     await new Promise((done) => setTimeout(done, 50))
   }
   await rm(cluster.owner, { force: true })
-  return { was: 'running', pid: owner.pid, ms: performance.now() - began }
+  return {
+    was: 'running',
+    pid: owner.pid,
+    orphaned: state.state === 'orphaned',
+    ms: performance.now() - began,
+  }
 }
 
 /** Deletes the cluster: its data folder, its log, its password and its record. The port is kept. */
