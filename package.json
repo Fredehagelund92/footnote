@@ -166,6 +166,7 @@
   "overrides": {
     "basic-ftp": "6.2.4",
     "handlebars": "4.7.10",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.8",
+    "tar": "8.0.4"
   }
 }
