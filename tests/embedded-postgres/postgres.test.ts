@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { execFileSync, spawn } from 'node:child_process'
+import { access, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -75,6 +75,12 @@ async function query<T extends pg.QueryResultRow>(
     await client.end()
   }
 }
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  )
 
 async function gone(pid: number) {
   for (let i = 0; i < 200 && (await processInfo(pid)); i++)
@@ -250,8 +256,9 @@ describe('footnote db on the real PostgreSQL 18', () => {
   })
 
   it('stops a server whose start was cut short before it was recorded, and frees its port', async () => {
+    const cluster = clusterIn(checkout)
     const commands = pathToFileURL(join(import.meta.dirname, '../../src/cli/commands.ts')).href
-    const cut = spawnSync(
+    const child = spawn(
       process.execPath,
       [
         '--input-type=module',
@@ -259,13 +266,15 @@ describe('footnote db on the real PostgreSQL 18', () => {
         `import { run } from ${JSON.stringify(commands)}
 process.exitCode = await run(['db', 'start'], { stdout() {}, stderr() {}, env: process.env, checkout: ${JSON.stringify(checkout)} })`,
       ],
-      {
-        env: { ...process.env, FOOTNOTE_TEST_EXIT_AFTER_PG_CTL: '1' },
-        cwd: checkout,
-        encoding: 'utf8',
-      },
+      { env: process.env, cwd: checkout, stdio: 'ignore' },
     )
-    expect(cut.status).toBe(0)
+    const exited = new Promise((done) => child.on('exit', done))
+    for (let i = 0; i < 6000 && !(await exists(join(cluster.data, 'postmaster.pid'))); i++)
+      await new Promise((done) => setTimeout(done, 5))
+    const recording = JSON.parse(await readFile(cluster.owner, 'utf8')) as { starting?: boolean }
+    expect(recording.starting).toBe(true)
+    child.kill('SIGKILL')
+    await exited
     const found = await status(checkout)
     expect(found).toMatchObject({ state: 'orphaned' })
     expect(await processInfo(found.pid!)).not.toBeNull()

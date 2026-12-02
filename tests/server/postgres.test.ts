@@ -352,6 +352,34 @@ describe('what footnote owns', () => {
     await expect(readFile(cluster.owner)).rejects.toThrow()
   })
 
+  it('lets exactly one of two starts racing on a fresh checkout make the cluster', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const cluster = clusterIn(checkout)
+    const dir = await mkdtemp(join(scratch, 'programs-'))
+    await mkdir(join(dir, 'bin'))
+    await writeFile(join(dir, 'bin', 'pg_ctl'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    await writeFile(
+      join(dir, 'bin', 'initdb'),
+      `#!/bin/sh\necho "$2" >> ${JSON.stringify(join(dir, 'initdb-calls'))}\nsleep 0.3\nmkdir -p "$2"\necho 18 > "$2/PG_VERSION"\n`,
+      { mode: 0o755 },
+    )
+    const [first, second] = await Promise.allSettled([
+      start(cluster, { dir, server: '18.6' }),
+      start(cluster, { dir, server: '18.6' }),
+    ])
+    const reasons = [first, second].map((outcome) =>
+      outcome.status === 'rejected' ? String((outcome.reason as Error).message) : '',
+    )
+    expect(
+      reasons.filter((reason) => /is starting this checkout's PostgreSQL/.test(reason)),
+    ).toHaveLength(1)
+    expect(reasons.filter((reason) => /could not be found to record it/.test(reason))).toHaveLength(
+      1,
+    )
+    expect((await readFile(join(dir, 'initdb-calls'), 'utf8')).trim().split('\n')).toHaveLength(1)
+    expect(await readdir(cluster.home)).not.toContain('postgres.owner.json')
+  })
+
   it('keeps one port per checkout, the same each time, from 54320 to 55319', () => {
     const a = firstPort(clusterIn('/work/a'))
     expect(a).toBe(firstPort(clusterIn('/work/a')))

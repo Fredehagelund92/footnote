@@ -20,6 +20,7 @@ import { createWriteStream, realpathSync } from 'node:fs'
 import {
   access,
   constants,
+  link,
   mkdir,
   readdir,
   readFile,
@@ -508,11 +509,15 @@ export async function inspect(cluster: Cluster): Promise<ClusterState> {
  * process that is no PostgreSQL (PostgreSQL clears a lock whose process is gone itself, and
  * refuses to start while the id is in use by anything).
  */
-async function clearStale(cluster: Cluster): Promise<void> {
+async function clearLock(cluster: Cluster): Promise<void> {
   const pid = await lockPid(cluster)
   const info = pid ? await processInfo(pid) : null
   if (pid && info && !mayBePostgres(info))
     await rm(join(cluster.data, 'postmaster.pid'), { force: true })
+}
+
+async function clearStale(cluster: Cluster): Promise<void> {
+  await clearLock(cluster)
   await rm(cluster.owner, { force: true })
 }
 
@@ -629,6 +634,37 @@ async function exists(path: string): Promise<boolean> {
 }
 
 /**
+ * Takes the record as an exclusive claim: it is made whole and then linked into place, so it
+ * exists complete or not at all. Whoever finds it held by a live run reports that; a dead run's
+ * record is cleared and the claim tried once more. Only the holder removes it.
+ */
+async function claim(cluster: Cluster, recording: Starting): Promise<void> {
+  await mkdir(dirname(cluster.owner), { recursive: true })
+  const mine = `${cluster.owner}.${process.pid}`
+  await writeFile(mine, JSON.stringify(recording, null, 2) + '\n')
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await link(mine, cluster.owner)
+        return
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+        const state = await inspect(cluster)
+        if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
+        if (state.state === 'running') throw new PostgresError(startingText(state.owner.pid))
+        if (attempt > 0)
+          throw new PostgresError(
+            `${cluster.owner} keeps being claimed by another footnote command: wait for it, then run footnote db status.`,
+          )
+        await rm(cluster.owner, { force: true })
+      }
+    }
+  } finally {
+    await rm(mine, { force: true })
+  }
+}
+
+/**
  * A new cluster: made beside its folder and moved in whole, so a stopped `initdb` leaves no half
  * made data folder. The superuser is `postgres`; UTF-8 with the C locale, as the image's.
  */
@@ -712,64 +748,71 @@ export async function start(
   if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
   if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
   if (state.state === 'orphaned') await stop(cluster, { programs })
-  await clearStale(cluster)
-  const kept = await keptPort(cluster)
-  const port = options.port ?? (kept.kept ? kept.port : await choosePort(cluster))
-  if (!(await portFree(port))) throw new PostgresError(portTaken(port))
-  const initialised = !(await exists(join(cluster.data, 'PG_VERSION')))
-  // A cluster footnote cannot sign in to is not started.
-  if (initialised) await initialise(cluster, programs)
-  else await readPassword(cluster)
-  if (!kept.kept || port !== kept.port) await writeJson(cluster.settings, { port })
-  const settings = [
-    `-p ${port}`,
-    '-c listen_addresses=127.0.0.1',
-    ...(process.platform === 'win32' ? [] : ["-c unix_socket_directories=''"]),
-    `-c ${cluster.marker}`,
-  ].join(' ')
   const me = await processInfo(process.pid)
   const recording: Starting = {
     starting: true,
     pid: process.pid,
     started: me?.started ?? '',
     marker: cluster.marker,
-    port,
+    port: 0,
     data: cluster.data,
   }
-  await writeJson(cluster.owner, recording)
+  await claim(cluster, recording)
+  let port: number
+  let initialised: boolean
+  let pid: number | null
+  let info: ProcessInfo | null
   try {
-    // No pipes: the server inherits them and, on Windows, keeps them open, so a read of them
-    // never ends. pg_ctl writes what it has to say to the log.
-    await new Promise<void>((done, fail) => {
-      spawn(
-        join(programs.dir, 'bin', exe('pg_ctl')),
-        ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
-        { env: postgresEnv(), stdio: 'ignore', windowsHide: true },
-      )
-        .on('error', fail)
-        .on('exit', (code) => (code === 0 ? done() : fail(new Error(`pg_ctl exited ${code}`))))
-    })
-  } catch {
-    await rm(cluster.owner, { force: true })
-    const log = await tail(cluster.log)
-    throw new PostgresError(
-      `PostgreSQL did not start.${log ? ` The end of ${cluster.log}:\n${log}` : ''}`,
-    )
-  }
-  if (process.env.FOOTNOTE_TEST_EXIT_AFTER_PG_CTL === '1') process.exit(0)
-  const pid = await lockPid(cluster)
-  const info = pid ? await processInfo(pid) : null
-  if (!pid || !info || !info.command.includes(cluster.marker)) {
-    let stopped = true
+    await clearLock(cluster)
+    const kept = await keptPort(cluster)
+    port = options.port ?? (kept.kept ? kept.port : await choosePort(cluster))
+    if (!(await portFree(port))) throw new PostgresError(portTaken(port))
+    initialised = !(await exists(join(cluster.data, 'PG_VERSION')))
+    // A cluster footnote cannot sign in to is not started.
+    if (initialised) await initialise(cluster, programs)
+    else await readPassword(cluster)
+    if (!kept.kept || port !== kept.port) await writeJson(cluster.settings, { port })
+    const settings = [
+      `-p ${port}`,
+      '-c listen_addresses=127.0.0.1',
+      ...(process.platform === 'win32' ? [] : ["-c unix_socket_directories=''"]),
+      `-c ${cluster.marker}`,
+    ].join(' ')
+    await writeJson(cluster.owner, { ...recording, port })
     try {
-      await pgCtlStop(cluster, programs, 60_000)
+      // No pipes: the server inherits them and, on Windows, keeps them open, so a read of them
+      // never ends. pg_ctl writes what it has to say to the log.
+      await new Promise<void>((done, fail) => {
+        spawn(
+          join(programs.dir, 'bin', exe('pg_ctl')),
+          ['start', '-D', cluster.data, '-l', cluster.log, '-w', '-t', '60', '-s', '-o', settings],
+          { env: postgresEnv(), stdio: 'ignore', windowsHide: true },
+        )
+          .on('error', fail)
+          .on('exit', (code) => (code === 0 ? done() : fail(new Error(`pg_ctl exited ${code}`))))
+      })
     } catch {
-      stopped = false
+      const log = await tail(cluster.log)
+      throw new PostgresError(
+        `PostgreSQL did not start.${log ? ` The end of ${cluster.log}:\n${log}` : ''}`,
+      )
     }
+    pid = await lockPid(cluster)
+    info = pid ? await processInfo(pid) : null
+    if (!pid || !info || !info.command.includes(cluster.marker)) {
+      let stopped = true
+      try {
+        await pgCtlStop(cluster, programs, 60_000)
+      } catch {
+        stopped = false
+      }
+      throw new PostgresError(
+        `PostgreSQL started, but its process could not be found to record it, so ${stopped ? 'it was stopped again' : 'it may still be running: footnote db stop stops it'}. See ${cluster.log}.`,
+      )
+    }
+  } catch (error) {
     await rm(cluster.owner, { force: true })
-    throw new PostgresError(
-      `PostgreSQL started, but its process could not be found to record it, so ${stopped ? 'it was stopped again' : 'it may still be running: footnote db stop stops it'}. See ${cluster.log}.`,
-    )
+    throw error
   }
   const owner: Owner = {
     pid,
