@@ -53,7 +53,7 @@ for (const { name, width, height } of widths) {
       const list = page
         .getByRole('main')
         .getByText(/^Context about First-time buyers/)
-        .locator('xpath=following-sibling::ul[1]')
+        .locator('xpath=ancestor::p[1]/following-sibling::ul[1]')
       const row = list.getByRole('button').first()
       await expect(row).toBeVisible()
       expect((await row.boundingBox())!.height).toBe(36)
@@ -83,7 +83,7 @@ test.describe('the context about it under a finger', () => {
     const list = page
       .getByRole('main')
       .getByText(/^Context about First-time buyers/)
-      .locator('xpath=following-sibling::ul[1]')
+      .locator('xpath=ancestor::p[1]/following-sibling::ul[1]')
     const row = list.getByRole('button').first()
     await expect(row).toBeVisible()
     expect((await row.boundingBox())!.height).toBe(44)

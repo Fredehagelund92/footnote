@@ -44,7 +44,6 @@ import {
   type Filters,
 } from '@/lib/obs-views'
 import { nameOf } from '@/lib/obs-names'
-import { Kbd } from '@/components/ui/kbd'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { lookOf } from '@/model/integrations'
 import { ClearButton } from '@/components/footnote/clear-button'
@@ -750,13 +749,7 @@ function ContextList() {
               >
                 <ListFilterIcon />
                 Filter
-                {filters > 0 ? (
-                  <span className="tabular-nums">{filters}</span>
-                ) : (
-                  <Kbd aria-hidden className="pointer-events-none max-md:hidden">
-                    F
-                  </Kbd>
-                )}
+                {filters > 0 && <span className="tabular-nums">{filters}</span>}
               </Button>
               {bar.picker}
               {bar.said}
