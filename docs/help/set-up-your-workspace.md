@@ -2,7 +2,7 @@
 title: Set up your workspace
 line: The four steps from an empty workspace to a first checked answer, and the page for each step.
 group: Get started
-order: 3
+order: 4
 minutes: 5
 reviewed: 2026-11-26
 open:

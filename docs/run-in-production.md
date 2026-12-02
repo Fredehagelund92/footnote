@@ -3,7 +3,7 @@ title: Run in production
 line: Run the service and web images for real people, behind a TLS proxy, with company sign-in and their keys kept.
 group: Run the service
 order: 3
-reviewed: 2026-11-20
+reviewed: 2026-12-01
 ---
 
 Run the service image and the web image for real people, beside a PostgreSQL 18 database and behind a TLS proxy. [Where to run Footnote](where-to-run.md) says what a host must offer.
@@ -56,6 +56,16 @@ Left unset, the service sees the proxy as the only caller and http as the only p
 Name only what the proxy connects from. Anything else that can connect from an address you name can say it is any caller, and so get around the limit.
 
 The web image's nginx does not help here. It overwrites `X-Forwarded-For` and `X-Forwarded-Proto` with what it sees, so behind another proxy it hides the caller's address and the https. That is why `/api/v1/` goes to the service directly.
+
+## A host that pauses the service
+
+Some hosts, often called serverless, run the service only while a request is open and pause it in between. Footnote runs there with `FOOTNOTE_JOBS=off`, which starts no background jobs. Inbox items still arrive with the change that makes them, but syncs, checks and clean-up wait.
+
+The log of agents' calls is kept in one part for each month, and the job that adds the next months' parts does not run either. Add them by hand once a month, as the service's own role:
+
+```sh
+psql "$DATABASE_URL" -c "select cl_ensure_delivery_partitions(2), cl_ensure_request_partitions(2)"
+```
 
 ## Links people paste
 

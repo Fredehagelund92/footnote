@@ -1,6 +1,6 @@
 # Develop Footnote
 
-How the repository is laid out, how to run the front end and the service, the commands, what CI runs, the rules and the versions. To run the whole product, see [Try it](../README.md#try-it) in the README; to run it in production, see [Run in production](run-in-production.md).
+How the repository is laid out, how to run the front end and the service, the commands, what CI runs, the rules and the versions. To try the whole product, see [Try it](../README.md#try-it) in the README; to run it from a clone, step by step, see [Run it locally](run-locally.md); to run it in production, see [Run in production](run-in-production.md).
 
 ## The two parts
 
@@ -89,16 +89,18 @@ key.
 
 ## Run the service from source
 
-The service needs Node 26 and PostgreSQL 18. On macOS with Homebrew:
+The service needs Node 26 and PostgreSQL 18. On macOS with Homebrew, from a clone with `npm ci` done:
 
 ```sh
 brew install postgresql@18 && brew services start postgresql@18
 cp .env.example .env.local        # adjust the database addresses if your server differs
-npm run db:migrate                # creates the roles and the database, applies the schema
+npm run db:migrate                # creates the roles and the database, applies the schema, loads the demo
 npm run dev:server                # http://127.0.0.1:3000, restarts on change
+npm run dev:http                  # in a second terminal: the web app at http://localhost:5173
+npm run footnote -- check         # in a third: ends with "Footnote is ready: open http://localhost:5173"
 ```
 
-`npm run db:migrate` is safe to run again.
+`npm run db:migrate` is safe to run again. [Run it locally](run-locally.md#from-a-clone) is the same, step by step, with what to change when a port is taken.
 
 The service starts empty. To load the demo, set `SEED_DEMO=on`, as `.env.example` does. It loads into a database that holds nothing yet, as long as `CUBE_MODEL_DIR` is the demo's model. Production refuses it, so a real install never gets demo data by accident.
 
@@ -223,7 +225,7 @@ browser, by invite, by group, and not at all for an unverified address or someon
 `bash tests/image/quick-start.sh` types the README's Try it as written, on a computer with
 Docker and nothing else on its ports: the clone, `docker compose up` in the foreground until its
 `ready` service says `Footnote is ready` (the check of
-[Check that it is ready](administration.md#check-that-it-is-ready)), the demo in a browser, the
+[`footnote check`](reference/cli.md#footnote-check)), the demo in a browser, the
 same check from the computer, Ctrl+C, `docker compose down --volumes` and the ports moved. It
 prints how long the first start took, and `node scripts/time-demo.ts` times the first page, the
 Context list and a scripted answer. CI runs it on Ubuntu in its own job, after `npm ci` on Node 22 has refused and named the
@@ -290,17 +292,17 @@ belongs to both sides. The service lives in `src/server`, next to `src/web`, wit
 | `npm run dev:http`                        | The web app in http mode: it reads the Footnote service through `/api/v1` instead of the mock.                                                                                                                  |
 | `npm run dev:server`                      | The service at http://127.0.0.1:3000, restarted on change. Loads `.env.local` if it exists.                                                                                                                     |
 | `npm run api:generate`                    | Rewrites `docs/api/openapi.json` and `src/web/api/contract.json` from `src/contract`                                                                                                                            |
-| `npm run footnote -- <command>`           | The command-line tool: validate, import and draft items, export editions and the history log, check that an install is ready, and run the proof (`--help`)                                                      |
+| `npm run footnote -- <command>`           | The command-line tool: validate, import and draft items, export editions and the history log, check that an install is ready, and run the proof ([The footnote command](reference/cli.md))                      |
 | `npm run db:new-migration -- <name>`      | Adds the next numbered migration in `db/migrations`, empty, and names it in `db/migrations/latest.txt`; `npm run db:renumber` moves your branch's migrations after `main`'s after a rebase                      |
 | `npm run db:migrate`                      | Gets the database ready: roles and database when missing, migrations, grants, and the demo with `SEED_DEMO=on` (see [Run the service from source](#run-the-service-from-source))                                |
 | `npm run seed`                            | Loads the demo into an empty local database by hand; `-- --items-only` and `--library golden` are the variants the tests use (see [db/README.md](../db/README.md))                                              |
 | `npm run eval -- --area <id>`             | Runs a domain's test questions on the live edition now, with the mock model; `--real` needs a key and `--max-cost-usd`; `--resume <run id>` makes what an incomplete run is missing                             |
 | `npm run db:restore-drill`                | Backs up the local database with pg_dump, restores it into a scratch database and proves it identical (see [Run the service from source](#run-the-service-from-source))                                         |
-| `npm run db:snapshot`                     | The demo as a file, for a database without a superuser such as Neon: `take`, `restore` and `reset` (see [Run the demo on Vercel and Neon](vercel.md))                                                           |
+| `npm run db:snapshot`                     | The demo as a file, for a database without a superuser: `take`, `restore` and `reset` (see [the maintainers' demo](../deploy/vercel/README.md))                                                                 |
 | `npm run start:server`                    | The service without the file watcher                                                                                                                                                                            |
 | `npm run build` / `npm run preview`       | Type check, then a production build of the web app in `dist/web` (`VITE_API_MODE=http` for the build that ships) / serve that build at http://localhost:4173                                                    |
 | `npm run site:dev` / `npm run site:build` | The public site (`site`, after `npm --prefix site ci`): its docs at http://localhost:4321/docs/ / the landing page and the docs built in `site/dist`, with every link checked                                   |
-| `npm run build:vercel`                    | The web app is built and the service is bundled into one file (only the service goes into that file), for Vercel (see [Run the demo on Vercel and Neon](vercel.md))                                             |
+| `npm run build:vercel`                    | The web app is built and the service is bundled into one file (only the service goes into that file), for Vercel (see [the maintainers' demo](../deploy/vercel/README.md))                                      |
 | `npm run size`                            | Builds the web app as it ships (http mode) and checks its first load against the budget, with the bytes, the budget and the margin; `node scripts/check-bundle-size.mjs` checks the build already in `dist/web` |
 | `npm run typecheck`                       | `tsc` for the app, the service, and the config and test code                                                                                                                                                    |
 | `npm run lint`                            | ESLint, then Stylelint                                                                                                                                                                                          |

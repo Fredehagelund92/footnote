@@ -63,6 +63,7 @@ export const runAndExtendGroups: readonly SiteGroup[] = [
 export const publishedPages = [
   'help/what-it-is',
   'try-the-demo',
+  'run-locally',
   'help/set-up-your-workspace',
   'help/ask-a-question',
   'help/answer-lines',
@@ -88,6 +89,7 @@ export const publishedPages = [
   'help/integrations',
   'help/see-what-agents-asked',
   'help/general',
+  'reference/cli',
   'prove',
   'reference/connect-by-hand',
   'reference/http-api',
@@ -102,7 +104,6 @@ export const publishedPages = [
   'configuration',
   'administration',
   'security',
-  'vercel',
   'connectors',
   'connectors/cube',
   'connectors/cube-cloud',

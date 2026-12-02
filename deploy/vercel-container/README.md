@@ -7,9 +7,9 @@ running Footnote on any container host, and the steps are a start for one.
 > **Beta, and tested on Vercel only.** It needs two Vercel features in beta: the Container Runtime
 > and Services. It has run the demo, with the people picker, on a Vercel Pro team in `fra1` against
 > Neon. It has not run on any other host. For the demo on Vercel without a container, see
-> [Vercel and Neon](../../docs/vercel.md).
+> [The maintainers' demo on Vercel and Neon](../vercel/README.md).
 
-Like that demo, keep it behind [Vercel Authentication](../../docs/vercel.md): anyone who can open it
+Like that demo, keep it behind [Vercel Authentication](../vercel/README.md): anyone who can open it
 can pick any person, an admin included.
 
 ## What is here
@@ -29,7 +29,7 @@ the web app, built with `VITE_API_MODE=http` as for the web image.
 
 ## Before you start
 
-- A Neon database set up and migrated as in [The database on Neon](../../docs/vercel.md#the-database-on-neon).
+- A Neon database set up and migrated as in [The database on Neon](../vercel/README.md#the-database-on-neon).
   The image runs no migrations when it starts: that would need the owner's password in the function.
   Run `npm run db:migrate` from your computer, as the owner on the direct address, before each
   deploy that brings a migration.
@@ -47,7 +47,7 @@ building the image.
 
 Under **Settings, Deployment Protection**, keep Vercel Authentication on for all deployments.
 For an agent to connect, create a Protection Bypass for Automation secret, as in
-[Vercel Authentication stops agents](../../docs/vercel.md#vercel-authentication-stops-agents).
+[Vercel Authentication stops agents](../vercel/README.md#vercel-authentication-stops-agents).
 
 ## 2. The settings
 
@@ -73,7 +73,7 @@ openssl genpkey -algorithm ed25519 | vercel env add FOOTNOTE_OAUTH_SIGNING_KEY -
 ```
 
 With jobs off, the scheduled jobs never run, as on the function. The monthly partitions need the
-step in [Agents](../../docs/vercel.md#agents).
+step in [Agents](../vercel/README.md#agents).
 
 ## 3. The folder to deploy
 
@@ -125,7 +125,7 @@ VERCEL_AUTOMATION_BYPASS_SECRET="$B" npm run footnote -- check https://<address>
 It signs in as Ravi Kapoor, asks the README's question and needs Checked with the customs rule
 first, then needs `/mcp` to ask an agent to sign in at this address. It ends with
 `Footnote is ready: open https://<address>`, or names the step that failed and exits with 1
-([Check that it is ready](../../docs/administration.md#check-that-it-is-ready)). The secret is sent
+([Check that it is ready](../../docs/reference/cli.md#footnote-check)). The secret is sent
 with every request and never printed.
 
 ## What to expect

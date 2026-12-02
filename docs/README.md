@@ -31,6 +31,7 @@ Older design pages that still apply:
 | Page                                                   | What it says                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------- |
 | [Try the demo](try-the-demo.md)                        | The quick start: the demo on your computer, a question, an agent    |
+| [Run it locally](run-locally.md)                       | With Docker, or from a clone for people who change Footnote         |
 | [Set up your workspace](help/set-up-your-workspace.md) | The four steps from an empty workspace to a first checked answer    |
 | [Write context](help/write-context.md)                 | What a context item is and what to put in it                        |
 | [Connect an agent](help/connect-an-agent.md)           | One prompt for Claude, Cursor or another agent                      |
@@ -44,7 +45,7 @@ The public site publishes these, and their words follow the [reader check](../si
 
 | Page                                                   | What it says                                                          |
 | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| [Where to run Footnote](where-to-run.md)               | Docker Compose, a cloud host or container platform, and the demo      |
+| [Where to run Footnote](where-to-run.md)               | Docker Compose, or a cloud host or container platform                 |
 | [Use your own data](use-your-own-data.md)              | Your own semantic layer on one computer, and private profiles         |
 | [Run in production](run-in-production.md)              | The images in production mode, the proxy in front and the web image   |
 | [Company sign-in](company-sign-in.md)                  | OpenID Connect, and who may sign in                                   |
@@ -55,7 +56,6 @@ The public site publishes these, and their words follow the [reader check](../si
 | [Service settings](configuration.md)                   | Every setting the service reads when it starts                        |
 | [Administer the service](administration.md)            | Settings, the history log, import, export and the `footnote` command  |
 | [Security](security.md)                                | What is scanned, what leaves the service, and how to report a problem |
-| [Run the demo on Vercel and Neon](vercel.md)           | For the demo only: the service as a function, and the data on Neon    |
 
 ## Connect Footnote
 
@@ -63,6 +63,7 @@ Published on the public site too.
 
 | Page                                                     | What it says                                              |
 | -------------------------------------------------------- | --------------------------------------------------------- |
+| [The footnote command](reference/cli.md)                 | Every command, with an example and its exit status        |
 | [Connect an agent by hand](reference/connect-by-hand.md) | The MCP address, signing in, keys for bots and the limits |
 | [Agent tools](help/tools.md)                             | The seven tools, what each takes and gives back           |
 | [HTTP API overview](reference/http-api.md)               | How to call the API, and what it covers                   |

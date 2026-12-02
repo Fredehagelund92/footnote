@@ -11,7 +11,7 @@ test-results/
 .tanstack/
 # A Postgres a test run makes for itself (tests/lint/scratch-databases.test.ts).
 .tmp-pg/
-# What `vercel link` and `vercel build` write (docs/vercel.md).
+# What `vercel link` and `vercel build` write (deploy/vercel/README.md).
 .vercel/
 
 # The keys the service makes outside production (.footnote-dev-key.pem and the rest), and any

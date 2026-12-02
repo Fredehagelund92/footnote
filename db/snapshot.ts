@@ -21,7 +21,7 @@ import {
 } from './prepare.ts'
 
 /*
-  The demo as a file, for a database without a superuser, such as Neon (docs/vercel.md). The demo
+  The demo as a file, for a database without a superuser, such as Neon (deploy/vercel/README.md). The demo
   seed needs a superuser, so it runs on one you have, such as a local PostgreSQL 18; the file then
   restores as the database's owner alone.
 
@@ -175,10 +175,10 @@ async function rolesProblem(
   ).rows
   const missing = runtime.filter((role) => !rows.some((row) => row.name === role))
   if (missing.length)
-    return `Create the roles ${missing.join(', ')} first, each with its own password and no other privilege (docs/vercel.md)`
+    return `Create the roles ${missing.join(', ')} first, each with its own password and no other privilege (deploy/vercel/README.md)`
   const privileged = rows.filter((row) => row.privileged).map((row) => row.name)
   if (privileged.length)
-    return `The roles ${privileged.join(', ')} may bypass row security, create roles or databases, or belong to another role; Footnote's runtime roles must not (db/README.md, docs/vercel.md)`
+    return `The roles ${privileged.join(', ')} may bypass row security, create roles or databases, or belong to another role; Footnote's runtime roles must not (db/README.md, deploy/vercel/README.md)`
   return undefined
 }
 

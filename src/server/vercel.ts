@@ -14,7 +14,7 @@ import { createLogger } from './observability/logger.ts'
 import { createService, logConfiguration, ServiceError, type Service } from './service.ts'
 
 /**
- * The service as a Vercel function (docs/vercel.md): the same service as main.ts, answering one
+ * The service as a Vercel function (deploy/vercel/README.md): the same service as main.ts, answering one
  * request at a time. It never listens on a port and never starts the job runner or the outbox
  * relay's listener, because an instance is frozen between requests. Instead, after each change
  * through the API it relays the outbox once (waitUntil keeps the instance up until that is done),

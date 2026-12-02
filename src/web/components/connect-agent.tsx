@@ -450,7 +450,7 @@ function ByHand({
 /* ---------- The whole body ---------- */
 
 /**
- * Why a workspace has no address for agents, and what to do. The hosted online trial (docs/vercel.md)
+ * Why a workspace has no address for agents, and what to do. The hosted online trial (deploy/vercel/README.md)
  * runs without the agent connection, and no setting changes that; on an install of your own, an
  * admin sets the address. One wording holds on both.
  */
