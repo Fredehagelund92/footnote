@@ -1,15 +1,13 @@
 import * as React from 'react'
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { meets, searchable, VALUE_PAGE, type TopicSum, type ValueGroup } from '@domain/obs-filters'
-import { api } from '@/api'
-import type { ObsDimension, ObsFilterView } from '@/api/client'
-import { dimensionValuesQuery, obsDimensionsQuery, obsValuesQuery } from '@/api/queries'
+import type { ObsDimension } from '@/api/client'
 import {
   BotIcon,
   CalendarIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  CircleDotIcon,
   ClockIcon,
   FlagIcon,
   InboxIcon,
@@ -18,6 +16,7 @@ import {
   PinIcon,
   PinOffIcon,
   SearchIcon,
+  ShapesIcon,
   SigmaIcon,
   SplitIcon,
   TagIcon,
@@ -38,7 +37,6 @@ import { nameOf, rememberNames } from '@/lib/obs-names'
 import {
   ANY,
   chipOf,
-  facetSaid,
   facetSize,
   facetWords,
   FILTER_WORDS,
@@ -55,15 +53,17 @@ import {
 } from '@/lib/obs-views'
 import type { Shown } from '@/model/observability'
 
-// Overview's filter picker: a dimension first, then its values, as Linear's filter works. The
-// first step lists the fixed fields, the dimensions an admin pinned, the person's recent ones, the
-// most asked about in the range and every dimension; typing finds a field or a dimension by name,
-// and from two letters a value in any dimension, grouped by dimension. A dimension's step lists
-// "Any value", then its values the most asked first (or A to Z), with what each counts, a search,
-// and is or is not; a tick applies at once. The counts are the service's (/observability/dimensions
-// and /observability/values), shown counts added up, never every value at once: 50 a page.
-// The box keeps the focus: the arrows move, Enter opens or adds, Space ticks, Escape goes back a
-// step and then closes, and Backspace in the empty box goes back, then takes the last chip off.
+// The filter picker of Overview and of Context: a dimension first, then its values, as Linear's
+// filter works. The first step lists the fixed fields, the dimensions an admin pinned, the person's
+// recent ones, the most used and every dimension; typing finds a field or a dimension by name, and
+// from two letters a value in any dimension, grouped by dimension. A dimension's step lists "Any
+// value", then its values the most used first (or A to Z), with what each counts, a search, and is
+// or is not; a tick applies at once. Where the dimensions and their values come from, and what
+// their counts count, is the page's `source`: Overview's are the service's, what agents asked
+// (obs-source.ts), never every value at once, 50 a page; Context's are its own items, counted in
+// the browser (lib/context-filters.ts). The box keeps the focus: the arrows move, Enter opens or
+// adds, Space ticks, Escape goes back a step and then closes, and Backspace in the empty box goes
+// back, then takes the last chip off.
 
 /** A field the picker offers, with the values it lists in order. */
 export type Field = {
@@ -75,6 +75,65 @@ export type Field = {
 
 /** Where the picker is: its first step, every dimension, or one field's or dimension's values. */
 export type Step = null | 'all' | FilterKey
+
+/** A read the picker waits for, as a query has it. */
+export type SourceRead<T> = {
+  data: T | undefined
+  isPending: boolean
+  isFetching: boolean
+  isError: boolean
+  refetch: () => unknown
+}
+/** One dimension's values, a page at a time. */
+export type ValuePages = SourceRead<{ pages: { groups: ValueGroup[] }[] }> & {
+  hasNextPage: boolean
+  isFetchingNextPage: boolean
+  fetchNextPage: () => unknown
+}
+
+/**
+ * The words that say what a source's counts count: what agents asked about in a range of days, or
+ * the context items written about a value. Each is a whole sentence or a whole label.
+ */
+export type SourceWords = {
+  /** The order that puts the biggest counts first: "Most asked". */
+  most: string
+  /** A count read out after its value: "3 topics, asked 88 times". */
+  said: (f: FacetValue, state?: boolean) => string
+  /** A dimension's hint in its row, and what a screen reader hears after its name. */
+  dimension: (d: ObsDimension) => { hint: string; said: string }
+  /** Beside All N dimensions: how many have a count. */
+  allCounted: (n: number) => string
+  /** After Any value: what it keeps. */
+  anyValue: (dimension: string) => string
+  /** Under the dimensions when none has a count. */
+  noneCounted: string
+  /** Values the words match that nothing counts, in every dimension or one. */
+  uncounted: (n: number, more: boolean) => string
+  /** The same, after a sentence that says a dimension's step lists none. */
+  uncountedHere: (n: number) => string
+  /** Nothing matches the words; `short` when they are too short to search the values. */
+  nothing: (typed: string, short: boolean) => string
+  /** Over a dimension's values: how many have a count, of how many it has. */
+  counted: (n: number, of: number) => string
+  /** The row that lists the next page of a dimension's values. */
+  showMore: (n: number) => string
+  /** A dimension's step that lists no value the words match. */
+  noMatch: (dimension: string, q: string) => string
+  /** A dimension's step that lists no value at all. */
+  noValue: (dimension: string) => string
+}
+
+/** Where the picker's dimensions and their values come from, with what they count. */
+export type ValueSource = {
+  /** Every dimension, with how many values it has and what it counts. */
+  useDimensions: () => SourceRead<{ dimensions: ObsDimension[] }>
+  /** One dimension's values that match the words, a page at a time, in the order chosen. */
+  useValues: (dimension: DimKey | undefined, q: string, sort: Sort) => ValuePages
+  /** The words in every dimension's values, from two letters. */
+  useSearch: (q: string, on: boolean) => SourceRead<{ groups: ValueGroup[]; notAsked: number }>
+  words: SourceWords
+}
 
 /** How many dimensions the first step lists as the most asked, and its recent ones. */
 const TOP = 7
@@ -95,14 +154,17 @@ export type PickerProps = {
   facet: (key: FieldKey) => FacetValue[]
   /** A value as people read it. */
   words: (key: FilterKey, v: string) => string
-  /** The view the counts follow: its range, a domain or a kind of agent, and the filters. */
-  view: ObsFilterView
-  /** The range, in days, as the counts are over it. */
-  days: number
+  /** The dimensions and their values, with what they count. */
+  source: ValueSource
   /** In words, what the counts cannot follow: a topic's words, a view of several fields. */
-  left: string[]
-  pinned: DimKey[]
-  recent: DimKey[]
+  left?: string[]
+  pinned?: DimKey[]
+  recent?: DimKey[]
+  /**
+   * The words typed, as the page's own search: its last row. Without it the words become a
+   * topic's chip, as on Overview.
+   */
+  onSearch?: (text: string) => void
   /** An admin pins a dimension for everyone, or unpins it, from its step. */
   onPin?: (key: DimKey, on: boolean) => void
   /** Where it opens and on what, or shut. */
@@ -126,11 +188,19 @@ type Row = { id: string; label: string; disabled?: boolean } & (
   | { kind: 'dim'; d: ObsDimension; on: boolean; hit?: string }
   | { kind: 'all'; n: number; asked: number }
   | { kind: 'add'; key: FilterKey; value: string; f: FacetValue; prefix?: string; max: number }
-  | { kind: 'tick'; key: FilterKey; value: string; f: FacetValue | undefined; max: number }
+  | {
+      kind: 'tick'
+      key: FilterKey
+      value: string
+      f: FacetValue | undefined
+      max: number
+      /** After its name: what Any value keeps. */
+      hint?: string
+    }
   | { kind: 'within'; key: DimKey; q: string; n: number }
   | { kind: 'groups'; n: number }
   | { kind: 'more'; n: number }
-  | { kind: 'topic'; text: string }
+  | { kind: 'topic'; text: string; prefix: string }
 )
 type Section = {
   id: string
@@ -144,9 +214,9 @@ type Section = {
 }
 
 /** The words a list of dimensions or values is ordered by. */
-type Sort = 'asked' | 'name'
-const SORTS = [
-  { value: 'asked' as const, label: 'Most asked' },
+export type Sort = 'asked' | 'name'
+const sortsOf = (words: SourceWords) => [
+  { value: 'asked' as const, label: words.most },
   { value: 'name' as const, label: 'A to Z' },
 ]
 
@@ -159,6 +229,9 @@ const ICONS: Record<FieldKey, React.ReactNode> = {
   gap: <InboxIcon />,
   reported: <FlagIcon />,
   topic: <SearchIcon />,
+  status: <CircleDotIcon />,
+  kind: <ShapesIcon />,
+  conflict: <SplitIcon />,
 }
 
 /** A field's icon, or a dimension's, for the picker, the chips and the facets. */
@@ -211,11 +284,11 @@ function PickerBody({
   fields,
   facet,
   words,
-  view,
-  days,
-  left,
-  pinned,
-  recent,
+  source,
+  left = NONE,
+  pinned = NONE,
+  recent = NONE,
+  onSearch,
   onPin,
   at,
   onClose,
@@ -275,46 +348,20 @@ function PickerBody({
     setSaid(words)
   }
 
-  const dims = useQuery({ ...obsDimensionsQuery(view), placeholderData: keepPreviousData })
+  const say = source.words
+  const SORTS = sortsOf(say)
+  const dims = source.useDimensions()
   const all = dims.data?.dimensions ?? []
   rememberNames(all)
   const dimOf = (key: string) => all.find((d) => d.key === key)
 
   const valueStep = step && step !== 'all' ? step : null
 
-  // One dimension's values: the service's, a page at a time. The first page is the read its facet
-  // makes, so a dimension the facets (or an earlier step) read opens with its values in the same
-  // frame, never an empty step first.
+  // One dimension's values, a page at a time; the words in every dimension, from two letters, in
+  // the first step.
   const stepDimension = valueStep && isDim(valueStep) ? valueStep : undefined
-  const client = useQueryClient()
-  const firstPage = dimensionValuesQuery(view, stepDimension ?? '', q, sortValues)
-  const valueInput = firstPage.queryKey[1]
-  const pages = useInfiniteQuery({
-    queryKey: [...firstPage.queryKey, 'pages'],
-    queryFn: ({ pageParam }) =>
-      pageParam
-        ? api.obsValues({ ...valueInput, cursor: pageParam })
-        : client.fetchQuery(firstPage),
-    initialData: () => {
-      const read = client.getQueryData(firstPage.queryKey)
-      return read && { pages: [read], pageParams: [''] }
-    },
-    initialDataUpdatedAt: () => client.getQueryState(firstPage.queryKey)?.dataUpdatedAt,
-    initialPageParam: '',
-    getNextPageParam: (last) => last.groups[0]?.nextCursor ?? undefined,
-    enabled: !!stepDimension,
-    // Another search or order of the same dimension keeps its rows until the next has loaded.
-    placeholderData: (last, was) =>
-      (was?.queryKey[1] as { dimension?: string } | undefined)?.dimension === stepDimension
-        ? last
-        : undefined,
-  })
-  // The words in every dimension, from two letters, in the first step.
-  const search = useQuery({
-    ...obsValuesQuery({ ...view, q, sort: 'asked' }),
-    enabled: step === null && searchable(q),
-    placeholderData: keepPreviousData,
-  })
+  const pages = source.useValues(stepDimension, q, sortValues)
+  const search = source.useSearch(q, step === null && searchable(q))
   if (stepDimension && !pages.data) {
     const rows = placesFor(dimOf(stepDimension))
     if (kept?.key !== stepDimension || kept.rows !== rows) setKept({ key: stepDimension, rows })
@@ -550,7 +597,7 @@ function PickerBody({
         ) : dims.data && !all.length ? (
           'The definitions have no dimensions yet.'
         ) : dims.data && !asked.length ? (
-          `Agents named no dimension in ${days} days.${days < 90 ? ' Try 90 days.' : ''}`
+          say.noneCounted
         ) : undefined,
       })
       return out
@@ -603,20 +650,28 @@ function PickerBody({
         note: search.isError ? (
           <Retry what="the values" onRetry={() => void search.refetch()} />
         ) : found?.notAsked ? (
-          `${plural(found.notAsked, groups.length ? 'more value' : 'value')} ${found.notAsked === 1 ? 'matches' : 'match'}, but no agent asked about ${found.notAsked === 1 ? 'it' : 'them'} in ${days} days.`
+          say.uncounted(found.notAsked, groups.length > 0)
         ) : undefined,
       })
     }
     out.push({
       id: 'topic',
-      rows: [{ id: 'topic', kind: 'topic', label: `Topic has “${typed}”`, text: typed }],
+      rows: [
+        {
+          id: 'topic',
+          kind: 'topic',
+          label: onSearch ? `Search for “${typed}”` : `Topic has “${typed}”`,
+          text: typed,
+          prefix: onSearch ? 'Search for ' : 'Topic has ',
+        },
+      ],
     })
     const any = out.some((s) => s.id !== 'topic' && s.rows.length)
     if (!any && !search.isFetching && typed === debounced)
       out.unshift({
         id: 'none',
         rows: [],
-        note: `Nothing matches “${typed}” in the last ${days} days.${searchable(typed) ? '' : ' Type two letters to search the values.'}`,
+        note: say.nothing(typed, !searchable(typed)),
       })
     return out
   }
@@ -689,6 +744,7 @@ function PickerBody({
             key,
             value: ANY,
             label: 'Any value',
+            hint: say.anyValue(keyWords(key).toLowerCase()),
             f: group ? valueOf(ANY, group.asked) : undefined,
             max: 0,
           },
@@ -700,7 +756,7 @@ function PickerBody({
         ? ''
         : q
           ? plural(group.matched, 'match', 'matches')
-          : `${group.matched.toLocaleString('en-GB')} asked about in ${days} days${d?.values ? ` of ${d.values.toLocaleString('en-GB')}` : ''}`,
+          : say.counted(group.matched, d?.values ?? 0),
     )
     const more = group ? group.matched - loaded.length : 0
     if (pages.hasNextPage && more > 0)
@@ -708,22 +764,21 @@ function PickerBody({
         id: 'more',
         kind: 'more',
         n: more,
-        label: `Show ${plural(more, 'more value')}, fewer asks each`,
+        label: say.showMore(more),
       })
     const note = pages.isError ? (
       <Retry what={`the values of ${keyWords(key)}`} onRetry={() => void pages.refetch()} />
     ) : group && !rows.length ? (
       <>
         {q
-          ? `No value of ${keyWords(key)} matches “${q}” and was asked about in ${days} days.`
+          ? say.noMatch(keyWords(key), q)
           : d && !d.values
             ? `${keyWords(key)} has no values from the definitions, so only Any value can be chosen.`
-            : `No agent asked about a value of ${keyWords(key)} in ${days} days.`}
-        {group.notAsked > 0 &&
-          ` ${plural(group.notAsked, 'value')} ${group.notAsked === 1 ? 'matches' : 'match'}, but no agent asked about ${group.notAsked === 1 ? 'it' : 'them'}.`}
+            : say.noValue(keyWords(key))}
+        {group.notAsked > 0 && ` ${say.uncountedHere(group.notAsked)}`}
       </>
     ) : group?.notAsked && q ? (
-      `${plural(group.notAsked, 'more value')} ${group.notAsked === 1 ? 'matches' : 'match'}, but no agent asked about ${group.notAsked === 1 ? 'it' : 'them'} in ${days} days.`
+      say.uncounted(group.notAsked, true)
     ) : undefined
     // The places kept for the values while they load, and those they leave when fewer came.
     const places = kept?.key === key && !q ? Math.min(KEEP_AT_MOST, kept.rows) : 0
@@ -823,6 +878,10 @@ function PickerBody({
       case 'more':
         return void pages.fetchNextPage()
       case 'topic': {
+        if (onSearch) {
+          onSearch(row.text)
+          return onClose()
+        }
         const c = chipOf(chips, 'topic')
         const values = [...new Set([...(c?.values ?? []), row.text])]
         change(withValues(chips, 'topic', values), `Added the filter Topic has “${row.text}”`)
@@ -957,7 +1016,7 @@ function PickerBody({
                   row={row}
                   active={index === current}
                   checked={checked(row)}
-                  days={days}
+                  words={say}
                   phone={!!phone}
                   onPoint={() => index !== current && setActive(index)}
                   onPick={() => pick(row)}
@@ -988,6 +1047,7 @@ function PickerBody({
   )
 }
 
+const NONE: never[] = []
 const optionId = (list: string, row: string) => `${list}-${row.replace(/[^\w-]/g, '_')}`
 const termOf = (d: ObsDimension) => ({ key: d.key, name: d.name, aliases: [] })
 
@@ -1124,7 +1184,7 @@ function Option({
   row,
   active,
   checked,
-  days,
+  words,
   phone,
   onPoint,
   onPick,
@@ -1133,7 +1193,7 @@ function Option({
   row: Row
   active: boolean
   checked: boolean | undefined
-  days: number
+  words: SourceWords
   phone: boolean
   onPoint: () => void
   onPick: () => void
@@ -1162,8 +1222,7 @@ function Option({
       said = row.on ? ', on' : ''
       break
     case 'dim': {
-      const n = row.d.asked?.topics ? facetWords(countOf(row.d.asked)) : null
-      const hint = n ? `${n} · ${plural(row.d.values, 'value')}` : `not asked in ${days} days`
+      const { hint, said: heard } = words.dimension(row.d)
       body = (
         <>
           {icon(<SplitIcon />)}
@@ -1175,7 +1234,7 @@ function Option({
           {go}
         </>
       )
-      said = `${row.on ? ', on' : ''}, ${n ? `asked ${n} times, ${plural(row.d.values, 'value')}` : `not asked in ${days} days`}`
+      said = `${row.on ? ', on' : ''}, ${heard}`
       break
     }
     case 'all':
@@ -1184,7 +1243,7 @@ function Option({
           {icon(<ChevronRightIcon />)}
           <span className="min-w-0 flex-1 truncate text-muted-foreground">{row.label}</span>
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {row.asked} asked about in {days} days
+            {words.allCounted(row.asked)}
           </span>
         </>
       )
@@ -1192,6 +1251,7 @@ function Option({
     case 'add':
     case 'tick': {
       const any = row.value === ANY
+      const hint = row.kind === 'tick' ? row.hint : undefined
       body = (
         <>
           {row.kind === 'tick' ? (
@@ -1208,14 +1268,12 @@ function Option({
               <span className="text-muted-foreground">{row.prefix} · </span>
             )}
             {row.label}
-            {any && (
-              <span className="text-muted-foreground"> · asked about {nameOfRow(row)} at all</span>
-            )}
+            {hint && <span className="text-muted-foreground"> · {hint}</span>}
           </span>
           {row.f && <CountCell f={row.f} max={any ? 0 : row.max} state={row.key === 'answer'} />}
         </>
       )
-      said = row.f ? `, ${facetSaid(row.f, row.key === 'answer')}` : ''
+      said = row.f ? `, ${words.said(row.f, row.key === 'answer')}` : ''
       break
     }
     case 'within':
@@ -1233,7 +1291,7 @@ function Option({
         <>
           {icon(<SearchIcon />)}
           <span className="min-w-0 flex-1 truncate">
-            <span className="text-muted-foreground">Topic has </span>“{row.text}”
+            <span className="text-muted-foreground">{row.prefix}</span>“{row.text}”
           </span>
         </>
       )
@@ -1259,8 +1317,6 @@ function Option({
     </div>
   )
 }
-
-const nameOfRow = (row: { key: FilterKey }) => keyWords(row.key).toLowerCase()
 
 /** A dimension's name with the words that found it in bold. */
 function Marked({ text, hit }: { text: string; hit?: string }) {

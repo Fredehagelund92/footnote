@@ -1,4 +1,4 @@
-import { expect, go, mode, signInAs, test } from './go.ts'
+import { expect, filterContext, go, mode, signInAs, test } from './go.ts'
 import type { Page } from '@playwright/test'
 
 // J103: drafts are published from the Context list's bar, as one is from the editor. A draft is
@@ -16,9 +16,7 @@ const publish = (page: Page, name: RegExp | string = /^Publish/) =>
   bar(page).getByRole('button', { name })
 
 async function allDrafts(page: Page) {
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Draft/ }).click()
-  await page.keyboard.press('Escape')
+  await filterContext(page, 'Status', /^Draft/)
   await page.getByRole('checkbox', { name: 'Select all context shown' }).click()
 }
 

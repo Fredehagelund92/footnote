@@ -39,6 +39,7 @@ import { Kpi, kpiChange, moreOrFewer, RangeSwitch } from '@/components/obs/contr
 import { ObsEmpty } from '@/components/obs/obs-empty'
 import { TopicTable } from '@/components/obs/topic-table'
 import { FilterBar, type Field } from '@/components/obs/filter-bar'
+import { obsSource } from '@/components/obs/obs-source'
 import { FacetRail, FacetSheet } from '@/components/obs/facet-rail'
 import { GroupMenu, SaveView, ViewSwitch, cleared, viewCount } from '@/components/obs/topic-filters'
 import {
@@ -334,6 +335,7 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
     ...(view.agent ? { agent: view.agent } : {}),
     filters: wire.filters,
   }
+  const source = obsSource(pickerView, view.range)
   const recent = useRecentDimensions(on)
   // The dimensions, for the facets and the picker's first step: one read, shared.
   const dimensionList = useQuery({
@@ -470,8 +472,7 @@ function Explorer({ view, busy }: { view: ObsView; busy: boolean }) {
             fields={fields}
             facet={facetOf}
             words={words}
-            view={pickerView}
-            days={view.range}
+            source={source}
             left={wire.left}
             pinned={pinned}
             recent={recent}

@@ -105,9 +105,17 @@ describe('"Applies to" terms', () => {
           name: 'Market',
           values: '12 markets',
           valueNames: ['Norway'],
+          valueIds: ['norway'],
           definition: '',
         },
-        { id: 'channel', name: 'Channel', values: 'Email', valueNames: ['Email'], definition: '' },
+        {
+          id: 'channel',
+          name: 'Channel',
+          values: 'Email',
+          valueNames: ['Email'],
+          valueIds: ['email'],
+          definition: '',
+        },
       ],
     }
     expect(termsOfNames(['Orders', 'Market', 'Norway', 'Email', 'Sales'], vocabulary)).toEqual([

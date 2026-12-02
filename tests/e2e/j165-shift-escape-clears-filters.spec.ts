@@ -107,15 +107,16 @@ test('On Context, Shift and Esc clear the search and filters, from the page and 
   await expect.poll(() => query(page)).not.toMatch(/q=|status=/)
   await expect(search).toHaveValue('')
 
-  // With a menu open, Shift and Esc clear nothing.
+  // With the filter open, Shift and Esc clear nothing: Esc shuts it.
   await go(page, '/context?status=live&kind=note')
   await page
     .getByRole('button', { name: /^Filter/ })
     .first()
     .click()
-  await expect(page.getByRole('menu')).toBeVisible()
+  const picker = page.getByRole('combobox', { name: /^Filter by/ })
+  await expect(picker).toBeVisible()
   await page.keyboard.press('Shift+Escape')
-  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(picker).toHaveCount(0)
   await expect(chip).toBeVisible()
 
   // With a row open in the side panel, Shift and Esc clear nothing.

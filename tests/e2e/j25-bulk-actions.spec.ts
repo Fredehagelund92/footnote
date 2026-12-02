@@ -1,4 +1,4 @@
-import { expect, go, signInAs, test } from './go.ts'
+import { expect, filterContext, go, signInAs, test } from './go.ts'
 import type { Page } from '@playwright/test'
 
 // J25: what a person does to many items at once, from one bar. Archive is the safe default, with
@@ -11,9 +11,7 @@ const bar = (page: Page, name = 'Selected context') => page.getByRole('region', 
 const titles = (page: Page) => page.locator('tbody [data-row-open]')
 
 async function onlyDrafts(page: Page) {
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Draft/ }).click()
-  await page.keyboard.press('Escape')
+  await filterContext(page, 'Status', /^Draft/)
 }
 
 test('Archive takes items away from agents, and Undo puts exactly them back', async ({ page }) => {
@@ -321,8 +319,7 @@ test('Definitions change terms only: a synced metric is skipped, and a term take
 test('On a phone, Select starts picking and the bar runs along the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/context')
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitem', { name: 'Select', exact: true }).click()
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
   await page.locator('tbody tr').nth(1).click()
   await page.locator('tbody tr').nth(2).click()
   await expect(page).not.toHaveURL(/dock=/)
@@ -344,10 +341,9 @@ test('On a phone, a scroll from code cannot leave the bar short of the bottom', 
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/context')
   // What a browser does to reach an element that is in view: the shell itself must not move.
-  const filter = page.getByRole('button', { name: /^Filter/ })
-  await filter.evaluate((el) => el.scrollIntoView({ block: 'start' }))
-  await filter.click()
-  await page.getByRole('menuitem', { name: 'Select', exact: true }).click()
+  const select = page.getByRole('button', { name: 'Select', exact: true })
+  await select.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await select.click()
   await page.locator('tbody tr').nth(1).click()
   const region = bar(page)
   await expect(region).toContainText('1 selected')

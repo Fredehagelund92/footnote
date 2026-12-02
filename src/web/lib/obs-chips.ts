@@ -1,13 +1,15 @@
 import { SHOWN } from '@/model/observability'
 import type { DomainId } from '@/model/items'
 
-// Overview's filters as the address keeps them: a chip is a field or a dimension, how it matches
-// (is, is any of, is not) and its values, in the order they were put in. A dimension's chip keeps
-// keys, never names: `d.store=alder_row,birch_quay` is Store is any of two values, `!` leaves them
-// out and `*` is any value. Apart from the rest of the filters (lib/obs-views.ts), as every page of
-// Observability reads its domain and kind of agent from here, and the app's first load carries it.
+// Overview's filters as the address keeps them, and Context's in the same words: a chip is a field
+// or a dimension, how it matches (is, is any of, is not) and its values, in the order they were put
+// in. A dimension's chip keeps keys, never names: `d.store=alder_row,birch_quay` is Store is any of
+// two values, `!` leaves them out and `*` is any value. A metric is kept by its name
+// (`metric=Orders`), so one address reads the same on both pages. Apart from the rest of the
+// filters (lib/obs-views.ts), as every page of Observability reads its domain and kind of agent
+// from here, and the app's first load carries it.
 
-/** The fixed fields a chip can filter on, in the order the facets list them. */
+/** Overview's fixed fields a chip can filter on, in the order the facets list them. */
 export const FIELD_KEYS = [
   'answer',
   'domain',
@@ -18,7 +20,9 @@ export const FIELD_KEYS = [
   'reported',
   'topic',
 ] as const
-export type FieldKey = (typeof FIELD_KEYS)[number]
+/** Context's fixed fields, in the order its picker lists them. */
+export const CONTEXT_FIELD_KEYS = ['metric', 'domain', 'status', 'kind', 'conflict'] as const
+export type FieldKey = (typeof FIELD_KEYS)[number] | (typeof CONTEXT_FIELD_KEYS)[number]
 /** A dimension, by its key in the definitions: `dim:store`. */
 export type DimKey = `dim:${string}`
 export type FilterKey = FieldKey | DimKey
@@ -42,9 +46,15 @@ export const FILTER_WORDS: Record<FieldKey, string> = {
   gap: 'In the Inbox',
   reported: 'Reported',
   topic: 'Topic',
+  status: 'Status',
+  kind: 'Kind',
+  conflict: 'In a conflict',
 }
 
-/** The address keeps each field in its own param; a topic's words are the search, `q`. */
+/**
+ * The address keeps each field in its own param; a topic's words are the search, `q`, and
+ * Context's conflicts are `show=conflicts`, as its All and Conflicts switch says them.
+ */
 const PARAM: Record<FieldKey, string> = {
   answer: 'answer',
   domain: 'domain',
@@ -54,6 +64,9 @@ const PARAM: Record<FieldKey, string> = {
   gap: 'gap',
   reported: 'reported',
   topic: 'q',
+  status: 'status',
+  kind: 'kind',
+  conflict: 'show',
 }
 
 export type Gap = 'draft' | 'suggestion' | 'none'
@@ -63,6 +76,12 @@ export const GAP_WORDS: Record<Gap, string> = {
   none: 'No draft yet',
 }
 export const REPORTED_WORDS = { yes: 'Yes', no: 'No' } as const
+/** Context's statuses as the address keeps them: `status=due,draft`. */
+export const STATUS_KEYS = ['draft', 'waiting', 'live', 'due', 'archived'] as const
+/** The kinds of context item, as they are stored. */
+const KIND_KEYS = ['event', 'issue', 'note', 'guide']
+/** An item in a conflict: `show=conflicts`, its one value. */
+export const CONFLICTS = 'conflicts'
 
 /** The chip on a field, if one is on. */
 export const chipOf = (chips: Filters, key: FilterKey) => chips.find((c) => c.key === key)
@@ -99,6 +118,9 @@ function allowed(key: FieldKey, v: string) {
   if (key === 'gap') return v in GAP_WORDS
   if (key === 'reported') return v in REPORTED_WORDS
   if (key === 'month') return MONTH.test(v)
+  if (key === 'status') return (STATUS_KEYS as readonly string[]).includes(v)
+  if (key === 'kind') return KIND_KEYS.includes(v)
+  if (key === 'conflict') return v === CONFLICTS
   return true
 }
 
@@ -121,11 +143,12 @@ function split(raw: string) {
 /**
  * The chips in the address, in their order: each field in its own param ("answer=missing,partial",
  * "answer=!missing" for is not), each dimension in its own ("d.store=alder_row", "d.channel=*"),
- * and `chips` when they are in another order than the fields' then the dimensions'.
+ * and `chips` when they are in another order than the fields' then the dimensions'. `fields` are
+ * the page's own: Overview's, or Context's.
  */
-export function chipsFrom(q: URLSearchParams): Filters {
+export function chipsFrom(q: URLSearchParams, fields: readonly FieldKey[] = FIELD_KEYS): Filters {
   const chips: Filters = []
-  for (const key of FIELD_KEYS) {
+  for (const key of fields) {
     const raw = q.get(PARAM[key])
     if (!raw) continue
     let { not, values } = split(raw)
@@ -133,7 +156,8 @@ export function chipsFrom(q: URLSearchParams): Filters {
     // A topic's words are searched for; a kind of agent is one, as the service counts one kind
     // against all of them.
     if (key === 'topic') not = false
-    if (key === 'agent') {
+    // A kind of agent and a conflict are one value, and only "is".
+    if (key === 'agent' || key === 'conflict') {
       if (not) continue
       values = values.slice(0, 1)
     }
@@ -151,7 +175,10 @@ export function chipsFrom(q: URLSearchParams): Filters {
     if (values.length) chips.push({ key, ...(not ? { not } : {}), values })
   }
   const order = (q.get('chips') ?? '').split(',')
-  const canonical = canonicalOf(chips.map((c) => placeOf(c.key)))
+  const canonical = canonicalOf(
+    chips.map((c) => placeOf(c.key)),
+    fields,
+  )
   const at = (k: FilterKey) => {
     const i = order.indexOf(placeOf(k))
     return i < 0 ? order.length + canonical.indexOf(placeOf(k)) : i
@@ -166,10 +193,11 @@ export function chipsFrom(q: URLSearchParams): Filters {
 export function chipsTo(
   chips: Filters,
   from?: URLSearchParams,
+  fields: readonly FieldKey[] = FIELD_KEYS,
 ): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = {}
   for (const [param] of from ?? []) if (param.startsWith('d.')) out[param] = undefined
-  for (const key of FIELD_KEYS) {
+  for (const key of fields) {
     const c = chipOf(chips, key)
     out[PARAM[key]] = c?.values.length
       ? `${c.not ? '!' : ''}${c.values.map(encode).join(',')}`
@@ -179,12 +207,13 @@ export function chipsTo(
     if (isDim(c.key) && c.values.length)
       out[dimParam(c.key)] = `${c.not ? '!' : ''}${c.values.map(valueId).join(',')}`
   const places = chips.map((c) => placeOf(c.key))
-  out.chips = places.join(',') === canonicalOf(places).join(',') ? undefined : places.join(',')
+  out.chips =
+    places.join(',') === canonicalOf(places, fields).join(',') ? undefined : places.join(',')
   return out
 }
 
 /** The order chips have with no `chips` param: the fields in their own order, then the dimensions A to Z. */
-const canonicalOf = (places: string[]) => [
-  ...FIELD_KEYS.filter((k) => places.includes(k)),
+const canonicalOf = (places: string[], fields: readonly FieldKey[]) => [
+  ...fields.filter((k) => places.includes(k)),
   ...places.filter((p) => p.startsWith('d.')).sort(),
 ]

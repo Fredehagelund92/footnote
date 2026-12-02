@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { card, expect, go, onMockOnly, onServiceOnly, signInAs, test } from './go.ts'
+import { card, expect, filterContext, go, onMockOnly, onServiceOnly, signInAs, test } from './go.ts'
 
 // J36, the conflict view (FR-220): two items an owner said disagree, side by side with where each
 // comes from and what agents would say with only that one, and ways to settle it. Every choice asks
@@ -41,7 +41,9 @@ test('Conflicts filters the one Context table to the items in a conflict, in the
   await page.getByRole('radio', { name: /^Conflicts/ }).click()
   await expect(page).toHaveURL(/\/context\?show=conflicts$/)
   // The same table, columns and count, showing only what is in a conflict, each with its chip.
-  await expect(page.getByRole('button', { name: 'Remove the filter: In a conflict' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Remove the filter: In a conflict is Yes' }),
+  ).toBeVisible()
   await expect(rowOf(page, 'Online sales to Norway stopped on 4 August 2026')).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: 'Checked' })).toBeVisible()
   const rows = page.locator('tbody [data-row-open]')
@@ -55,10 +57,8 @@ test('Conflicts filters the one Context table to the items in a conflict, in the
   await page.reload()
   await expect(page.getByRole('radio', { name: /^Conflicts/ })).toBeChecked()
   await expect(rowOf(page, 'Online sales to Norway stopped on 4 August 2026')).toHaveCount(0)
-  // The Filter menu holds the same filter.
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^In a conflict/ }).click()
-  await page.keyboard.press('Escape')
+  // Filter holds the same filter.
+  await filterContext(page, 'In a conflict', /^Yes/)
   // The search words stay: they are the list's view too.
   await expect(page).toHaveURL(/\/context\?q=Norway$/)
   await expect(page.getByRole('radio', { name: 'All' })).toBeChecked()
@@ -349,7 +349,7 @@ test.describe('on a phone', () => {
   }) => {
     await go(page, '/context?show=conflicts')
     await expect(
-      page.getByRole('button', { name: 'Remove the filter: In a conflict' }),
+      page.getByRole('button', { name: 'Remove the filter: In a conflict is Yes' }),
     ).toBeVisible()
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

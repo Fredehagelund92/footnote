@@ -1461,6 +1461,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
           name: d.name,
           values: d.values.map((v) => v.name).join(', '),
           valueNames: d.values.map((v) => v.name),
+          valueIds: d.values.map((v) => v.id),
           definition: '',
         })),
       }

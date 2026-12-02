@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { card, expect, go, moveTo, queue, test } from './go.ts'
+import { card, expect, filterContext, go, moveTo, queue, test } from './go.ts'
 
 // J126: a list's view lives in the address, and Back is honest about it, as in Linear. A filtered,
 // searched Context list comes back the same after a reload and after Back from an item's page,
@@ -24,9 +24,7 @@ test('a filtered, searched Context list survives a reload and Back from an item,
 }) => {
   await go(page, '/context')
   await expect(page.locator('[data-row-open]').first()).toBeVisible()
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Sales/ }).click()
-  await page.keyboard.press('Escape')
+  await filterContext(page, 'Domain', /^Sales/)
   await expect(page).toHaveURL(/[?&]domain=[^&]+/)
   await search(page).fill('norway')
   await expect(page).toHaveURL(/[?&]q=norway/)

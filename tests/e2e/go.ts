@@ -228,6 +228,17 @@ export async function showEveryCard(page: Page) {
 }
 
 /**
+ * Ticks a value in Context's Filter, as a person does with the pointer: Filter, the field's row,
+ * the value, then Done. The field is how the picker names it ("Status", "In a conflict").
+ */
+export async function filterContext(page: Page, field: string, value: RegExp) {
+  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('option', { name: new RegExp(`^${field}`) }).click()
+  await page.getByRole('option', { name: value }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+}
+
+/**
  * The editor's dock for writing, by its name: Writing help, or Draft from text where no AI model is
  * connected, as the service of the http mode has none.
  */

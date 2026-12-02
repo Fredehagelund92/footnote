@@ -43,6 +43,9 @@ const places = [
   '/inbox/gap-spain/review?view=preview',
   '/context',
   '/context?dock=context.itm_norway_stop',
+  // Context filtered by its chips, and filtered to nothing, with what each chip keeps out.
+  '/context?metric=Orders&d.market=norway,sweden',
+  '/context?metric=Orders&d.market=norway&kind=issue',
   // Context by time, and an item of it open in the side panel.
   '/context?view=time',
   '/context?view=time&dock=context.itm_za26xpzv',
@@ -387,9 +390,7 @@ for (const { name, width, height } of widths) {
 
       test('the Sort menu, open, sorted the other way', async ({ page }) => {
         await page.goto(withTheme('/context', theme))
-        // On a phone Sort is a part of the Filter menu.
-        const sort = page.getByRole('button', { name: /^Sort/ })
-        await (width < 576 ? page.getByRole('button', { name: /^Filter/ }) : sort).click()
+        await page.getByRole('button', { name: /^Sort/ }).click()
         await page.getByRole('menuitemradio', { name: 'Oldest first' }).click()
         await expect(page.getByRole('menu')).toBeVisible()
         expect(await violations(page)).toEqual([])
@@ -431,6 +432,31 @@ for (const { name, width, height } of widths) {
         await page.keyboard.press('Escape')
         await page.getByRole('button', { name: /^Market is Norway\./ }).click()
         const values = await list('Search the values of Market')
+        expect((await violations(page)).filter((v) => v !== values)).toEqual([])
+      })
+
+      test("Context's filter picker: its first step, a value search and a metric's values, open", async ({
+        page,
+      }) => {
+        await page.goto(withTheme('/context?d.market=norway', theme))
+        await expect(page.locator('[data-row-open]').first()).toBeVisible()
+        // The combobox pattern, as on Overview: only that one finding, on the list, is let through.
+        const list = async (name: string | RegExp) => {
+          const el = page.getByRole('listbox', { name })
+          await expect(el).toBeVisible()
+          return `serious: scrollable-region-focusable (#${await el.getAttribute('id')})`
+        }
+        await page.keyboard.press('f')
+        const first = await list('Filter by a field, a dimension or a value')
+        expect((await violations(page)).filter((v) => v !== first)).toEqual([])
+        await page.keyboard.type('nor')
+        await expect(page.getByRole('option', { name: /^Norway/ })).toBeVisible()
+        expect((await violations(page)).filter((v) => v !== first)).toEqual([])
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('combobox')).toHaveCount(0)
+        await page.getByRole('button', { name: /^Filter/ }).click()
+        await page.getByRole('option', { name: /^Metric/ }).click()
+        const values = await list('Search the values of Metric')
         expect((await violations(page)).filter((v) => v !== values)).toEqual([])
       })
 
