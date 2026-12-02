@@ -20,7 +20,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-18 git \
     && apt-get purge -y --auto-remove postgresql-common \
     && rm -rf /var/lib/apt/lists/*
-RUN npm install --global npm@11.21.3 && npm cache clean --force
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=service-deps /app/node_modules node_modules
 COPY package.json ./
