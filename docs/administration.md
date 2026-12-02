@@ -145,6 +145,8 @@ An item the reader may not see is listed by id and digest only, so the edition's
 
 `footnote` talks to the service and signs in as a person from the dev people file, so it works with the dev or demo sign-in and not with company sign-in.
 
+`footnote db` and `footnote doctor` below need no service: they work on this computer only.
+
 ```sh
 npm run footnote -- validate lessons.yaml                                     # no service needed
 npm run footnote -- import lessons.yaml --as per_maria@example.test           # dry run
