@@ -32,6 +32,8 @@ import {
   findPrograms,
   foreign,
   inspect,
+  startingText,
+  orphanedText,
   keptPort,
   notTestedOnWindows,
   PostgresError,
@@ -66,7 +68,8 @@ Commands that need no service:
                       run kept (prove --keep): --answers <file> --out <file>; --run <id>
                       (default the last run kept).
 
-Commands for this checkout's own PostgreSQL 18 (macOS and Linux), which needs nothing installed:
+Commands for this checkout's own PostgreSQL 18 (macOS and Linux; Windows not tested yet), which
+need nothing installed:
   db start            Start it on 127.0.0.1, on the port this checkout keeps: the first start
                       downloads the pinned PostgreSQL once (digest checked) into the user's cache
                       (FOOTNOTE_CACHE_DIR to move it) and makes the cluster in .footnote/dev.
@@ -520,6 +523,14 @@ async function dbCommand(
       print([foreign(cluster, state.pid)], { state: 'foreign', pid: state.pid, data: cluster.data })
       return 1
     }
+    if (state.state === 'orphaned') {
+      print([orphanedText(state.pid)], { state: 'orphaned', pid: state.pid, data: cluster.data })
+      return 1
+    }
+    if (state.state === 'starting') {
+      print([startingText(state.pid)], { state: 'starting', pid: state.pid, data: cluster.data })
+      return 1
+    }
     print(
       [
         `This checkout's PostgreSQL is not running${state.stale ? ` (it stopped without footnote: process ${state.stale.pid})` : ''}. footnote db start starts it on 127.0.0.1:${kept}.`,
@@ -534,7 +545,7 @@ async function dbCommand(
     if (stopped.was === 'running')
       print(
         [
-          `Stopped this checkout's PostgreSQL (process ${stopped.pid}) in ${seconds(stopped.ms)}. Its data is kept.`,
+          `Stopped this checkout's ${stopped.orphaned ? 'orphaned ' : ''}PostgreSQL (process ${stopped.pid}) in ${seconds(stopped.ms)}. Its data is kept.`,
         ],
         stopped,
       )
@@ -553,6 +564,7 @@ async function dbCommand(
   if (action === 'reset') {
     const state = await inspect(cluster)
     if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+    if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
     const question = `This deletes ${cluster.data}, every database in it. Type yes to go on: `
     if (!values.yes) {
       if (!io.ask)
@@ -564,7 +576,7 @@ async function dbCommand(
         return 1
       }
     }
-    const wasRunning = state.state === 'running'
+    const wasRunning = state.state === 'running' || state.state === 'orphaned'
     if (wasRunning) await stopIt()
     await deleteCluster(cluster)
     say(`Deleted ${cluster.data}.`)
@@ -583,6 +595,10 @@ async function dbCommand(
   })
   const started = await start(cluster, programs, port === undefined ? {} : { port })
   if (started.cleared) say(cleared(started.cleared.pid))
+  if (started.orphan)
+    say(
+      `Found an orphaned footnote server (process ${started.orphan}), a start cut short: stopped it, and started afresh.`,
+    )
   print(
     [
       started.already

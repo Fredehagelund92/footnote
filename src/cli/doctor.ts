@@ -14,6 +14,8 @@ import {
   freeBytes,
   inspect,
   keptPort,
+  orphanedText,
+  startingText,
   nearestFolder,
   notTestedOnWindows,
   portFree,
@@ -127,7 +129,7 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
 
   const state = await inspect(cluster)
   const { port, kept } = await keptPort(cluster)
-  if (state.state === 'running')
+  if (state.state === 'running' || state.state === 'orphaned' || state.state === 'starting')
     lines.push({
       check: 'port',
       ok: true,
@@ -165,6 +167,10 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
         said: `${addressOf(state.owner.port)} does not answer: ${(error as Error).message}`,
       })
     }
+  else if (state.state === 'orphaned')
+    lines.push({ check: 'database', ok: false, said: orphanedText(state.pid) })
+  else if (state.state === 'starting')
+    lines.push({ check: 'database', ok: true, said: startingText(state.pid) })
   else if (state.state === 'foreign')
     lines.push({
       check: 'database',

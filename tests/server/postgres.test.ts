@@ -22,6 +22,7 @@ import {
   portFree,
   processInfo,
   programsDir,
+  start,
   stop,
 } from '../../src/cli/postgres.ts'
 
@@ -220,6 +221,110 @@ describe('what footnote owns', () => {
     expect(
       isOwned({ started: owner.started, command: '/usr/bin/postgres -D /elsewhere' }, owner),
     ).toBe(false)
+  })
+
+  /** A stand-in for a PostgreSQL server: a process whose program is named postgres. */
+  async function fakeServer(cluster: ReturnType<typeof clusterIn>, args: string[]) {
+    const bin = await mkdtemp(join(scratch, 'fake-'))
+    const program = join(bin, 'postgres')
+    await writeFile(program, '#!/bin/sh\nsleep 30\n', { mode: 0o755 })
+    const server = spawn(program, args)
+    await mkdir(cluster.data, { recursive: true })
+    await writeFile(join(cluster.data, 'postmaster.pid'), `${server.pid}\n${cluster.data}\n`)
+    return server
+  }
+
+  it("calls a server with this checkout's folder and marker orphaned, and stops only that", async () => {
+    const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
+    const server = await fakeServer(cluster, ['-D', cluster.data, '-c', cluster.marker])
+    const exited = new Promise((done) => server.once('exit', done))
+    try {
+      expect(await inspect(cluster)).toMatchObject({ state: 'orphaned', pid: server.pid })
+      expect(await stop(cluster, { timeoutMs: 5_000 })).toMatchObject({
+        was: 'running',
+        pid: server.pid,
+        orphaned: true,
+      })
+      await exited
+    } finally {
+      server.kill()
+    }
+  })
+
+  it('leaves a server on its folder without its marker foreign, and never signals it', async () => {
+    const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
+    const server = await fakeServer(cluster, ['-D', cluster.data])
+    try {
+      expect(await inspect(cluster)).toMatchObject({ state: 'foreign', pid: server.pid })
+      await expect(stop(cluster)).rejects.toThrow(/footnote did not start/)
+      expect(server.exitCode).toBeNull()
+      expect(server.signalCode).toBeNull()
+    } finally {
+      server.kill()
+    }
+  })
+
+  it('reads a start record whose command is gone as stopped, and clears it', async () => {
+    const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
+    const gone = spawn('true')
+    await new Promise((done) => gone.once('exit', done))
+    await mkdir(cluster.home, { recursive: true })
+    await writeFile(
+      cluster.owner,
+      JSON.stringify({
+        starting: true,
+        pid: gone.pid,
+        started: 'Tue Dec  1 18:31:42 2026',
+        marker: cluster.marker,
+        port: 55000,
+        data: cluster.data,
+      }),
+    )
+    expect(await inspect(cluster)).toEqual({ state: 'stopped', stale: null })
+    expect(await stop(cluster)).toEqual({ was: 'stopped', cleared: null })
+    await expect(readFile(cluster.owner)).rejects.toThrow()
+  })
+
+  it('reads a start record whose command still runs as starting, and does not touch it', async () => {
+    const cluster = clusterIn(await mkdtemp(join(scratch, 'checkout-')))
+    const me = await processInfo(process.pid)
+    await mkdir(cluster.home, { recursive: true })
+    await writeFile(
+      cluster.owner,
+      JSON.stringify({
+        starting: true,
+        pid: process.pid,
+        started: me!.started,
+        marker: cluster.marker,
+        port: 55000,
+        data: cluster.data,
+      }),
+    )
+    expect(await inspect(cluster)).toEqual({ state: 'starting', pid: process.pid })
+    await expect(stop(cluster)).rejects.toThrow(/is starting this checkout's PostgreSQL/)
+  })
+
+  it('stops a server it just started, and drops its record, when it cannot find the process to record', async () => {
+    const checkout = await mkdtemp(join(scratch, 'checkout-'))
+    const cluster = clusterIn(checkout)
+    const dir = await mkdtemp(join(scratch, 'programs-'))
+    await mkdir(join(dir, 'bin'))
+    await writeFile(
+      join(dir, 'bin', 'pg_ctl'),
+      `#!/bin/sh\necho "$1" >> ${JSON.stringify(join(dir, 'calls'))}\n`,
+      { mode: 0o755 },
+    )
+    await mkdir(cluster.data, { recursive: true })
+    await writeFile(join(cluster.data, 'PG_VERSION'), '18\n')
+    await writeFile(cluster.password, 'secret\n')
+    await expect(start(cluster, { dir, server: '18.6' })).rejects.toThrow(
+      /could not be found to record it, so it was stopped again/,
+    )
+    expect((await readFile(join(dir, 'calls'), 'utf8')).trim().split('\n')).toEqual([
+      'start',
+      'stop',
+    ])
+    await expect(readFile(cluster.owner)).rejects.toThrow()
   })
 
   it('keeps one port per checkout, the same each time, from 54320 to 55319', () => {
