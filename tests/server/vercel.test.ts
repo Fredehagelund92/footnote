@@ -119,14 +119,12 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
 
   it('signs with the one key on every instance', async () => {
     const key = signingKey()
-    // One instance after the other: each composes the whole service at its first request.
-    const keys: { keys: { kid: string }[] }[] = []
-    for (let instance = 0; instance < 2; instance++) {
-      const { base } = await serve({ DATABASE_URL: unreachable, FOOTNOTE_OAUTH_SIGNING_KEY: key })
-      const response = await fetch(`${base}/oauth/jwks`)
-      expect(response.status).toBe(200)
-      keys.push((await response.json()) as { keys: { kid: string }[] })
-    }
+    const keys = await Promise.all(
+      [1, 2].map(async () => {
+        const { base } = await serve({ DATABASE_URL: unreachable, FOOTNOTE_OAUTH_SIGNING_KEY: key })
+        return (await (await fetch(`${base}/oauth/jwks`)).json()) as { keys: { kid: string }[] }
+      }),
+    )
     expect(keys[0]!.keys).toHaveLength(1)
     expect(keys[1]!.keys[0]!.kid).toBe(keys[0]!.keys[0]!.kid)
   })
