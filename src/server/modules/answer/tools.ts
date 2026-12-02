@@ -2915,7 +2915,7 @@ async function inbox(view: View, reads: ToolReads, input: z.output<typeof inboxI
       about: aboutOfCard(c, item).map(nounId),
       status: statusOf(c),
       asked: c.group === 'gap' && c.times !== null ? c.times.toLocaleString('en-GB') : null,
-      date: c.at ? c.at.slice(0, 10) : null,
+      date: c.at ? reads.moved(c.at).slice(0, 10) : null,
     }
   }
   const groups = groupOrder
