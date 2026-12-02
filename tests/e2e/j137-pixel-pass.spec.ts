@@ -842,22 +842,29 @@ test.describe('wave 4, on a phone', () => {
     }
   })
 
-  test('Context folds Sort and Select into the Filter menu (Q03)', async ({ page }) => {
+  test('Context keeps Sort and Select on the All and Conflicts row (Q03)', async ({ page }) => {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await go(page, '/context')
       await expect(page.getByRole('textbox', { name: 'Search context' })).toBeVisible()
-      // No Sort or Select control of its own, alone on a row under Filter and Group.
-      await expect(page.getByRole('button', { name: /^Sort/ })).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Select' })).toHaveCount(0)
+      // Sort as its arrows and Select sit beside All and Conflicts, never alone on a row.
+      const sort = page.getByRole('button', { name: /^Sort/ })
+      const select = page.getByRole('button', { name: 'Select', exact: true })
+      const all = page.getByRole('radio', { name: 'All' })
+      const middle = async (l: typeof sort) => {
+        const box = (await l.boundingBox())!
+        return box.y + box.height / 2
+      }
+      expect(Math.abs((await middle(sort)) - (await middle(all)))).toBeLessThan(2)
+      expect(Math.abs((await middle(select)) - (await middle(all)))).toBeLessThan(2)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-      await page.getByRole('button', { name: /^Filter/ }).click()
+      await sort.click()
       await expect(page.getByRole('menuitemradio', { name: /^Title/ })).toBeVisible()
-      await page.getByRole('menuitem', { name: 'Select' }).click()
-      await expect(page.getByRole('checkbox', { name: 'Select all context shown' })).toBeVisible()
-      await page.getByRole('button', { name: /^Filter/ }).click()
-      await expect(page.getByRole('menuitem', { name: 'Done selecting' })).toBeVisible()
       await page.keyboard.press('Escape')
+      await select.click()
+      await expect(page.getByRole('checkbox', { name: 'Select all context shown' })).toBeVisible()
+      await page.getByRole('button', { name: 'Done selecting' }).click()
+      await expect(page.getByRole('checkbox', { name: 'Select all context shown' })).toBeHidden()
       await go(page, '/context?view=time')
       await expect(page.getByRole('radiogroup', { name: 'Zoom' })).toBeVisible()
     }

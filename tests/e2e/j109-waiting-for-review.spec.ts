@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, go, inHttpOnly, signInAs, test } from './go.ts'
+import { expect, filterContext, go, inHttpOnly, signInAs, test } from './go.ts'
 
 // J109, Waiting for review: a new item someone sent shows in Context, chipped Waiting, to the
 // people who may open it, with who sent it, how long ago and who decides; the Status filter has
@@ -27,9 +27,7 @@ test('an owner sees what waits for review in Context, filters it and closes one 
 
   // Status is Waiting leaves only what waits for review.
   await page.getByPlaceholder('Search context').fill('')
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Waiting for review/ }).click()
-  await page.keyboard.press('Escape')
+  await filterContext(page, 'Status', /^Waiting for review/)
   await expect(row(page, CLASH)).toBeVisible()
   await expect(
     rows(page).getByRole('img', { name: /^(Live|Draft|Needs a recheck|Archived)\./ }),

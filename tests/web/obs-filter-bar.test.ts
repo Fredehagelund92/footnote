@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { bindApi, type FootnoteApi, type ObsValuesInput } from '@/api'
 import { dimensionValuesQuery } from '@/api/queries'
 import { FilterBar, type Field } from '@/components/obs/filter-bar'
+import { obsSource } from '@/components/obs/obs-source'
 import { FacetRail } from '@/components/obs/facet-rail'
 import { nameOf } from '@/lib/obs-names'
 import {
@@ -128,8 +129,7 @@ function mount(chips: Filters, seed?: (client: QueryClient) => void) {
           fields,
           facet: (k: FieldKey) => counts[k] ?? [],
           words,
-          view: { range: 30, filters: [] },
-          days: 30,
+          source: obsSource({ range: 30, filters: [] }, 30),
           left: [],
           pinned: [],
           recent: [],

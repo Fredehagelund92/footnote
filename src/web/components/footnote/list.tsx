@@ -131,7 +131,7 @@ export function Count({ children }: { children: React.ReactNode }) {
   return (
     <span
       aria-live="polite"
-      className="min-w-34 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-5xl/main:sr-only"
+      className="min-w-34 shrink-0 pl-2 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @max-5xl/main:sr-only"
     >
       {children}
     </span>

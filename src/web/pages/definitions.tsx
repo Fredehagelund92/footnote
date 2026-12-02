@@ -759,6 +759,16 @@ export function DefinitionsPage() {
             >
               Write
             </Button>
+          ) : d.type === 'metric' && !d.family ? (
+            // The count is a way into Context, filtered to the metric.
+            <a
+              href={href('/context', { metric: d.name })}
+              title={`Show the ${n} context ${n === 1 ? 'item' : 'items'} about it in Context`}
+              className="underline-offset-4 hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {n}
+            </a>
           ) : (
             <span title={`${n} context ${n === 1 ? 'item' : 'items'} about it`}>{n}</span>
           )}

@@ -120,6 +120,8 @@ export type Vocabulary = {
     /** Its values' names in a line: "Email, Web shop". */
     values: string
     valueNames: string[]
+    /** Each value's id, as its key names it (`norway` in `val:market/norway`), in the same order. */
+    valueIds: string[]
     definition: string
   }[]
 }

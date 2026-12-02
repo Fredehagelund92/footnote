@@ -3,7 +3,7 @@ title: Context
 line: What a context item is, its four kinds, an example part by part, and the pages on writing one.
 group: Context
 order: 1
-minutes: 3
+minutes: 4
 reviewed: 2026-11-30
 open:
   label: Open Context
@@ -67,6 +67,19 @@ The same news, written weakly:
 | Applies to              | Nothing                       | The metrics and the values, so agents know which questions it answers |
 | Source                  | Nothing                       | A link anyone can open, so an owner can check it                      |
 | Don't conclude          | Nothing                       | The line that stops an agent from blaming the drop on customers       |
+
+## Find context
+
+Press **Filter**, or F, above the list and type a few letters of what you want: "nor" finds Norway in Market, "ord" finds the metric Orders. Each value shows how many items it would show. Pick it, and it becomes a chip, such as "Metric is Orders".
+
+- Several values in one chip keep any of them: "Market is any of Norway, Sweden".
+- Two chips keep only what both keep: Orders, in Norway.
+- Press "is" on a chip to leave those items out instead.
+- Press a chip's name to change its values, or its cross to take it off. **Clear all** takes every chip off.
+
+Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip. On Definitions, the count of context about a metric opens this list with that metric chosen.
+
+The address keeps the chips, so a link shows the same list to anyone you send it to. When nothing matches, the list names each chip and how many items you would see without it. Press one to take it off.
 
 ## Pages in Context
 

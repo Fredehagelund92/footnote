@@ -87,9 +87,10 @@ const spelled = new Map<string, string[]>()
 let published = 0
 export const valuesPublished = () => published
 
-/** A dimension of the demo by its name: its id, as its keys name it, and its values' names. */
+/** A dimension of the demo by its name: its id, as its keys name it, and its values' names and ids. */
 export function dimensionOf(name: string) {
-  return { id: idOf(name), valueNames: dimensions.find((d) => d.name === name)?.values ?? [] }
+  const valueNames = dimensions.find((d) => d.name === name)?.values ?? []
+  return { id: idOf(name), valueNames, valueIds: valueNames.map(idOf) }
 }
 
 /** A dimension of the demo by its name, as its term. */

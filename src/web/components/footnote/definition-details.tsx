@@ -396,9 +396,20 @@ function ContextAbout({ subject, about }: { subject: Definition; about: Fact[] }
   const domains = useDomains()
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium">
-        Context about {subject.name}{' '}
-        <span className="font-normal text-muted-foreground tabular-nums">{about.length}</span>
+      <p className="flex items-baseline gap-2 text-sm font-medium">
+        <span>
+          Context about {subject.name}{' '}
+          <span className="font-normal text-muted-foreground tabular-nums">{about.length}</span>
+        </span>
+        {/* Every item about a metric, in Context's list, filtered to it. */}
+        {about.length > 0 && subject.type === 'metric' && !subject.family && (
+          <a
+            href={href('/context', { metric: subject.name })}
+            className="ml-auto text-xs font-normal text-primary underline-offset-4 hover:underline"
+          >
+            Show in Context
+          </a>
+        )}
       </p>
       {about.length ? (
         <ul className="@container/main -mx-2 flex flex-col">

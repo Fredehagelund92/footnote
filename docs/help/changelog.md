@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-11-30
 ---
 
+## Filter Context by a metric or a market
+
+2026-12-02
+
+Press Filter, or F, on Context and type a few letters: "nor" finds Norway in Market, with how many items it would show. Pick a metric, any dimension and its values, a domain, a status, a kind, or In a conflict. Each filter is a chip, such as "Metric is Orders" or "Market is any of Norway, Sweden", and its "is" turns to "is not" with a press.
+
+The address keeps the filters, so a link shows the same list. A metric or a value in a row's Applies to adds itself as a filter, and so does the count on Definitions. When nothing matches, the list says which filter to take off. See [Context](context.md#find-context).
+
 ## Context about a definition takes one line per item
 
 2026-11-30

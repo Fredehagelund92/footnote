@@ -7,8 +7,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { barButton } from '@/components/footnote/list'
 import { ClearButton } from '@/components/footnote/clear-button'
 import { Swatch } from '@/components/obs/charts'
-import { FilterPicker, iconOf, type Field, type Step } from '@/components/obs/filter-picker'
-import type { ObsFilterView } from '@/api/client'
+import {
+  FilterPicker,
+  iconOf,
+  type Field,
+  type Step,
+  type ValueSource,
+} from '@/components/obs/filter-picker'
 import { useClearFilters } from '@/lib/clear-filters'
 import {
   anyValue,
@@ -29,13 +34,15 @@ import type { Shown } from '@/model/observability'
 
 export type { Field } from '@/components/obs/filter-picker'
 
-// Overview's filter bar: the filters that are on as chips, each in parts (a field or a dimension,
-// how it matches, its values, and a cross), and one Filter button that opens the picker
-// (filter-picker.tsx): F opens it, and / too. A chip's name or values open the picker on that
-// field; how it matches flips between is and is not. Backspace in the picker's empty first step
-// takes the last chip off. Chips move by drag, by Alt and the arrows. Days chosen on the chart read
-// as one more chip, first: "Time is 12 to 18 Oct", changed on the chart and taken off as any other.
-// Clear all, or Shift and Esc, takes every chip off, the days too.
+// The filter bar of Overview and of Context: the filters that are on as chips, each in parts (a
+// field or a dimension, how it matches, its values, and a cross), and one Filter button that opens
+// the picker (filter-picker.tsx): F opens it, and / too where the page's search does not take it.
+// A chip's name or values open the picker on that field; how it matches flips between is and is
+// not. Backspace in the picker's empty first step takes the last chip off. Chips move by drag, by
+// Alt and the arrows. On Overview, days chosen on the chart read as one more chip, first: "Time is
+// 12 to 18 Oct", changed on the chart and taken off as any other. Clear all, or Shift and Esc,
+// takes every chip off, the days too. `useFilterBar` gives a page the parts to lay out itself, as
+// Context does: its Filter button in its own bar, the chips under it.
 
 export type FilterBarProps = {
   chips: Filters
@@ -49,20 +56,25 @@ export type FilterBarProps = {
   facet: (key: FieldKey) => FacetValue[]
   /** A value as people read it. */
   words: (key: FilterKey, v: string) => string
-  /** The view the picker's counts follow, its range in days, and what they cannot follow. */
-  view: ObsFilterView
-  days: number
-  left: string[]
-  pinned: DimKey[]
-  recent: DimKey[]
+  /** The picker's dimensions and values, with what they count, and what the counts leave out. */
+  source: ValueSource
+  left?: string[]
+  pinned?: DimKey[]
+  recent?: DimKey[]
   /** An admin pins a dimension for everyone, or unpins it. */
   onPin?: (key: DimKey, on: boolean) => void
+  /** Words typed in the picker, as the page's own search (Context's). */
+  onSearch?: (text: string) => void
   /** The facets beside the topics, or in a sheet on a narrow page. */
-  facets: { on: boolean; toggle: () => void; sheet: boolean }
+  facets?: { on: boolean; toggle: () => void; sheet: boolean }
   /** Days chosen on the chart, in words; `onEdit` goes to the chart, where they change. */
   time?: { words: string; onRemove: () => void; onEdit: () => void }
   /** Clear all, and Shift and Esc: every chip, and the days chosen. */
   onClearAll?: () => void
+  /** The keys that open the picker: F, and / where the page's search does not take it. */
+  keys?: readonly string[]
+  /** Whether Shift and Esc are the bar's; a page that clears its search with them too says no. */
+  clearKeys?: boolean
 }
 
 /** A field's icon, for the picker, the facets and the chips. */
@@ -77,24 +89,38 @@ const forPage = (e: KeyboardEvent) =>
     'input, textarea, select, [contenteditable=true], [role=dialog], [role=menu], [role=listbox]',
   )
 
-export function FilterBar({
-  chips,
-  onChange,
-  fields,
-  facet,
-  words,
-  view,
-  days,
-  left,
-  pinned,
-  recent,
-  onPin,
-  facets,
-  time,
-  onClearAll,
-}: FilterBarProps) {
-  const button = React.useRef<HTMLButtonElement>(null)
-  const box = React.useRef<HTMLDivElement>(null)
+const OPEN_KEYS = ['f', '/']
+
+/** The page's own Filter button, and what holds the chips: the bar's focus moves between them. */
+export type BarRefs = {
+  button: React.RefObject<HTMLButtonElement | null>
+  box: React.RefObject<HTMLDivElement | null>
+}
+
+/**
+ * The bar's parts, for a page to lay out: the props of its Filter button (with `refs.button`), the
+ * chips (in `refs.box`), the picker, the line a screen reader hears, and Clear all.
+ */
+export function useFilterBar(
+  {
+    chips,
+    onChange,
+    fields,
+    facet,
+    words,
+    source,
+    left,
+    pinned,
+    recent,
+    onPin,
+    onSearch,
+    time,
+    onClearAll,
+    keys = OPEN_KEYS,
+    clearKeys = true,
+  }: FilterBarProps,
+  { button, box }: BarRefs,
+) {
   const [said, setSaid] = React.useState('')
   const [at, setAt] = React.useState<{
     step: Step
@@ -147,51 +173,31 @@ export function FilterBar({
     else onChange([], 'Cleared every filter')
     setSaid('Cleared every filter')
   }
-  useClearFilters(chips.length > 0 || !!time, clearAll)
+  useClearFilters(clearKeys && (chips.length > 0 || !!time), clearAll)
 
-  // F opens the picker, / too: the same list, its box ready to type in.
+  // F opens the picker, / too where the page's search does not take it: the same list, its box
+  // ready to type in.
+  const opens = keys.join()
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== 'f' && e.key !== '/') || !forPage(e)) return
+      if (!opens.split(',').includes(e.key) || !forPage(e)) return
       e.preventDefault()
       setAt({ step: null, anchor: button.current, fromChip: false, back: null })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [opens, button])
 
-  return (
-    <div
-      ref={box}
-      className="flex min-h-10 flex-wrap items-center gap-1.5 border-t px-4 py-1.5 md:px-5"
-    >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              className={cn(barButton, facets.on && !facets.sheet && 'text-foreground')}
-              aria-pressed={facets.sheet ? undefined : facets.on}
-              onClick={facets.toggle}
-            />
-          }
-        >
-          <PanelLeftIcon />
-          Filter lists
-        </TooltipTrigger>
-        <TooltipContent>
-          {facets.sheet ? 'Every value with what it counts' : 'Show or hide the filter lists'}
-        </TooltipContent>
-      </Tooltip>
-      {time && (
-        <TimeChip
-          time={time}
-          onRemove={removeTime}
-          onNext={() =>
-            chips.length ? focusChip(box.current, chips[0]!.key) : button.current?.focus()
-          }
-        />
-      )}
+  return {
+    /** The Filter button's own props: the picker opens under it, and shuts. */
+    button: {
+      'aria-haspopup': 'dialog' as const,
+      'aria-expanded': !!at && !at.fromChip,
+      'aria-keyshortcuts': keys.map((k) => k.toUpperCase()).join(' '),
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) =>
+        at ? close() : open(null, e.currentTarget),
+    },
+    chips: (
       <ChipRow
         chips={chips}
         words={words}
@@ -201,33 +207,29 @@ export function FilterBar({
         onEdit={(key, anchor) => open(key, anchor, true)}
         button={button}
       />
-      <Button
-        ref={button}
-        variant="outline"
-        aria-haspopup="dialog"
-        aria-expanded={!!at && !at.fromChip}
-        aria-keyshortcuts="F"
-        className="@max-2xl/main:h-11 pointer-coarse:h-11"
-        onClick={(e) => (at ? close() : open(null, e.currentTarget))}
-      >
-        <ListFilterIcon />
-        Filter
-        <Kbd aria-hidden className="pointer-events-none max-md:hidden">
-          F
-        </Kbd>
-      </Button>
+    ),
+    time: time && (
+      <TimeChip
+        time={time}
+        onRemove={removeTime}
+        onNext={() =>
+          chips.length ? focusChip(box.current, chips[0]!.key) : button.current?.focus()
+        }
+      />
+    ),
+    picker: (
       <FilterPicker
         chips={chips}
         onChange={(next, words) => change(next, words)}
         fields={fields}
         facet={facet}
         words={words}
-        view={view}
-        days={days}
-        left={left}
-        pinned={pinned}
-        recent={recent}
+        source={source}
+        {...(left ? { left } : {})}
+        {...(pinned ? { pinned } : {})}
+        {...(recent ? { recent } : {})}
         {...(onPin ? { onPin } : {})}
+        {...(onSearch ? { onSearch } : {})}
         at={at}
         onClose={close}
         onBackspace={() => {
@@ -235,19 +237,74 @@ export function FilterBar({
           else if (time) removeTime()
         }}
       />
+    ),
+    said: (
+      <p className="sr-only" aria-live="polite">
+        {said}
+      </p>
+    ),
+    /** Says something to a screen reader, as a change the page made itself. */
+    say: setSaid,
+    clearAll,
+  }
+}
+
+export function FilterBar(props: FilterBarProps) {
+  const { chips, time, facets } = props
+  const button = React.useRef<HTMLButtonElement>(null)
+  const box = React.useRef<HTMLDivElement>(null)
+  const bar = useFilterBar(props, { button, box })
+  return (
+    <div
+      ref={box}
+      className="flex min-h-10 flex-wrap items-center gap-1.5 border-t px-4 py-1.5 md:px-5"
+    >
+      {facets && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                className={cn(barButton, facets.on && !facets.sheet && 'text-foreground')}
+                aria-pressed={facets.sheet ? undefined : facets.on}
+                onClick={facets.toggle}
+              />
+            }
+          >
+            <PanelLeftIcon />
+            Filter lists
+          </TooltipTrigger>
+          <TooltipContent>
+            {facets.sheet ? 'Every value with what it counts' : 'Show or hide the filter lists'}
+          </TooltipContent>
+        </Tooltip>
+      )}
+      {bar.time}
+      {bar.chips}
+      <Button
+        ref={button}
+        {...bar.button}
+        variant="outline"
+        className="@max-2xl/main:h-11 pointer-coarse:h-11"
+      >
+        <ListFilterIcon />
+        Filter
+        <Kbd aria-hidden className="pointer-events-none max-md:hidden">
+          F
+        </Kbd>
+      </Button>
+      {bar.picker}
       {chips.length + (time ? 1 : 0) > 1 && (
         <ClearButton
           variant="ghost"
           className="ml-auto text-muted-foreground"
           tip="Clear every filter"
-          onClick={clearAll}
+          onClick={bar.clearAll}
         >
           Clear all
         </ClearButton>
       )}
-      <p className="sr-only" aria-live="polite">
-        {said}
-      </p>
+      {bar.said}
     </div>
   )
 }

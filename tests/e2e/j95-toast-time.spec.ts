@@ -1,4 +1,4 @@
-import { card, expect, go, test } from './go.ts'
+import { card, expect, filterContext, go, test } from './go.ts'
 import type { Locator, Page } from '@playwright/test'
 
 // J95: a toast shows its time and really leaves. A bar along its foot empties as its time runs out
@@ -148,9 +148,7 @@ test('a toast whose Undo ends at a moment runs on while pointed at', async ({ pa
   // The demo takes the Undo of a deletion for 15 seconds: its toast goes then, pointed at or not.
   await page.clock.install()
   await go(page, '/context')
-  await page.getByRole('button', { name: /^Filter/ }).click()
-  await page.getByRole('menuitemcheckbox', { name: /^Draft/ }).click()
-  await page.keyboard.press('Escape')
+  await filterContext(page, 'Status', /^Draft/)
   await page.getByRole('checkbox', { name: 'Select all context shown' }).click()
   await page
     .getByRole('region', { name: 'Selected context' })

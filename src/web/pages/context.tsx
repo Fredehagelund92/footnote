@@ -15,6 +15,35 @@ import {
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useClearFilters } from '@/lib/clear-filters'
+import { useFilterBar, type Field } from '@/components/obs/filter-bar'
+import {
+  chipOfName,
+  chosenFirst,
+  contextSource,
+  facetOf,
+  filterRowsOf,
+  lexiconOf,
+  passes,
+  valueWords,
+  type Narrowing,
+} from '@/lib/context-filters'
+import {
+  ANY,
+  chipOf,
+  chipsFrom,
+  chipsTo,
+  chipValueWords,
+  CONFLICTS,
+  CONTEXT_FIELD_KEYS,
+  keyWords,
+  opWords,
+  STATUS_KEYS,
+  withValues,
+  type Chip,
+  type FilterKey,
+  type Filters,
+} from '@/lib/obs-views'
+import { nameOf } from '@/lib/obs-names'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { lookOf } from '@/model/integrations'
 import { ClearButton } from '@/components/footnote/clear-button'
@@ -24,18 +53,13 @@ import {
   barButton,
   barGroup,
   Count,
-  FilterChip,
-  FilterRow,
-  FilterValue,
   GroupRow,
   Highlight,
   ListBar,
   RowMenu,
   SearchField,
-  SortChoices,
   SortMenu,
   SortTh,
-  StatusDot,
   Th,
   thClass,
 } from '@/components/footnote/list'
@@ -44,14 +68,11 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -62,21 +83,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import {
-  kindLabel,
-  servedToAgents,
-  type DomainId,
-  type Fact,
-  type Kind,
-  type Status,
-} from '@/model/items'
+import { kindLabel, servedToAgents, type Fact, type Kind } from '@/model/items'
 import { waitingLine } from '@/model/waiting'
 import { today } from '@/lib/today'
 import { closeDock, openDock, openFromRow, useDock } from '@/lib/dock'
 import {
   listOf,
-  listTo,
-  matches,
   useArrivalRow,
   useListAddress,
   useListKeys,
@@ -88,6 +100,7 @@ import { clicked, flipped, sortingFrom, type SortKey, type Sorting } from '@/lib
 import { inForce, parseWhen, timeShort, trustOf } from '@/lib/timeframe'
 import { FreshDot, KindIcon, StatusIcon, TimeGlyph } from '@/components/footnote/columns'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { byPointer, moveRows, type Press } from '@/lib/list-motion'
 import { changeQuery, href, navigate } from '@/lib/router'
 import { useQuery } from '@tanstack/react-query'
@@ -109,23 +122,27 @@ import { ContextBulk } from '@/components/footnote/context-bulk'
 
 // Context: what agents should know, as a compact list like the Footnote app's. One quiet bar (All or
 // Conflicts, Filter, Sort, Group, the archived note, search, count), the filters that are on as
-// sentences under it, a thin header, and rows of one line at one density, in the list columns'
+// chips under it, a thin header, and rows of one line at one density, in the list columns'
 // design B: the kind as an icon before the title, the scope in its own column at wide widths, the
 // status as a circle icon, the time frame as a glyph and a short date, and how fresh the check is as
 // one dot. An item in a conflict carries the Conflict chip after its title (FR-220); Conflicts is a
 // filter of this list, kept in the address (?show=conflicts), not a list of its own.
+//
+// Filter (F) is Observability's chip bar (components/obs/filter-bar.tsx) over the items in the
+// browser (lib/context-filters.ts): "Metric is Orders", "Market is any of Norway, Sweden", with
+// is and is not, and counts beside every value. The chips are in the address in Observability's
+// words (?metric=Orders&d.market=norway), so a link or a reload keeps them. A metric or a value in
+// a row's Applies to adds itself as a chip, and a list the chips empty says which one to take off.
 
-const STATUSES: Status[] = ['Draft', 'Waiting', 'Live', 'Needs a recheck', 'Archived']
-/** Each status as the address says it: `status=due,draft`. */
-const STATUS_OF = {
-  draft: 'Draft',
-  waiting: 'Waiting',
-  live: 'Live',
-  due: 'Needs a recheck',
-  archived: 'Archived',
-} as const satisfies Record<string, Status>
-const STATUS_KEYS = Object.keys(STATUS_OF) as (keyof typeof STATUS_OF)[]
 const KINDS = Object.keys(kindLabel) as Kind[]
+/** The fields Filter offers, in order: what an item is about first. */
+const FIELDS = (domains: string[]): Field[] => [
+  { key: 'metric', values: [] },
+  { key: 'domain', values: domains },
+  { key: 'status', values: [...STATUS_KEYS] },
+  { key: 'kind', values: KINDS },
+  { key: 'conflict', values: [CONFLICTS], one: true },
+]
 const toggle = <T,>(list: T[], v: T) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
 
@@ -168,8 +185,13 @@ const totals = (rows: Fact[]) => {
     .filter(Boolean)
     .join(', ')
 }
+/** A chip read as a sentence: "Metric is Orders", "Market is any of Norway, Sweden". */
+const sentenceOf = (c: Chip, words: (key: FilterKey, v: string) => string) => {
+  const values = chipValueWords(c, words)
+  return `${keyWords(c.key)} ${opWords(c)} ${typeof values === 'string' ? values : values.join(', ')}`
+}
 /** The first metric an item applies to, for grouping by metric. */
-const metricOf = (f: Fact, metrics: Set<string>) =>
+const metricOf = (f: Fact, metrics: ReadonlySet<string>) =>
   f.where.find((w) => metrics.has(w)) ?? 'No metric'
 const NO_FACTS: Fact[] = []
 const NO_LINES: Line[] = []
@@ -264,19 +286,6 @@ function ContextByTime() {
   )
 }
 
-/** Whether the page is as narrow as a phone's, where the bar's Sort and Select fold into Filter. */
-function usePhoneBar(button: HTMLElement | null) {
-  const [phone, setPhone] = React.useState(false)
-  React.useEffect(() => {
-    const main = button?.closest('.\\@container\\/main')
-    if (!main) return
-    const watch = new ResizeObserver(() => setPhone(main.clientWidth < 576))
-    watch.observe(main)
-    return () => watch.disconnect()
-  }, [button])
-  return phone
-}
-
 function ContextList() {
   // The shell's shared read holds these rows, so a visit draws them at once; the page's read is that
   // same library, read again only once it is stale (api/queries.ts).
@@ -289,8 +298,10 @@ function ContextList() {
   const domains = useDomains()
   const me = useMe()
   const domainIds = useDomainList().map((d) => d.id)
-  const { metrics } = useVocabulary()
-  const metricNames = React.useMemo(() => new Set(metrics.map((m) => m.name)), [metrics])
+  const vocabulary = useVocabulary()
+  const lexicon = React.useMemo(() => lexiconOf(vocabulary), [vocabulary])
+  const metricNames = lexicon.metrics
+  const filterRows = React.useMemo(() => filterRowsOf(facts, lexicon), [facts, lexicon])
   const dock = useDock()
   // The list's view is in the address (lib/list.ts), so a reload, a link and Back from an item
   // keep it: a domain page links here filtered to its domain (and to what needs a recheck), a
@@ -298,15 +309,16 @@ function ContextList() {
   useListAddress('/context')
   const [text, setText] = useSearchWords()
   const { query } = useRoute()
-  const domain: DomainId[] = query.get('domain')?.split(',').filter(Boolean) ?? []
-  const status = listOf(query.get('status'), STATUS_KEYS).map((s) => STATUS_OF[s])
-  const kind = listOf(query.get('kind'), KINDS)
-  const onlyConflicts = query.get('show') === 'conflicts'
-  const setDomain = (next: DomainId[]) => changeQuery({ domain: listTo(next) })
-  const setStatus = (next: Status[]) =>
-    changeQuery({ status: listTo(STATUS_KEYS.filter((s) => next.includes(STATUS_OF[s]))) })
-  const setKind = (next: Kind[]) => changeQuery({ kind: listTo(next) })
-  const setOnlyConflicts = (on: boolean) => changeQuery({ show: on ? 'conflicts' : undefined })
+  // The chips, in Observability's words: `metric=Orders`, `d.market=norway,sweden`, `!` for is not.
+  const address = query.toString()
+  const chips = React.useMemo(
+    () => chipsFrom(new URLSearchParams(address), CONTEXT_FIELD_KEYS),
+    [address],
+  )
+  const onlyConflicts = !!chipOf(chips, 'conflict')
+  const statusChip = chipOf(chips, 'status')
+  const askedArchived = !!statusChip && !statusChip.not && statusChip.values.includes('archived')
+  const setOnlyConflicts = (on: boolean) => changeQuery({ show: on ? CONFLICTS : undefined })
   // The page's frame (header, bar, table head) is drawn at once; only the rows wait. Filtered to
   // conflicts, the rows wait for the pairs too, so the list never says "No conflicts" before it
   // knows. Nothing shows for 150ms, then skeleton rows (docs/design/motion.md).
@@ -335,19 +347,27 @@ function ContextList() {
   const sort = sorting.key
   const way = flipped(SORTS, sorting) ? -1 : 1
   const archived = facts.filter((f) => f.status === 'Archived').length
-  const haystack = (f: Fact) =>
-    `${f.title} ${plainText(f.summary)} ${f.where.join(' ')} ${domains[f.domain]?.name} ${f.checkedBy}`
-  // The rows a value would show if it were ticked: everything the other filters and the search let through.
-  const pass = (f: Fact, skip?: 'domain' | 'status' | 'kind' | 'conflict') =>
-    (showArchived || status.includes('Archived') || skip === 'status' || f.status !== 'Archived') &&
-    (skip === 'domain' || !domain.length || domain.includes(f.domain)) &&
-    (skip === 'status' || !status.length || status.includes(f.status)) &&
-    (skip === 'kind' || !kind.length || kind.includes(f.kind)) &&
-    (skip === 'conflict' || !onlyConflicts || conflictOf.has(f.id)) &&
-    (!text.trim() || matches(text, haystack(f)))
+  // What narrows the list: the chips, the search, conflicts and archived items shown.
+  const narrowing = React.useMemo<Narrowing>(
+    () => ({
+      chips,
+      text,
+      haystack: (f: Fact) =>
+        `${f.title} ${plainText(f.summary)} ${f.where.join(' ')} ${domains[f.domain]?.name} ${f.checkedBy}`,
+      conflicted: (id) => conflictOf.has(id),
+      showArchived,
+    }),
+    [chips, text, domains, conflictOf, showArchived],
+  )
+  // The picker's counts, worked out once for what narrows the list now.
+  const source = React.useMemo(
+    () => contextSource(filterRows, narrowing, lexicon),
+    [filterRows, narrowing, lexicon],
+  )
   const titleHits = (f: Fact) => words(text).filter((w) => f.title.toLowerCase().includes(w)).length
-  const filtered = facts
-    .filter((f) => pass(f))
+  const filtered = filterRows
+    .filter((r) => passes(r, narrowing))
+    .map((r) => r.fact)
     .sort((a, b) =>
       sort === 'title'
         ? way * a.title.localeCompare(b.title)
@@ -383,13 +403,11 @@ function ContextList() {
   usePublishOrder('context', order)
   const table = React.useRef<HTMLTableElement>(null)
   const sel = useSelection(order, { scope: table })
-  const [filterButton, setFilterButton] = React.useState<HTMLElement | null>(null)
-  const phone = usePhoneBar(filterButton)
   const ahead = useReadAhead()
   // On a phone the checkboxes come with Select, or once a row is ticked.
   const boxes = sel.picking || sel.count > 0
 
-  const filters = domain.length + status.length + kind.length + Number(onlyConflicts)
+  const filters = chips.length
   const peeked = dock?.kind === 'context' ? dock.id : undefined
   // The two items of the conflict open in the dock are marked as a peeked row is.
   const compared = dock?.kind === 'conflict' ? (dock.id?.split('.') ?? []) : []
@@ -412,7 +430,7 @@ function ContextList() {
     },
   })
 
-  const noFilters = { domain: undefined, status: undefined, kind: undefined, show: undefined }
+  const noFilters = chipsTo([], query, CONTEXT_FIELD_KEYS)
   // Back from an item's page, or a reload with its panel open: its row takes the focus, in view.
   useArrivalRow({
     itemPath: '/context/',
@@ -429,12 +447,67 @@ function ContextList() {
   const clearFilters = () => void changeQuery(noFilters)
   const clearAll = () => void changeQuery({ ...noFilters, q: undefined })
   useClearFilters(filters > 0 || !!text, clearAll)
-  const on = [
-    domain.length && `Domain is ${domain.map((d) => domains[d]?.name).join(' or ')}`,
-    status.length && `Status is ${status.join(' or ')}`,
-    kind.length && `Kind is ${kind.map((k) => kindLabel[k]).join(' or ')}`,
-    onlyConflicts && 'In a conflict',
-  ].filter(Boolean)
+  const wordsOf = (key: FilterKey, v: string) =>
+    valueWords(key, v, (id) => domains[id]?.name, nameOf)
+  // On a phone Filter is a sheet over the list, so what it changes there changes at once: rows
+  // moving behind it would draw their pictures over it.
+  const sheet = useIsMobile()
+  const setChips = (next: Filters, instant?: boolean) =>
+    moveRows(
+      () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)),
+      reduced || sheet || !!instant,
+    )
+  const filterButton = React.useRef<HTMLButtonElement>(null)
+  const chipBox = React.useRef<HTMLDivElement>(null)
+  const bar = useFilterBar(
+    {
+      chips,
+      onChange: (next, _said, instant) => setChips(next, instant),
+      fields: FIELDS(domainIds),
+      facet: (key) => facetOf(filterRows, narrowing, key, domainIds),
+      words: wordsOf,
+      source,
+      onSearch: setText,
+      onClearAll: clearFilters,
+      // "/" is the search's, and Shift and Esc clear the search with the chips.
+      keys: ['f'],
+      clearKeys: false,
+    },
+    { button: filterButton, box: chipBox },
+  )
+  // A name in a row's Applies to, pressed: its chip, or its value added to the chip on its field.
+  const addChip = (press: Press, key: FilterKey, value: string) => {
+    const c = chipOf(chips, key)
+    if (c && !c.not && c.values.includes(value)) return
+    const values =
+      c && !c.not && value !== ANY && !c.values.includes(ANY) ? [...c.values, value] : [value]
+    const next = withValues(chips, key, values, false)
+    bar.say(`Added the filter ${sentenceOf(chipOf(next, key)!, wordsOf)}`)
+    move(press, () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)))
+  }
+  // A list the chips empty: each chip with what taking it off would show, and the search too.
+  const without =
+    filtered.length === 0
+      ? [
+          ...chips.map((c) => ({
+            key: c.key,
+            said: `Without ${sentenceOf(c, wordsOf)}`,
+            n: filterRows.filter((r) => passes(r, narrowing, c.key)).length,
+            off: () => setChips(chips.filter((x) => x.key !== c.key)),
+          })),
+          ...(text.trim()
+            ? [
+                {
+                  key: 'text' as const,
+                  said: `Without the search “${text.trim()}”`,
+                  n: filterRows.filter((r) => passes(r, narrowing, 'text')).length,
+                  off: () => setText(''),
+                },
+              ]
+            : []),
+        ].filter((w) => w.n > 0)
+      : []
+  const on = chips.map((c) => sentenceOf(c, wordsOf))
   // Nothing to show under Conflicts because nothing disagrees, not because of a search or a filter.
   const noConflicts = onlyConflicts && !facts.some((f) => conflictOf.has(f.id))
 
@@ -442,10 +515,10 @@ function ContextList() {
   const leaving = useLeavingRows()
   const row = (f: Fact, measure: React.ComponentProps<'tr'>) => {
     const isSel = sel.isSelected(f.id)
+    // The names the chips chose come first, so a row filtered to Orders in Norway shows them.
+    const scope = chosenFirst(f, chips, nameOf)
     const where =
-      f.where.length > 2
-        ? `${f.where.slice(0, 2).join(', ')} +${f.where.length - 2}`
-        : f.where.join(', ')
+      scope.length > 2 ? `${scope.slice(0, 2).join(', ')} +${scope.length - 2}` : scope.join(', ')
     const time = parseWhen(f.when)
     const pair = conflictOf.get(f.id)
     return (
@@ -545,11 +618,34 @@ function ContextList() {
         <td className="hidden w-px min-w-50.5 px-1.5 align-middle text-sm text-muted-foreground @min-[60rem]/main:table-cell">
           {/* The scope as the same tag chips as everywhere: two, then how many more. The column is as wide as the chips it holds, up to 20rem; past that the metric chip is cut first. */}
           <span className="flex max-w-80 min-w-0 items-center gap-1 overflow-hidden">
-            {f.where.slice(0, 2).map((w) => (
-              <WhereChip key={w} w={w} label={<Highlight text={w} query={text} />} />
-            ))}
-            {f.where.length > 2 && (
-              <span className="shrink-0 text-xs tabular-nums">+{f.where.length - 2}</span>
+            {scope.slice(0, 2).map((w) => {
+              const chip = <WhereChip w={w} label={<Highlight text={w} query={text} />} />
+              const pick = chipOfName(f, w, lexicon)
+              if (!pick) return <React.Fragment key={w}>{chip}</React.Fragment>
+              const said = `${keyWords(pick.key)} ${pick.value === ANY ? 'has any value' : `is ${w}`}`
+              // A way in for the pointer: the keyboard has Filter, so the rows keep one stop each.
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={`Add the filter ${said}`}
+                  title={`Add the filter ${said}`}
+                  className={cn(
+                    'flex max-w-full rounded-sm transition-[filter] outline-none hover:brightness-95 dark:hover:brightness-125',
+                    metricNames.has(w) ? 'min-w-0' : 'shrink-0',
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    addChip(e.nativeEvent, pick.key, pick.value)
+                  }}
+                >
+                  {chip}
+                </button>
+              )
+            })}
+            {scope.length > 2 && (
+              <span className="shrink-0 text-xs tabular-nums">+{scope.length - 2}</span>
             )}
           </span>
         </td>
@@ -645,117 +741,18 @@ function ContextList() {
               />
             )}
             <ListBar>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      ref={setFilterButton}
-                      variant="ghost"
-                      className={cn(barButton, filters > 0 && 'bg-muted text-foreground')}
-                    />
-                  }
-                >
-                  <ListFilterIcon />
-                  Filter
-                  {filters > 0 && <span className="tabular-nums">{filters}</span>}
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-60">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Domain</DropdownMenuLabel>
-                    {domainIds.map((d) => (
-                      <DropdownMenuCheckboxItem
-                        key={d}
-                        checked={domain.includes(d)}
-                        onCheckedChange={(_, e) =>
-                          move(e.event, () => setDomain(toggle(domain, d)))
-                        }
-                      >
-                        <FilterValue
-                          count={facts.filter((f) => f.domain === d && pass(f, 'domain')).length}
-                        >
-                          {domains[d]?.name}
-                        </FilterValue>
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Status</DropdownMenuLabel>
-                    {STATUSES.map((st) => (
-                      <DropdownMenuCheckboxItem
-                        key={st}
-                        checked={status.includes(st)}
-                        onCheckedChange={(_, e) =>
-                          move(e.event, () => setStatus(toggle(status, st)))
-                        }
-                      >
-                        <FilterValue
-                          count={facts.filter((f) => f.status === st && pass(f, 'status')).length}
-                        >
-                          <StatusDot status={st} label />
-                        </FilterValue>
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Kind</DropdownMenuLabel>
-                    {KINDS.map((k) => (
-                      <DropdownMenuCheckboxItem
-                        key={k}
-                        checked={kind.includes(k)}
-                        onCheckedChange={(_, e) => move(e.event, () => setKind(toggle(kind, k)))}
-                      >
-                        <FilterValue
-                          count={facts.filter((f) => f.kind === k && pass(f, 'kind')).length}
-                        >
-                          {kindLabel[k]}
-                        </FilterValue>
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Conflict</DropdownMenuLabel>
-                    <DropdownMenuCheckboxItem
-                      checked={onlyConflicts}
-                      onCheckedChange={(_, e) =>
-                        move(e.event, () => setOnlyConflicts(!onlyConflicts))
-                      }
-                    >
-                      <FilterValue
-                        count={
-                          facts.filter((f) => conflictOf.has(f.id) && pass(f, 'conflict')).length
-                        }
-                      >
-                        In a conflict
-                      </FilterValue>
-                    </DropdownMenuCheckboxItem>
-                  </DropdownMenuGroup>
-                  {phone && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <SortChoices
-                        keys={SORTS}
-                        sorting={sorting}
-                        onSort={(next, press) => move(press, () => setSort(next))}
-                        shown={(Object.keys(SORTS) as Sort[]).filter(
-                          (k) => k !== 'best' || text.trim(),
-                        )}
-                      />
-                      <DropdownMenuSeparator />
-                      <DropdownMenuGroup>
-                        <DropdownMenuItem
-                          onClick={() => (boxes ? sel.clear() : sel.setPicking(true))}
-                        >
-                          <ListChecksIcon />
-                          {boxes ? 'Done selecting' : 'Select'}
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                ref={filterButton}
+                {...bar.button}
+                variant="ghost"
+                className={cn(barButton, filters > 0 && 'bg-muted text-foreground')}
+              >
+                <ListFilterIcon />
+                Filter
+                {filters > 0 && <span className="tabular-nums">{filters}</span>}
+              </Button>
+              {bar.picker}
+              {bar.said}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -812,10 +809,18 @@ function ContextList() {
                 shown={(Object.keys(SORTS) as Sort[]).filter((k) => k !== 'best' || text.trim())}
                 narrow="@max-3xl/main:sr-only"
                 className="w-60"
-                triggerClassName="@max-xl/main:hidden"
               />
+              {/* A phone's rows have no checkboxes until Select. */}
+              <Button
+                variant="ghost"
+                className={cn(barButton, '@xl/main:hidden', boxes && 'text-foreground')}
+                onClick={() => (boxes ? sel.clear() : sel.setPicking(true))}
+              >
+                <ListChecksIcon />
+                {boxes ? 'Done selecting' : 'Select'}
+              </Button>
               <BarSpacer>
-                {archived > 0 && !status.includes('Archived') && (
+                {archived > 0 && !askedArchived && (
                   <span className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground @max-5xl/main:hidden">
                     <EyeIcon className="size-3.5" aria-hidden />
                     {count(archived)} archived {showArchived ? 'shown' : 'hidden'}
@@ -847,28 +852,24 @@ function ContextList() {
                 )}
               </Count>
             </ListBar>
-            <FilterRow count={filters} onClear={clearFilters}>
-              {domain.length > 0 && (
-                <FilterChip
-                  field="Domain"
-                  values={domain.map((d) => domains[d]?.name ?? d)}
-                  onRemove={() => void setDomain([])}
-                />
-              )}
-              {status.length > 0 && (
-                <FilterChip field="Status" values={status} onRemove={() => void setStatus([])} />
-              )}
-              {kind.length > 0 && (
-                <FilterChip
-                  field="Kind"
-                  values={kind.map((k) => kindLabel[k])}
-                  onRemove={() => void setKind([])}
-                />
-              )}
-              {onlyConflicts && (
-                <FilterChip field="In a conflict" onRemove={() => void setOnlyConflicts(false)} />
-              )}
-            </FilterRow>
+            {filters > 0 && (
+              <div
+                ref={chipBox}
+                className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-1.5 md:px-6"
+              >
+                {bar.chips}
+                {filters > 1 && (
+                  <ClearButton
+                    variant="ghost"
+                    className="text-muted-foreground"
+                    tip="Clear the filters and the search"
+                    onClick={bar.clearAll}
+                  >
+                    Clear all
+                  </ClearButton>
+                )}
+              </div>
+            )}
             <div className="min-w-0 shrink-0">
               <table ref={table} className="w-full border-collapse">
                 <thead className="sticky top-0 z-raised">
@@ -950,8 +951,30 @@ function ContextList() {
                                 {[text.trim() && `Searching for “${text.trim()}”`, ...on]
                                   .filter(Boolean)
                                   .join(', ')}
-                                .
+                                .{without.length > 0 && ' Take one off to see some.'}
                               </p>
+                              {/* What each filter keeps out: taking it off shows this many. */}
+                              {without.length > 0 && (
+                                <ul
+                                  aria-label="Filters to take off"
+                                  className="mx-auto mt-3 flex w-full max-w-80 flex-col gap-1.5"
+                                >
+                                  {without.map((w) => (
+                                    <li key={w.key}>
+                                      <Button
+                                        variant="outline"
+                                        className="w-full justify-between font-normal"
+                                        onClick={w.off}
+                                      >
+                                        <span className="truncate">{w.said}</span>
+                                        <span className="shrink-0 text-muted-foreground tabular-nums">
+                                          {items(w.n)}
+                                        </span>
+                                      </Button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
                               <ClearButton variant="outline" className="mt-3" onClick={clearAll}>
                                 Clear search and filters
                               </ClearButton>
