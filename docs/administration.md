@@ -200,7 +200,7 @@ VERCEL_AUTOMATION_BYPASS_SECRET=<the bypass secret> npm run footnote -- check ht
 
 ### Run PostgreSQL for this checkout
 
-`footnote db` runs a PostgreSQL 18 of the checkout's own, on macOS and Linux, with no Docker, Homebrew or shared database.
+`footnote db` runs a PostgreSQL 18 of the checkout's own, on macOS and Linux (Windows is not tested yet), with no Docker, Homebrew or shared database.
 
 ```sh
 npm run footnote -- db start     # start it; the first time, download it and make the cluster
