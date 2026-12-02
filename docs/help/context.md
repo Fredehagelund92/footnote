@@ -75,9 +75,11 @@ Press **Filter**, or F, above the list and type a few letters of what you want: 
 - Several values in one chip keep any of them: "Market is any of Norway, Sweden".
 - Two chips keep only what both keep: Orders, in Norway.
 - Press "is" on a chip to leave those items out instead.
-- A metric or a value in a row's Applies to adds itself as a chip.
+- Press a chip's name to change its values, or its cross to take it off. **Clear all** takes every chip off.
 
-The address keeps the chips, so a link shows the same list. When nothing matches, the list says which chip to take off.
+Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip. On Definitions, the count of context about a metric opens this list with that metric chosen.
+
+The address keeps the chips, so a link shows the same list to anyone you send it to. When nothing matches, the list names each chip and how many items you would see without it. Press one to take it off.
 
 ## Pages in Context
 
