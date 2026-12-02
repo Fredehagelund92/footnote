@@ -16,7 +16,7 @@
  */
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream, realpathSync } from 'node:fs'
 import {
   access,
   constants,
@@ -33,7 +33,7 @@ import {
 } from 'node:fs/promises'
 import { connect, createServer } from 'node:net'
 import { homedir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, win32 } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
@@ -468,6 +468,23 @@ async function lockPid(cluster: Cluster): Promise<number | null> {
 /** A process that may be a PostgreSQL server: one whose program is named postgres. */
 const mayBePostgres = (info: ProcessInfo) => /(^|[\\/"])postgres(\.exe)?("|\s|$)/.test(info.command)
 
+/**
+ * Whether a command line names this data folder. On Windows the same folder has several spellings
+ * (8.3 short names, case, slashes, quotes), so both sides are normalised; elsewhere it is exact.
+ */
+function namesDataFolder(command: string, data: string): boolean {
+  if (process.platform !== 'win32') return command.includes(data)
+  const spell = (path: string) => win32.normalize(path).toLowerCase()
+  const folders = new Set([data])
+  try {
+    folders.add(realpathSync.native(data))
+  } catch {
+    /* the folder is gone: only the given spelling can match */
+  }
+  const line = spell(command.replaceAll('"', '').replaceAll('/', '\\'))
+  return [...folders].some((folder) => line.includes(spell(folder)))
+}
+
 /** What runs on this checkout's cluster. Reads only. */
 export async function inspect(cluster: Cluster): Promise<ClusterState> {
   const record = await readJson<Owner | Starting>(cluster.owner)
@@ -479,7 +496,7 @@ export async function inspect(cluster: Cluster): Promise<ClusterState> {
   const pid = await lockPid(cluster)
   const info = pid ? await processInfo(pid) : null
   if (pid && info && mayBePostgres(info)) {
-    if (info.command.includes(cluster.data) && info.command.includes(cluster.marker))
+    if (namesDataFolder(info.command, cluster.data) && info.command.includes(cluster.marker))
       return { state: 'orphaned', pid, started: info.started }
     return { state: 'foreign', pid, stale: owner }
   }

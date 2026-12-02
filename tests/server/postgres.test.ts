@@ -227,7 +227,11 @@ describe('what footnote owns', () => {
   async function fakeServer(cluster: ReturnType<typeof clusterIn>, args: string[]) {
     const bin = await mkdtemp(join(scratch, 'fake-'))
     const program = join(bin, 'postgres')
-    await writeFile(program, '#!/bin/sh\nsleep 30\n', { mode: 0o755 })
+    await writeFile(
+      program,
+      "#!/bin/sh\ntrap 'kill $pid; exit 0' INT TERM\nsleep 30 &\npid=$!\nwait $pid\n",
+      { mode: 0o755 },
+    )
     const server = spawn(program, args)
     await mkdir(cluster.data, { recursive: true })
     await writeFile(join(cluster.data, 'postmaster.pid'), `${server.pid}\n${cluster.data}\n`)
