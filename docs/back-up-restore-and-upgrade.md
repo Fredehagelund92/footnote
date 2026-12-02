@@ -35,7 +35,7 @@ docker compose exec -T footnote tar -C /var/lib/footnote -cf - . > footnote-keys
 The drill proves a backup restores, without touching your database:
 
 ```sh
-docker compose exec footnote npm run db:restore-drill
+docker compose exec footnote node --run db:restore-drill
 ```
 
 1. It backs up the database with `pg_dump`.
@@ -67,7 +67,7 @@ To bring back a backup, onto this computer or a new one with the same version ch
 ```sh
 docker compose down --volumes            # only when replacing what is there: this deletes it
 docker compose up -d --wait db
-docker compose run --rm --no-deps -e SEED_DEMO=off footnote npm run db:migrate   # makes the roles
+docker compose run --rm --no-deps -e SEED_DEMO=off footnote node --run db:migrate   # makes the roles
 docker compose exec -T db dropdb -U postgres footnote
 docker compose exec -T db createdb -U postgres --owner=context_layer_owner --template=template0 footnote
 docker compose exec -T db pg_restore -U postgres --dbname=footnote --single-transaction --exit-on-error < footnote.dump

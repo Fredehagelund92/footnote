@@ -22,7 +22,7 @@ The service image starts in production mode unless told otherwise. People sign i
 2. **Make the signing key, once.** It goes in the volume that keeps the keys, and a key that exists is kept:
 
    ```sh
-   docker run --rm -v footnote-keys:/var/lib/footnote <image> npm run keys:create
+   docker run --rm -v footnote-keys:/var/lib/footnote <image> node --run keys:create
    ```
 
    Set `FOOTNOTE_SECRETS_DIR=/var/lib/footnote/secrets` too, so the tokens and signed links of the tools you connect are kept in the same volume. Without it, a tool that needs a secret can't be connected.

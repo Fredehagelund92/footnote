@@ -42,9 +42,10 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client-18 git \
     && apt-get purge -y --auto-remove postgresql-common \
     && rm -rf /var/lib/apt/lists/*
-# The npm the people's commands in docs/back-up-restore-and-upgrade.md run (npm run db:restore-drill): a newer
-# one than the base image carries, whose own packages have no known high finding.
-RUN npm install --global npm@11.21.3 && npm cache clean --force
+# Without npm: the people's commands run the package.json scripts with node --run
+# (docs/back-up-restore-and-upgrade.md), and npm's own bundled packages bring high findings that no
+# npm release has fixed yet, such as its tar's (GHSA-25mm-r35j-6hgm).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=service-deps /app/node_modules node_modules
 # What the service runs: its code, the migrations, the seed and the demo model, which the demo
