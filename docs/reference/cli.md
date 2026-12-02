@@ -33,7 +33,7 @@ The `--` hands everything after it to `footnote`, not to npm. It reads `.env.loc
 | [`audit`](#footnote-audit)                            | Exports the history log                                             | The service, and an admin    |
 | [`invite`](#footnote-invite)                          | Invites someone and prints the link to send them                    | The database owner's address |
 | [`prove`](#footnote-prove)                            | Asks the same questions three ways and says which got more right    | The database, and model keys |
-| [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Not released yet                                                    | Nothing else on the computer |
+| [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Runs this clone's own PostgreSQL 18, and checks the computer for it | Nothing else on the computer |
 
 A digest is a short fingerprint of some content: when the content changes, so does its digest.
 
@@ -219,9 +219,75 @@ Each takes `--run <id>` to pick a run other than the last one kept.
 
 ## `footnote db` and `footnote doctor`
 
-> **Not released yet.** These two commands are in review in [pull request 616](https://github.com/Fredehagelund92/footnote/pull/616), and are not in the code yet. This section changes when they land.
+`footnote db` runs a PostgreSQL 18 of this clone's own, with no Docker, Homebrew or shared database. `footnote doctor` checks that this computer can run it. Neither needs the service.
 
-- `footnote db start`, `stop`, `status` and `reset` run a PostgreSQL 18 database for one clone, with nothing else on the computer.
-- `footnote doctor` says whether this computer can run it, one line for each thing it checks.
+```sh
+npm run footnote -- db start     # start it; the first time, download it and make the cluster
+npm run footnote -- db status    # whether it runs, its port and its address
+npm run footnote -- db stop      # stop it; the data is kept
+npm run footnote -- db reset     # delete every database in it, after a yes; start it again empty if it ran
+```
 
-The pull request's own docs say how they work.
+```text
+Started this clone's PostgreSQL 18.6 on 127.0.0.1:55142 (process 68399) in 0.4 s.
+Address: postgres://postgres@127.0.0.1:55142/postgres, its password in /Users/you/footnote/.footnote/dev/postgres.password
+footnote db stop stops it.
+```
+
+### Where it comes from
+
+- The programs are the npm package `@embedded-postgres/<platform>`, at one pinned version: PostgreSQL 18.6, the version the image's database uses.
+- The first start downloads the package for this computer once, and checks it against the registry's digest. It unpacks it only when they match.
+- They are kept in your cache, outside the clone: `~/Library/Caches/footnote` on macOS, `~/.cache/footnote` on Linux, or the folder `FOOTNOTE_CACHE_DIR` names.
+
+### The cluster
+
+- The cluster is this clone's own, in `.footnote/dev/postgres`, which git ignores. Each clone and worktree has its own.
+- It listens on `127.0.0.1` only. Its port is chosen on the first start and kept. `--port <port>` keeps another.
+- Every sign-in needs a password. The superuser is `postgres`, and its password is made at random with the cluster.
+- The password is in `.footnote/dev/postgres.password`, which only you can read. The address `footnote db` prints leaves it out.
+- It is for development and the demo, never for real data.
+
+### It touches only what it started
+
+- A start records the server's process id, its start time and a marker on its command line, before the server runs. A stop signals only a process that still matches.
+- A server left by a start that was cut short is an orphan of this clone. `footnote db stop` stops it, and the next start or stop clears what a crash left.
+- A PostgreSQL you started by hand, or a port another program holds, is named and left alone.
+- `db reset` names what it deletes and asks for a yes. Without a terminal it needs `--yes`.
+
+### What the doctor checks
+
+`footnote doctor` only reads. It prints one `ok`, `warn` or `fail` line for each thing it checks, and fixes in words:
+
+```text
+ok    Node         26.0.0 (.nvmrc asks for 26)
+ok    PostgreSQL   18.6, the pinned build, install marker matches the pinned build
+ok    Port         55142 on 127.0.0.1 is free
+ok    Data folder  can be written
+ok    Database     not running: footnote db start starts it
+ok    Disk         34.2 GB free
+Every check passed.
+```
+
+- The default run checks the install marker and that the programs run. Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet.
+- `footnote doctor --verify` also re-hashes every installed file. It says "digest verified" only when all match, and names a file that is missing, changed or added.
+- It prints no secret, and downloads, starts and keeps nothing.
+
+### Exit status
+
+| Command               | `1`                                                               | `2`                         |
+| --------------------- | ----------------------------------------------------------------- | --------------------------- |
+| `db status`           | It is not running                                                 |                             |
+| `db start`, `db stop` | A server or port belongs to someone else, or a stop is not proven |                             |
+| `db reset`            | You answer no                                                     | No terminal, and no `--yes` |
+| `doctor`              | A check fails. A `warn` line never fails it                       |                             |
+
+### Windows
+
+Windows is not tested yet. `footnote db` prints a one-line warning and goes on, and the doctor adds a `warn` line, "Windows: not tested yet". It follows the server by its process id, checked against the recorded start time and command, and stops it with `pg_ctl stop`.
+
+If it fails there, use `docker compose up` or WSL, and report it.
+
+What we saw on Windows: the first start hung until `pg_ctl` was started with its output detached. After that, start, the doctor, cleanup after a crash and a clean stop worked on GitHub's Windows runner.
+
+Windows has no `0600` file mode, so the password file is protected only by the folder's Windows permissions.
