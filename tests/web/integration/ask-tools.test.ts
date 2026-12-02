@@ -4,7 +4,7 @@ import { domains, people } from '@/api/mock/data/world'
 import { unpublished } from '@/model/items'
 import type { AskToolName, AskTools } from '../../../src/server/modules/answer/index.ts'
 import { tableContents } from '../../integration/support.ts'
-import { devPeople } from '../http/demo-week.ts'
+import { devPeople, TODAY } from '../http/demo-week.ts'
 import { ADMIN, disclosure, type Cell } from './ask-disclosure.ts'
 import { askWorld } from './ask-world.ts'
 
@@ -264,7 +264,12 @@ describe.each(persons)('as %s', (name) => {
     const inbox = await api.getInbox()
     const mine = inbox.cards.filter((c) => !inbox.done[c.id])
     await world.withTools(name, async (tools) => {
-      expect((await ok(tools, 'inbox', {})).count).toBe(mine.length + inbox.mentions.length)
+      const read = await ok(tools, 'inbox', {})
+      expect(read.count).toBe(mine.length + inbox.mentions.length)
+      // On the pinned day, a card the demo week made as the build runs is dated on that day, so
+      // what the model reads is the same on every day the build runs.
+      const dates = read.groups.flatMap((g) => g.cards.flatMap((c) => c.date ?? []))
+      expect(dates.filter((d) => d > TODAY)).toEqual([])
     })
   })
 

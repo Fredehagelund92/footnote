@@ -107,7 +107,7 @@ database=(
 # docs/run-in-production.md, step 2: the keys, once, in the volume that keeps them. And
 # docs/company-sign-in.md, step 3: the client secret in a file only the service's user may read.
 docker volume create "$run-keys" > /dev/null
-docker run --rm -v "$run-keys:/var/lib/footnote" "$service_image" npm run --silent keys:create
+docker run --rm -v "$run-keys:/var/lib/footnote" "$service_image" node --run keys:create
 printf %s "$secret" | docker run --rm -i -v "$run-keys:/var/lib/footnote" "$service_image" \
   sh -c 'umask 077 && cat > /var/lib/footnote/oidc-secret'
 
@@ -145,7 +145,7 @@ echo 'ok - the service starts in production mode, with Keycloak as its provider'
 # service has applied the schema.
 link=$(docker run --rm --network "$run" -e "FOOTNOTE_WEB_ORIGINS=$public_origin" \
   -e "DATABASE_URL_MIGRATE=postgres://context_layer_owner@$run-db:5432/footnote" \
-  "$service_image" npm run --silent footnote -- invite noor.haddad@example.test --admin |
+  "$service_image" node --run footnote -- invite noor.haddad@example.test --admin |
   grep -o "$public_origin/[^ ]*invite=[^ ]*" | head -n 1) || true
 [ -n "$link" ] || fail 'footnote invite prints the first admin an invite link'
 echo 'ok - footnote invite prints the first admin an invite link'

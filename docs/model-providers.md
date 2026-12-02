@@ -63,7 +63,7 @@ Once it starts, the service makes three tiny calls on each role's model: a tool 
 - A judge that cannot keep to a JSON shape is asked for plain JSON text instead.
 - A check that cannot tell, because the provider failed or refused the key, changes nothing and runs again a few minutes later.
 
-The log, and Settings, Advanced under Models, say what each check found. `docker compose exec footnote npm run models:check` makes it again, and `-- --model openai:gpt-oss:20b --prices 0,0` checks a model before you set it.
+The log, and Settings, Advanced under Models, say what each check found. `docker compose exec footnote node --run models:check` makes it again, and `-- --model openai:gpt-oss:20b --prices 0,0` checks a model before you set it.
 
 ## Tested models
 

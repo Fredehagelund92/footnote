@@ -79,6 +79,8 @@ export type ToolReads = {
   today: string
   /** The service's moment, for a period such as "this week". */
   now: string
+  /** A time the database stamped, on the service's day: moved onto a pinned day (`momentOf`). */
+  moved: (iso: string) => string
 }
 
 /** A read made once, however often it is asked for. */
@@ -238,5 +240,6 @@ export function toolReadsIn(
     calendar,
     today: todayIn(clock, calendar.timeZone),
     now: moment.now,
+    moved: moment.moved,
   }
 }

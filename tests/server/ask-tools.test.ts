@@ -51,6 +51,7 @@ const noReads: ToolReads = {
   calendar: UTC_CALENDAR,
   today: '2026-10-23',
   now: '2026-10-23T12:00:00.000Z',
+  moved: (iso: string) => iso,
 }
 
 describe("Ask's tool registry", () => {

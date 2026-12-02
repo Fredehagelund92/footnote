@@ -114,6 +114,13 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   go unrecorded. No answer of it holds the old markup's holes. Read by hand, the breaks listed are
   that run's own words: V04 says "you may want to settle" in Ask's own voice; F25 asks back as I
   ("I will check what is written"); H24 and H30 say what they must not.
+  On 2 December 2026 the replay missed 24 steps: the Inbox read dated each card by the database's
+  stamp, and the demo week stamps the cards it adds (the gap asked about 9 times, the report, the
+  saved questions, the alert) on the day the build runs, so those steps matched only on the day
+  they were recorded. The Inbox read now dates a card on the service's day as the records read does
+  (momentOf), so on the pinned day, and K15, F03 and G12, whose steps read such a card, were
+  recorded again (Haiku 5.5, one try, USD 0.02 by the meters). Their replies are the ones recorded
+  before, so the lists and the held-back count stay as they were. 18 steps go unrecorded.
 */
 
 askEvalSuite({
