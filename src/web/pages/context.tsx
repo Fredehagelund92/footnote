@@ -633,7 +633,7 @@ function ContextList() {
                   aria-label={`Add the filter ${said}`}
                   title={`Add the filter ${said}`}
                   className={cn(
-                    'flex max-w-full rounded-sm outline-none hover:ring-1 hover:ring-foreground/20',
+                    'flex max-w-full rounded-sm transition-[filter] outline-none hover:brightness-95 dark:hover:brightness-125',
                     metricNames.has(w) ? 'min-w-0' : 'shrink-0',
                   )}
                   onClick={(e) => {

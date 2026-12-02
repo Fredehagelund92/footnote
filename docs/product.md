@@ -102,21 +102,24 @@ Ask is the steward's companion for the context itself: what is missing, stale, c
 
 ### Context
 
-| Screen                                  | Address                                |
-| --------------------------------------- | -------------------------------------- |
-| The list                                | `/context`                             |
-| The list, only the items in a conflict  | `/context?show=conflicts`              |
-| A context item in the dock              | `/context?dock=context.<item>`         |
-| A context item's page                   | `/context/<item>`                      |
-| New context                             | `/context/new`                         |
-| A draft from a Nothing written yet card | `/context/new?gap=<id>`                |
-| Edit                                    | `/context/<item>/edit`                 |
-| Suggest a change                        | `/context/<item>/suggest`              |
-| Try it from the editor                  | `/context/new?dock=try.editor`         |
-| A conflict, to compare and decide       | `/context/conflicts/<item>.<item>`     |
-| A conflict in the dock                  | `/context?dock=conflict.<item>.<item>` |
+| Screen                                     | Address                                  |
+| ------------------------------------------ | ---------------------------------------- |
+| The list                                   | `/context`                               |
+| The list, only the items in a conflict     | `/context?show=conflicts`                |
+| The list, filtered to a metric and a value | `/context?metric=Orders&d.market=norway` |
+| A context item in the dock                 | `/context?dock=context.<item>`           |
+| A context item's page                      | `/context/<item>`                        |
+| New context                                | `/context/new`                           |
+| A draft from a Nothing written yet card    | `/context/new?gap=<id>`                  |
+| Edit                                       | `/context/<item>/edit`                   |
+| Suggest a change                           | `/context/<item>/suggest`                |
+| Try it from the editor                     | `/context/new?dock=try.editor`           |
+| A conflict, to compare and decide          | `/context/conflicts/<item>.<item>`       |
+| A conflict in the dock                     | `/context?dock=conflict.<item>.<item>`   |
 
-Conflicts is a filter of the list, not a list of its own: All or Conflicts above the list (with how many conflicts there are), or In a conflict in the Filter menu, shows the same table with only the items in a conflict. Every item in one carries a **Conflict** chip, filtered or not; the chip, or Compare and decide in the row's menu, opens the pair.
+Filter, or F, narrows the list with the same chips as Overview's filter bar, counted in the browser from the items the list already holds: Metric, every dimension and its values, Domain, Status, Kind and In a conflict, each kept, any of several, or left out ("Metric is Orders", "Market is any of Norway, Sweden"). Typing in Filter finds a field, a dimension or a value with how many items it would show; those counts leave out the field's own chip, so its other values stay in sight. The address keeps the chips in Overview's words (`metric=Orders`, `d.market=norway,sweden`, `!` for is not), so a link or a reload shows the same list. A metric or a value in a row's Applies to adds itself as a chip, and the rows show the names the chips chose first. Definitions' count of the context about a metric, and Show in Context on a definition, open the list filtered to it. A list the chips empty names them, and offers to take each one off with what it would then show.
+
+Conflicts is a filter of the list, not a list of its own: All or Conflicts above the list (with how many conflicts there are), or In a conflict in Filter, shows the same table with only the items in a conflict. Every item in one carries a **Conflict** chip, filtered or not; the chip, or Compare and decide in the row's menu, opens the pair.
 
 ### Definitions
 

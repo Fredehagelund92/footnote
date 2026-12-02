@@ -215,6 +215,7 @@ export const docControls: DocControl[] = [
     drawn: 'button',
   },
   { phrase: 'Invite people', page: 'domains-and-owners', at: '/settings/people', drawn: 'button' },
+  { phrase: 'Filter', page: 'context', at: '/context', drawn: 'button' },
   { phrase: 'Context', page: 'write-context', at: '/inbox', drawn: 'link' },
   { phrase: 'Context', page: 'review-a-suggestion', at: '/inbox', drawn: 'link' },
   { phrase: 'Context', page: 'write-with-your-agent', at: '/inbox', drawn: 'link' },
