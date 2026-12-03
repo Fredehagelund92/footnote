@@ -27,6 +27,7 @@ export {
   BoldIcon,
   BookAIcon,
   BookOpenIcon,
+  BookPlusIcon,
   BookmarkIcon,
   BotIcon,
   BugIcon,
