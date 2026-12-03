@@ -3,7 +3,7 @@ title: Review a suggestion
 line: The quick view, the review, Try it, and publishing, returning or closing.
 group: Inbox
 order: 2
-minutes: 7
+minutes: 8
 reviewed: 2026-12-03
 open:
   label: Open the Inbox

@@ -244,7 +244,7 @@ beforeAll(async () => {
     title: 'Staff orders count in Norway',
     summary: 'Orders in Norway include the orders our staff place for themselves.',
   })
-  const published = await publish(other, [{ itemId: item, relation: 'unrelated' }])
+  const published = await publish(other)
   sealed = published.edition!.label
   await ok(
     call('POST', '/comments', 'stranger', {

@@ -54,33 +54,46 @@ export function inPlace(before: string, after: string): InPlace[] {
     if (last?.t === t) last.text += text
     else out.push({ text, t })
   }
-  const space = (w: Word) => !w.text.trim()
+  // The old text's cursor: the word and the offset in it. Its unchanged words may be merged
+  // differently than the new text's (and differ in spaces), so the two meet on their non-space
+  // characters, each removed word coming out just before the next character that stays.
   let i = 0
-  // The removed words up to the next unchanged one, with the spaces between them.
-  const flush = () => {
+  let off = 0
+  const settle = () => {
     let gap = ''
-    while (i < gone.length && (gone[i]!.changed || space(gone[i]!))) {
-      const w = gone[i++]!
-      if (!w.changed) gap += w.text
-      else {
+    for (let g = gone[i]; g; g = gone[i]) {
+      if (g.changed) {
         if (out.at(-1)?.t === 'del') push(gap, 'del')
-        push(w.text, 'del')
+        push(g.text, 'del')
         gap = ''
+      } else {
+        const rest = g.text.slice(off)
+        const lead = rest.length - rest.trimStart().length
+        if (lead < rest.length) {
+          off += lead
+          return
+        }
+        gap += rest
       }
+      i++
+      off = 0
     }
   }
   for (const w of come) {
     if (w.changed) {
-      flush()
+      settle()
       push(w.text, 'add')
-    } else if (space(w)) push(w.text, 'same')
-    else {
-      flush()
-      push(w.text, 'same')
-      i++
+      continue
+    }
+    for (const c of w.text) {
+      if (c.trim()) {
+        settle()
+        off++
+      }
+      push(c, 'same')
     }
   }
-  flush()
+  settle()
   return out
 }
 
