@@ -640,7 +640,7 @@ async function exists(path: string): Promise<boolean> {
  */
 async function claim(cluster: Cluster, recording: Starting): Promise<void> {
   await mkdir(dirname(cluster.owner), { recursive: true })
-  const mine = `${cluster.owner}.${process.pid}`
+  const mine = `${cluster.owner}.${process.pid}.${randomBytes(4).toString('hex')}`
   await writeFile(mine, JSON.stringify(recording, null, 2) + '\n')
   try {
     for (let attempt = 0; ; attempt++) {
