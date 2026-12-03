@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { defaultFilter } from 'cmdk'
 import {
   BookAIcon,
+  BookPlusIcon,
   CalendarIcon,
   CircleHelpIcon,
   MapIcon,
@@ -12,7 +13,7 @@ import {
   MessageSquareIcon,
   MoonIcon,
   NotebookTextIcon,
-  PlusIcon,
+  PenLineIcon,
   PlugIcon,
   SettingsIcon,
   SunIcon,
@@ -245,12 +246,12 @@ export function CommandPalette() {
           </CommandGroup>
           <CommandGroup className="border-t" heading="Do">
             <CommandItem onSelect={run(() => navigate('/context/new'))}>
-              <PlusIcon />
+              <PenLineIcon />
               Write context
             </CommandItem>
             {(me.admin || me.owns.length > 0) && (
               <CommandItem onSelect={run(() => navigate('/definitions/new'))}>
-                <PlusIcon />
+                <BookPlusIcon />
                 New term
               </CommandItem>
             )}
