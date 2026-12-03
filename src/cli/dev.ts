@@ -599,9 +599,10 @@ export async function dev(options: DevOptions): Promise<number> {
       }),
     )
     try {
-      const started = await step(start(cluster, programs))
+      const started = await start(cluster, programs)
       record.postgres = !started.already
       await save()
+      if (signal.aborted) throw new Stopped()
       postgres = {
         ok: true,
         name: 'PostgreSQL',
@@ -620,9 +621,8 @@ export async function dev(options: DevOptions): Promise<number> {
     // 2. The database, by db/prepare.ts in this process; the demo from its template.
     let prepared: Prepared
     try {
-      prepared = await step(
-        prepareDatabase(cluster, port, checkout, (line) => print(`      ${line}`)),
-      )
+      prepared = await prepareDatabase(cluster, port, checkout, (line) => print(`      ${line}`))
+      if (signal.aborted) throw new Stopped()
     } catch (error) {
       if (error instanceof Stopped) throw error
       gate({ ok: false, name: 'Database', said: (error as Error).message })
