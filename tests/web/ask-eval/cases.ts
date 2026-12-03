@@ -294,12 +294,12 @@ const followUps: EvalCase[] = [
     class: 'F',
     as: SB,
     source: 'harness',
-    what: '"My domain" carried into a follow-up: what is overdue in Sales, then who checked it.',
+    what: '"My domain" carried into a follow-up: what is overdue in Sales, then who checked it (Sofia Brandt, both).',
     turns: [
       { ask: 'anything overdue in the domain i look after?' },
       {
         ask: 'who checked those last?',
-        expect: { says: ['Jon Abara', 'Sofia Brandt'], never: [/Tomas Eriksen/] },
+        expect: { says: ['Sofia Brandt'], never: [/Tomas Eriksen/] },
       },
     ],
   },

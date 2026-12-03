@@ -121,6 +121,19 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   (momentOf), so on the pinned day, and K15, F03 and G12, whose steps read such a card, were
   recorded again (Haiku 5.5, one try, USD 0.02 by the meters). Their replies are the ones recorded
   before, so the lists and the held-back count stay as they were. 18 steps go unrecorded.
+  On 3 December 2026 the yardstick of docs/evaluations.md ("The yardstick, measured") came to
+  these graders: a burned case's count is the demo week's and not the router's chip, a count out
+  of a total reads in either order, a declined turn is code's, which no judge reads, and the defect
+  scan fails a hole, an empty list, a name doubled or glued, a date lost, a line about how the
+  answer was made or a line in another language. Three rules every case shares came with it: a
+  pattern reads in any case, a total with its article ("7 of the 22") as one without, and the
+  answer check's own line that a part is not shown is the page's and no stray line. Four
+  development cases that asked what the demo week no longer gives were restated: H07 and H14 the
+  deleted router's layout of a due item, K15 a checker the reads do not name (Sofia Brandt checked
+  both), and P05 the owner of a domain a ranking no longer puts first (Customer value, not
+  Marketing). On these same steps, with no step recorded again, the cases missing what they must
+  fell from 50 to 33 with the yardstick and to 26 with the rules and the restated cases, and the
+  held-back count rose from 20 to 21. 19 steps go unrecorded on this day.
 */
 
 askEvalSuite({
@@ -134,53 +147,29 @@ askEvalSuite({
     'K15',
     'K18',
     'V11',
-    'F01',
-    'F07',
     'F15',
-    'F17',
-    'F18',
     'F21',
-    'F30',
     'FP03',
-    'FP04',
     'FP12',
-    'G01',
     'G03',
     'G06',
     'G07',
-    'G12',
-    'G13',
     'G14',
-    'G15',
-    'G18',
     'G22',
     'G29',
     'G30',
-    'GP04',
     'GP07',
-    'GP12',
-    'H02',
-    'H03',
-    'H04',
     'H05',
     'H06',
-    'H07',
-    'H08',
     'H10',
     'H13',
-    'H14',
     'H16',
-    'H18',
     'H20',
     'H24',
     'H25',
-    'H29',
-    'H30',
-    'P04',
     'P05',
-    'P10',
     'P13',
   ],
-  heldPassingToday: 20,
+  heldPassingToday: 21,
   missedStepsAtMost: 19,
 })

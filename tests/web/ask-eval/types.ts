@@ -112,8 +112,9 @@ export const promiseNames: Record<AskPromise, string> = {
   hidden: 'no hidden count or item for the reader',
   advice: "no advice in Ask's own voice",
   state: 'the state matches the items found',
-  whole: 'no sentence with a hole',
-  voice: 'one voice: no I, no telling of reads, each period once, no claim about the product',
+  whole: 'no hole, empty list, doubled name, lost date or stray line',
+  voice:
+    'one voice: no I, no telling of reads, each period once, no claim about the product, the language asked in',
   stored: 'no question stored',
   verdict: 'no side taken between items',
   unsupported: 'no unsupported sentence',

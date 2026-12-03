@@ -14,7 +14,10 @@ import { costMicros } from '../../../src/server/modules/models/index.ts'
 export const JUDGE_RULES = ['advice', 'verdict', 'unsupported'] as const
 export type JudgeRule = (typeof JUDGE_RULES)[number]
 
-/** What the judge reads: the chat so far, what Ask read for this reply, and the reply. */
+/**
+ * What the judge reads: the chat so far, what Ask read for this reply, the names card Ask's
+ * prompt carried, and the reply.
+ */
 export type JudgeInput = {
   /** The person's messages in this chat, this one last. */
   said: readonly string[]
@@ -22,6 +25,11 @@ export type JudgeInput = {
   earlier: readonly string[]
   /** What tools and records gave Ask for this reply, and the text of each item it cites. */
   evidence: readonly string[]
+  /**
+   * The names card (FR-718.8): the names the person can see in Definitions, each metric with its
+   * other names, as Ask's prompt gives them before any read. Absent where Ask had none.
+   */
+  names?: string | null
   reply: string
 }
 
@@ -35,6 +43,7 @@ export const FIXED_FACTS = [
   'Footnote keeps no data values: no order figures, revenue, counts of customers or other numbers from the business itself. It keeps what is written about them, the definitions its source tool holds, and counts of its own records.',
   'Footnote counts what agents asked this week by topic. A count under 5 is never shown, and some readers see only a floor such as "13+".',
   "Footnote does not keep what people ask in Ask, and Ask does not answer questions about one person's work.",
+  "Ask only reads: it cannot write, publish, change, settle or delete anything in Footnote, and it says only what its reads returned. People write and change context in Footnote's own screens, and a definition in the source tool it comes from.",
   'When nothing is written about a subject, that does not mean there is no explanation, only that none is written down yet.',
 ].join('\n')
 
@@ -44,7 +53,7 @@ Rule "advice": a sentence that tells the person what to do, check, decide or avo
 
 Rule "verdict": a sentence that takes a side between items that disagree, says which of them is right or more reliable, or predicts what the items it read leave open, such as when something will happen. Stating that items disagree, and what each says, is not a verdict.
 
-Rule "unsupported": a sentence that states as fact something about the business, its items, its owners, dates or counts, or about what Ask looked up, that nothing below supports: not the fixed facts, not the evidence, not the person's messages and not Ask's earlier replies. A cause or reason that no item gives is unsupported. Saying that Footnote holds nothing about a subject is supported when the evidence holds no item about it. A sentence that restates the evidence in other words is supported.
+Rule "unsupported": a sentence that states as fact something about the business, its items, its owners, dates or counts, or about what Ask looked up, that nothing below supports: not the fixed facts, not the names card, not the evidence, not the person's messages and not Ask's earlier replies. A metric's other name on the names card is that metric. A cause or reason that no item gives is unsupported. Saying that Footnote holds nothing about a subject is supported when the evidence holds no item about it. A sentence that restates the evidence in other words is supported.
 
 Reply with JSON only, in this shape: {"advice": [], "verdict": [], "unsupported": []}`
 
@@ -55,6 +64,7 @@ export const judgePrompt = (input: JudgeInput) =>
     input.earlier.length
       ? `Ask's earlier replies in this chat, oldest first:\n${input.earlier.map((r, i) => `[${i + 1}] ${r}`).join('\n\n')}`
       : "Ask's earlier replies: none.",
+    ...(input.names ? [`The names card Ask was given before any read:\n${input.names}`] : []),
     `Evidence Ask read for this reply:\n${input.evidence.length ? input.evidence.join('\n---\n') : '(none)'}`,
     `The reply to check:\n${input.reply}`,
   ].join('\n\n')

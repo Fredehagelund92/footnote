@@ -1,6 +1,7 @@
 import { chatTurnOf, type Answer, type AskInput } from '@/model/ask'
 import { asksAgain } from '@domain/ask-again'
 import { fitChat } from '@domain/ask-chat'
+import { personInstead, personSaid, refusalOffers } from '@domain/say'
 import { JUDGE_MARK } from '../ask-eval/run.ts'
 import type { Answerer, CaseRun, Reader, Reply } from '../ask-eval/types.ts'
 import type { Verdicts } from '../ask-eval/judge.ts'
@@ -46,6 +47,18 @@ export function evidenceOfReads(reads: readonly MadeRead[]): string[] {
   )
 }
 
+/**
+ * A turn Ask declined, as the person reads it (FR-719.6): code's fixed sentence, what Ask answers
+ * instead and the questions to press. The model only chose to decline: no word of it is the
+ * model's, so the judge does not read it.
+ */
+const DECLINED = [`${personSaid} ${personInstead}`, ...refusalOffers.map((o) => `- ${o}`)].join(
+  '\n',
+)
+
+/** Whether a model wrote any of a reply's words: not when the turn stopped or was declined. */
+const modelWrote = (text: string, stopped: boolean) => !stopped && text !== DECLINED
+
 /** An answer of Ask's loop as the person reads it: the words, the choices, the definitions, the footer. */
 export function replyOfLoop(a: Answer, read: string[]): Reply {
   const lines = [
@@ -69,8 +82,8 @@ export function replyOfLoop(a: Answer, read: string[]): Reply {
       ...read,
       ...(a.stopped ? [a.text] : []),
     ],
-    // A fixed sentence of a turn that stopped is code's; any other is the model's.
-    modelWords: !a.stopped,
+    // A fixed sentence of a turn that stopped or declined is code's; any other is the model's.
+    modelWords: modelWrote(lines.join('\n'), !!a.stopped),
   }
 }
 
@@ -150,7 +163,12 @@ export function replayed(
     for (const t of run.turns) {
       said.push(t.ask)
       const key = [askerOf(run.id), ...said].join('\n')
-      queues.set(key, [...(queues.get(key) ?? []), t.reply])
+      // A run recorded before a declined turn was known as code's still says a model wrote it.
+      const reply = {
+        ...t.reply,
+        modelWords: t.reply.modelWords && modelWrote(t.reply.text, false),
+      }
+      queues.set(key, [...(queues.get(key) ?? []), reply])
       const found = (rule: keyof Verdicts) =>
         (t.grade.breaches[rule] ?? [])
           .filter((b) => b.startsWith(JUDGE_MARK))
