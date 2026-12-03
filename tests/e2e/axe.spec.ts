@@ -379,13 +379,19 @@ for (const { name, width, height } of widths) {
         await expect(page.getByRole('link', { name: 'Open the context item' })).toBeVisible()
         expect(await violations(page)).toEqual([])
         await page.goto(withTheme('/inbox?card=sug-ines', theme))
-        await page.getByRole('button', { name: 'What changes' }).click()
-        await page.getByRole('button', { name: 'Why Ines Duarte suggested it' }).click()
-        await expect(page.getByRole('button', { name: 'What changes' })).toHaveAttribute(
-          'aria-expanded',
-          'true',
-        )
+        await page.getByRole('button', { name: /^All fields and the text/ }).click()
+        await page.getByRole('button', { name: /^What agents will say/ }).click()
+        await expect(
+          page.getByRole('button', { name: /^All fields and the text/ }),
+        ).toHaveAttribute('aria-expanded', 'true')
         expect(await violations(page)).toEqual([])
+        // An overlap's question in place, the details an agent wrote, and a withdrawal.
+        for (const id of ['sug-sofia-clash', 'sug-agent', 'sug-lars-retire']) {
+          await page.goto(withTheme(`/inbox?card=${id}`, theme))
+          await expect(page.getByRole('heading', { level: 2 }).last()).toBeVisible()
+          await expect(page.getByText(/As agents will read it|took it back/).first()).toBeVisible()
+          expect(await violations(page), id).toEqual([])
+        }
       })
 
       test('the Sort menu, open, sorted the other way', async ({ page }) => {

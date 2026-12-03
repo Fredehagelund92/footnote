@@ -1,4 +1,4 @@
-import { expect, go, onMockOnly, onServiceOnly, showEveryCard, test } from './go.ts'
+import { expect, go, onMockOnly, showEveryCard, test } from './go.ts'
 
 // J6: a read from a connected document arrives as a suggestion, and the owner publishes it.
 test('a suggestion from a document read is reviewed and published', async ({ page }) => {
@@ -7,13 +7,9 @@ test('a suggestion from a document read is reviewed and published', async ({ pag
   await showEveryCard(page)
   await expect(page.getByText(/From Google Drive, today, 06:00/)).toBeVisible()
   await page.getByRole('button', { name: /Orders in Germany include marketplace orders/ }).click()
-  // The button names the decision: on the service the read overlaps a live item, so it asks how they relate.
+  // The button names the decision: where a live item is about the same thing it asks how they relate.
   await page.getByRole('button', { name: /^(Review|Compare with what's published)$/ }).click()
   await expect(page.getByText(/Created by the read,\s*not by a person/)).toBeVisible()
-  await onServiceOnly('clash check, which finds a live item on Orders in Germany', () =>
-    // It shares no words with the suggestion, so the overlap folds into one line, already answered.
-    expect(page.getByText('Marked unrelated')).toBeVisible(),
-  )
   await page.locator('#decision').getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(
     page.locator('[data-sonner-toast]').filter({ hasText: /^Published “Orders in Germany/ }),

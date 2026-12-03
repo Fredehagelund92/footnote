@@ -340,7 +340,7 @@ function hiddenLine(hidden: readonly FieldRow[], shown: number) {
  * changed row is tinted, its old value struck through and its new one underlined, and a row that
  * stays the same is quiet; the switch, on until the person turns it off and remembered for them,
  * leaves only the rows that change and names the ones it hides. A new item and an archive show
- * every field in the column of the side they have, the other column empty and nothing marked.
+ * every field in the one column of the side they have, nothing marked.
  */
 export function FieldsDiff({
   before,
@@ -368,8 +368,12 @@ export function FieldsDiff({
   const hides = both && only
   const shown = hides ? rows.filter((r) => r.changed || held(r)) : rows
   const hidden = hides ? rows.filter((r) => !r.changed && !held(r)) : []
-  // A new item and an archive keep both columns, the side they do not have left empty.
-  const sides = ['before', 'after'] as const
+  // A new item and an archive have one side: its column alone, never an empty one beside it.
+  const sides = both
+    ? (['before', 'after'] as const)
+    : after
+      ? (['after'] as const)
+      : (['before'] as const)
   return (
     <section aria-labelledby={`${id}-h`} className="overflow-hidden rounded-frame border">
       <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">

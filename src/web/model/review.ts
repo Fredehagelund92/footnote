@@ -1,5 +1,6 @@
 import type { NotTold } from '@contract/answer'
 import type { AnswerState } from './ask'
+import type { Kind } from './items'
 import type { Validity } from './validity'
 import type { SavedResult } from './saved-questions'
 
@@ -171,8 +172,14 @@ export type Block =
       span?: { from: number; was: number; now: number; month: string }
     }
 
-/** What agents say: the answer line and the words, and what it did not tell, and why. */
-export type Answer = { state: AnswerState; text: string; notTold?: NotTold }
+/** An item agents get in an answer, by its id: its title and kind. */
+export type AnswerItem = { id: string; title: string; kind: Kind }
+
+/**
+ * What agents say: the answer line and the words, what it did not tell, and why, and the items
+ * they get, when the answer says which (the service always does).
+ */
+export type Answer = { state: AnswerState; text: string; notTold?: NotTold; items?: AnswerItem[] }
 
 /**
  * One side of a suggestion's fields, as the Fields table compares them: the version agents get
@@ -195,6 +202,8 @@ export type FieldSide = {
 export type Review = {
   /** The Inbox card this review is for. */
   id: string
+  /** The context item it adds, changes or archives, when it has one yet. */
+  itemId?: string
   title: string
   from: string
   /** Set when an agent sent it, with the person's OK: the agent's name (FR-420). */
@@ -305,6 +314,20 @@ export const claimsToCheck = (r: Pick<Review, 'claims'>) =>
 /** The overlap with live context as a sentence: "About the same thing as 2 published items". */
 export const clashWords = (n: number) =>
   `About the same thing as ${n === 1 ? '1 published item' : `${n} published items`}`
+
+/**
+ * The other items agents get beside it, which are not about the same thing: "2 more items apply
+ * to Orders in Norway". Try it's question is the topic on the service; a question in words is
+ * named as this question.
+ */
+export function moreItemsWords(n: number, question: string) {
+  const topic = topicOf(question) ?? 'this question'
+  return n === 1 ? `1 more item applies to ${topic}` : `${n} more items apply to ${topic}`
+}
+
+/** Try it's question as a topic, "Orders in Spain", as the service says it; none for a question in words. */
+export const topicOf = (question: string) =>
+  !question || question.trimEnd().endsWith('?') ? undefined : question
 
 /** What needs care, in a few words, for the quick view and the Inbox row: "2 details to compare with the source". */
 export function careLine(r: Review) {

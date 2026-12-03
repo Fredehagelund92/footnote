@@ -119,7 +119,7 @@ import {
   type InboxCard,
   type Waiting,
 } from '@/model/inbox'
-import { follows, paneState, primaryLabel } from '@/model/inbox-pane'
+import { closesInPane, follows, paneState, primaryLabel } from '@/model/inbox-pane'
 import { integrationHref, lookOf } from '@/model/integrations'
 import type { DomainId, Fact } from '@/model/items'
 import {
@@ -711,12 +711,21 @@ function InboxPanel({
  * A card's actions. What changes context goes through the send state: offline it waits, and with
  * ?state=failed the first try fails and says so, with Try again. Opening the review just navigates.
  */
-function useActions(card: InboxCard) {
+function useActions(card: InboxCard, review?: Review) {
   const me = useMe()
   const online = useOnline()
   const decide = React.useContext(Decide)
+  const write = useWrite()
   const run = (d: Decision) => decide(card, d)
   const primary = () => {
+    // A suggestion to archive its sender took back closes here: nothing changes for agents.
+    if (closesInPane(review))
+      return run({
+        outcome: 'Closed',
+        message: `Closed “${review!.title}”`,
+        description: 'Nothing changes: the context item stays live.',
+        send: () => write('closeReview', { id: review!.id }),
+      })
     switch (card.type) {
       case 'suggestion':
         return openFromList(`/inbox/${card.id}/review`)
@@ -788,7 +797,6 @@ function useActions(card: InboxCard) {
   }
   // Ask someone who knows: the link is made, then copied as the service answers. Footnote sends
   // nothing; the owner pastes it where the company talks.
-  const write = useWrite()
   secondary[ASK_SOMEONE] = () => {
     const link = new Promise<string>((resolve, reject) => {
       write('copyQuestionLink', { card: card.id }, ({ id }) =>
@@ -803,7 +811,8 @@ function useActions(card: InboxCard) {
     )
   }
   // Only what writes needs the connection; Review and Edit only open a page.
-  const writes = card.type === 'check' || (card.type === 'flag' && !card.factId)
+  const writes =
+    card.type === 'check' || (card.type === 'flag' && !card.factId) || closesInPane(review)
   return { primary, secondary, online, writes }
 }
 
@@ -835,8 +844,17 @@ const runParts = {
 }
 const askedParts = { PersonAvatar, LinkIcon, midSentence }
 
-/** A decision on a card: what it is called, what the toast says, and what it changes on the item. */
-type Decision = { outcome: string; message: string; description?: string; patch?: Partial<Fact> }
+/**
+ * A decision on a card: what it is called, what the toast says, and what it changes on the item.
+ * `send` writes it where a card's own decision is not the write, as closing a suggestion is.
+ */
+type Decision = {
+  outcome: string
+  message: string
+  description?: string
+  patch?: Partial<Fact>
+  send?: () => Promise<{ undo: UndoOffer }>
+}
 const Decide = React.createContext<(card: InboxCard, d: Decision) => void>(() => {})
 
 /**
@@ -873,7 +891,10 @@ function CardDetail({
   nav: PaneNav
   next: () => void
 }) {
-  const { primary, secondary, online, writes } = useActions(card)
+  const reviews = useReviews()
+  // A suggestion's pane is the quick view: what changes, and the decision that opens the full screen.
+  const review = reviews.find((r) => r.id === card.id)
+  const { primary, secondary, online, writes } = useActions(card, review)
   const me = useMe()
   const isMobile = useIsMobile()
   const admins = useAdminsSaid()
@@ -883,7 +904,6 @@ function CardDetail({
   // Opening a card in the quick view is reading it: its unread dot goes.
   const write = useWrite()
   const facts = useFacts()
-  const reviews = useReviews()
   React.useEffect(() => {
     void write('markOpened', { ids: [card.id] })
     // Once per card opened.
@@ -893,8 +913,6 @@ function CardDetail({
   const fact = card.factId ? facts.find((f) => f.id === card.factId) : undefined
   const s = card.suggestion
   const changed = s?.changes.filter((c) => c.before !== c.after) ?? []
-  // A suggestion's pane is the quick view: what changes, and the decision that opens the full screen.
-  const review = reviews.find((r) => r.id === card.id)
   const offline = !online && (writes || card.secondary.some((l) => l !== UPDATE_IT))
   const { next: beside, more } = splitSecondary(card.secondary)
 
@@ -969,7 +987,8 @@ function CardDetail({
         {review ? (
           <>
             {note && <MentionBlock note={note} href={`/inbox/${card.id}/review`} />}
-            <NewReply id={card.id} />
+            {/* A withdrawal leads the body with the same words: the reply is not said twice. */}
+            {!review.retire?.withdrawn && <NewReply id={card.id} />}
             <QuickReview
               r={review}
               asked={card.gap && <AskedAbout scope={card.gap.scope} times={card.gap.times} />}
@@ -1027,7 +1046,8 @@ function CardDetail({
                 <ItemFold
                   fact={fact}
                   link={primaryLabel(card, review) !== 'Open the context item'}
-                  defaultOpen={card.type === 'check'}
+                  // A recheck and a report are about the item's words: they show at once.
+                  defaultOpen={card.type === 'check' || card.type === 'flag'}
                 />
               )}
             </div>
@@ -1726,11 +1746,13 @@ export function InboxPage() {
       React.startTransition(async () => {
         addDecided({ card: card.id, outcome: d.outcome })
         try {
-          const decided = await write('decideCard', {
-            card: card.id,
-            outcome: d.outcome,
-            patch: d.patch,
-          })
+          const decided = d.send
+            ? await d.send()
+            : await write('decideCard', {
+                card: card.id,
+                outcome: d.outcome,
+                patch: d.patch,
+              })
           saved = decided.undo
           // Undo was pressed while it was being saved: it is taken back as soon as it is in.
           if (undone) {

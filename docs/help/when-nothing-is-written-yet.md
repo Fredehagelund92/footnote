@@ -4,7 +4,7 @@ line: The Inbox card a question with no answer raises, and how to write the cont
 group: Inbox
 order: 4
 minutes: 6
-reviewed: 2026-11-30
+reviewed: 2026-12-03
 open:
   label: Open the Inbox
   href: /inbox
@@ -14,7 +14,7 @@ When agents keep asking about something and find nothing written down, the answe
 
 An agent that may send suggestions also asks the person, once for a topic, whether they know what happened, and only with their yes sends their words to the owners as a suggestion.
 
-![A card in the Inbox under Nothing written yet: Orders in Spain, October 2026, in Sales. Agents asked about it 9 times this week. Side by side, Agents say today shows Not found, and After you publish shows Checked with the draft's words. At the foot are Not something we write down and Check the first version.](../images/docs/inbox-nothing-written-light.webp)
+![A card in the Inbox under Nothing written yet: Orders in Spain, October 2026, in Sales. Agents asked about it 9 times this week. Below, the draft as agents would read it, in a dashed frame that says nobody has checked it, with what it applies to, when, its source and what not to conclude. At the foot are Not something we write down and Check the first version.](../images/docs/inbox-nothing-written-light.webp)
 
 ## What raises a card
 
@@ -31,7 +31,7 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 - How many times agents found nothing for it this week. Under 5, it says fewer than 5 times, so a count never gives a person away.
 - Whether people asked about it in Ask too.
 - How often agents found nothing since the first time, and the last day they did. A bar for each of the last 8 weeks shows whether they still ask. A dashed bar is fewer than 5.
-- A draft, if someone already wrote context for it: Agents say today beside After you publish shows what changes once it is published.
+- A draft, if someone already wrote context for it: the draft as agents would read it, the details to compare with its source, and, folded, What agents will say once it is published.
 
 ## Answer it
 

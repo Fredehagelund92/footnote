@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { changeWords, diffStats, hunks, isBreak, lineDiff, wordDiff } from '@/lib/line-diff'
+import {
+  changeWords,
+  diffStats,
+  hunks,
+  inPlace,
+  isBreak,
+  lineDiff,
+  wordDiff,
+} from '@/lib/line-diff'
 import { reviewFor } from '@/api/mock/data/review'
 
 const changed = (words: { text: string; changed: boolean }[] | undefined) =>
@@ -226,6 +234,37 @@ describe('the hunks of the Text diff', () => {
         expect(rows.filter((r) => r.t !== '-').map((r) => r.line)).toEqual(
           b.length && b.join('\n') ? b.join('\n').split('\n') : [],
         )
+      }),
+    )
+  })
+})
+
+describe('a text with its change in place, as the Inbox pane marks it', () => {
+  it('puts what went just before what came, and the unchanged words once', () => {
+    const runs = inPlace(
+      'Leaves out the 312 accounts our teams use.',
+      'Leaves out the 340 accounts our teams use. The 28 of the returns team too.',
+    )
+    expect(runs.filter((r) => r.t !== 'same').map((r) => [r.t, r.text.trim()])).toEqual([
+      ['del', '312'],
+      ['add', '340'],
+      ['add', 'The 28 of the returns team too.'],
+    ])
+  })
+
+  it('reads as the text after once the struck words are left out, and before once the new ones are', () => {
+    // The spaces are the new text's: the text before reads with its words, spaces aside.
+    const words = (s: string) => s.split(/\s+/).join('')
+    fc.assert(
+      fc.property(fc.string(), fc.string(), (before, after) => {
+        const runs = inPlace(before, after)
+        const read = (leave: 'del' | 'add') =>
+          runs
+            .filter((r) => r.t !== leave)
+            .map((r) => r.text)
+            .join('')
+        expect(read('del')).toBe(after)
+        expect(words(read('add'))).toBe(words(before))
       }),
     )
   })

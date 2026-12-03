@@ -132,7 +132,8 @@ test('Preview shows the item, and the clash gate stays in both views', async ({ 
   await expect(gate.first()).toBeVisible()
   const relations = await gate.count()
   expect(relations).toBeGreaterThan(0)
-  await expect(page.getByText('Marked unrelated')).toBeVisible()
+  // Each item about the same thing has its own answer, Unrelated until the owner changes it.
+  await expect(gate.filter({ hasText: 'Unrelated' })).toHaveCount(relations)
   await expect(decide.getByRole('button', { name: 'Publish', exact: true })).toBeEnabled()
 
   const preview = page.getByRole('button', { name: 'Show the preview' })

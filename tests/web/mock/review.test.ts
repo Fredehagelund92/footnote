@@ -39,23 +39,28 @@ describe('the Ready line', () => {
     expect(readyOf(checked)).toMatchObject({ ok: true, title: 'Ready' })
     expect(careLine(agent)).toBe('2 details to compare with the source')
     expect(needsCare(agent)).toBe(true)
-    expect(careLine(r('sug-sofia-clash'))).toBe('About the same thing as 3 published items')
+    expect(careLine(r('sug-sofia-clash'))).toBe('About the same thing as 2 published items')
     expect(careLine(r('sug-ines'))).toBeUndefined()
   })
 
   it('waits for an answer for each live item a suggestion overlaps', () => {
     const clash = r('sug-sofia-clash')
-    const [stop, card, credit] = clash.clash!.items.map((c) => c.factId)
-    expect(clash.clash!.items).toHaveLength(3)
+    // Only the items about the same thing (src/domain/same-thing.ts): the stop of online sales to
+    // Norway applies to Orders in Norway too, but shares nothing else with it.
+    const [card, credit] = clash.clash!.items.map((c) => c.factId)
+    expect(clash.clash!.items.map((c) => c.title)).toEqual([
+      'Norway orders are card and cash payments only',
+      'Norway orders count store credit',
+    ])
     expect(readiness(clash)).toMatchObject({
       ok: false,
-      text: 'It is about the same thing as 3 published items. Unless you choose, they stay as they are.',
+      text: 'It is about the same thing as 2 published items. Unless you choose, they stay as they are.',
     })
-    // Two answers are not three: one answer never stands for another item.
-    expect(clashOutcome(clash, { [stop!]: 'unrelated', [credit!]: 'replaces' })).toBeNull()
-    const answers = { [stop!]: 'unrelated', [card!]: 'disagree', [credit!]: 'replaces' } as const
+    // One answer is not two: one answer never stands for another item.
+    expect(clashOutcome(clash, { [credit!]: 'replaces' })).toBeNull()
+    const answers = { [card!]: 'disagree', [credit!]: 'replaces' } as const
     expect(clashOutcome(clash, answers)).toBe(
-      'When you publish, 1 live item is archived and 2 stay. Where you said they disagree, agents say context disagrees.',
+      'When you publish, 1 live item is archived and 1 stays. Where you said they disagree, agents say context disagrees.',
     )
     // The owner's answers settle the clash here; it reads as the domain reads an answered one.
     const settled = readiness(clash, { hint: clashOutcome(clash, answers)! })
@@ -67,16 +72,16 @@ describe('the Ready line', () => {
     expect(publishedWords(clash, answers)).toBe(
       'Archived: Norway orders count store credit. Where you said they disagree, both stay live and agents say so.',
     )
-    expect(
-      publishedWords(clash, { [stop!]: 'unrelated', [card!]: 'unrelated', [credit!]: 'unrelated' }),
-    ).toBe('Agents get it from the next question.')
+    expect(publishedWords(clash, { [card!]: 'unrelated', [credit!]: 'unrelated' })).toBe(
+      'Agents get it from the next question.',
+    )
   })
 
   it('what may be done follows the same domain rules, with the owner’s answers so far', () => {
     const clash = r('sug-sofia-clash')
     const ids = clash.clash!.items.map((c) => c.factId)
     expect(actionsOf(clash, {}).blockedBy).toEqual({ publish: 'clash' })
-    expect(actionsOf(clash, { [ids[0]!]: 'unrelated', [ids[1]!]: 'unrelated' }).blockedBy).toEqual({
+    expect(actionsOf(clash, { [ids[0]!]: 'unrelated' }).blockedBy).toEqual({
       publish: 'clash',
     })
     expect(

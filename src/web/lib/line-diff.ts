@@ -36,6 +36,67 @@ export function wordDiff(before: string, after: string): [Word[], Word[]] {
     : [[{ text: before, changed: true }], [{ text: after, changed: true }]]
 }
 
+/** A run of one text read with its change in place: kept, gone (struck) or come (underlined). */
+export type InPlace = { text: string; t: 'same' | 'del' | 'add' }
+
+/**
+ * One text with its change marked in place, as a reader of the new one meets it: each removed run
+ * just before what came in its place, the unchanged words once, with the new text's spaces. The
+ * two sides meet on their unchanged words; spaces are not paired, so a removed run keeps only the
+ * spaces inside it. Runs of one kind are joined.
+ */
+export function inPlace(before: string, after: string): InPlace[] {
+  const [gone, come] = wordDiff(before, after)
+  const out: InPlace[] = []
+  const push = (text: string, t: InPlace['t']) => {
+    if (!text) return
+    const last = out.at(-1)
+    if (last?.t === t) last.text += text
+    else out.push({ text, t })
+  }
+  // The old text's cursor: the word and the offset in it. Its unchanged words may be merged
+  // differently than the new text's (and differ in spaces), so the two meet on their non-space
+  // characters, each removed word coming out just before the next character that stays.
+  let i = 0
+  let off = 0
+  const settle = () => {
+    let gap = ''
+    for (let g = gone[i]; g; g = gone[i]) {
+      if (g.changed) {
+        if (out.at(-1)?.t === 'del') push(gap, 'del')
+        push(g.text, 'del')
+        gap = ''
+      } else {
+        const rest = g.text.slice(off)
+        const lead = rest.length - rest.trimStart().length
+        if (lead < rest.length) {
+          off += lead
+          return
+        }
+        gap += rest
+      }
+      i++
+      off = 0
+    }
+  }
+  for (const w of come) {
+    if (w.changed) {
+      settle()
+      push(w.text, 'add')
+      continue
+    }
+    for (const c of w.text) {
+      if (c.trim()) {
+        settle()
+        off++
+      }
+      push(c, 'same')
+    }
+  }
+  settle()
+  return out
+}
+
 export function lineDiff(before: string, after: string): Row[] {
   const rows: Row[] = sourceDiff(before, after, tokens)
   let a = 0

@@ -3,26 +3,29 @@ title: Review a suggestion
 line: The quick view, the review, Try it, and publishing, returning or closing.
 group: Inbox
 order: 2
-minutes: 7
-reviewed: 2026-11-30
+minutes: 8
+reviewed: 2026-12-03
 open:
   label: Open the Inbox
   href: /inbox
 ---
 
-A [suggestion](what-it-is.md#suggestion) waits in its [owner](what-it-is.md#owner)'s Inbox. The quick view says what changes; the review is where you decide.
+A [suggestion](what-it-is.md#suggestion) waits in its [owner](what-it-is.md#owner)'s Inbox. The quick view shows the suggestion itself; the review is where you decide.
 
 ## The quick view
 
-Select a suggestion in the Inbox to see, side by side, what agents say today and what they will say after you publish. It also shows who sent it, and anything that needs care, such as details to compare with the source.
+Select a suggestion in the Inbox to see it as agents will read it: its text, what it applies to, when, what not to conclude, and its source with the sentence copied from it. Its sender's reason comes first, in their words, under their name.
 
-![The Inbox with a suggestion open beside the list: Units sold excludes test accounts, sent by Ines Duarte from a chat. For the question How many test accounts does units sold leave out in Norway?, Agents say today and After you publish are side by side, both Checked, with the changed words underlined. Review is at the foot.](../images/docs/inbox-light.webp)
+![The Inbox with a suggestion open beside the list: Units sold excludes test accounts, sent by Ines Duarte, with the reason Ines gave quoted under the name. Below it, the item as agents will read it, with 312 struck through and 340 underlined, and the fields it leaves alone in one line. Review is at the foot.](../images/docs/inbox-light.webp)
 
-- A suggestion that clashes with live context shows what agents would hear if you publish it as it is.
-- A suggestion to archive shows what they will say after you archive.
+- A change marks what it changes in place: the words that go struck through, the new ones underlined. What it leaves alone is said in one line, such as Unchanged: applies to Units sold, Norway.
+- A suggestion to archive shows the item agents would stop getting.
+- Details an agent or a draft wrote that the source doesn't plainly say are listed, each beside what the source says, with the source. Nothing here reads as checked before you compare it.
+- A suggestion about the same thing as a published item says so, names that item beside it, and asks how the two relate: it replaces it, they disagree, or they are about different things. Your answer goes with it to the review. Items that only apply to the same metric and place aren't flagged: they are listed as more items that apply.
 - A suggestion that adds a value its writer typed in Applies to says so, such as New value: Norway (Market). Publishing it publishes the value too.
+- A suggestion to archive that its sender took back in the comments shows their words, and Close the suggestion closes it right there. Nothing changes for agents.
 
-What changes and the sender's note are folded below. Open them when you want them.
+Folded below are What agents will say, the items agents get once you decide, with a new one marked and an archived one struck through, and All fields and the text, as the review compares them.
 
 The button at the foot opens the full screen and says what you decide there:
 

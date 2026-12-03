@@ -387,11 +387,14 @@ describe('publishing without review', () => {
     expect(guide.policy).toMatchObject({ published: false, waits_because: 'it is not low risk' })
     const event = await suggest(app.token, suggestion({ kind: 'event' }))
     expect(event.policy).toMatchObject({ published: false, waits_because: 'it is not low risk' })
-    // A clash with a live item: once one rule about Orders is live, the next one clashes with it,
-    // and an owner says how they relate.
+    // A clash with a live item: once one rule about closing the books is live, the next one about
+    // closing them clashes with it, and an owner says how they relate.
     const first = await suggest(app.token)
     expect(first.status).toBe('published')
-    const clash = await suggest(app.token, suggestion({ title: 'Orders exclude gift cards' }))
+    const clash = await suggest(
+      app.token,
+      suggestion({ title: 'Finance closes the books two days late in December' }),
+    )
     expect(clash.policy).toMatchObject({
       published: false,
       waits_because: 'it clashes with live context',

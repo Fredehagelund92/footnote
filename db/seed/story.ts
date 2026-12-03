@@ -80,6 +80,8 @@ function salesDraft(d: {
   metrics: string[]
   markets: string[]
   from: string
+  /** The first day it no longer applies, as stored; none while it still does. */
+  until?: string
   source: string
   quote: string
   notToConclude: string
@@ -97,7 +99,7 @@ function salesDraft(d: {
       dimensions: [],
       dimensionValues: d.markets.map(market),
     },
-    validity: { start: d.from, end: null },
+    validity: { start: d.from, end: d.until ?? null },
     reviewDate: '2027-03-01',
     evidence: [{ url: d.source, quote: d.quote, date: '2026-10-05' }],
     notToConclude: d.notToConclude,
@@ -365,7 +367,9 @@ async function tellStory(
         'Card payments in Spain failed for most customers from 14 to 16 October 2026 while the payment provider moved to a new data centre. Orders in Spain for those three days are low.',
       metrics: ['orders'],
       markets: ['spain'],
+      // Its last day is 16 October, as its title says.
       from: '2026-10-14',
+      until: '2026-10-17',
       source: 'https://status.example/payments/spain/2026-10-14',
       quote:
         'Card authorisations in Spain were declined from 14 October 09:00 to 16 October 18:00 during the data centre move.',

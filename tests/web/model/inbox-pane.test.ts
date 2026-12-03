@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { cards } from '@/api/mock/data/inbox'
 import { reviewFor, reviews } from '@/api/mock/data/review'
 import {
-  ANSWER_SIDES,
+  agentItems,
+  agentItemsWords,
   askedHistoryWords,
-  answersOf,
+  closesInPane,
   follows,
   paneState,
   primaryLabel,
@@ -13,8 +14,8 @@ import {
 import type { Review } from '@/model/review'
 
 // What the Inbox pane says before anyone opens the review, for every kind of card in the demo:
-// the state on its chip, the name of its one button, the words beside that button, and what
-// agents answer today and after the decision.
+// the state on its chip, the name of its one button, the words beside that button, and which
+// items agents get today and after the decision.
 
 const card = (id: string) => cards.find((c) => c.id === id)!
 const r = (id: string) => reviewFor(id)!
@@ -68,13 +69,14 @@ describe('the one button', () => {
 
 describe('the words beside the button', () => {
   it('say what follows from it', () => {
-    expect(pane('sug-ines').follows).toBe('12 questions a week would get the new answer')
+    expect(pane('sug-ines').follows).toBe('12 questions a week would get the new words')
+    expect(pane('drive-marketplace').follows).toBe('6 questions a week would get the new answer')
     expect(pane('sug-sofia-clash').follows).toBe('Unless you choose, nothing published changes')
     expect(pane('gap-spain').follows).toBe('Compare the 2 details with the source, then publish')
     expect(pane('sug-agent').follows).toMatch(
       /^Compare the \d+ details with the source, then publish$/,
     )
-    expect(pane('sug-lars-retire').follows).toBe('Lars Dahl took it back in the comments')
+    expect(pane('sug-lars-retire').follows).toBe('Nothing changes for agents')
     expect(pane('sug-ines-format').follows).toBe('Agents keep the same answer')
     expect(pane('gap-germany').follows).toBe('The editor opens on Orders, Germany')
     expect(pane('check-returns').follows).toBe('It counts as checked today, by you')
@@ -87,9 +89,18 @@ describe('the words beside the button', () => {
       expect(reviewFollows(none), x.id).not.toMatch(/\b0\b/)
     }
     const once: Review = { ...r('sug-ines'), tryIt: { ...r('sug-ines').tryIt, reach: 1 } }
-    expect(reviewFollows(once)).toBe('1 question a week would get the new answer')
+    expect(reviewFollows(once)).toBe('1 question a week would get the new words')
     const none: Review = { ...r('sug-ines'), tryIt: { ...r('sug-ines').tryIt, reach: 0 } }
-    expect(reviewFollows(none)).toBe('Agents would get the new answer')
+    expect(reviewFollows(none)).toBe('Agents would get the new words')
+  })
+
+  it('say a change gives agents new words, even where the answer line stays the same', () => {
+    // The service's line counts the items that apply, which a change leaves as it is.
+    const ines = r('sug-ines')
+    const counted = { state: 'grounded' as const, text: '6 context items apply to Units sold.' }
+    expect(
+      reviewFollows({ ...ines, tryIt: { ...ines.tryIt, before: counted, after: counted } }),
+    ).toBe('12 questions a week would get the new words')
   })
 
   it('are short enough to read beside a button', () => {
@@ -105,38 +116,62 @@ describe('the words beside the button', () => {
   })
 })
 
-describe('what agents answer today and after the decision', () => {
-  it("comes from the review's Try it, for every suggestion and every drafted Nothing written yet card", () => {
+describe('what agents will say, item by item', () => {
+  it("lists the items of the review's Try it, for every suggestion and every drafted Nothing written yet card", () => {
     for (const c of cards.filter((c) => reviewFor(c.id))) {
-      const a = answersOf(reviewFor(c.id))!
+      const a = agentItems(reviewFor(c.id))!
       expect(a, c.id).toBeDefined()
-      expect(a.today, c.id).toEqual(r(c.id).tryIt.before)
-      expect(a.after, c.id).toEqual(r(c.id).tryIt.after)
+      expect(a.after, c.id).toBe(r(c.id).tryIt.after.items!.length)
     }
   })
 
-  it('labels the after side by the decision', () => {
-    expect(answersOf(r('sug-ines'))!.afterLabel).toBe(ANSWER_SIDES.after)
-    expect(answersOf(r('sug-sofia-clash'))).toMatchObject({
-      afterLabel: 'If you publish as it is',
-      after: { state: 'conflict' },
+  it('marks the new item, the one with new words and the archived one, changed ones first', () => {
+    const fresh = agentItems(r('sug-sofia-clash'))!
+    expect(fresh.items[0]).toMatchObject({
+      title: 'Norway orders leave out store credit from 1 November 2026',
+      change: 'new',
     })
-    expect(answersOf(r('sug-lars-retire'))).toMatchObject({
-      afterLabel: 'After you archive',
-      after: { state: 'missing' },
-    })
+    expect(fresh.items.slice(1).every((i) => !i.change)).toBe(true)
+    expect(agentItems(r('sug-ines'))!.items).toEqual([
+      expect.objectContaining({ title: 'Units sold excludes test accounts', change: 'reworded' }),
+    ])
+    expect(agentItems(r('drive-marketplace'))).toMatchObject({ today: 0, after: 1 })
   })
 
-  it("takes a Nothing written yet card's after answer from its draft", () => {
-    const a = answersOf(r('gap-spain'))!
-    expect(a.today.state).toBe('missing')
-    expect(a.after.state).toBe('grounded')
-    expect(a.after.text).toContain('Card payments failed')
+  it('says the answer line only when the decision changes it to a warning, never Checked', () => {
+    expect(agentItems(r('sug-sofia-clash'))!.state).toBe('conflict')
+    // A draft nobody compared with its source is not vouched for.
+    expect(agentItems(r('gap-spain'))!.state).toBeUndefined()
+    expect(agentItems(r('sug-agent'))!.state).toBeUndefined()
+    expect(agentItems(r('sug-ines'))!.state).toBeUndefined()
   })
 
-  it('says when both sides are the same', () => {
-    expect(answersOf(r('sug-ines-format'))!.same).toBe(true)
-    expect(answersOf(r('sug-ines'))!.same).toBe(false)
+  it('says in a few words what changes, by the topic when Try it has one', () => {
+    expect(agentItemsWords(agentItems(r('sug-ines'))!)).toBe(
+      'The same 1 item, this one with new words',
+    )
+    expect(agentItemsWords(agentItems(r('drive-marketplace'))!)).toBe('1 item instead of none')
+    const topic = (x: Review): Review => ({
+      ...x,
+      tryIt: { ...x.tryIt, question: 'Orders in Spain' },
+    })
+    expect(agentItemsWords(agentItems(topic(r('sug-sofia-clash')))!)).toBe(
+      'Orders in Spain: 4 items instead of 3',
+    )
+    const gone = r('sug-lars-retire')
+    expect(
+      agentItemsWords(
+        agentItems({
+          ...topic(gone),
+          retire: { ...gone.retire!, withdrawn: undefined },
+          tryIt: {
+            ...topic(gone).tryIt,
+            before: { ...gone.tryIt.before, items: [{ id: 'a', title: 'A', kind: 'note' }] },
+            after: { ...gone.tryIt.after, items: [] },
+          },
+        })!,
+      ),
+    ).toBe('Orders in Spain: nothing instead of 1 item')
   })
 
   it('is left out where there is no pair: alerts, check dates, reports, saved questions', () => {
@@ -148,7 +183,27 @@ describe('what agents answer today and after the decision', () => {
       'look-sales',
       'gap-germany',
     ])
-      expect(answersOf(reviewFor(id)), id).toBeUndefined()
+      expect(agentItems(reviewFor(id)), id).toBeUndefined()
+  })
+})
+
+describe('a suggestion to archive its sender took back', () => {
+  it('says so on its chip, and closes in the pane', () => {
+    expect(pane('sug-lars-retire')).toEqual({
+      state: { label: 'Withdrawn', icon: 'withdrawn', tone: 'neutral' },
+      primary: 'Close the suggestion',
+      follows: 'Nothing changes for agents',
+    })
+    expect(closesInPane(r('sug-lars-retire'))).toBe(true)
+    // Written against an earlier version, it is closed with a reason, on the review.
+    expect(closesInPane({ ...r('sug-lars-retire'), stale: true })).toBe(false)
+  })
+
+  it('says what archiving does, never that agents get a new answer', () => {
+    const lars = r('sug-lars-retire')
+    expect(reviewFollows({ ...lars, retire: { ...lars.retire!, withdrawn: undefined } })).toBe(
+      'Agents stop getting it once you archive it',
+    )
   })
 })
 
@@ -181,9 +236,15 @@ describe('how often agents asked, on a Nothing written yet card', () => {
 
   it('hides a small total, and says nothing where agents never found nothing', () => {
     const quiet = card('gap-germany').gap!.history
-    expect(askedHistoryWords({ ...quiet, total: null })!.lead).toBe(
-      'Agents found nothing fewer than 5 times since 20 Oct 2026.',
-    )
+    // Under the minimum, as a floor, in the order people ask it; asked on one day, said once.
+    expect(askedHistoryWords({ ...quiet, total: null })).toMatchObject({
+      lead: 'Agents asked fewer than 5 times since 20 Oct 2026, and found nothing.',
+      last: 'The last time was 22 Oct 2026.',
+    })
+    expect(askedHistoryWords({ ...quiet, total: null, last: quiet.first })).toMatchObject({
+      lead: 'Agents asked fewer than 5 times, on 20 Oct 2026, and found nothing.',
+      last: undefined,
+    })
     expect(askedHistoryWords({ ...quiet, total: 0 })).toBeUndefined()
   })
 })

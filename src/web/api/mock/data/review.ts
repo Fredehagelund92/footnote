@@ -1,6 +1,7 @@
 import type { NotTold } from '@contract/answer'
-import { kindLabel, type Fact } from '@/model/items'
-import type { FieldSide, Review } from '@/model/review'
+import { aboutTheSameThing } from '@domain/same-thing'
+import { kindLabel, kindOfLabel, type Fact } from '@/model/items'
+import { marks, type AnswerItem, type FieldSide, type Review } from '@/model/review'
 import { spainDraft } from './drafts'
 import { LARS_REPLY } from './comments'
 import { DEMO_CONTEXT, demoTool } from './integrations'
@@ -788,17 +789,83 @@ const sides: Record<string, (r: Fixture) => Review['fields']> = {
   }),
 }
 
-export const reviews: Review[] = fixtures.map((r) => ({
-  ...r,
-  // The Ready line, from the same rules as the service's (../ready.ts).
-  ready: readyOf(r),
+/** The live items of the demo world that a question about all of these names gets. */
+const answeredBy = (names: readonly string[], not: string): AnswerItem[] =>
+  names.length
+    ? facts
+        .filter(
+          (f) => f.status === 'Live' && f.id !== not && names.every((n) => f.where.includes(n)),
+        )
+        .map(({ id, title, kind }) => ({ id, title, kind }))
+    : []
+
+const kindOf = (label: string) => kindOfLabel(label) ?? 'note'
+const plain = (text: string) =>
+  marks(text)
+    .map((x) => x.text)
+    .join('')
+
+/**
+ * What each side of Try it gets, as the service lists it: the item itself where it is live or
+ * suggested, and the demo world's other items for the same names. A side that finds nothing has
+ * none. And the clash as the service finds it: only the live items about the same thing
+ * (src/domain/same-thing.ts), never one that only applies to the same names.
+ */
+function answered(r: Fixture, fields: Review['fields']): Fixture {
+  const side = fields.after ?? fields.before
+  const own: AnswerItem = {
+    id:
+      r.retire?.factId ??
+      (r.mode === 'edit' ? facts.find((f) => f.title === r.title)?.id : undefined) ??
+      `new:${r.id}`,
+    title: side?.title ?? r.title,
+    kind: kindOf(side?.kind ?? ''),
+  }
+  // A question that finds nothing today is about days no other item covers: none of them comes in.
+  const others = r.tryIt.before.state === 'missing' ? [] : answeredBy(side?.scope ?? [], own.id)
+  const items = (a: Review['tryIt']['before'], has: boolean) => ({
+    ...a,
+    items: a.state === 'missing' ? [] : [...(has ? [own] : []), ...others],
+  })
+  const topic = (side?.scope ?? []).join(' ')
+  const mine = `${r.title}\n${r.source.after.split('\n\n')[0] ?? ''}`
+  const clash = r.clash && {
+    ...r.clash,
+    items: r.clash.items.filter((c) =>
+      aboutTheSameThing(mine, `${c.title}\n${plain(c.theirs)}`, topic),
+    ),
+  }
+  const { clash: _, ...rest } = r
+  return {
+    ...rest,
+    itemId: own.id,
+    ...(clash?.items.length ? { clash } : {}),
+    tryIt: {
+      ...r.tryIt,
+      before: items(r.tryIt.before, r.mode !== 'new'),
+      after: items(r.tryIt.after, r.mode !== 'retire'),
+    },
+  }
+}
+
+export const reviews: Review[] = fixtures.map((fixture) => {
   // A change that leaves every field as it is: the live item on both sides.
-  fields: sides[r.id]?.(r) ?? { before: live(r.title), after: live(r.title) },
-  // The demo's versions, by name: what agents get now, and what the suggestion would make it.
-  versions: {
-    before: r.mode === 'new' ? null : `${r.id}@now`,
-    after: r.mode === 'retire' ? null : `${r.id}@suggested`,
-  },
-}))
+  const fields = sides[fixture.id]?.(fixture) ?? {
+    before: live(fixture.title),
+    after: live(fixture.title),
+  }
+  const r = answered(fixture, fields)
+  return {
+    ...r,
+    // The Ready line, from the same rules as the service's (../ready.ts).
+    ready: readyOf(r),
+    fields,
+    // The demo's versions, by name: what agents get now, and what the suggestion would make it.
+    versions: {
+      before: r.mode === 'new' ? null : `${r.id}@now`,
+      after: r.mode === 'retire' ? null : `${r.id}@suggested`,
+    },
+  }
+})
 
 export const reviewFor = (id: string | undefined) => reviews.find((r) => r.id === id)

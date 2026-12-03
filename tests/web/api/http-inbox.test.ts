@@ -839,6 +839,32 @@ const sheet = (patch: Partial<ReviewSheet> = {}, diff: Partial<Diff> = {}): Revi
 })
 
 describe('the review', () => {
+  it('keeps the items agents get on each side, and the item it is about', () => {
+    const item = {
+      id: 'itm_units01',
+      title: 'Units sold excludes test accounts',
+      kind: 'note' as const,
+    }
+    const other = {
+      id: 'itm_b',
+      title: 'Comparing Units sold between markets',
+      kind: 'guide' as const,
+    }
+    const r = reviewOf(
+      sheet({
+        tryIt: {
+          question: 'Units sold in Norway',
+          before: { state: 'grounded', say: '2 context items apply.', items: [item, other] },
+          after: { state: 'grounded', say: '2 context items apply.', items: [item, other] },
+        },
+      }),
+      'sug-1',
+    )
+    expect(r.itemId).toBe('itm_units01')
+    expect(r.tryIt.before.items).toEqual([item, other])
+    expect(r.tryIt.after.items).toEqual([item, other])
+  })
+
   it('says a stale suggestion is not sent out as it is, and what to do instead', () => {
     const r = reviewOf(
       sheet({ standing: 'stale', canPublish: false, whyNot: 'It was written earlier.' }),

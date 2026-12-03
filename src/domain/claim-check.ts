@@ -101,7 +101,8 @@ const numberPhrase = new RegExp(
   'giu',
 )
 
-const stopWords = new Set(
+/** Words that carry no claim of their own; the overlap check (same-thing.ts) leaves them out too. */
+export const stopWords = new Set(
   (
     'a an the of in on at to for from by with and or but is are was were be been being it its ' +
     'this that these those there here their they them as up down out into onto over than then so ' +

@@ -25,6 +25,7 @@ import {
   type ClashRelation,
 } from '../../../domain/readiness.ts'
 import { matchingProbes } from '../../../domain/review.ts'
+import { aboutTheSameThing } from '../../../domain/same-thing.ts'
 import { instructionWords } from '../../../domain/provenance.ts'
 import { peopleVoice } from '../../../domain/say.ts'
 import type { ResolvedScope } from '../../../domain/scope.ts'
@@ -86,6 +87,13 @@ const returnedReason = 'Returned with a note.'
 /** A version's stored text, the summary then the body, with its mention markup. */
 const markdownOf = (v: ItemVersion) =>
   docMarkdown({ summary: v.summaryMarkup ?? v.summary, body: v.bodyMarkup ?? v.body ?? null })
+
+/**
+ * What an item is about, for the overlap check (same-thing.ts): its title and its first paragraph,
+ * never the detail of its body, where a checklist names everything it may touch.
+ */
+const aboutOf = (v: { title: string; summary?: string }) =>
+  [v.title, v.summary].filter(Boolean).join('\n')
 
 export function createReviewPath(
   tx: Queryable,
@@ -284,11 +292,21 @@ export function createReviewPath(
       !!before &&
       [...before.version.replaces].sort().join() === [...after.version.replaces].sort().join()
     const wordsSame = !!diff && diff.counts.length === 0 && sameReplaces
+    // Of those, only an item about the same thing clashes (same-thing.ts, decided 3 December
+    // 2026): one that only applies to the same topic is another item agents get beside it.
+    const topic = scope ? topicWords(candidate, scope) : ''
     const clashes =
       scope && !wordsSame && only !== 'formatting' && only !== 'order' && only !== 'dates'
         ? answer(candidate as AnswerBundle, { scope }, { today: clock.today() })
-            .items.map((item) => item.id)
-            .filter((id) => !named.has(id))
+            .items.filter((item) => !named.has(item.id))
+            .filter((item) =>
+              aboutTheSameThing(
+                aboutOf(after.version),
+                aboutOf(candidate.items.find((i) => i.id === item.id) ?? item),
+                topic,
+              ),
+            )
+            .map((item) => item.id)
         : []
     const mode = before ? ('edit' as const) : ('new' as const)
     // A rescue (FR-814) changes an item agents get none of: it is written against what the Bin kept.
