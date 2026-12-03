@@ -53,7 +53,7 @@ const stateInk: Record<AnswerState, string> = {
 
 const Legend = React.lazy(() => loadList().then((m) => ({ default: m.Legend })))
 
-/** Under the lifted box: the three states an answer is most often in, taught once. */
+/** Under the box, wherever Ask is: the three states an answer is most often in. */
 export function StateLegend() {
   // A line of the legend's height while its code comes, so nothing moves under it.
   return (

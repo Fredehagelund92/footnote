@@ -46,6 +46,8 @@ export const docControls: DocControl[] = [
   { phrase: 'Disconnect', page: 'connect-an-agent', at: '/settings/agents', drawn: 'button' },
   { phrase: 'Ask', page: 'ask-a-question', at: '/inbox', drawn: 'link' },
   { phrase: 'Read as', page: 'ask-a-question', at: '/ask?example=grounded', drawn: 'text' },
+  // The working line carries its count after its words: "What Ask read · 2".
+  { phrase: 'What Ask read', page: 'ask-a-question', at: '/ask?example=grounded', drawn: 'text' },
   { phrase: 'Change', page: 'ask-a-question', at: '/ask?example=grounded', drawn: 'button' },
   { phrase: 'New chat', page: 'ask-a-question', at: '/ask', drawn: 'button' },
   { phrase: 'History', page: 'privacy', at: '/ask', drawn: 'button' },

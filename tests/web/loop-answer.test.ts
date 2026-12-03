@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { DefinitionCard, LoopTurn } from '@contract/answer'
 import type { Answer } from '@/model/ask'
+import type { Turn } from '@/model/ask-turn'
 import { dimensionHue } from '@domain/ask-nouns'
 import { answerLines } from '@domain/words'
 import examples from '@/api/mock/data/loop-examples.json'
@@ -189,7 +190,9 @@ describe("Ask's loop answer, state by state", () => {
       state: null,
     })
     const shown = text(el)
-    expect(shown.startsWith(`Stopped${sentence}`)).toBe(true)
+    // What it read, on the working line above, then the sentence.
+    expect(shown).toMatch(/^What Ask read · \d+Stopped/)
+    expect(shown).toContain(`Stopped${sentence}`)
     expect(shown).not.toMatch(/Not found|Checked|Partial/)
     expect(el.querySelector('[data-gap]')).toBeNull()
     expect(shown).not.toContain('Nothing it wrote was checked')
@@ -845,7 +848,7 @@ describe("Ask's loop answer, state by state", () => {
       },
       'What is orders?',
     )
-    expect(text(el)).toMatch(/^Definition/)
+    expect(text(el)).toMatch(/^What Ask read · 1Definition/)
     expect(text(el)).not.toMatch(/Checked|Partial|Not found/)
   })
 
@@ -1267,43 +1270,145 @@ describe('what an answer did not tell', () => {
 })
 
 describe('while the loop reads', () => {
-  it('shows each read as a step, the done ones with what they found and their chips, the current one moving', () => {
+  const billing = {
+    id: 'value:team/billing',
+    name: 'Billing',
+    of: { id: 'dimension:team', name: 'Team' },
+    type: null,
+  }
+  const lookedUp = {
+    runs: [
+      { t: 'text' as const, text: 'Looked up what applies to ' },
+      { t: 'noun' as const, id: 'value:team/billing' },
+      { t: 'text' as const, text: ': ' },
+      { t: 'count' as const, value: '2', of: null },
+      { t: 'text' as const, text: ' apply' },
+    ],
+    done: true,
+  }
+  const reading = { runs: [{ t: 'text' as const, text: 'Reading a context item…' }], done: false }
+  // Drawn again in the same root, as the chat draws a turn as its events come.
+  const draw = (turn: Turn) => {
+    if (!host?.isConnected) {
+      host = document.createElement('div')
+      document.body.append(host)
+      root = createRoot(host)
+    }
+    act(() => root!.render(React.createElement(LoopAnswerBody, { parts, turn })))
+    return host
+  }
+  /** The working line: its trigger, or the line itself before there is anything to open. */
+  const line = (el: Element) => el.querySelector('[aria-live]')!.firstElementChild!
+
+  it('is one line: the working mark, the read under way and how many are done, opening to the done ones', () => {
     motion(true)
     const { askedTurn } = turnModule
-    const turn = {
+    const turn: Turn = {
       ...askedTurn('t1', 'Tickets closed by billing?'),
-      reads: {
-        steps: [
-          {
-            runs: [
-              { t: 'text' as const, text: 'Looked up what applies to ' },
-              { t: 'noun' as const, id: 'value:team/billing' },
-              { t: 'text' as const, text: ': ' },
-              { t: 'count' as const, value: '2', of: null },
-              { t: 'text' as const, text: ' apply' },
-            ],
-            done: true,
-          },
-          { runs: [{ t: 'text' as const, text: 'Reading a context item…' }], done: false },
-        ],
-        nouns: [
-          {
-            id: 'value:team/billing',
-            name: 'Billing',
-            of: { id: 'dimension:team', name: 'Team' },
-            type: null,
-          },
-        ],
-      },
+      reads: { steps: [lookedUp, reading], nouns: [billing] },
     }
-    host = document.createElement('div')
-    document.body.append(host)
-    root = createRoot(host)
-    act(() => root!.render(React.createElement(LoopAnswerBody, { parts, turn })))
-    const steps = [...host.querySelectorAll('ol > li')].map(text)
-    expect(steps).toEqual(['Looked up what applies to Billing: 2 apply', 'Reading a context item…'])
-    expect(buttons(host, /^Billing, value$/)).toHaveLength(1)
-    expect(host.querySelector('[aria-busy="true"]')).not.toBeNull()
+    const el = draw(turn)
+    expect(text(line(el))).toBe('Reading a context item… · 1 done')
+    expect(line(el).querySelector('svg[data-working]')).not.toBeNull()
+    expect(line(el).querySelector('.shimmer')).not.toBeNull()
+    expect(el.querySelector('[aria-busy="true"]')).not.toBeNull()
+    // Closed, the reads that are done are behind it; open, each is a row with its chips.
+    expect(el.querySelector('ol')).toBeNull()
+    expect(line(el).getAttribute('aria-expanded')).toBe('false')
+    act(() => (line(el) as HTMLElement).click())
+    expect([...el.querySelectorAll('ol > li')].map(text)).toEqual([
+      'Looked up what applies to Billing: 2 apply',
+    ])
+    expect(buttons(el, /^Billing, value$/)).toHaveLength(1)
+  })
+
+  it("turns Footnote's own mark, its loose dot round the arms, and rests it as the logo with reduced motion", () => {
+    const { askedTurn } = turnModule
+    const turn: Turn = {
+      ...askedTurn('t1', 'Tickets closed by billing?'),
+      reads: { steps: [reading], nouns: [] },
+    }
+    /** Which arm places draw their line and which their dot, before anything moves. */
+    const rest = (el: Element) =>
+      [...el.querySelectorAll('svg[data-working] line, svg[data-working] circle')].map(
+        (e) => `${e.tagName}:${e.getAttribute('opacity')}`,
+      )
+    // The logo: four arms and the loose dot where its fifth arm would be.
+    const logo = [
+      'line:0',
+      'circle:1',
+      ...Array.from({ length: 4 }, () => ['line:1', 'circle:0']).flat(),
+    ]
+    motion(false)
+    let el = draw(turn)
+    expect(rest(el)).toEqual(logo)
+    const turns = [...el.querySelectorAll('svg[data-working] animate')]
+    expect(turns).toHaveLength(10)
+    // Clockwise from the loose arm, 300 ms apart, on one 1.5 s linear loop.
+    expect(turns.filter((_, i) => i % 2 === 0).map((t) => t.getAttribute('begin'))).toEqual([
+      '0ms',
+      '-1200ms',
+      '-900ms',
+      '-600ms',
+      '-300ms',
+    ])
+    expect(new Set(turns.map((t) => t.getAttribute('dur')))).toEqual(new Set(['1.5s']))
+    act(() => root!.unmount())
+    host!.remove()
+    motion(true)
+    el = draw(turn)
+    expect(rest(el)).toEqual(logo)
+    expect(el.querySelectorAll('animate')).toHaveLength(0)
+  })
+
+  it('has nothing to open before a read is done, and says the answer is being written after the last', () => {
+    motion(true)
+    const { askedTurn } = turnModule
+    const asked = askedTurn('t1', 'Tickets closed by billing?')
+    let el = draw({ ...asked, reads: { steps: [reading], nouns: [] } })
+    expect(line(el).tagName).toBe('P')
+    expect(text(line(el))).toBe('Reading a context item…')
+    el = draw({ ...asked, reads: { steps: [lookedUp], nouns: [billing] } })
+    expect(text(line(el))).toBe('Writing the answer… · 1 done')
+    expect(line(el).tagName).toBe('BUTTON')
+  })
+
+  it('becomes What Ask read when the answer starts, the same line, open if it was', () => {
+    motion(true)
+    const { askedTurn, turnReducer } = turnModule
+    const whole = example('loop-checked')
+    let turn: Turn = {
+      ...askedTurn('t1', 'Why is the last day short?'),
+      reads: { steps: [lookedUp], nouns: [billing] },
+    }
+    const el = draw(turn)
+    act(() => (line(el) as HTMLElement).click())
+    turn = turnReducer(turn, {
+      type: 'done',
+      answer: loopAnswerOf(whole, 'Why is the last day short?', names),
+    })
+    draw(turn)
+    expect(text(line(el))).toBe(`What Ask read · ${whole.read.length}`)
+    expect(line(el).querySelector('svg[data-working]')).toBeNull()
+    expect(line(el).getAttribute('aria-expanded')).toBe('true')
+    // Above the state, and opening to the reads in their one sentence each, how a read runs, and
+    // the raw reads only under Developer details.
+    expect(text(el)).toMatch(/^What Ask read · \d+/)
+    expect([...el.querySelectorAll('ol > li')].map(text)).toEqual(whole.read)
+    expect(text(el)).toContain('Each read runs as you')
+    expect(buttons(el, /^Developer details$/)).toHaveLength(1)
+    expect(text(el)).not.toContain('get_context')
+  })
+
+  it('stopped before any read was done, shows no line; stopped after, what it read', () => {
+    motion(true)
+    const { askedTurn } = turnModule
+    const asked = { ...askedTurn('t1', 'Tickets closed by billing?'), stopped: true }
+    let el = draw({ ...asked, reads: { steps: [reading], nouns: [] } })
+    expect(el.querySelector('[aria-live]')).toBeNull()
+    el = draw({ ...asked, reads: { steps: [lookedUp, reading], nouns: [billing] } })
+    expect(text(line(el))).toBe('What Ask read · 1')
+    expect(el.querySelector('svg[data-working]')).toBeNull()
   })
 })
 
@@ -1311,6 +1416,8 @@ describe('while the loop reads', () => {
 const motion = (reduce: boolean) => {
   window.matchMedia = ((query: string) => ({
     matches: reduce && query.includes('reduce'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia
 }
 
@@ -1333,8 +1440,9 @@ describe('while the loop writes', () => {
     root = createRoot(host)
     act(() => root!.render(React.createElement(LoopAnswerBody, { parts, turn })))
     expect(text(host.querySelector('[data-answer-words]')!)).toBe('The first sentence is final.')
-    // Still being written: no actions and no evidence yet, and the reads' steps give way to it.
+    // Still being written: no actions and no evidence yet, and the working line is What Ask read.
     expect(host.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(text(host)).toMatch(/^What Ask read/)
     expect(host.querySelector('ol')).toBeNull()
     expect(text(host)).not.toContain('Used')
     // Taken back, the reads show again.

@@ -293,8 +293,8 @@ function LookupCard({
             : 'Looked up: no context items'
   if (!answered)
     return (
-      <p className="flex min-h-6 items-center">
-        <ReadingLine running={running} className="text-sm">
+      <p className="flex min-h-5 items-center">
+        <ReadingLine running={running} line>
           {line}
         </ReadingLine>
       </p>
@@ -1015,7 +1015,11 @@ export function AnswerBody(props: AnswerBodyProps) {
   if (drawnByLoop(props.turn))
     return (
       <React.Suspense
-        fallback={<ReadingLine running>{props.turn.working ?? 'Reading…'}</ReadingLine>}
+        fallback={
+          <ReadingLine running line>
+            {props.turn.working ?? 'Reading…'}
+          </ReadingLine>
+        }
       >
         <LoopAnswerBody parts={loopAnswerParts()} {...props} />
       </React.Suspense>

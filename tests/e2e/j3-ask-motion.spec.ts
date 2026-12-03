@@ -8,8 +8,8 @@ const STATE = /^(Checked|Partial|Not found|Conflict|Outdated|Not looked up)$/
 // its words typed in at reading pace whatever size they arrive in, and after the last its state,
 // sources and actions; stoppable before the turn is in, with no
 // fade under reduced motion, a new question at the top of the view and the view put while the
-// reader has scrolled up. On the mock the turn comes whole after its working line
-// (src/web/api/mock/ask-live.ts). The loop's own words, shown a sentence at a time as each passes
+// reader has scrolled up. On the mock the turn comes whole after its working line and each of
+// its reads (src/web/api/mock/ask-live.ts). The loop's own words, shown a sentence at a time as each passes
 // the check, are the service's: the events on tests/server/ask-loop-check.test.ts and
 // tests/web/integration, drawn as they come on tests/web/loop-answer.test.ts ("while the loop
 // writes"). Stopping part way through those words went with them.
@@ -234,8 +234,9 @@ test('words that arrive in one piece are typed in at reading pace, then the stat
   await ask(page, QUESTION)
   const log = page.getByRole('log')
   await until(page, log.getByText(onTheWay))
-  // The turn is in the moment the working line gives way; from then, time moves a frame at a time.
-  while (await log.getByText(onTheWay).isVisible()) await page.clock.runFor(16)
+  // The turn is in the moment the working line stops working, after its reads; from then, time
+  // moves a frame at a time.
+  while (await log.locator('svg[data-working]').count()) await page.clock.runFor(16)
   let at = 0
   let first = -1
   const seen: number[] = []
@@ -273,7 +274,8 @@ test('with reduced motion the words show at once, with their state and sources',
   await ask(page, QUESTION)
   const log = page.getByRole('log')
   await until(page, log.getByText(onTheWay))
-  while (await log.getByText(onTheWay).isVisible()) await page.clock.runFor(16)
+  // The working line reads, each read in turn, until the turn is in.
+  while (await log.locator('svg[data-working]').count()) await page.clock.runFor(16)
   // In the same frame as the turn: every word, the state and the sources.
   expect(await wordsShown(page)).toBeGreaterThan(250)
   await expect(log.getByText(STATE).first()).toBeVisible()

@@ -2097,27 +2097,11 @@ const ownersOf = (about: readonly MadeRead[], cited: readonly string[]): LoopTur
   return [...out].map(([domain, people]) => ({ domain, people }))
 }
 
-/** Each read's step once done, by code: what it read, with its nouns, and what it found. */
-function stepRuns(m: MadeRead): LoopRun[] {
-  const r = m.result
-  if (m.tool === 'get_context' && isObj(r) && !isError(r) && isObj(r.read)) {
-    const about = Array.isArray(r.read.about) ? (r.read.about as string[]) : []
-    const n = arr(r.items).length
-    const runs: LoopRun[] = [{ t: 'text', text: 'Looked up what applies to ' }]
-    about.forEach((id, i) => {
-      if (i) runs.push({ t: 'text', text: i === about.length - 1 ? ' and ' : ', ' })
-      runs.push({ t: 'noun', id })
-    })
-    if (!about.length) runs.push({ t: 'text', text: `“${str(r.read.words)}”` })
-    runs.push(
-      { t: 'text', text: ': ' },
-      { t: 'count', value: n.toLocaleString('en-GB'), of: null },
-      { t: 'text', text: n === 1 ? ' applies' : ' apply' },
-    )
-    return runs
-  }
-  return [{ t: 'text', text: (readLines([m])[0] ?? '').replace(/\.$/, '') }]
-}
+/**
+ * Each read's step once done: its one sentence by code, the same that What Ask read gives it, with
+ * what it read, its dates, and after the colon what it found (FR-720.9).
+ */
+const stepRuns = (m: MadeRead): LoopRun[] => [{ t: 'text', text: readLines([m]).join(' ') }]
 const plainOf = (r: LoopRun) => (r.t === 'text' ? r.text : r.t === 'count' ? r.value : '')
 
 /**

@@ -693,7 +693,8 @@ export function AskChat({
           {status}
         </p>
         {/* Docked to the bottom edge, part of the frame: a hairline above, the box at reading width.
-            Lifted, it sits under the question with a soft shadow and the states' legend under it. */}
+            Lifted, it sits under the question with a soft shadow. The states' legend is under it
+            everywhere, in the dock and in a running chat too: every answer says which it is. */}
         <div
           ref={docked}
           data-dock
@@ -719,7 +720,7 @@ export function AskChat({
                 />
               </React.Suspense>
             </div>
-            {up && <StateLegend />}
+            <StateLegend />
           </div>
         </div>
         {up && start && <div className={cn('mx-auto w-full pt-6 pb-10', width)}>{start}</div>}

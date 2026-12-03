@@ -6,7 +6,7 @@ import { expect, go, test } from './go.ts'
 // draws them: the state as a badge at the head of the answer with its fixed sentence beside it
 // (none for Checked), its meaning in a floating card on the badge (on hover, on keyboard focus and
 // on a tap) that never moves the chat, the words at 16/26 inside the reading measure, the sources as numbered chips, what was used
-// as source chips with their titles, What Ask read under the footer, and one row of icons with More. Partial is
+// as source chips with their titles, What Ask read on the working line above the badge, and one row of icons with More. Partial is
 // left out: no recorded question answers Partial. The composer is one surface with Send in one
 // 32 px slot.
 
@@ -157,13 +157,13 @@ for (const s of states)
     }
 
     // The sources as numbered chips in the words, what was used as source chips with their
-    // titles, and What Ask read under the footer; a failed look-up folds what it tried under Not
+    // titles, and What Ask read on the working line above it; a failed look-up folds what it tried under Not
     // looked up. No helper lines.
     await expect(words.getByRole('button', { name: /^Source \d+: / })).toHaveCount(s.sources)
     await expect(log.locator('[data-sources]')).toHaveCount(s.used)
     await expect(
       log.locator('[data-slot="collapsible-trigger"]', {
-        hasText: s.label === 'Not looked up' ? /^Not looked up/ : /^What Ask read$/,
+        hasText: s.label === 'Not looked up' ? /^Not looked up/ : /^What Ask read · \d+$/,
       }),
     ).toBeVisible()
     await expect(log.getByText('Select a sentence to see where it says that.')).toHaveCount(0)

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoopTurn } from '@contract/answer'
-import { MOCK_READ_MS, playAnswer } from '@/api/mock/ask-live'
+import { MOCK_READ_MS, playAnswer, recordedAnswer } from '@/api/mock/ask-live'
 import { askedOf, chatTurnOf, type Answer } from '@/model/ask'
 import { failedAnswer } from '@/api/http-ask'
 import {
@@ -103,6 +103,38 @@ describe("the mock's answers in a live chat", () => {
     expect(await played).toEqual(engine)
     expect(Date.now() - start).toBe(MOCK_READ_MS)
     expect(events).toEqual([[0, 'plan']])
+  })
+
+  it('read as the service reads: each read of the recorded turn under way, then done in its one sentence', async () => {
+    const answer = recordedAnswer('Why did orders in Norway drop in August?')
+    const loop = answer.loop!
+    const events: [number, AskEvent][] = []
+    const start = Date.now()
+    const played = playAnswer(answer, { onEvent: (e) => events.push([Date.now() - start, e]) })
+    await vi.runAllTimersAsync()
+    expect(await played).toEqual(answer)
+    expect(Date.now() - start).toBe(MOCK_READ_MS)
+    const shown = events.map(([at, e]) => [
+      at,
+      e.type === 'reads'
+        ? e.reads.steps.map(
+            (s) =>
+              `${s.done ? 'done' : 'under way'}: ${s.runs.map((r) => (r.t === 'text' ? r.text : '')).join('')}`,
+          )
+        : e.type,
+    ])
+    expect(shown).toEqual([
+      [0, 'plan'],
+      [200, ['under way: Looking up what applies to “Why did orders in Norway drop in August?”…']],
+      [
+        400,
+        [
+          `done: ${loop.read[0]}`,
+          'under way: Searching the context for “Why did orders in Norway drop in August?”…',
+        ],
+      ],
+      [600, [`done: ${loop.read[0]}`, `done: ${loop.read[1]}`]],
+    ])
   })
 
   it('stop when the person stops them', async () => {
