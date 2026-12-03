@@ -248,26 +248,25 @@ Agents connect to http://localhost:3000/mcp.
 Scripted models: nothing leaves this computer. Ctrl+C stops what this started.
 
 service  GET /api/v1/inbox 200 (14 ms)
-service  Restarting '/Users/you/footnote/src/server/main.ts'
-web      page reload src/web/routes/ask.tsx
+web      page reload
 ```
 
 Then it prints what the service and the web app say, one line each, with the part's name in front. Ctrl+C stops the web app, the service and PostgreSQL, in that order. The service first finishes the jobs it is running, for up to 10 seconds.
 
 ### What each part is
 
-| Part       | What runs                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Preflight  | Reads only: Node, `node_modules` against `package-lock.json`, the binary that reads the demo's definitions, the two ports      |
-| PostgreSQL | [`footnote db start`](#footnote-db-and-footnote-doctor), downloading it the first time                                         |
-| Database   | `db/prepare.ts` in the same process: Footnote's roles, each with a password of this clone's own, the migrations and the grants |
-| Demo       | The first time, the demo is built into a template database, then copied. Later runs keep your data                             |
-| Service    | `node --watch src/server/main.ts`: it starts again by itself when you change its code                                          |
-| Web app    | Vite in http mode, which shows a change at once and forwards `/api/v1` to the service                                          |
-| Check      | [`footnote check`](#footnote-check) through the web app, then the address agents connect to                                    |
+| Part       | What runs                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preflight  | Reads only: Node, `node_modules` against `package-lock.json`, the binary that reads the demo's definitions, the two ports                    |
+| PostgreSQL | [`footnote db start`](#footnote-db-and-footnote-doctor), downloading it the first time                                                       |
+| Database   | Footnote's own database step, in the same process: Footnote's roles, each with a password of this clone's own, the migrations and the grants |
+| Demo       | The first time, the demo is built into a template database, then copied. Later runs keep your data                                           |
+| Service    | `node --watch` on the service's entry file: it starts again by itself when you change its code                                               |
+| Web app    | Vite in http mode, which shows a change at once and forwards `/api/v1` to the service                                                        |
+| Check      | [`footnote check`](#footnote-check) through the web app, then the address agents connect to                                                  |
 
 - **The first run** downloads PostgreSQL (128 MB on a Mac) and builds the demo, which takes one to a few minutes, by how busy the computer is. Every run after takes seconds.
-- **The demo's template** is named by the newest migration and a digest of the migrations and the seed, such as `footnote_demo_0039_442f9098e17a`. A new migration or a change to `db/seed` builds a new one, the next time a fresh demo is needed. The demo's "today" is the day its template was built.
+- **The demo's template** is named by the newest migration and a digest of the migrations and the seed, such as `footnote_demo_0039_442f9098e17a`. A new migration or a change to the demo's seed builds a new one, the next time a fresh demo is needed. The demo's "today" is the day its template was built.
 - **The ports** are 3000 for the service and 5173 for the web app when they are free, else ports of this clone's own. They are kept in `.footnote/dev/dev.json`, so the address agents use stays the same. `--service-port <port>` and `--web-port <port>` keep others. A port another program holds is named, never taken.
 - **The settings** are its own. It does not read `.env.local`, and nothing in your shell points the service at another database, model provider or sign-in. Models are scripted, so nothing leaves this computer.
 - **Its logs** are in `.footnote/dev`: `service.log` and `web.log`, made new at each run.
@@ -357,7 +356,7 @@ Every check passed.
 ```
 
 - The default run checks the install marker and that the programs run. Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet.
-- In a clone it also checks what `footnote dev` needs: that `node_modules` matches `package-lock.json` (`Packages`), and that the binary that reads the demo's definitions is there (`Definitions`), with the command that fixes each.
+- In a clone it also checks what `footnote dev` needs: that `node_modules` matches `package-lock.json` (the Packages line), and that the binary that reads the demo's definitions is there (the Definitions line), with the command that fixes each.
 - `footnote doctor --verify` also re-hashes every installed file. It says "digest verified" only when all match, and names a file that is missing, changed or added.
 - It prints no secret, and downloads, starts and keeps nothing.
 

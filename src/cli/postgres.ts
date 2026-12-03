@@ -278,9 +278,9 @@ export async function ensurePrograms(
     try {
       await rename(partial, dir)
     } catch (error) {
-      // Another start downloaded the same build at the same time, and moved its copy in first.
-      if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? ''))
-        throw error
+      // Another start downloaded the same build at the same time, and moved its copy in first
+      // (Windows says EPERM, not ENOTEMPTY): fine when that copy is whole, else the error stands.
+      if (!('dir' in (await findPrograms(cache, build)))) throw error
     }
   } finally {
     await rm(tarball, { force: true })
