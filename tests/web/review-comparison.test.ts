@@ -342,23 +342,24 @@ describe('K4, a new item and an archive', () => {
       .querySelectorAll('td'),
   ]
 
-  it('draws a new item in the same table, the Now column empty and nothing marked', () => {
+  it('draws a new item in the same table, its one column and nothing marked', () => {
     const el = render(React.createElement(FieldsDiff, { before: null, after: now, person: 'New' }))
-    expect(heads(el)).toEqual(['Field', 'Now', 'Suggested'])
+    // No empty Now column takes the room.
+    expect(heads(el)).toEqual(['Field', 'Suggested'])
     expect(bodyRows(el)).toHaveLength(9)
-    const [left, right] = cells(el, 'Title')
-    expect(left!.textContent).toBe('')
-    expect(right!.textContent).toBe(now.title)
+    const [value, ...more] = cells(el, 'Title')
+    expect(more).toEqual([])
+    expect(value!.textContent).toBe(now.title)
     expect(el.querySelector('del, ins, [class*="bg-caution"]')).toBeNull()
     expect(el.querySelector('[role="switch"]')).toBeNull()
   })
 
-  it('draws an archive in the same table, the Suggested column empty', () => {
+  it('draws an archive in the same table, its one column', () => {
     const el = render(React.createElement(FieldsDiff, { before: now, after: null, person: 'Old' }))
-    expect(heads(el)).toEqual(['Field', 'Now', 'Suggested'])
-    const [left, right] = cells(el, "Don't conclude")
-    expect(left!.textContent).toBe(now.dontConclude)
-    expect(right!.textContent).toBe('')
+    expect(heads(el)).toEqual(['Field', 'Now'])
+    const [value, ...more] = cells(el, "Don't conclude")
+    expect(more).toEqual([])
+    expect(value!.textContent).toBe(now.dontConclude)
     expect(el.querySelector('del, ins, [class*="bg-caution"]')).toBeNull()
   })
 

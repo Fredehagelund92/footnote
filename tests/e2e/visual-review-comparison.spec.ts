@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // 390 wide, light and dark: the bar, the Fields table opening with only what changed, and the text
 // in two columns (one above the other on a phone), for a changed number with a new sentence, for
 // a new look with a list made numbered, for a moved step, and for an archive and a new item, each
-// with one side empty. The viewport is tall enough to hold the whole source,
+// with its one side alone. The viewport is tall enough to hold the whole source,
 // which scrolls inside the page. Each platform keeps its own baselines, as
 // visual-inbox-pane.spec.ts says; where a platform has none yet the check skips, and
 // `--update-snapshots` on that platform writes them.

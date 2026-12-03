@@ -898,14 +898,17 @@ export function reviewOf(
     diff.blocks.flatMap((b) =>
       b.kind === 'added' && b.field === 'sources' && 'url' in b ? [b.url] : [],
     )[0] ?? diff.values.find((v) => v.what === 'source' && v.after)?.after
+  // The items agents get on each side, as the service lists them: the pane names them.
   const say = (a: ReviewSheet['tryIt']['before']) => ({
     state: a.state,
     text: a.say,
+    items: a.items.map((item) => ({ id: item.id, title: item.title, kind: item.kind })),
     ...(a.notTold ? { notTold: a.notTold } : {}),
   })
   const reach = sheet.reach?.questions ?? 0
   return {
     id: cardId,
+    ...(proposal.itemId ? { itemId: proposal.itemId } : {}),
     title: proposal.title,
     from,
     ...(sheet.writtenBy === 'agent' ? { agent: sheet.agent ?? 'An agent' } : {}),

@@ -1,21 +1,12 @@
 import { dayMonthYear } from '@/lib/dates'
 import { cardTypeLabel, type AskedHistory, type CardType, type InboxCard } from './inbox'
-import { claimsToCheck, type Answer, type Review } from './review'
+import type { AnswerState } from './ask'
+import { claimsToCheck, topicOf, type AnswerItem, type Review } from './review'
 
 // What the Inbox pane and the review's quick view say about a card before anyone opens the review:
 // the state its chip names, what its one button is called, the few words beside that button that
-// say what follows, and what agents answer today and after the decision. Pure rules over a card and
-// its review, so every kind of card can be checked without a screen.
-
-/** The words over the two sides of the answers. One list, read by every place that shows them. */
-export const ANSWER_SIDES = {
-  today: 'Agents say today',
-  after: 'After you publish',
-  /** A suggestion that clashes with live context: what agents would hear if it went out unchanged. */
-  asIs: 'If you publish as it is',
-  /** A suggestion that archives an item: the decision is Archive, not Publish. */
-  archive: 'After you archive',
-} as const
+// say what follows, and which items agents get today and after the decision. Pure rules over a
+// card and its review, so every kind of card can be checked without a screen.
 
 /**
  * The state a card is in, as its chip says it: the kind's word, or Conflict when it clashes. A
@@ -23,17 +14,26 @@ export const ANSWER_SIDES = {
  */
 export type PaneState = {
   label: string
-  icon: CardType | 'conflict' | 'mention' | 'waiting' | 'returned' | 'closed'
+  icon: CardType | 'conflict' | 'mention' | 'waiting' | 'returned' | 'closed' | 'withdrawn'
   tone: 'neutral' | 'warn'
 }
 
+/**
+ * A suggestion overlaps only when a live item is about the same thing (the service decides it,
+ * src/domain/same-thing.ts); one its sender took back says so, whatever it was.
+ */
 export function paneState(card: Pick<InboxCard, 'type'>, review?: Review): PaneState {
+  if (review?.retire?.withdrawn) return { label: 'Withdrawn', icon: 'withdrawn', tone: 'neutral' }
   if (review?.clash) return { label: 'Overlaps', icon: 'conflict', tone: 'warn' }
   return { label: cardTypeLabel[card.type], icon: card.type, tone: 'neutral' }
 }
 
+/** A suggestion to archive its sender took back: the pane closes it, as nothing changes for agents. */
+export const closesInPane = (r?: Review) => !!r?.retire?.withdrawn && !r.stale
+
 /** What the quick view's one button is called: the decision it opens, never only a step. */
 export function reviewAction(r: Review) {
+  if (closesInPane(r)) return 'Close the suggestion'
   if (r.clash) return "Compare with what's published"
   if (r.drafted) return 'Check the first version'
   return 'Review'
@@ -55,16 +55,25 @@ export function reviewFollows(r: Review): string {
     return r.mode === 'retire'
       ? 'The item changed since: close it, with a reason'
       : 'The item changed since: return it to its sender'
+  if (r.retire?.withdrawn) return 'Nothing changes for agents'
   if (r.clash) return 'Unless you choose, nothing published changes'
   if (claims)
     return claims === 1
       ? 'Compare the detail with the source, then publish'
       : `Compare the ${claims} details with the source, then publish`
-  if (r.retire?.withdrawn) return `${r.retire.withdrawn.by} took it back in the comments`
+  if (r.retire) return 'Agents stop getting it once you archive it'
   if (r.drafted) return 'Nobody has checked the draft yet'
   const { before, after, reach } = r.tryIt
-  if (after.text === before.text) return 'Agents keep the same answer'
-  const what = after.state === 'missing' ? 'Not found' : 'the new answer'
+  // A change to the words or the fields gives agents the new words, whatever the answer's line
+  // says: the service's says how many items apply, which a change leaves as it is.
+  const reworded =
+    r.mode === 'edit' && r.counts.some((c) => c.kind !== 'Formatting' && c.kind !== 'Order')
+  if (after.text === before.text && !reworded) return 'Agents keep the same answer'
+  const what = reworded
+    ? 'the new words'
+    : after.state === 'missing'
+      ? 'Not found'
+      : 'the new answer'
   return reach > 0 ? `${questions(reach)} a week would get ${what}` : `Agents would get ${what}`
 }
 
@@ -89,33 +98,67 @@ export function follows(card: InboxCard, review?: Review, phone = false): string
   }
 }
 
-/** What agents answer today and after the decision, from the review's Try it. */
-export type Answers = {
-  question: string
-  today: Answer
-  after: Answer
-  /** The label over the after side, from ANSWER_SIDES. */
-  afterLabel: string
-  /** Both sides say the same words. */
-  same: boolean
-}
+/** An item agents get once it is decided: one the suggestion adds, gives new words, or takes away. */
+export type AgentItem = AnswerItem & { change?: 'new' | 'reworded' | 'gone' }
 
 /**
- * The answers a card can show, from its review's Try it pair: suggestions and the drafts for Not
- * found have one; a card without a review (an alert, a check date, a report) has none, and its pane
- * keeps the folded layout.
+ * What agents will say, from the review's Try it: the topic it is asked for, the items agents get
+ * once it is decided, each as it changes (new marked, the one with new words said so, one archived
+ * struck), the changed ones first, and the answer line when the decision changes it. None for a
+ * review whose answers do not list their items, or that asks about nothing.
  */
-export function answersOf(review?: Review): Answers | undefined {
-  if (!review) return undefined
-  const { question, before, after } = review.tryIt
-  if (!question || !before.text || !after.text) return undefined
-  const afterLabel =
-    review.clash || after.state === 'conflict'
-      ? ANSWER_SIDES.asIs
-      : review.mode === 'retire'
-        ? ANSWER_SIDES.archive
-        : ANSWER_SIDES.after
-  return { question, today: before, after, afterLabel, same: before.text === after.text }
+export type AgentItems = {
+  topic: string
+  items: AgentItem[]
+  /** How many items agents get today, and after. */
+  today: number
+  after: number
+  /** The answer line after the decision, when it is not today's and warns (never Checked). */
+  state?: AnswerState
+}
+
+export function agentItems(r?: Review): AgentItems | undefined {
+  const before = r?.tryIt.before.items
+  const after = r?.tryIt.after.items
+  if (!r || !r.tryIt.question || !before || !after) return undefined
+  const had = new Set(before.map((i) => i.id))
+  const has = new Set(after.map((i) => i.id))
+  const change = (i: AnswerItem): AgentItem['change'] =>
+    !had.has(i.id) ? 'new' : r.mode === 'edit' && i.id === r.itemId ? 'reworded' : undefined
+  const items: AgentItem[] = [
+    ...before.filter((i) => !has.has(i.id)).map((i) => ({ ...i, change: 'gone' as const })),
+    ...after.map((i) => ({ ...i, change: change(i) })),
+  ]
+  // The line shows only where it warns: a Checked line here would vouch for words nobody compared.
+  const { state } = r.tryIt.after
+  const warns = state !== 'grounded' && state !== r.tryIt.before.state
+  return {
+    topic: r.tryIt.question,
+    // The changed ones first, in the order agents get them.
+    items: [...items.filter((i) => i.change), ...items.filter((i) => !i.change)],
+    today: before.length,
+    after: after.length,
+    ...(warns ? { state } : {}),
+  }
+}
+
+const itemCount = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
+
+/**
+ * The fold's words while it is closed: "Orders in Spain: 6 items instead of 5", "the same 6
+ * items, this one with new words", "1 item instead of none".
+ */
+export function agentItemsWords(a: AgentItems) {
+  const changed = a.items.some((i) => i.change === 'new' || i.change === 'gone')
+  const words = !changed
+    ? `the same ${itemCount(a.after)}${
+        a.items.some((i) => i.change === 'reworded') ? ', this one with new words' : ''
+      }`
+    : !a.after
+      ? `nothing instead of ${itemCount(a.today)}`
+      : `${itemCount(a.after)} instead of ${a.today || 'none'}`
+  const topic = topicOf(a.topic)
+  return topic ? `${topic}: ${words}` : words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 /**
@@ -129,12 +172,16 @@ export function askedHistoryWords(h: AskedHistory) {
   const since = dayMonthYear(h.first)
   const times = (n: number | null) => (n === null ? 'fewer than 5' : n === 0 ? 'none' : `${n}`)
   const last = h.weeks.length - 1
+  // Under the minimum, how often is hidden: said as a floor, in the order people ask it.
+  const once = h.first === h.last
   return {
     lead:
       h.total === null
-        ? `Agents found nothing fewer than 5 times since ${since}.`
+        ? once
+          ? `Agents asked fewer than 5 times, on ${since}, and found nothing.`
+          : `Agents asked fewer than 5 times since ${since}, and found nothing.`
         : `Agents found nothing ${h.total}${h.atLeast ? '+' : ''} times since ${since}.`,
-    last: `The last time was ${dayMonthYear(h.last)}.`,
+    last: h.total === null && once ? undefined : `The last time was ${dayMonthYear(h.last)}.`,
     from: `Week of ${dayMonthYear(h.weeks[0]?.week ?? h.first)}`,
     weeks: `Agents found nothing, by week from Monday: ${h.weeks
       .map(

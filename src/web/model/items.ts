@@ -32,6 +32,10 @@ export const kindLabel: Record<Kind, string> = {
   guide: kinds.guide.label,
 }
 
+/** A kind by the label people read, as a review's fields give it; none for a label it doesn't know. */
+export const kindOfLabel = (label: string) =>
+  (Object.keys(kindLabel) as Kind[]).find((k) => kindLabel[k] === label)
+
 export const kindHint: Record<Kind, string> = {
   event: kinds.event.hint,
   issue: kinds.issue.hint,

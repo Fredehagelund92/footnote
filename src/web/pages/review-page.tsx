@@ -98,7 +98,16 @@ import { rememberSending, useHeld, useUndo, type Sending } from '@/lib/undo'
 import { publishing, refusedWords, usePublishing } from '@/lib/publishing'
 import { checkDraft, itemOfReview, savesQuestion } from '@/lib/saved-check'
 import { SavedLine } from '@/components/obs/saved-line'
-import { careLine, clashWords, marks, readiness, type Relation, type Review } from '@/model/review'
+import {
+  careLine,
+  clashWords,
+  marks,
+  moreItemsWords,
+  readiness,
+  type Relation,
+  type Review,
+} from '@/model/review'
+import { useClashAnswers } from '@/lib/clash-answers'
 import {
   decide,
   idle,
@@ -866,30 +875,29 @@ const RelationContext = React.createContext<
 >([{}, () => undefined])
 
 /**
- * A clash with live context: the suggestion once, then each live item it overlaps beside its own
- * choice, so one answer never stands for another item.
+ * A clash with live context: the suggestion once, then each live item about the same thing beside
+ * its own choice, so one answer never stands for another item. The service names only those
+ * (src/domain/same-thing.ts); the other items agents get for the same topic are named under them,
+ * with nothing to answer.
  */
 function Clash({ r }: { r: Review }) {
   const [answers, answer] = React.useContext(RelationContext)
   const facts = useFacts()
-  const [unfold, setUnfold] = React.useState(false)
   const c = r.clash!
   const plain = (text: string) =>
     marks(text)
       .map((x) => x.text)
       .join('')
   const mine = plain(c.mine)
-  // Ordered by the words each shares with the suggestion; the ones that share none overlap only by
-  // where they apply, and fold into one line with one answer (FR-225 still asks for each).
+  // Ordered by the words each shares with the suggestion, most first.
   const items = c.items
     .map((item) => {
       const theirs = plain(item.theirs)
       return { item, theirs, pair: comparePair(mine, theirs), shared: sharedWords(mine, theirs) }
     })
     .sort((x, y) => y.shared - x.shared)
-  const words = items.filter((x) => x.pair[0].how !== 'plain')
-  const folded = unfold ? [] : items.filter((x) => x.pair[0].how === 'plain')
-  const shown = unfold ? items : words
+  const clashing = new Set(c.items.map((i) => i.factId))
+  const more = (r.tryIt.after.items ?? []).filter((i) => !clashing.has(i.id) && i.id !== r.itemId)
   return (
     <section className="flex flex-col gap-4 py-2">
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -899,25 +907,18 @@ function Clash({ r }: { r: Review }) {
         </Mark>
         <span className="text-sm text-muted-foreground">
           {items.length > 1
-            ? `${words.length} of ${items.length} say something about the same thing. Each starts as Unrelated.`
+            ? 'Each starts as Unrelated; change the ones that relate.'
             : 'Starts as Unrelated; change it if they relate.'}
         </span>
       </header>
-      {shown.map(({ item, pair }, i) => {
+      {items.map(({ item, pair }, i) => {
         const relation = answers[item.factId]
         const live = facts.find((f) => f.id === item.factId)
         return (
           <div key={item.factId} className="flex flex-col gap-3">
             {items.length > 1 && (
-              <p className="text-sm">
-                <span className="font-medium">
-                  {i + 1} of {items.length}
-                </span>{' '}
-                <span className="text-xs text-muted-foreground">
-                  {pair[0].how === 'plain'
-                    ? 'Overlaps only by where it applies'
-                    : 'Says about the same thing'}
-                </span>
+              <p className="text-sm font-medium">
+                {i + 1} of {items.length}
               </p>
             )}
             <ClashPair r={r} title={item.title} live={live} pair={pair} />
@@ -949,35 +950,12 @@ function Clash({ r }: { r: Review }) {
           </div>
         )
       })}
-      {folded.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-frame border p-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">
-              {folded.length} more {folded.length === 1 ? 'overlaps' : 'overlap'} only by where{' '}
-              {folded.length === 1 ? 'it applies' : 'they apply'}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {folded.map((x) => x.item.title).join('; ')}. No shared words.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setUnfold(true)}>
-              Show
-            </Button>
-            {folded.every((x) => answers[x.item.factId] === 'unrelated') ? (
-              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <CheckIcon aria-hidden className="size-4" />
-                Marked unrelated
-              </span>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={() => folded.forEach((x) => answer(x.item.factId, 'unrelated'))}
-              >
-                Mark it unrelated
-              </Button>
-            )}
-          </div>
+      {more.length > 0 && (
+        <div className="flex flex-col gap-1 rounded-frame border p-3">
+          <p className="text-sm font-medium">{moreItemsWords(more.length, r.tryIt.question)}</p>
+          <p className="text-xs text-muted-foreground">
+            {more.map((x) => x.title).join('; ')}. Not about the same thing, so nothing to answer.
+          </p>
         </div>
       )}
     </section>
@@ -1715,14 +1693,18 @@ function SourceStats({ r }: { r: Review }) {
   const { before, after } = r.fields
   const fields = before && after ? fieldRows(before, after).filter((x) => x.changed).length : null
   const text = diffStats(lineDiff(r.source.before, r.source.after))
-  const parts = [
-    fields === null
-      ? null
-      : fields
-        ? `${fields} ${fields === 1 ? 'field' : 'fields'} changed`
-        : 'No field changed',
-    text.changes ? `${changeWords(text)} in the text` : 'No change to the text',
-  ].filter(Boolean)
+  // A new item is all new and an archive all gone: nothing in it is a change to count.
+  const whole = r.mode === 'new' ? 'All new' : r.mode === 'retire' ? 'All of it archived' : null
+  const parts = whole
+    ? [whole]
+    : [
+        fields === null
+          ? null
+          : fields
+            ? `${fields} ${fields === 1 ? 'field' : 'fields'} changed`
+            : 'No field changed',
+        text.changes ? `${changeWords(text)} in the text` : 'No change to the text',
+      ].filter(Boolean)
   return <p className="text-xs text-muted-foreground">{parts.join('. ')}.</p>
 }
 
@@ -1787,22 +1769,10 @@ export function ReviewPage({ id }: { id: string }) {
     openId.current = id
   }, [id])
   const reduced = useReducedMotion()
-  // The owner's answers to a clash, over the ones the service already has; an overlap with none
-  // arrives answered Unrelated, as the editor's panel reads one left alone.
-  const [chosen, setChosen] = React.useState<Record<string, Relation>>({})
-  const answers = React.useMemo(
-    () => ({
-      ...Object.fromEntries(
-        (r?.clash?.items ?? []).map((c) => [c.factId, c.relation ?? 'unrelated']),
-      ),
-      ...chosen,
-    }),
-    [r?.clash, chosen],
-  )
-  const answer = React.useCallback(
-    (factId: string, v: Relation) => setChosen((a) => ({ ...a, [factId]: v })),
-    [],
-  )
+  // The owner's answers to a clash, given here or in the Inbox pane, over the ones the service
+  // already has; an overlap with none arrives answered Unrelated, as the editor's panel reads one
+  // left alone.
+  const [answers, answer] = useClashAnswers(r)
   const at = reviews.findIndex((x) => x.id === id)
   // The next suggestion crossfades in (150ms) where the browser can; with reduced motion it cuts.
   // A step through the suggestions takes the place of the address, as a cursor move does, so Esc

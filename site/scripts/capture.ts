@@ -147,7 +147,8 @@ const docsShots: Shot[] = [
   {
     name: 'inbox',
     path: '/inbox?card=sug-ines',
-    ready: (p) => p.locator('#inbox-detail section').first().waitFor(),
+    ready: (p) =>
+      p.getByRole('region', { name: 'As agents will read it, with the changes marked' }).waitFor(),
     clip: (p) => around(p, '#inbox', 0),
   },
   {
@@ -204,7 +205,7 @@ const docsShots: Shot[] = [
   {
     name: 'inbox-nothing-written',
     path: '/inbox?card=gap-spain',
-    ready: (p) => p.getByText('After you publish', { exact: true }).first().waitFor(),
+    ready: (p) => p.getByRole('region', { name: 'A draft, nobody has checked it' }).waitFor(),
     clip: (p) => around(p, '#inbox-detail', 0),
   },
 ]

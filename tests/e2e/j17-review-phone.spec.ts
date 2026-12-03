@@ -51,6 +51,8 @@ test('no control has a tap area under 44px', async ({ page }) => {
     '/inbox/sug-lars-retire/review',
     '/inbox/sug-ines-long/review',
     '/inbox?card=sug-agent',
+    '/inbox?card=sug-sofia-clash',
+    '/inbox?card=sug-lars-retire',
   ]) {
     await go(page, route)
     await page.waitForTimeout(400)

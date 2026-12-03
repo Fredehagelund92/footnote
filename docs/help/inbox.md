@@ -4,7 +4,7 @@ line: The cards that wait for an owner, what each one asks of you, and the pages
 group: Inbox
 order: 1
 minutes: 2
-reviewed: 2026-11-30
+reviewed: 2026-12-03
 open:
   label: Open the Inbox
   href: /inbox
@@ -12,7 +12,7 @@ open:
 
 The Inbox brings an owner what needs them: suggestions, questions nothing answers, rechecks and conflicts.
 
-![A suggestion open in the Inbox: Units sold excludes test accounts, from Ines Duarte. A label, A suggestion waiting for you, marks its kind and its domain, Sales. Under it, Agents say today and After you publish are side by side, both Checked, with the changed words underlined.](../images/docs/hub-inbox-light.webp)
+![A suggestion open in the Inbox: Units sold excludes test accounts, from Ines Duarte. A label, A suggestion waiting for you, marks its kind and its domain, Sales. Under it, the reason Ines gave, quoted, then the item as agents will read it, with 312 struck through and 340 underlined.](../images/docs/hub-inbox-light.webp)
 
 ## Overview
 

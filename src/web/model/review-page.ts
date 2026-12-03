@@ -1,7 +1,7 @@
 import { relationWords } from '@domain/clash-relations'
 import { reviewActions } from '@domain/review-actions'
 import { lineDiff } from '@/lib/line-diff'
-import { kindLabel, type Fact, type Kind } from './items'
+import { kindOfLabel, type Fact } from './items'
 import type { Domains } from './people'
 import { claimsToCheck, type Relation, type Review } from './review'
 import { whenLabel } from './validity'
@@ -99,7 +99,7 @@ export function draftItem(r: Review, live: Fact | undefined, domains: Domains): 
   // The stored text is the summary, then the body after the first blank line.
   const [summary = '', ...rest] = r.source.after.split('\n\n')
   const body = rest.join('\n\n')
-  const kind = (Object.keys(kindLabel) as Kind[]).find((k) => kindLabel[k] === after.kind)
+  const kind = kindOfLabel(after.kind)
   const domain = Object.values(domains).find((d) => d.name === after.domain)?.id
   // The same names as the live item: its terms by key, so a value still reads as its dimension's.
   const sameScope =

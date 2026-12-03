@@ -404,6 +404,30 @@ describe('the review sheets of an Inbox in one read', () => {
 })
 
 describe('a clash with live context (FR-225)', () => {
+  it('is only an item about the same thing: one that only applies to the same topic is another item agents get', async () => {
+    const scope = { ...inMarket('austria'), validity: { start: '2026-01-01', end: null } }
+    const returns = await live({
+      ...scope,
+      title: 'austria returns rules changed in July',
+      summary:
+        'A change to the returns rules took effect in July, which changed how returns are counted.',
+    })
+    const mine = await submitted({
+      ...scope,
+      title: 'austria card payments failed for three days',
+      summary: 'Card payments failed for most customers while the payment provider moved.',
+    })
+    const s = await sheet(mine.id)
+    // Agents get both, but nothing in one says anything about the other: no answer is asked for.
+    expect(s.tryIt.after.items.map((i) => i.id)).toContain(returns)
+    expect(s.clashes).toEqual([])
+    expect(s.readiness.state).not.toBe('clash')
+    expect(s.readiness.publishable).toBe(true)
+    // It is published with no answer about the other item, which stays as it is.
+    await ok<Published>(publish(mine.id, mine.revision))
+    expect(await served(returns)).toBe(1)
+  })
+
   it('waits for the owner to say how the two relate, keeps every answer, and acts on it', async () => {
     const theirs = await live({
       title: 'Spain orders count store credit',
@@ -501,10 +525,11 @@ describe('a clash with live context (FR-225)', () => {
       title: `${market} orders count store credit`,
       summary: `Orders in ${market} include orders paid with store credit.`,
     })
+    // About the same thing as the first, so the two clash: the owner says they are unrelated.
     const next = await submitted({
       ...scope,
-      title: `${market} orders lag a day`,
-      summary: `Orders in ${market} arrive a day late from the payment provider.`,
+      title: `${market} orders count gift cards`,
+      summary: `Orders in ${market} include orders paid with gift cards, as with store credit.`,
     })
     await ok<Published>(
       publish(next.id, next.revision, { relations: [{ itemId: a, relation: 'unrelated' }] }),

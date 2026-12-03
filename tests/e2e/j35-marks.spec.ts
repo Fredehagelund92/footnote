@@ -30,9 +30,11 @@ test('the Inbox marks what a suggestion needs, once on its row, and only on the 
   expect(await marked.count()).toBeLessThan(await rows.count())
   for (const row of await marked.all()) await expect(row.locator('mark')).toHaveCount(1)
   await noFills(page.locator('mark'))
-  // The quick view says it again, in its own card, with the live item it overlaps.
+  // The quick view says it again, over the live items it names.
   await clash.getByRole('button').first().click()
-  await expect(page.getByText(/^About the same thing as \d+ published items?: \S/)).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: /^About the same thing as “/ }).first(),
+  ).toBeVisible()
   const overlaps = page.locator('mark[data-mark=needs]', { hasText: /^About the same thing as/ })
   const onRows = await rows.filter({ has: overlaps }).count()
   await expect(overlaps).toHaveCount(onRows + 1)

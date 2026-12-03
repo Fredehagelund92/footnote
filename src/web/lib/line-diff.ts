@@ -36,6 +36,54 @@ export function wordDiff(before: string, after: string): [Word[], Word[]] {
     : [[{ text: before, changed: true }], [{ text: after, changed: true }]]
 }
 
+/** A run of one text read with its change in place: kept, gone (struck) or come (underlined). */
+export type InPlace = { text: string; t: 'same' | 'del' | 'add' }
+
+/**
+ * One text with its change marked in place, as a reader of the new one meets it: each removed run
+ * just before what came in its place, the unchanged words once, with the new text's spaces. The
+ * two sides meet on their unchanged words; spaces are not paired, so a removed run keeps only the
+ * spaces inside it. Runs of one kind are joined.
+ */
+export function inPlace(before: string, after: string): InPlace[] {
+  const [gone, come] = wordDiff(before, after)
+  const out: InPlace[] = []
+  const push = (text: string, t: InPlace['t']) => {
+    if (!text) return
+    const last = out.at(-1)
+    if (last?.t === t) last.text += text
+    else out.push({ text, t })
+  }
+  const space = (w: Word) => !w.text.trim()
+  let i = 0
+  // The removed words up to the next unchanged one, with the spaces between them.
+  const flush = () => {
+    let gap = ''
+    while (i < gone.length && (gone[i]!.changed || space(gone[i]!))) {
+      const w = gone[i++]!
+      if (!w.changed) gap += w.text
+      else {
+        if (out.at(-1)?.t === 'del') push(gap, 'del')
+        push(w.text, 'del')
+        gap = ''
+      }
+    }
+  }
+  for (const w of come) {
+    if (w.changed) {
+      flush()
+      push(w.text, 'add')
+    } else if (space(w)) push(w.text, 'same')
+    else {
+      flush()
+      push(w.text, 'same')
+      i++
+    }
+  }
+  flush()
+  return out
+}
+
 export function lineDiff(before: string, after: string): Row[] {
   const rows: Row[] = sourceDiff(before, after, tokens)
   let a = 0

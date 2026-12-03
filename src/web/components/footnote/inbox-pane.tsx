@@ -15,6 +15,7 @@ import {
   LinkIcon,
   TagIcon,
   TriangleAlertIcon,
+  Undo2Icon,
 } from '@/components/icons'
 import { and, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -33,15 +34,13 @@ import { kindIcons } from '@/components/footnote/kind-icons'
 import { DetailsBody } from '@/components/footnote/details-body'
 import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
 import { AgentAvatar, PersonAvatar, UnnamedAvatar } from '@/components/footnote/bits'
-import { DifferingWords } from '@/components/footnote/differing-words'
-import { StateEdge, StateLine } from '@/components/footnote/state-line'
 import { useDomains } from '@/lib/workspace'
 import { kindLabel, type DomainId, type Fact } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { reportedWords, reporterOf } from '@/model/review'
 import { plainText } from '@/lib/mentions'
 import { parseWhen, timeLong } from '@/lib/timeframe'
-import { ANSWER_SIDES, askedHistoryWords, type Answers, type PaneState } from '@/model/inbox-pane'
+import { askedHistoryWords, type PaneState } from '@/model/inbox-pane'
 import {
   ASK_SOMEONE,
   MORE_LINES,
@@ -70,6 +69,7 @@ export const cardIcon = {
   waiting: ClockIcon,
   returned: CornerUpLeftIcon,
   closed: CircleXIcon,
+  withdrawn: Undo2Icon,
 } satisfies Record<PaneState['icon'], unknown>
 
 /** The card's state as Footnote's one chip: its icon and its word, tinted only when it needs care. */
@@ -316,70 +316,6 @@ export function PrimaryAction({
   )
 }
 
-/** One side of the answers: its label, Footnote's answer line, and the words agents give. */
-function AnswerSide({
-  label,
-  answer,
-  today,
-}: {
-  label: string
-  answer: Answers['today']
-  /** Set on the side after the decision: the answer of today, so the words that change are marked. */
-  today?: Answers['today']
-}) {
-  const after = !!today
-  return (
-    <div
-      className={cn(
-        'relative flex min-w-0 flex-col gap-2 px-4 py-4',
-        after && 'border-t @pane-split:border-t-0 @pane-split:border-l',
-        after && answer.state === 'conflict' && 'bg-caution/8',
-      )}
-    >
-      <StateEdge state={answer.state} />
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      <StateLine state={answer.state} sentence />
-      <p
-        className={cn(
-          'text-base leading-relaxed text-pretty',
-          answer.state === 'missing' && !after && 'text-muted-foreground',
-        )}
-      >
-        {!today ? (
-          answer.text
-        ) : today.text === answer.text ? (
-          <span className="text-muted-foreground">The same as today.</span>
-        ) : (
-          <DifferingWords text={answer.text} other={today.text} />
-        )}
-      </p>
-    </div>
-  )
-}
-
-/**
- * What agents answer today and what they will answer after the decision, from the review's Try
- * it: a band with the question, then the two answers side by side from 560 px of pane, one above
- * the other below that. The band says what agents asked about instead, for a Nothing written yet card.
- */
-export function AgentAnswers({ answers, asked }: { answers: Answers; asked?: React.ReactNode }) {
-  return (
-    <section aria-label="What agents will say" className="border">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-band px-4 py-3.5">
-        {asked ?? (
-          <p className="rounded-surface border bg-background px-3.5 py-2 text-base leading-snug">
-            {answers.question}
-          </p>
-        )}
-      </div>
-      <div className="grid @pane-split:grid-cols-2">
-        <AnswerSide label={ANSWER_SIDES.today} answer={answers.today} />
-        <AnswerSide label={answers.afterLabel} answer={answers.after} today={answers.today} />
-      </div>
-    </section>
-  )
-}
-
 /**
  * What agents asked about, for a Nothing written yet card: the scope and how often, never their words, which
  * are not kept. No count shows when there is none, and a count under the minimum is a floor.
@@ -419,9 +355,10 @@ export function AskedHistory({ history }: { history: History }) {
   return (
     <div className="flex flex-col gap-1 border bg-band px-4 py-3">
       <p className="text-base leading-snug font-semibold text-balance">{words.lead}</p>
-      <p className="text-sm text-muted-foreground">{words.last}</p>
-      {/* One week is this week, which the line under the title already counts. */}
-      {history.weeks.length > 1 && (
+      {words.last && <p className="text-sm text-muted-foreground">{words.last}</p>}
+      {/* One week is this week, which the line under the title already counts; weeks with none
+          draw no bar, so a strip of them would be an empty frame. */}
+      {history.weeks.length > 1 && history.weeks.some((w) => w.calls !== 0) && (
         <figure className="mt-3 flex flex-col gap-2">
           <div role="img" aria-label={words.weeks} className="flex flex-col gap-1">
             <div className="flex h-16 items-end gap-1.5 border-b">

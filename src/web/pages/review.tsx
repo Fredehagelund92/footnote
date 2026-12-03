@@ -1,37 +1,23 @@
 import * as React from 'react'
-import { CircleDashedIcon, PlusIcon, TriangleAlertIcon } from '@/components/icons'
+import { CircleDashedIcon, PlusIcon } from '@/components/icons'
 import { cn, midSentence } from '@/lib/utils'
 import { DockFrame, DockMissing } from '@/components/dock'
 import { AgentAvatar, PersonAvatar } from '@/components/footnote/bits'
 import { KindLabel } from '@/components/footnote/review-parts'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { lookOf } from '@/model/integrations'
-import { careLine, countWord, newValuesWords, type Review } from '@/model/review'
-import { Mark } from '@/components/footnote/mark'
+import { newValuesWords, type Review } from '@/model/review'
 import { navigate } from '@/lib/router'
 import { useInbox, useReviews } from '@/api/queries'
-import {
-  AgentAnswers,
-  AskedAbout,
-  Fold,
-  PaneFoot,
-  PaneHead,
-  PrimaryAction,
-} from '@/components/footnote/inbox-pane'
-import {
-  answersOf,
-  paneState,
-  reviewAction,
-  reviewFollows,
-  type PaneState,
-} from '@/model/inbox-pane'
+import { AskedAbout, PaneFoot, PaneHead, PrimaryAction } from '@/components/footnote/inbox-pane'
+import { paneState, reviewAction, reviewFollows, type PaneState } from '@/model/inbox-pane'
 import type { DomainId } from '@/model/items'
 
-// Reviewing a suggestion, in two places. The quick view (in the Inbox pane and the dock) says what
-// changes and opens the review; it never publishes. The full-screen review is where you work: the
-// queue of waiting suggestions on the left, the change in the middle, Try it and the decision on
-// the right. Both show the change as the comparison: the Fields table and the text, now and
-// suggested, every change at once.
+// Reviewing a suggestion, in two places. The quick view (in the Inbox pane and the dock) leads with
+// the suggestion as agents will read it, its change marked in place, and opens the review; it
+// never publishes. The full-screen review is where you work: the queue of waiting suggestions on
+// the left, the change in the middle, Try it and the decision on the right. Both have the change
+// as the comparison too: the Fields table and the text, now and suggested, every change at once.
 
 /* ---------- the summary, shared by both ---------- */
 
@@ -166,61 +152,20 @@ export function NewValues({ values }: { values: NonNullable<Review['newValues']>
   )
 }
 
-/** The comparison, loaded once a suggestion is opened: the first screen loads this module. */
-const PaneComparison = React.lazy(() => import('@/components/footnote/pane-comparison'))
-
-/** The live items a suggestion overlaps, in a few words: the first by its title, then how many more. */
-const overlapsWords = (items: { title: string }[]) =>
-  `${items[0]?.title ?? ''}${items.length > 1 ? ` and ${items.length - 1} more` : ''}`
+/** The quick view's body, loaded once a suggestion is opened: the first screen loads this module. */
+const SuggestionLead = React.lazy(() => import('@/components/footnote/suggestion-lead'))
 
 /**
- * What the Inbox pane and the dock show under the card's head: what agents answer today and after
- * the decision, what needs care, then the evidence folded until it is wanted (what changes, and
- * the sender's note). `asked` takes the question's place for a Nothing written yet card: what agents asked
- * about, never their words.
+ * What the Inbox pane and the dock show under the card's head: the suggestion itself, as agents
+ * will read it, and what needs a look, with what agents will say and every field folded under it
+ * (components/footnote/suggestion-lead.tsx). `asked` is what agents asked about, for a Nothing
+ * written yet card's draft, never their words.
  */
 export function QuickReview({ r, asked }: { r: Review; asked?: React.ReactNode }) {
-  const care = careLine(r)
-  const answers = answersOf(r)
   return (
-    <div className="flex flex-col gap-5">
-      {answers && <AgentAnswers answers={answers} asked={asked} />}
-      {/* What needs care shows before Review, never only inside it, and never folded. */}
-      {care && (
-        <p className="flex items-start gap-2 text-sm">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-caution" />
-          {/* One span keeps the colon against the words: the row's gap would put a space before it. */}
-          <span>
-            <Mark role="needs" icon={false}>
-              {care}
-            </Mark>
-            <span className="text-muted-foreground">
-              {r.claims ? ' before publishing' : r.clash ? `: ${overlapsWords(r.clash.items)}` : ''}
-            </span>
-          </span>
-        </p>
-      )}
-      {r.newValues && <NewValues values={r.newValues} />}
-      <div className="border-b">
-        <Fold
-          title="What changes"
-          summary={r.counts.map((c) => `${c.n} ${countWord(c.kind, c.n)}`).join(', ')}
-          defaultOpen={!answers}
-        >
-          {r.retire && <p className="text-muted-foreground">{r.retire.reason}</p>}
-          <React.Suspense fallback={<div className="h-40" />}>
-            <PaneComparison r={r} />
-          </React.Suspense>
-        </Fold>
-        {r.note && (
-          <Fold title={r.drafted ? 'About the draft' : `Why ${r.from} suggested it`}>
-            <blockquote className="border-l-2 pl-3 text-muted-foreground italic">
-              “{r.note}”
-            </blockquote>
-          </Fold>
-        )}
-      </div>
-    </div>
+    <React.Suspense fallback={<div className="h-40" />}>
+      <SuggestionLead r={r} asked={asked} />
+    </React.Suspense>
   )
 }
 
@@ -245,7 +190,9 @@ export function QuickHead({
       state={state}
       domain={domain}
       title={title}
-      summary={r.summary}
+      // A new item's text leads the body, so its first sentence is not said twice; one its sender
+      // took back no longer does what the summary says.
+      summary={r.mode === 'new' || r.retire?.withdrawn ? undefined : r.summary}
       from={<Sender r={r} when={when} short />}
     />
   )
