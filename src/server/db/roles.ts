@@ -31,6 +31,20 @@ export async function createLocalRoles(client: pg.Client) {
   }
 }
 
+/**
+ * Gives each of Footnote's roles named here its password, for a server that asks every sign-in for
+ * one (`footnote dev`'s own PostgreSQL). Run as a superuser, after `createLocalRoles`.
+ */
+export async function setRolePasswords(
+  client: pg.Client,
+  passwords: Partial<Record<keyof typeof localRoles, string>>,
+) {
+  for (const [kind, password] of Object.entries(passwords))
+    await client.query(
+      `alter role ${identifier(localRoles[kind as keyof typeof localRoles])} password ${client.escapeLiteral(password)}`,
+    )
+}
+
 export async function applyGrants(client: pg.Client, roles = localRoles) {
   const template = await readFile(
     new URL('../../../db/bootstrap/grants.sql', import.meta.url),

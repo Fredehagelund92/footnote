@@ -4,7 +4,7 @@
  * it checks item files and edition exports offline.
  */
 import { spawn } from 'node:child_process'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -20,6 +20,18 @@ import { offlineFindings, readItemFile } from '../domain/item-file.ts'
 import { itemJsonSchema } from '../domain/item-version.ts'
 import { check, describeCheck } from './check.ts'
 import { createClient, type FootnoteClient } from './client.ts'
+import { DATABASE, passwordsFile, resetDatabase } from './dev-database.ts'
+import {
+  describeStatus,
+  dev,
+  devFiles,
+  down,
+  follow,
+  inspectDev,
+  type Part,
+  runningText,
+  status,
+} from './dev.ts'
 import { describeDoctor, doctor } from './doctor.ts'
 import { operatorInvite } from './invite.ts'
 import {
@@ -83,8 +95,29 @@ need nothing installed:
   doctor              Check, reading only, that this computer can run it: Node, the PostgreSQL
                       programs (the install marker matches the pinned build; --verify re-hashes
                       every file against the digests the download recorded), the port, the data
-                      folder, the database when it runs, and the disk. One ok or fail line each
-                      (warn on Windows: not tested yet); exit status 1 when one fails.
+                      folder, the database when it runs, and the disk; in a checkout also its
+                      packages (node_modules matches package-lock.json) and the binary that
+                      reads the demo's definitions. One ok or fail line each (warn on Windows:
+                      not tested yet); exit status 1 when one fails.
+
+Commands that run the demo from this checkout, on its own PostgreSQL 18:
+  dev                 Start everything in this terminal, each part once the one before answers:
+                      preflight, PostgreSQL, the database (its migrations; the demo, built once
+                      into a template and then copied), the service (node --watch), the web app
+                      (Vite), then the real question footnote check asks. Ready only once it is
+                      Checked; then each part's output, labelled. Ctrl+C stops what it started,
+                      and only that. Scripted models: nothing leaves this computer. The ports are
+                      kept per checkout (3000 and 5173 when free): --service-port <port> and
+                      --web-port <port> keep others.
+  status              Say whether footnote dev runs here, and whether each part answers (exit
+                      status 1 when it does not run).
+  logs [part]         Print what the service, the web app or PostgreSQL said in the last run
+                      (part: service, web or postgres; default the service and the web app).
+                      --follow keeps printing until Ctrl+C.
+  down                Stop footnote dev here, or what a run that crashed left, and this checkout's
+                      PostgreSQL. --delete also deletes its data folder, after a yes (--yes).
+  reset               Replace the demo database with a fresh copy of the demo, after a yes
+                      (--yes): every change made in it is lost. footnote dev must not be running.
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -165,6 +198,10 @@ export const options = {
   port: { type: 'string' },
   yes: { type: 'boolean', default: false },
   verify: { type: 'boolean', default: false },
+  'service-port': { type: 'string' },
+  'web-port': { type: 'string' },
+  follow: { type: 'boolean', default: false },
+  delete: { type: 'boolean', default: false },
 } as const
 
 type Values = ReturnType<
@@ -282,6 +319,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   }
   try {
     if (values.verify && command !== 'doctor') throw new UsageError('--verify goes with doctor')
+    if ((values['service-port'] || values['web-port']) && command !== 'dev')
+      throw new UsageError('--service-port and --web-port go with dev')
+    if (values.follow && command !== 'logs') throw new UsageError('--follow goes with logs')
+    if (values.delete && command !== 'down') throw new UsageError('--delete goes with down')
     switch (command) {
       case 'validate': {
         const file = readItemFile(await readDocument(one('file')))
@@ -329,6 +370,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     if (command === 'invite') return await invite(one('email address'), values, io, print)
     if (command === 'check') return await checkCommand(rest, values, io, print)
     if (command === 'db') return await dbCommand(rest, values, io, print)
+    if (['dev', 'status', 'logs', 'down', 'reset'].includes(command))
+      return await devCommand(command, rest, values, io, print)
     if (command === 'doctor') {
       if (rest.length) throw new UsageError('doctor takes no arguments')
       const lines = await doctor({
@@ -614,6 +657,167 @@ async function dbCommand(
       data: cluster.data,
     },
   )
+  return 0
+}
+
+const portOption = (name: string, value: string | undefined) => {
+  if (value === undefined) return undefined
+  const port = Number(value)
+  if (!Number.isInteger(port) || port < 1024 || port > 65535)
+    throw new UsageError(`--${name} is a number from 1024 to 65535, not ${value}`)
+  return port
+}
+
+/**
+ * Runs until Ctrl+C (or a footnote down from another terminal), then gives the signal, saying
+ * `stopping` once when there is something to stop.
+ */
+function untilStopped(io: Io, stopping?: string): { signal: AbortSignal; release(): void } {
+  const controller = new AbortController()
+  const stopIt = () => {
+    if (!controller.signal.aborted && stopping) io.stderr(`\n${stopping}\n`)
+    controller.abort()
+  }
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
+  for (const name of signals) process.on(name, stopIt)
+  return {
+    signal: controller.signal,
+    release: () => {
+      for (const name of signals) process.off(name, stopIt)
+    },
+  }
+}
+
+/** `dev`, `status`, `logs`, `down` and `reset`: the demo from this checkout (src/cli/dev.ts). */
+async function devCommand(
+  command: string,
+  rest: string[],
+  values: Values,
+  io: Io,
+  print: (lines: string[], json: unknown) => void,
+): Promise<number> {
+  const checkout = io.checkout ?? thisCheckout
+  const cluster = clusterIn(checkout)
+  const cache = cacheDir(io.env)
+  const build = buildFor(process.platform, process.arch)
+  if ('unsupported' in build) throw new PostgresError(build.unsupported)
+  const say = (line: string) => io.stderr(`${line}\n`)
+  const ask = async (question: string, refusal: string) => {
+    if (values.yes) return true
+    if (!io.ask) throw new UsageError(refusal)
+    return (await io.ask(question)).trim().toLowerCase() === 'yes'
+  }
+  if (command !== 'logs' && rest.length) throw new UsageError(`${command} takes options only`)
+
+  if (command === 'dev') {
+    const warning = notTestedOnWindows()
+    if (warning) say(`Warning: ${warning}`)
+    const service = portOption('service-port', values['service-port'])
+    const web = portOption('web-port', values['web-port'])
+    const stopping = untilStopped(
+      io,
+      'Stopping what footnote dev started. The service first finishes the jobs it is running, for up to 10 s.',
+    )
+    try {
+      return await dev({
+        checkout,
+        cluster,
+        build,
+        cache,
+        env: io.env,
+        ports: { ...(service ? { service } : {}), ...(web ? { web } : {}) },
+        product: productNameFrom(io.env.FOOTNOTE_PRODUCT_NAME),
+        print: (line) => io.stdout(`${line}\n`),
+        signal: stopping.signal,
+        ...(io.fetch ? { fetch: io.fetch } : {}),
+      })
+    } finally {
+      stopping.release()
+    }
+  }
+
+  if (command === 'status') {
+    const result = await status(cluster, io.fetch)
+    print(describeStatus(result), result)
+    return result.running && result.parts.every((part) => part.ok) ? 0 : 1
+  }
+
+  if (command === 'logs') {
+    if (rest.length > 1 || (rest[0] && !['service', 'web', 'postgres'].includes(rest[0])))
+      throw new UsageError('logs takes one of service, web or postgres, or nothing for both parts')
+    const files = devFiles(cluster)
+    const all = { ...files.logs, postgres: cluster.log }
+    const parts = (rest.length ? rest : ['service', 'web']) as (Part | 'postgres')[]
+    const logs = Object.fromEntries(parts.map((part) => [part, all[part]]))
+    const stopping = values.follow ? untilStopped(io) : null
+    try {
+      const shown = new AbortController()
+      if (!stopping) shown.abort()
+      await follow(logs, (line) => io.stdout(`${line}\n`), stopping?.signal ?? shown.signal, {
+        fromStart: true,
+      })
+    } finally {
+      stopping?.release()
+    }
+    return 0
+  }
+
+  if (command === 'down') {
+    if (values.delete) {
+      const state = await inspect(cluster)
+      if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+      const yes = await ask(
+        `This stops footnote dev and deletes ${cluster.data}, every database in it. Type yes to go on: `,
+        `down --delete deletes ${cluster.data}, every database in it: run it at a terminal to say yes, or pass --yes`,
+      )
+      if (!yes) {
+        print(['Nothing was stopped or deleted.'], { down: false })
+        return 1
+      }
+    }
+    const said = await down(cluster, { cache, build })
+    if (values.delete) {
+      await deleteCluster(cluster)
+      await rm(passwordsFile(cluster), { force: true })
+      said.push(`Deleted ${cluster.data}. The next footnote dev builds the demo again.`)
+    }
+    print(said, { down: true, deleted: values.delete, said })
+    return 0
+  }
+
+  // reset
+  const running = await inspectDev(cluster)
+  if (running.state === 'running')
+    throw new PostgresError(
+      `${runningText(running.record.pid)} Stop it first (Ctrl+C in its terminal, or footnote down), then run footnote reset.`,
+    )
+  const state = await inspect(cluster)
+  if (state.state === 'foreign') throw new PostgresError(foreign(cluster, state.pid))
+  if (state.state === 'starting') throw new PostgresError(startingText(state.pid))
+  const yes = await ask(
+    `This replaces the database ${DATABASE} with a fresh copy of the demo: every change made in it is lost. Type yes to go on: `,
+    `reset replaces the database ${DATABASE} with a fresh copy of the demo: run it at a terminal to say yes, or pass --yes`,
+  )
+  if (!yes) {
+    print(['Nothing was changed.'], { reset: false })
+    return 1
+  }
+  const programs = await ensurePrograms(cache, build, {
+    ...(io.fetch ? { fetch: io.fetch } : {}),
+    say,
+  })
+  const started = await start(cluster, programs)
+  try {
+    const prepared = await resetDatabase(cluster, started.port, checkout, say)
+    print(
+      [
+        `The database ${DATABASE} is a fresh copy of the demo (${prepared.demo.built ? `built into ${prepared.demo.template} first, ` : ''}${(prepared.ms / 1000).toFixed(1)} s). footnote dev starts on it.`,
+      ],
+      { reset: true, ...prepared },
+    )
+  } finally {
+    if (!started.already) await stop(cluster, { programs })
+  }
   return 0
 }
 

@@ -33,6 +33,8 @@ The `--` hands everything after it to `footnote`, not to npm. It reads `.env.loc
 | [`audit`](#footnote-audit)                            | Exports the history log                                             | The service, and an admin    |
 | [`invite`](#footnote-invite)                          | Invites someone and prints the link to send them                    | The database owner's address |
 | [`prove`](#footnote-prove)                            | Asks the same questions three ways and says which got more right    | The database, and model keys |
+| [`dev`](#footnote-dev)                                | Runs the demo from this clone, checked with a real question         | Nothing else on the computer |
+| [`status`, `logs`, `down`, `reset`](#footnote-dev)    | Say what `dev` runs, print its output, stop it, start the demo over | Nothing else on the computer |
 | [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Runs this clone's own PostgreSQL 18, and checks the computer for it | Nothing else on the computer |
 
 A digest is a short fingerprint of some content: when the content changes, so does its digest.
@@ -217,6 +219,90 @@ Three more commands work on the answers `--keep` wrote:
 
 Each takes `--run <id>` to pick a run other than the last one kept.
 
+## `footnote dev`
+
+`footnote dev` runs the demo from this clone's code in one terminal, on this clone's own PostgreSQL 18. You need Node 26 and `npm ci`, and nothing else: no Docker, Homebrew, `.env.local` or second terminal.
+
+```sh
+npm run footnote -- dev
+```
+
+Each part starts only once the one before it answers, and it says ready only once a real question comes back Checked:
+
+```text
+footnote dev, from this checkout (main, 4cc7404f)
+
+ok    Preflight      Node 26.0.0, packages match the lockfile, definitions readable, ports 5173 and 3000 free, scripted models
+ok    PostgreSQL     18.6, this checkout's own, started on 127.0.0.1:54394 (0.5 s)
+ok    Database       footnote, as its own roles: 39 migrations, nothing new (2.7 s)
+ok    Demo           kept from last time; footnote reset gives a fresh one
+ok    Service        http://127.0.0.1:3000 /health/ready (2.9 s)
+ok    Web app        http://localhost:5173 forwards /api/v1 to the service (5.4 s)
+ok    App answers    http://127.0.0.1:5173 answers: the demo, with its people picker (0.5 s)
+ok    Sign-in        signed in as Ravi Kapoor (0.5 s)
+ok    Real question  asked "How did orders in Norway change in October 2026?": Checked, the customs rule first (1.0 s)
+ok    Agents         http://localhost:3000/mcp asks an agent to sign in (0.0 s)
+
+Footnote is ready in 12 s: open http://localhost:5173 and pick Ravi Kapoor.
+Agents connect to http://localhost:3000/mcp.
+Scripted models: nothing leaves this computer. Ctrl+C stops what this started.
+
+service  GET /api/v1/inbox 200 (14 ms)
+web      page reload
+```
+
+Then it prints what the service and the web app say, one line each, with the part's name in front. Ctrl+C stops the web app, the service and PostgreSQL, in that order. The service first finishes the jobs it is running, for up to 10 seconds.
+
+### What each part is
+
+| Part       | What runs                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Preflight  | Reads only: Node, `node_modules` against `package-lock.json`, the binary that reads the demo's definitions, the two ports                    |
+| PostgreSQL | [`footnote db start`](#footnote-db-and-footnote-doctor), downloading it the first time                                                       |
+| Database   | Footnote's own database step, in the same process: Footnote's roles, each with a password of this clone's own, the migrations and the grants |
+| Demo       | The first time, the demo is built into a template database, then copied. Later runs keep your data                                           |
+| Service    | `node --watch` on the service's entry file: it starts again by itself when you change its code                                               |
+| Web app    | Vite in http mode, which shows a change at once and forwards `/api/v1` to the service                                                        |
+| Check      | [`footnote check`](#footnote-check) through the web app, then the address agents connect to                                                  |
+
+- **The first run** downloads PostgreSQL (128 MB on a Mac) and builds the demo, which takes one to a few minutes, by how busy the computer is. Every run after takes seconds.
+- **The demo's template** is named by the newest migration and a digest of the migrations and the seed, such as `footnote_demo_0039_442f9098e17a`. A new migration or a change to the demo's seed builds a new one, the next time a fresh demo is needed. The demo's "today" is the day its template was built.
+- **The ports** are 3000 for the service and 5173 for the web app when they are free, else ports of this clone's own. They are kept in `.footnote/dev/dev.json`, so the address agents use stays the same. `--service-port <port>` and `--web-port <port>` keep others. A port another program holds is named, never taken.
+- **The settings** are its own. It does not read `.env.local`, and nothing in your shell points the service at another database, model provider or sign-in. Models are scripted, so nothing leaves this computer.
+- **Its logs** are in `.footnote/dev`: `service.log` and `web.log`, made new at each run.
+
+### It touches only what it started
+
+- The service and the web app each run in a process group of their own, so Ctrl+C reaches `footnote dev` alone, which then stops them.
+- A run records each process it starts by its id, its start time and its command line in `.footnote/dev/dev.owner.json`. A stop signals only a process that still matches.
+- PostgreSQL is stopped only when this run started it. When it ran before, it is left running, and `footnote dev` says so.
+- If `footnote dev` itself is killed, the parts it left keep running. `footnote status` names them, and `footnote down` or the next `footnote dev` stops them.
+
+### `status`, `logs`, `down` and `reset`
+
+```sh
+npm run footnote -- status           # whether footnote dev runs here, and whether each part answers
+npm run footnote -- logs             # what the service and the web app said in the last run
+npm run footnote -- logs service --follow   # one part (service, web or postgres), until Ctrl+C
+npm run footnote -- down             # stop footnote dev here, from any terminal, and its PostgreSQL
+npm run footnote -- reset            # replace the demo database with a fresh copy, after a yes
+```
+
+- `status --json` prints the same as JSON, for scripts and agents.
+- `down` stops the running `footnote dev`, which stops its own parts, or the parts a crashed run left. It also stops this clone's PostgreSQL. `down --delete` then deletes the cluster, after a yes, so the next `footnote dev` builds the demo again.
+- `reset` drops the database `footnote` and copies the demo's template again, in a few seconds. Every change you made in the demo is lost, so it asks first. `footnote dev` must be stopped.
+
+### Exit status
+
+| Command         | `1`                                                                       | `2`                         |
+| --------------- | ------------------------------------------------------------------------- | --------------------------- |
+| `dev`           | A part fails its gate, or stops by itself. The step and its log are shown | A port number that is wrong |
+| `status`        | `footnote dev` is not running, or a part does not answer                  |                             |
+| `down --delete` | You answer no                                                             | No terminal, and no `--yes` |
+| `reset`         | You answer no, or `footnote dev` is running                               | No terminal, and no `--yes` |
+
+`dev` ends with `0` after Ctrl+C or `footnote down`.
+
 ## `footnote db` and `footnote doctor`
 
 `footnote db` runs a PostgreSQL 18 of this clone's own, with no Docker, Homebrew or shared database. `footnote doctor` checks that this computer can run it. Neither needs the service.
@@ -270,6 +356,7 @@ Every check passed.
 ```
 
 - The default run checks the install marker and that the programs run. Before the first `db start` the PostgreSQL line fails, because nothing is downloaded yet.
+- In a clone it also checks what `footnote dev` needs: that `node_modules` matches `package-lock.json` (the Packages line), and that the binary that reads the demo's definitions is there (the Definitions line), with the command that fixes each.
 - `footnote doctor --verify` also re-hashes every installed file. It says "digest verified" only when all match, and names a file that is missing, changed or added.
 - It prints no secret, and downloads, starts and keeps nothing.
 

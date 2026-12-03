@@ -278,9 +278,9 @@ export async function ensurePrograms(
     try {
       await rename(partial, dir)
     } catch (error) {
-      // Another start downloaded the same build at the same time, and moved its copy in first.
-      if (!['ENOTEMPTY', 'EEXIST'].includes((error as NodeJS.ErrnoException).code ?? ''))
-        throw error
+      // Another start downloaded the same build at the same time, and moved its copy in first
+      // (Windows says EPERM, not ENOTEMPTY): fine when that copy is whole, else the error stands.
+      if (!('dir' in (await findPrograms(cache, build)))) throw error
     }
   } finally {
     await rm(tarball, { force: true })
@@ -440,7 +440,7 @@ export type ClusterState =
   /** A server of this checkout's own (its data folder and marker) that no record names: a start was cut short. */
   | { state: 'orphaned'; pid: number; started: string }
 
-async function readJson<T>(file: string): Promise<T | null> {
+export async function readJson<T>(file: string): Promise<T | null> {
   try {
     return JSON.parse(await readFile(file, 'utf8')) as T
   } catch {
@@ -448,7 +448,7 @@ async function readJson<T>(file: string): Promise<T | null> {
   }
 }
 
-async function writeJson(file: string, value: unknown): Promise<void> {
+export async function writeJson(file: string, value: unknown): Promise<void> {
   await mkdir(dirname(file), { recursive: true })
   await writeFile(`${file}.${process.pid}`, JSON.stringify(value, null, 2) + '\n')
   await rename(`${file}.${process.pid}`, file)
@@ -616,7 +616,7 @@ export async function readPassword(cluster: Cluster): Promise<string> {
   }
 }
 
-async function tail(file: string, lines = 15): Promise<string> {
+export async function tail(file: string, lines = 15): Promise<string> {
   try {
     return (await readFile(file, 'utf8')).trimEnd().split('\n').slice(-lines).join('\n')
   } catch {
@@ -640,7 +640,7 @@ async function exists(path: string): Promise<boolean> {
  */
 async function claim(cluster: Cluster, recording: Starting): Promise<void> {
   await mkdir(dirname(cluster.owner), { recursive: true })
-  const mine = `${cluster.owner}.${process.pid}`
+  const mine = `${cluster.owner}.${process.pid}.${randomBytes(4).toString('hex')}`
   await writeFile(mine, JSON.stringify(recording, null, 2) + '\n')
   try {
     for (let attempt = 0; ; attempt++) {

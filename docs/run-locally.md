@@ -8,12 +8,12 @@ reviewed: 2026-12-01
 
 There are two ways to run Footnote on your own computer. Both end the same way: `footnote check` asks the demo a real question and says when Footnote is ready.
 
-|                      | With Docker                                    | From a clone                                          |
-| -------------------- | ---------------------------------------------- | ----------------------------------------------------- |
-| What it is for       | Trying Footnote, or trying it on your own data | Changing Footnote itself                              |
-| What you need        | Docker                                         | Node 26, npm 11 and PostgreSQL 18                     |
-| What you run         | `docker compose up`                            | The service and the web app, each in its own terminal |
-| A change to the code | Built again on the next start                  | Shows at once                                         |
+|                      | With Docker                                    | From a clone                                     |
+| -------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| What it is for       | Trying Footnote, or trying it on your own data | Changing Footnote itself                         |
+| What you need        | Docker                                         | Node 26 and npm 11                               |
+| What you run         | `docker compose up`                            | `footnote dev`, or each part in its own terminal |
+| A change to the code | Built again on the next start                  | Shows at once                                    |
 
 > **Only for one computer.** Both run the demo's people picker, where anyone can sign in as anyone, an admin included. Keep the ports on this computer, and put no company data in it.
 
@@ -88,13 +88,15 @@ FOOTNOTE_API_URL=http://127.0.0.1:3001 npm run dev:http -- --port 5174
 
 The service takes changes only from the web app's own address, so also set `FOOTNOTE_WEB_ORIGINS=http://localhost:5174` in `.env.local`.
 
-### With no PostgreSQL of your own
+### In one terminal, with nothing else installed
 
-`npm run footnote -- doctor` checks this computer, and `npm run footnote -- db start` runs PostgreSQL 18 for this clone with nothing else installed. [The CLI reference](reference/cli.md#footnote-db-and-footnote-doctor) says how.
+`footnote dev` runs the same service and web app from your clone, on a PostgreSQL 18 of the clone's own, after `npm ci`. It skips steps 2 to 6:
 
-The service does not run on it yet. `footnote db` asks every sign-in for a password, and Footnote's own database roles have none yet. So `npm run db:migrate` and `npm run dev:server` against it come with a later `footnote dev`.
+```sh
+npm run footnote -- dev
+```
 
-Until then, use the PostgreSQL in step 2, or Docker.
+It starts each part once the one before answers, asks the real question below, and says `Footnote is ready` only once the answer is Checked. Ctrl+C stops what it started. The first run downloads PostgreSQL and builds the demo, which takes one to a few minutes; later runs take seconds. [The footnote command](reference/cli.md#footnote-dev) also shows its status and logs, stops it, and resets the demo.
 
 ## Check that it is ready
 

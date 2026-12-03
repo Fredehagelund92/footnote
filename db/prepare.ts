@@ -3,7 +3,13 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { migrate } from '../src/server/db/migrate.ts'
-import { applyGrants, createLocalDatabase, createLocalRoles } from '../src/server/db/roles.ts'
+import {
+  applyGrants,
+  createLocalDatabase,
+  createLocalRoles,
+  localRoles,
+  setRolePasswords,
+} from '../src/server/db/roles.ts'
 import { loadDemo, type DemoCounts } from './seed/demo.ts'
 import { loadStory, norwayStop, type StoryCounts } from './seed/story.ts'
 
@@ -27,6 +33,9 @@ import { loadStory, norwayStop, type StoryCounts } from './seed/story.ts'
 */
 
 export const demoModelDir = fileURLToPath(new URL('./seed/cube/', import.meta.url))
+
+export { localRoles }
+export type RolePasswords = Partial<Record<keyof typeof localRoles, string>>
 
 export class PrepareError extends Error {
   override name = 'PrepareError'
@@ -56,16 +65,19 @@ async function withClient<T>(url: string, use: (client: pg.Client) => Promise<T>
 
 /**
  * Steps 1 and 2: the roles and the database when a superuser's address is given, then the
- * migrations and the grants as the owner. Returns whether it created the database and how many
- * migrations it applied.
+ * migrations and the grants as the owner. With `rolePasswords` (a server that asks every sign-in
+ * for a password), the superuser also gives those roles theirs. Returns whether it created the
+ * database and how many migrations it applied.
  */
 export async function migrateDatabase(options: {
   bootstrapUrl?: string | undefined
   migrateUrl: string
+  rolePasswords?: RolePasswords
 }): Promise<{ created: boolean; applied: number }> {
   const created = options.bootstrapUrl
     ? await withClient(options.bootstrapUrl, async (client) => {
         await createLocalRoles(client)
+        if (options.rolePasswords) await setRolePasswords(client, options.rolePasswords)
         return createLocalDatabase(client, databaseName(options.migrateUrl))
       })
     : false
