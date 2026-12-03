@@ -22,6 +22,7 @@ import {
   contextSource,
   facetOf,
   filterRowsOf,
+  groupByMetric,
   lexiconOf,
   passes,
   valueWords,
@@ -190,20 +191,22 @@ const sentenceOf = (c: Chip, words: (key: FilterKey, v: string) => string) => {
   const values = chipValueWords(c, words)
   return `${keyWords(c.key)} ${opWords(c)} ${typeof values === 'string' ? values : values.join(', ')}`
 }
-/** The first metric an item applies to, for grouping by metric. */
-const metricOf = (f: Fact, metrics: ReadonlySet<string>) =>
-  f.where.find((w) => metrics.has(w)) ?? 'No metric'
 const NO_FACTS: Fact[] = []
 const NO_LINES: Line[] = []
 const COLS = 8
-/** A line of the list: a group's heading, or an item. */
-type Line = { group: string; rows: number; open: boolean } | Fact
-const keyOfLine = (l: Line) => ('group' in l ? `group:${l.group}` : l.id)
+/**
+ * A line of the list: a group's heading, an item, or an item again under another metric's group
+ * (grouped by metric, an item sits under each of its metrics).
+ */
+type Line = { group: string; rows: number; open: boolean } | Fact | { again: Fact; in: string }
+const keyOfLine = (l: Line) =>
+  'group' in l ? `group:${l.group}` : 'again' in l ? `${l.again.id}\n${l.in}` : l.id
+const factOfLine = (l: Line) => ('again' in l ? l.again : l)
 /**
  * The heights the lines are drawn at (h-8 and h-row, a Waiting row with its second line), until
  * taller rows are measured.
  */
-const heightOfLine = (l: Line) => ('group' in l ? 32 : l.status === 'Waiting' ? 56 : 36)
+const heightOfLine = (l: Line) => ('group' in l ? 32 : factOfLine(l).status === 'Waiting' ? 56 : 36)
 
 /** By time is loaded with its first visit: the list never waits for its code. */
 const ContextTime = React.lazy(() =>
@@ -384,19 +387,24 @@ function ContextList() {
           .map((d) => ({ key: domains[d]!.name, rows: filtered.filter((f) => f.domain === d) }))
           .filter((g) => g.rows.length)
       : group === 'metric'
-        ? [...new Set(filtered.map((f) => metricOf(f, metricNames)))]
-            .sort((a, b) => (a === 'No metric' ? 1 : b === 'No metric' ? -1 : a.localeCompare(b)))
-            .map((m) => ({ key: m, rows: filtered.filter((f) => metricOf(f, metricNames) === m) }))
+        ? groupByMetric(filtered, metricNames)
         : [{ key: '', rows: filtered }]
   const visible = groups.flatMap((g) => (folded.includes(g.key) ? [] : g.rows))
-  const order = visible.map((f) => f.id)
+  // An item under two metrics is one stop for the keyboard and one pick, at its first place.
+  const order = [...new Set(visible.map((f) => f.id))]
   // One flat list of lines, not a fragment per group: a row keeps its place in the tree when the
   // grouping changes, so it moves to its new place instead of being drawn again.
+  const placed = new Set<string>()
   const lines: Line[] = groups.flatMap((g) => {
     const open = !folded.includes(g.key)
     return [
       ...(g.key ? [{ group: g.key, rows: g.rows.length, open }] : []),
-      ...(open ? g.rows : []),
+      ...(open
+        ? g.rows.map((f): Line => {
+            if (!placed.has(f.id)) return (placed.add(f.id), f)
+            return { again: f, in: g.key }
+          })
+        : []),
     ]
   })
   const drawn = React.useRef<WindowRowsHandle>(null)
@@ -996,7 +1004,7 @@ function ContextList() {
                         onToggle={() => setFoldedIn({ group, keys: toggle(folded, l.group) })}
                       />
                     ) : (
-                      row(l, measure)
+                      row(factOfLine(l), measure)
                     )
                   }
                   after={

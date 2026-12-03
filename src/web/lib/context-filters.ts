@@ -395,6 +395,28 @@ export function chosenFirst(f: Fact, chips: Filters, nameOf: (key: string) => st
   return [...f.where.filter((w) => chosen.has(w)), ...f.where.filter((w) => !chosen.has(w))]
 }
 
+/** The group of items with no metric, last in Group by metric. */
+export const NO_METRIC = 'No metric'
+
+/**
+ * Items grouped by metric: an item sits under every metric it applies to, so one tagged to
+ * Orders and Returns is in both groups. Items with no metric go last, under "No metric".
+ */
+export function groupByMetric(facts: readonly Fact[], metrics: ReadonlySet<string>) {
+  const groups = new Map<string, Fact[]>()
+  for (const f of facts) {
+    const own = [...new Set(f.where.filter((w) => metrics.has(w)))]
+    for (const m of own.length ? own : [NO_METRIC]) {
+      const rows = groups.get(m) ?? []
+      rows.push(f)
+      groups.set(m, rows)
+    }
+  }
+  return [...groups]
+    .sort(([a], [b]) => (a === NO_METRIC ? 1 : b === NO_METRIC ? -1 : a.localeCompare(b)))
+    .map(([key, rows]) => ({ key, rows }))
+}
+
 /**
  * The chip a name in an item's Applies to makes: a metric, a value of its dimension, or a
  * dimension with any value. None for a name the vocabulary does not hold.
