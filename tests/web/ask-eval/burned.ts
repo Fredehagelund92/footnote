@@ -206,6 +206,28 @@ const DEMO_WEEK = new Map<Pattern, Pattern>([
 /** Items plan-world publishes that the demo week holds only as a suggestion: no reader may see one. */
 const SUGGESTED = ['Card payments in Spain failed from 14 to 16 October 2026']
 
+const ITALY = 'Regulator paused price promotions in Italy on 18 April 2026'
+/**
+ * Development cases that asked what the demo week no longer gives, as what it gives: the deleted
+ * router's layout of a due item ("Check date 18 Sep 2026", the list in its order) is the oldest
+ * due item with its check date in words, and a Monday summary names the three items due; the
+ * domain a ranking puts first is Customer value (2 of its 6 metrics with no item), whose owners
+ * are Noor Haddad and Alex Moreau, not Marketing's Tomas Eriksen.
+ */
+const RESTATED = new Map<string, readonly Pattern[]>([
+  ['H07', ['2 of 22 context items', new RegExp(`${ITALY}[^\\n]*\\b18 Sep(?:tember)? 2026\\b`)]],
+  [
+    'H14',
+    [
+      'Waiting on you',
+      ITALY,
+      'Returns changed definition on 28 April 2026',
+      'What to rule out before explaining a jump in Gross margin',
+    ],
+  ],
+  ['P05', ['Noor Haddad', 'Alex Moreau']],
+])
+
 /**
  * Gate 1 and its panel. They were written for plan-world.ts, whose items are the demo week's but
  * for the few above, so they run there too; a case asked in a world of its own, with a plan of its
@@ -232,7 +254,7 @@ export const gateOneConversations = (cases: readonly GateCase[] = gateCases): Ev
           ask: c.question,
           expect: expectOf({
             ...c.expect,
-            must: c.expect.must?.map((p) => DEMO_WEEK.get(p) ?? p),
+            must: (RESTATED.get(c.id) ?? c.expect.must)?.map((p) => DEMO_WEEK.get(p) ?? p),
             cites: c.expect.cites?.filter((t) => !SUGGESTED.includes(t)),
             never: [
               ...(c.expect.never ?? []),

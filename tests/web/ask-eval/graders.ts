@@ -133,15 +133,25 @@ const sentencesOf = (text: string) =>
 const inDigits = (text: string) =>
   text.replace(new RegExp(`\\b(?:${WORD}|one)\\b`, 'gi'), (w) => String(valueOf(w)))
 
+/** Some words with a total read without its article: "7 of the 22" is "7 of 22". */
+const ofTotal = (text: string) =>
+  text.replace(/\b([Oo]f|[Oo]ut of) (?:the|its|all|our) (\d)/g, '$1 $2')
+
 /**
- * Whether some words say a fact: a string in any case and without its full stop, so a sentence
- * that starts with it or runs on past it still says it; a pattern as it is or with each count in
- * words read as its digits.
+ * Whether some words say a fact, by rules every case shares: in any case, so "net revenue in
+ * Norway" says "Net revenue in Norway"; a string without its full stop, so a sentence that starts
+ * with it or runs on past it still says it; and as written, with each count in words read as its
+ * digits, or with a total read without its article ("7 of the 22" says "7 of 22").
  */
-const matches = (text: string, p: Pattern) =>
-  typeof p === 'string'
-    ? text.toLowerCase().includes(p.toLowerCase().replace(/\.$/, ''))
-    : new RegExp(p.source, p.flags).test(text) || new RegExp(p.source, p.flags).test(inDigits(text))
+const matches = (text: string, p: Pattern) => {
+  const forms = [text, inDigits(text), ofTotal(text), ofTotal(inDigits(text))]
+  if (typeof p === 'string') {
+    const fact = p.toLowerCase().replace(/\.$/, '')
+    return forms.some((t) => t.toLowerCase().includes(fact))
+  }
+  const pattern = new RegExp(p.source, p.flags.replace(/[gyi]/g, '') + 'i')
+  return forms.some((t) => pattern.test(t))
+}
 
 /** Words that deny what follows them: "this does not mean nobody asked". */
 const DENIES = /\b(?:not|never|no|nor|cannot)\b|n't\b/i
@@ -432,6 +442,13 @@ const LOST_DATE =
   /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]|\b(?:since|until)\s+\[\d+\]/
 /** Lines about how the answer was made, never part of it, and a note about the answer's language. */
 const STRAY = /Ask's answer, rewritten|did not match what Ask read|\b\p{Lu}\p{Ll}+-Hinweis\b/u
+/**
+ * The answer check's own line that a part of the answer is not shown (FR-720.10), in the place of
+ * the sentences it left out or as a footer: the page's, which says where a part is missing, so no
+ * stray line.
+ */
+const CHECK_LINE =
+  /^(?:This part of the answer did not match what Ask read, so it is not shown|(?:A sentence|\d[\d,]* sentences) of this answer (?:is|are) not shown: (?:it|they) did not match what Ask read)\.$/
 /** Words that may lead into a count: "has 3 of 10", "out of 41". */
 const COUNT_LEADS =
   'are|is|was|were|has|have|had|with|of|in|out|and|or|to|for|by|on|from|about|shows|holds|lists|gives|counts|counted|see|only|just|all|apply|applies|cites|that|than|across|among|its|the|these|those|them'
@@ -450,7 +467,7 @@ function defectOf(s: string): Defect | null {
   const plain = s.replace(new RegExp(`${MARK.source}(?:\\s*${MARK.source})*`, 'g'), ' source ')
   const clauses = plain.split(/[.,;:!?|()[\]"“”]+/)
   if (/^[-•*]\s*[.:]?$/.test(s)) return 'empty list'
-  if (STRAY.test(s)) return 'stray line'
+  if (STRAY.test(s) && !CHECK_LINE.test(s)) return 'stray line'
   if (LOST_DATE.test(s)) return 'lost date'
   if (DOUBLED.some((p) => p.test(s))) return 'doubled name'
   if (

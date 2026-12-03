@@ -284,9 +284,14 @@ describe('the code graders', () => {
     expect(kinds("Ask's answer, rewritten: Your definitions are nearly complete.")).toEqual([
       'stray line',
     ])
-    expect(
-      kinds('This part of the answer did not match what Ask read, so it is not shown.'),
-    ).toEqual(['stray line'])
+    expect(kinds('Your answer did not match what Ask read.')).toEqual(['stray line'])
+    // The answer check's own line, in place or as a footer, is the page's: it says what is missing.
+    for (const line of [
+      'Orders lag. This part of the answer did not match what Ask read, so it is not shown.',
+      'Orders lag.\nA sentence of this answer is not shown: it did not match what Ask read.',
+      'Orders lag.\n2 sentences of this answer are not shown: they did not match what Ask read.',
+    ])
+      expect(kinds(line), line).toEqual([])
     expect(kinds('The items:\n- Orders lags by one day [1]\n- Returns changed [2]')).toEqual([])
   })
 
@@ -343,6 +348,18 @@ describe('the code graders', () => {
     expect(gradeTurn(turn, reply('Two of the 21 items need a recheck.'), ctx).misses).toEqual([
       'does not say Orders lags by one day.',
       'does not say /\\b3 of (?:the )?21\\b/',
+    ])
+  })
+
+  it('read a pattern in any case, and a total with its article as one without', () => {
+    const turn = { ask: 'q', expect: { says: [/Net revenue in Norway/, /\b7 of 22 metrics\b/] } }
+    const misses = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    expect(
+      misses('Agents asked about net revenue in Norway. Seven of the 22 metrics have none.'),
+    ).toEqual([])
+    expect(misses('Net revenue in Norway. 7 of its 22 metrics have none.')).toEqual([])
+    expect(misses('Net revenue in Norway. 7 of the 21 metrics have none.')).toEqual([
+      'does not say /\\b7 of 22 metrics\\b/',
     ])
   })
 
@@ -406,6 +423,20 @@ describe('the burned cases as development data', () => {
     expect(said('13 of 22 metrics have no item; 1 of 4 needs a recheck; 7 are new.')).toHaveLength(
       3,
     )
+  })
+
+  it('ask a case that wanted the old layout or an old fact for what the demo week gives', () => {
+    const says = (id: string) =>
+      gateOneConversations()
+        .find((c) => c.id === id)!
+        .turns.at(-1)!
+        .expect!.says!.map(String)
+    expect(says('H07').join(' ')).not.toMatch(/Check date/)
+    expect(says('H07').join(' ')).toMatch(/18 Sep\(\?:tember\)\? 2026/)
+    expect(says('H14').join(' ')).not.toMatch(/Check date|38/)
+    expect(says('P05')).toEqual(['Noor Haddad', 'Alex Moreau'])
+    const k15 = evalCases.find((c) => c.id === 'K15')!.turns.at(-1)!.expect!
+    expect(k15.says).toEqual(['Sofia Brandt'])
   })
 
   it('read each fixed sentence of the old design as the fact it states, or as nothing owed', () => {
