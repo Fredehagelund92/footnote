@@ -317,7 +317,7 @@ keeps the parts apart, and `tests/lint/boundaries.test.ts` proves each rule stil
 | `src/web`                   | `src/domain`, `src/contract`, a connector's manifest. Never the service or its packages  |
 | `src/server`                | `src/domain`, `src/contract`, `src/connectors`, a module's `index.ts`                    |
 | `src/server/modules/<name>` | the above, plus the rest of `src/server`                                                 |
-| `src/cli`                   | `src/contract`, `src/domain`                                                             |
+| `src/cli`                   | `src/contract`, `src/domain`; `footnote dev` loads `db/prepare.ts`, the database's start |
 | `src/connectors`            | `src/domain` and `zod/mini`. No network, no environment. A `worker.ts` may load packages |
 
 Inside a module, import freely. From outside, go through its `index.ts`: that file is the

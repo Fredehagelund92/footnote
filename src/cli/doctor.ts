@@ -1,7 +1,8 @@
 /**
- * `footnote doctor`: whether this computer and checkout can run Footnote's own PostgreSQL, one ok
- * or fail line per check, each failure with what to do. It reads only: it downloads, makes, starts
- * and keeps nothing, and it prints no secret (it reads none).
+ * `footnote doctor`: whether this computer and checkout can run Footnote's own PostgreSQL, and in a
+ * checkout `footnote dev`'s service (its packages and Cube's native binary), one ok or fail line
+ * per check, each failure with what to do. It reads only: it downloads, makes, starts and keeps
+ * nothing, and it prints no secret (it reads none).
  */
 import { access, constants, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -20,11 +21,13 @@ import {
   notTestedOnWindows,
   portFree,
   programsDir,
+  readJson,
   verifyPrograms,
 } from './postgres.ts'
 
 export type DoctorLine = {
-  check: 'node' | 'platform' | 'postgres' | 'port' | 'folder' | 'database' | 'disk'
+  check:
+    'node' | 'platform' | 'postgres' | 'port' | 'folder' | 'database' | 'disk' | 'packages' | 'cube'
   ok: boolean
   /** Passes, but says something to read: Windows, which is not tested yet. */
   warning?: boolean
@@ -49,7 +52,7 @@ const ROOM = 1e9
 
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`
 
-async function nodeLine(input: DoctorInput): Promise<DoctorLine> {
+export async function nodeLine(input: Pick<DoctorInput, 'checkout' | 'node'>): Promise<DoctorLine> {
   let wanted: number | null = null
   try {
     wanted = Number.parseInt(await readFile(join(input.checkout, '.nvmrc'), 'utf8'), 10)
@@ -67,6 +70,61 @@ async function nodeLine(input: DoctorInput): Promise<DoctorLine> {
     check: 'node',
     ok: true,
     said: `${input.node}${wanted ? ` (.nvmrc asks for ${wanted})` : ''}`,
+  }
+}
+
+type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
+
+/**
+ * The packages in node_modules are the ones package-lock.json names, for every package the
+ * checkout's package.json asks for. Null outside a checkout (no package.json).
+ */
+export async function packagesLine(checkout: string): Promise<DoctorLine | null> {
+  const manifest = await readJson<Manifest>(join(checkout, 'package.json'))
+  if (!manifest) return null
+  const lock = await readJson<{ packages?: Record<string, { version?: string }> }>(
+    join(checkout, 'package-lock.json'),
+  )
+  if (!lock?.packages)
+    return { check: 'packages', ok: false, said: 'package-lock.json is missing or unreadable' }
+  const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })
+  const wrong: string[] = []
+  for (const name of names) {
+    const locked = lock.packages[`node_modules/${name}`]?.version
+    const installed = (
+      await readJson<{ version?: string }>(join(checkout, 'node_modules', name, 'package.json'))
+    )?.version
+    if (!installed) wrong.push(`${name} is not installed`)
+    else if (locked && installed !== locked)
+      wrong.push(`${name} is ${installed}, the lockfile says ${locked}`)
+  }
+  if (!wrong.length)
+    return { check: 'packages', ok: true, said: 'node_modules matches package-lock.json' }
+  return {
+    check: 'packages',
+    ok: false,
+    said: `${wrong.slice(0, 3).join('; ')}${wrong.length > 3 ? `, and ${wrong.length - 3} more` : ''}. Run: npm ci`,
+  }
+}
+
+const CUBE_BINARY = join('node_modules', '@cubejs-backend', 'native', 'native', 'index.node')
+
+/** The binary Cube's compiler reads the demo's model with. Null outside a checkout. */
+export async function cubeLine(checkout: string): Promise<DoctorLine | null> {
+  if (!(await readJson(join(checkout, 'package.json')))) return null
+  try {
+    await access(join(checkout, CUBE_BINARY))
+    return {
+      check: 'cube',
+      ok: true,
+      said: "@cubejs-backend/native has its binary: the demo's definitions can be read",
+    }
+  } catch {
+    return {
+      check: 'cube',
+      ok: false,
+      said: "@cubejs-backend/native has no binary, so the demo's definitions cannot be read. Run: npm rebuild @cubejs-backend/native",
+    }
   }
 }
 
@@ -209,6 +267,8 @@ export async function doctor(input: DoctorInput): Promise<DoctorLine[]> {
               : `${gb(forData)} free for the data folder, ${gb(forCache)} for the cache`,
         },
   )
+  for (const line of [await packagesLine(input.checkout), await cubeLine(input.checkout)])
+    if (line) lines.push(line)
   return lines
 }
 
@@ -222,6 +282,8 @@ export function describeDoctor(lines: readonly DoctorLine[]): string[] {
     folder: 'Data folder',
     database: 'Database',
     disk: 'Disk',
+    packages: 'Packages',
+    cube: 'Definitions',
   }
   const failed = lines.filter((line) => !line.ok).length
   return [

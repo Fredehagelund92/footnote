@@ -440,7 +440,7 @@ export type ClusterState =
   /** A server of this checkout's own (its data folder and marker) that no record names: a start was cut short. */
   | { state: 'orphaned'; pid: number; started: string }
 
-async function readJson<T>(file: string): Promise<T | null> {
+export async function readJson<T>(file: string): Promise<T | null> {
   try {
     return JSON.parse(await readFile(file, 'utf8')) as T
   } catch {
@@ -448,7 +448,7 @@ async function readJson<T>(file: string): Promise<T | null> {
   }
 }
 
-async function writeJson(file: string, value: unknown): Promise<void> {
+export async function writeJson(file: string, value: unknown): Promise<void> {
   await mkdir(dirname(file), { recursive: true })
   await writeFile(`${file}.${process.pid}`, JSON.stringify(value, null, 2) + '\n')
   await rename(`${file}.${process.pid}`, file)
@@ -616,7 +616,7 @@ export async function readPassword(cluster: Cluster): Promise<string> {
   }
 }
 
-async function tail(file: string, lines = 15): Promise<string> {
+export async function tail(file: string, lines = 15): Promise<string> {
   try {
     return (await readFile(file, 'utf8')).trimEnd().split('\n').slice(-lines).join('\n')
   } catch {
