@@ -6,6 +6,7 @@ import {
   dimensionsOf,
   facetOf,
   filterRowsOf,
+  groupByMetric,
   lexiconOf,
   passes,
   valuePages,
@@ -246,5 +247,29 @@ describe('the ways in', () => {
     expect(valueWords('conflict', 'conflicts', domain, nameOf)).toBe('Yes')
     expect(valueWords('dim:market', 'val:market/norway', domain, nameOf)).toBe('Norway')
     expect(valueWords('dim:market', '*', domain, nameOf)).toBe('Any value')
+  })
+})
+
+describe('groupByMetric', () => {
+  const metrics = new Set(['Orders', 'Returns', 'Gross sales'])
+  const keys = (gs: ReturnType<typeof groupByMetric>) =>
+    gs.map((g) => [g.key, g.rows.map((f) => f.id)])
+
+  it('lists an item under every metric it is tagged to', () => {
+    const two = fact('two', ['Returns', 'Norway', 'Orders'])
+    const one = fact('one', ['Orders'])
+    expect(keys(groupByMetric([one, two], metrics))).toEqual([
+      ['Orders', ['one', 'two']],
+      ['Returns', ['two']],
+    ])
+  })
+
+  it('puts items with no metric last, and lists an item once in a group', () => {
+    const none = fact('none', ['Norway'])
+    const twice = fact('twice', ['Returns', 'Returns'])
+    expect(keys(groupByMetric([none, twice], metrics))).toEqual([
+      ['Returns', ['twice']],
+      ['No metric', ['none']],
+    ])
   })
 })
