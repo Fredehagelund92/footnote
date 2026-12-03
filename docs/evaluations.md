@@ -376,11 +376,16 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   published item, not 13; Marketing 1 of 4, Sales 3 of 10, Customer value 2 of 6; Marketing
   publishes 10 items; 11 were published since 1 October. A burned case no longer asks for the
   state chip the old router chose: today code draws the chip from the items cited, which the
-  state promise holds on every turn. The same rules read every case: a fact written as words
-  matches in any case and without its full stop, a count written in words ("three of 21",
-  "twenty-one") reads as its digits, a count out of a total reads in either order ("7 of the 22",
-  "7 of them, out of 22", "Of the 22 metrics, 7"), a question back may have more words after it
-  on its line, a sentence ends at the citation marks after its full stop, a length of time ("30
+  state promise holds on every turn. Four development cases that asked what the demo week no
+  longer gives ask what it gives (`RESTATED` in `burned.ts`, and K15 in `cases.ts`): H07 and H14
+  the deleted router's layout of a due item ("Check date 18 Sep 2026"), K15 a checker the reads do
+  not name (Sofia Brandt checked both Sales items), and P05 the owner of the domain a ranking no
+  longer puts first (Customer value's, not Marketing's). The same rules read every case: what a
+  case must say, as words or as a pattern, matches in any case, and words without their full
+  stop, a count written in words ("three of 21", "twenty-one") reads as its digits, a total with
+  its article reads as one without ("7 of the 22" says "7 of 22"), a count out of a total reads
+  in either order ("7 of the 22", "7 of them, out of 22", "Of the 22 metrics, 7"), a question
+  back may have more words after it on its line, a sentence ends at the citation marks after its full stop, a length of time ("30
   days") is no count, a sentence that declines to advise ("Ask can't advise on what you should
   do") gives no advice, and a must-not a sentence denies ("this does not mean nobody asked") is
   not said.
@@ -397,8 +402,9 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   see you can see", or what a count is out of glued to the words before it), no empty list item
   or line that leads into a list with none after it, no name said twice or two run together
   ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
-  checked on [1]"), and no line about how the answer was made ("Ask's answer, rewritten:", the
-  answer check's "This part of the answer did not match what Ask read"); one voice
+  checked on [1]"), and no line about how the answer was made ("Ask's answer, rewritten:"),
+  while the answer check's own line that a part of the answer is not shown, in place or as a
+  footer, is the page's, which says where a part is missing (FR-720.10); one voice
   (`src/domain/answer-voice.ts`): no "I" or "me", no telling of the reads ("the first read
   found", "the wider search"), the days of a period said once, nothing said about what Footnote
   does not record or hold beyond its fixed facts, and no line in another language than the one
@@ -453,7 +459,24 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   20 (`heldPassingToday`). Before that run, the grader failed answers that said what they must
   in other words (a capital letter, a count in words, a question back with more words after it),
   and the 11 of 30 it gave on 24 November was in part those false failures; the owner's approval
-  of that lowering from 15 is recorded.
+  of that lowering from 15 is recorded. On 3 December 2026 the yardstick below and three rules
+  every case shares (above) came to the graders, and Ask was measured live on the code
+  of that day (`4cc7404f8`, Haiku 5.5, every case three times, USD 0.89 by the meters). Graded by
+  code, the same replies give:
+
+  | Graders                                       | Held back, every try | pass@1 | Keep every promise | Say what they must | Development cases, every try |
+  | --------------------------------------------- | -------------------- | ------ | ------------------ | ------------------ | ---------------------------- |
+  | The graders before the yardstick              | 14 of 30             | 57%    | 27                 | 15                 | 66 of 136                    |
+  | The yardstick                                 | 14 of 30             | 62%    | 26                 | 17                 | 80 of 136                    |
+  | The yardstick, the three rules and four cases | 15 of 30             | 64%    | 26                 | 18                 | 88 of 136                    |
+
+  The last row is the published one. The eight development cases the rules and the restated
+  cases moved, read by hand, are right answers that failed: the answer check's own line counted
+  as a stray line, a name written in lower case, "Seven of the 22 metrics", and the old router's
+  layout; none moved the other way. With the judge's findings counted as well, 7 held-back cases
+  pass every try. On the loop's steps in use the yardstick replays 21 of the 30
+  (`heldPassingToday`), where the earlier graders replayed 20.
+
 - **The report** prints scores by class, the defect scan beside them (how many cases show a
   person a visible defect in any try, and the turns of each kind; held-back ones as a count),
   scores by promise, then the held-back counts: how many pass every try (pass^k), the share of
