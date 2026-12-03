@@ -41,8 +41,8 @@ import { gapFixtures } from './fixtures/gaps.ts'
      accounts", Maria's new item about card payments in Spain, and Lars Dahl's suggestion to archive
      an item whose time has passed. Jon and Tomas save questions from Ask: one answers the same,
      one has changed, one needs a look.
-  4. What agents asked: about 160 calls to the MCP server a week, over the eight whole weeks
-     before this one and this week so far, from Claude Code, the Claude app, Cursor and ChatGPT,
+  4. What agents asked: about 160 calls to the MCP server a week, over the eight blocks of
+     7 days before today and today so far, from Claude Code, the Claude app, Cursor and ChatGPT,
      each answered by the server as it answers any agent on the live edition: Checked, Conflict,
      Outdated, and Not found for what nobody wrote down. The records keep no question and no
      person (FR-602); the seed only moves their hour to the hour they stand for, and the conflict
@@ -416,7 +416,10 @@ function asks(norway: string): Ask[] {
     },
     {
       tool: 'get_context',
-      args: get('Why are orders in Germany low for yesterday?', ['Orders'], ['Germany']),
+      args: get('Why are orders in Germany low for yesterday?', ['Orders'], ['Germany'], {
+        from: '2026-11-01',
+        to: '2026-11-30',
+      }),
       weekly: 22,
     },
     {
@@ -524,30 +527,29 @@ const apps = [
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** The whole weeks before this one that the calls reach back: the last whole month is always in. */
+/** The blocks of 7 days before today that the calls reach back: the last whole month is always in. */
 const WEEKS = 8
 
 /**
- * When a question's calls were made: `weekly` in each of the eight whole weeks before this one
- * (UTC, from Monday), spread over the days and working hours, and this week as many as the time
- * since Monday holds, at least half a week's, spread up to now.
+ * When a question's calls were made: `weekly` in each of the eight blocks of 7 whole days before
+ * today (UTC), spread over the days and working hours, and today as many as half a week's, spread
+ * from midnight up to now. Blocks end at today, not at a Monday, so the last 7 full days (what
+ * Asked this week counts) hold exactly `weekly` calls whichever day the demo is made: a count that
+ * moved with the weekday would fall under the minimum on some, and hide the workspace's total.
  */
 function hoursOf(weekly: number, now: Date, salt: number): Date[] {
-  const today = now.toISOString().slice(0, 10)
-  const monday = Date.parse(
-    `${shiftDate(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7))}T00:00:00Z`,
-  )
+  const midnight = Date.parse(`${now.toISOString().slice(0, 10)}T00:00:00Z`)
   const out: Date[] = []
   for (let w = WEEKS; w >= 1; w--)
     for (let i = 0; i < weekly; i++) {
       const day = Math.floor((i * 7) / weekly)
       const hour = 7 + ((i * 5 + salt * 3 + w) % 12)
-      out.push(new Date(monday - w * 7 * DAY + day * DAY + hour * HOUR))
+      out.push(new Date(midnight - w * 7 * DAY + day * DAY + hour * HOUR))
     }
-  const elapsed = Math.max(HOUR, now.getTime() - monday)
-  const thisWeek = Math.max(Math.ceil(weekly / 2), Math.round((weekly * elapsed) / (7 * DAY)))
-  for (let i = 0; i < thisWeek; i++)
-    out.push(new Date(monday + ((i + 0.5) / thisWeek) * elapsed - ((salt * 7 * 60_000) % HOUR)))
+  const elapsed = Math.max(HOUR, now.getTime() - midnight)
+  const today = Math.ceil(weekly / 2)
+  for (let i = 0; i < today; i++)
+    out.push(new Date(midnight + ((i + 0.5) / today) * elapsed - ((salt * 7 * 60_000) % HOUR)))
   return out.map((at) => new Date(Math.min(at.getTime(), now.getTime())))
 }
 

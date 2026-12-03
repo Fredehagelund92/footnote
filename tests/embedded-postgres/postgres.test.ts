@@ -88,6 +88,13 @@ async function gone(pid: number) {
   return (await processInfo(pid)) === null
 }
 
+/** The port taken: postmaster.pid is written before the server binds it, so a port is held only a moment later. */
+async function held(port: number) {
+  for (let i = 0; i < 200 && (await portFree(port)); i++)
+    await new Promise((done) => setTimeout(done, 50))
+  return !(await portFree(port))
+}
+
 beforeAll(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'footnote-embedded-'))
 })
@@ -278,7 +285,7 @@ process.exitCode = await run(['db', 'start'], { stdout() {}, stderr() {}, env: p
     const found = await status(checkout)
     expect(found).toMatchObject({ state: 'orphaned' })
     expect(await processInfo(found.pid!)).not.toBeNull()
-    expect(await portFree(port)).toBe(false)
+    expect(await held(port)).toBe(true)
 
     const stopped = await footnote(checkout, 'db', 'stop')
     expect(stopped.code).toBe(0)
