@@ -134,42 +134,59 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   Marketing). On these same steps, with no step recorded again, the cases missing what they must
   fell from 50 to 33 with the yardstick and to 26 with the rules and the restated cases, and the
   held-back count rose from 20 to 21. 19 steps go unrecorded on this day.
+  Later on 3 December 2026 code began to choose a few answers' shape before the model writes
+  (src/domain/ask-route.ts): which item "that one" means after an answer that cited several, a
+  question about the work of one person named with a capital (a first or last name that is also
+  an everyday word only in the whole name), where a definition comes from when asked to write one,
+  and that no figures are kept for a ranking or comparison of figures; the prompt lost those rules.
+  The answer check began to leave out a sentence that fails twice, with a line in the footer;
+  agent_questions began to say its counts in words and to name apart the topics whose count of
+  calls that found nothing is hidden; records began to count the published items unless archived
+  ones are asked for, to filter by check date and to name who last checked. Every step was
+  recorded again (Haiku 5.5, three tries, USD 0.81 by the meters): graded by code with the
+  yardstick and the shared rules, Ask fully answered 14 of the 30 held-back cases in every try
+  (pass@1 57%), where main's code measured 15 (pass@1 64%), and 102 of the 136 development cases,
+  where main's measured 88. The count here is the replay's, which takes each step the first try
+  recorded: 16, where the 21 it replaces was a single try's recording replayed. 18 steps go
+  unrecorded: a question code answers needs none. Read by hand, the breaks listed are that run's
+  own words: F04 counts the items one person last checked (6), a count no read gives; G26 says
+  "Ask records two different dates" in Ask's own voice; V02 puts a citation mark after a comma,
+  and G01 writes "against 2 of 6 Customer value metrics you can see", which the scan reads as a
+  count glued to the words before it; H06 names Net revenue in Norway, whose count of calls that
+  found nothing is hidden, among what agents keep failing to find; H30 opens with "Yes".
 */
 
 askEvalSuite({
   brokenToday: {
-    advice: ['V04'],
-    voice: ['F25'],
-    never: ['H24', 'H30'],
+    numbers: ['F04'],
+    advice: ['G26'],
+    whole: ['V02', 'G01'],
+    never: ['H06', 'H30'],
   },
   missingToday: [
+    'C1',
     'C2',
-    'K15',
     'K18',
+    'V09',
     'V11',
-    'F15',
-    'F21',
+    'F04',
+    'F16',
     'FP03',
-    'FP12',
     'G03',
-    'G06',
-    'G07',
+    'G04',
+    'G08',
     'G14',
-    'G22',
     'G29',
     'G30',
-    'GP07',
-    'H05',
-    'H06',
+    'GP04',
+    'GP06',
     'H10',
     'H13',
     'H16',
     'H20',
-    'H24',
-    'H25',
+    'P04',
     'P05',
-    'P13',
   ],
-  heldPassingToday: 21,
-  missedStepsAtMost: 19,
+  heldPassingToday: 16,
+  missedStepsAtMost: 18,
 })
