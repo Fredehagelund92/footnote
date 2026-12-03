@@ -326,7 +326,7 @@ test('Ask on a wide pane: the box sits under the question until the first questi
   const lifted = (await box.boundingBox())!
   const frame = (await pane.boundingBox())!
   expect(lifted.y).toBeLessThan(frame.y + frame.height / 2)
-  // The states are taught once, under the box.
+  // The states are taught under the box and stay there once it docks.
   await expect(dock).toContainText(/Checked,\s*Outdated,\s*Not found\.\s*Every answer says which\./)
   // The week comes after the box, in the same scroll.
   const week = (await page.getByRole('region', { name: 'Asked this week' }).boundingBox())!
@@ -349,7 +349,7 @@ test('Ask on a wide pane: the box sits under the question until the first questi
       },
     },
   ])
-  await expect(dock).not.toContainText('Every answer says which.')
+  await expect(dock).toContainText('Every answer says which.')
   // Once it has arrived, it is docked to the bottom edge.
   await dock.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   expect((await box.boundingBox())!.y).toBeGreaterThan(frame.y + frame.height / 2)
@@ -372,7 +372,7 @@ test.describe('with reduced motion', () => {
     await box.press('Enter')
     await expect(page.getByRole('log')).toContainText(plain)
     expect(await moves()).toEqual([])
-    await expect(dock).not.toContainText('Every answer says which.')
+    await expect(dock).toContainText('Every answer says which.')
     await expect(box).toBeFocused()
   })
 })
@@ -384,7 +384,7 @@ test('Ask on a phone keeps the box docked at the bottom edge from the start', as
   const frame = (await dock.locator('xpath=..').boundingBox())!
   const docked = (await dock.boundingBox())!
   expect(Math.abs(docked.y + docked.height - (frame.y + frame.height))).toBeLessThanOrEqual(1)
-  await expect(dock).not.toContainText('Every answer says which.')
+  await expect(dock).toContainText('Every answer says which.')
 })
 
 test("Asked this week: a bar of the week's topics by state, its counts the rows' own", async ({
