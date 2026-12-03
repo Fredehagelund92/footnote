@@ -39,7 +39,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { PersonAvatar } from '@/components/footnote/bits'
 import { FoldTrigger } from '@/components/footnote/fold'
 import { kindIcons } from '@/components/footnote/kind-icons'
-import { ReadingLine } from '@/components/footnote/reading'
+import { ReadingLine, WorkingMark } from '@/components/footnote/reading'
 import { DefinitionHelp, StateHelp } from '@/components/footnote/state-help'
 import { useWrite } from '@/api/queries'
 import { PRODUCT } from '@/lib/brand'
@@ -107,6 +107,7 @@ export const loopParts = {
   FoldTrigger,
   kindIcons,
   ReadingLine,
+  WorkingMark,
   DefinitionHelp,
   StateHelp,
   useWrite,

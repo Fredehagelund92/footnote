@@ -1231,7 +1231,8 @@ describe("Ask's loop on a scripted model", () => {
         ? { text: 'Germany lags [itm_germany01].' }
         : { calls: [{ toolName: 'find_context', input: { words: 'germany' } }] },
     )
-    // Each read as it starts, then once done, with what it found: by code, from the read.
+    // Each read as it starts, then once done, with what it found: by code, from the read, in the
+    // one sentence What Ask read gives it.
     expect(events.filter((e) => e.type === 'progress')).toEqual([
       {
         type: 'progress',
@@ -1246,7 +1247,7 @@ describe("Ask's loop on a scripted model", () => {
         working: 'Writing the answer…',
         steps: [
           {
-            runs: [{ t: 'text', text: 'Searched “payment provider”, any date: 1 found' }],
+            runs: [{ t: 'text', text: 'Searched “payment provider”, any date: 1 found.' }],
             done: true,
           },
         ],
@@ -1254,6 +1255,7 @@ describe("Ask's loop on a scripted model", () => {
       },
     ])
     expect(turn).toMatchObject({ kind: 'answer', sources: ['itm_germany01'], state: 'grounded' })
+    expect(turn.read).toEqual(['Searched “payment provider”, any date: 1 found.'])
     // Sent back with the step it went in: the first, with no words before it.
     expect(turn.reads).toEqual([
       { tool: 'find_context', input: { words: 'germany', limit: 10 }, step: 0 },

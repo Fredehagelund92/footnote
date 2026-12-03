@@ -37,11 +37,11 @@ import type { Turn } from '@/model/ask-turn'
 import type { Fact } from '@/model/items'
 
 /*
-  An answer of Ask's loop, as direction C draws it (FR-349, FR-718 to FR-720): the state and its
-  fixed sentence on one line, the answer in one to three sentences with its nouns as chips, then
-  the evidence code wrote from the reads in a fixed order (what disagrees, what was used, folded
-  to one line, the closest written, who owns it), the next step, one footer line that opens
-  What Ask read, and one that opens what was not told, and why.
+  An answer of Ask's loop, as direction C draws it (FR-349, FR-718 to FR-720): the working line
+  that says What Ask read, the state and its fixed sentence on one line, the answer in one to three
+  sentences with its nouns as chips, then the evidence code wrote from the reads in a fixed order
+  (what disagrees, what was used, folded to one line, the closest written, who owns it), the next
+  step, one footer line that counts what applies, and one that opens what was not told, and why.
   An overview is its groups. Everything but the model's own sentences is the service's, from the
   reads; this only draws it, and nothing here knows a dimension, a domain or a person by name.
 */
@@ -73,48 +73,137 @@ function useMaps(loop: LoopTurn) {
   }, [loop])
 }
 
+/* ---------- the working line ---------- */
+
+/** A read's row: a 16 px icon slot and 14 px words on a 20 px line, the working line's own. */
+const stepRow = 'flex min-w-0 items-start gap-2 text-sm leading-5'
+const iconSlot = 'flex h-5 w-4 shrink-0 items-center justify-center'
+
+/**
+ * The working line, one line above the answer from the first read to the last word (FR-720.9):
+ * while Ask reads, its working mark and the read under way, shimmering, and how many are done; once
+ * the answer starts, or it was stopped, What Ask read and how many. It opens to the reads that are
+ * done, a row each the size of the line, so a read that finishes only swaps its icon.
+ */
+function WorkingLine({
+  reading,
+  words,
+  count,
+  open,
+  onOpenChange,
+  children,
+}: {
+  /** Still reading: the working mark and a shimmer; else the search glyph. */
+  reading: boolean
+  words: React.ReactNode
+  count: string | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** What it opens to: without it there is nothing to open. */
+  children?: React.ReactNode
+}) {
+  const P = useParts()
+  const head = (
+    <>
+      <span aria-hidden className={iconSlot}>
+        {reading ? <P.WorkingMark running /> : <P.SearchIcon className="size-3.5" />}
+      </span>
+      <span data-words className={P.cn('min-w-0 truncate', reading && 'shimmer')}>
+        {words}
+      </span>
+      {/* A space a screen reader says between the words and the count; the flex gap draws it. */}
+      {count && (
+        <>
+          {' '}
+          <span className="shrink-0">· {count}</span>
+        </>
+      )}
+    </>
+  )
+  const line = 'min-h-5 max-w-full gap-2 text-sm leading-5 text-muted-foreground'
+  return (
+    <P.Collapsible open={open} onOpenChange={onOpenChange} className="flex min-w-0 flex-col">
+      <div aria-live="polite" data-working-line className="flex min-w-0">
+        {children ? (
+          <P.FoldTrigger variant="inline" label={head} className={line} />
+        ) : (
+          <p className={P.cn('flex min-w-0 items-center', line)}>{head}</p>
+        )}
+      </div>
+      {children && (
+        <P.CollapsibleContent>
+          <div className="flex max-w-reading flex-col gap-2 pt-2 text-muted-foreground">
+            {children}
+          </div>
+        </P.CollapsibleContent>
+      )}
+    </P.Collapsible>
+  )
+}
+
+/** The reads that are done, each its one sentence by code, with a check where the mark was. */
+function ReadRows({ lines }: { lines: React.ReactNode[] }) {
+  const P = useParts()
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {lines.map((line, i) => (
+        <li key={i} className={stepRow}>
+          <span aria-hidden className={iconSlot}>
+            <P.CheckIcon className="size-4 text-good" />
+          </span>
+          <span className="min-w-0">{line}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Whether What Ask read is open, kept from the first read to the answer: the same line all the way. */
+type Fold = { open: boolean; onOpenChange: (open: boolean) => void }
+
 /* ---------- while it reads ---------- */
 
-/** Each read as a step, the one under way moving; Stop and Escape stop it (the chat's own). */
-export function LoopProgress({ turn }: { turn: Turn }) {
-  const P = useParts()
+/** The working line while Ask reads; Stop and Escape stop it (the chat's own). */
+export function LoopProgress({ turn, fold }: { turn: Turn; fold: Fold }) {
   const reads = turn.reads
   const nouns: Nouns = React.useMemo(
     () => new Map((reads?.nouns ?? []).map((n) => [n.id, n])),
     [reads],
   )
   const steps = reads?.steps ?? []
-  const done = steps.length > 0 && steps.every((s) => s.done)
-  return (
-    <ol className="flex flex-col gap-1.5 text-sm text-muted-foreground" aria-live="polite">
-      {steps.map((s, i) => (
-        <li key={i} className="flex items-center gap-2">
-          {s.done ? (
-            <P.CheckIcon aria-hidden className="size-4 shrink-0 text-good" />
-          ) : (
-            <span aria-hidden className="size-4 shrink-0" />
-          )}
-          {s.done ? (
-            <span>
-              <Runs runs={s.runs} nouns={nouns} items={new Map()} />
-            </span>
-          ) : (
-            <P.ReadingLine running={!turn.stopped}>
-              <Runs runs={s.runs} nouns={nouns} items={new Map()} />
-            </P.ReadingLine>
-          )}
-        </li>
+  const done = steps.filter((s) => s.done)
+  const under = steps.find((s) => !s.done)
+  const rows = done.length ? (
+    <ReadRows
+      lines={done.map((s, i) => (
+        <Runs key={i} runs={s.runs} nouns={nouns} items={new Map()} />
       ))}
-      {/* Stopped, the notice under the reads says so, once. */}
-      {!turn.stopped && (done || !steps.length) && (
-        <li className="flex items-center gap-2">
-          <span aria-hidden className="size-4 shrink-0" />
-          <P.ReadingLine running={!turn.stopped}>
-            {done ? 'Writing the answer…' : (turn.working ?? 'Reading…')}
-          </P.ReadingLine>
-        </li>
-      )}
-    </ol>
+    />
+  ) : undefined
+  // Stopped, it reads no more: what it read, and the notice under it says it was stopped, once.
+  if (turn.stopped)
+    return done.length ? (
+      <WorkingLine reading={false} words="What Ask read" count={String(done.length)} {...fold}>
+        {rows}
+      </WorkingLine>
+    ) : null
+  return (
+    <WorkingLine
+      reading
+      words={
+        under ? (
+          <Runs runs={under.runs} nouns={nouns} items={new Map()} />
+        ) : done.length ? (
+          'Writing the answer…'
+        ) : (
+          (turn.working ?? 'Reading…')
+        )
+      }
+      count={done.length ? `${done.length} done` : null}
+      {...fold}
+    >
+      {rows}
+    </WorkingLine>
   )
 }
 
@@ -1054,53 +1143,46 @@ function Closest({ loop, maps }: { loop: LoopTurn; maps: ReturnType<typeof useMa
   )
 }
 
-/** What Ask read, folded under the footer: each read in code's words, and the reads by tool. */
-function WhatAskRead({ loop, footer }: { loop: LoopTurn; footer: string[] }) {
+/**
+ * What Ask read, the working line once the answer starts: each read in code's words, how a read
+ * runs, and the reads by tool under Developer details.
+ */
+function WhatAskRead({ loop, fold }: { loop: LoopTurn; fold: Fold }) {
   const P = useParts()
+  if (!loop.read.length && !loop.reads.length) return null
   return (
-    <P.Collapsible className="flex flex-col gap-2 text-xs text-muted-foreground">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {footer.map((line, i) => (
-          <span key={i}>{line}</span>
-        ))}
-        <P.FoldTrigger
-          variant="inline"
-          label="What Ask read"
-          className="-ml-1 px-1 text-xs text-foreground"
-        />
-      </p>
-      <P.CollapsibleContent>
-        <div className="flex max-w-reading flex-col gap-2 rounded-frame border bg-background px-3.5 py-3 text-sm">
-          {loop.read.length ? (
-            <ul className="flex flex-col gap-1.5">
-              {loop.read.map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>Nothing was read for this answer.</p>
-          )}
-          <p className="text-xs">
-            Each read runs as you, so it sees only what your own pages show you. Earlier reads in
-            this chat are read again before they are used.
-          </p>
-          {!!loop.reads.length && (
-            <P.Collapsible>
-              <P.FoldTrigger
-                variant="inline"
-                label="Developer details"
-                className="mt-1 -ml-1 px-1 text-xs text-muted-foreground"
-              />
-              <P.CollapsibleContent>
-                <pre className="mt-2 overflow-x-auto rounded-md bg-muted/50 p-2.5 font-mono text-xs leading-relaxed text-foreground">
-                  {JSON.stringify({ reads: loop.reads, checks: loop.checks }, null, 2)}
-                </pre>
-              </P.CollapsibleContent>
-            </P.Collapsible>
-          )}
-        </div>
-      </P.CollapsibleContent>
-    </P.Collapsible>
+    <WorkingLine
+      reading={false}
+      words="What Ask read"
+      count={loop.read.length ? String(loop.read.length) : null}
+      {...fold}
+    >
+      {loop.read.length ? (
+        <ReadRows lines={loop.read} />
+      ) : (
+        <p className="pl-6 text-sm">Nothing was read for this answer.</p>
+      )}
+      <div className="flex flex-col pl-6 text-xs">
+        <p>
+          Each read runs as you, so it sees only what your own pages show you. Earlier reads in this
+          chat are read again before they are used.
+        </p>
+        {!!loop.reads.length && (
+          <P.Collapsible>
+            <P.FoldTrigger
+              variant="inline"
+              label="Developer details"
+              className="mt-1 -ml-1 px-1 text-xs text-muted-foreground"
+            />
+            <P.CollapsibleContent>
+              <pre className="mt-2 overflow-x-auto rounded-md bg-muted/50 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+                {JSON.stringify({ reads: loop.reads, checks: loop.checks }, null, 2)}
+              </pre>
+            </P.CollapsibleContent>
+          </P.Collapsible>
+        )}
+      </div>
+    </WorkingLine>
   )
 }
 
@@ -2433,6 +2515,9 @@ function AnswerOfLoop({ turn, docked, onRetry, onAsk, latest }: Props) {
   // What the words are drawn from: the finished answer, or the sentences checked so far.
   const shown = done ? loop : turn.words
   const words = React.useRef<HTMLDivElement>(null)
+  // The working line is one line from the first read to the answer: open, it stays open.
+  const [open, onOpenChange] = React.useState(false)
+  const fold = React.useMemo(() => ({ open, onOpenChange }), [open])
   const facts = P.useFacts()
   const [wrong, setWrong] = React.useState(false)
   const opener = React.useRef<HTMLElement | null>(null)
@@ -2477,7 +2562,7 @@ function AnswerOfLoop({ turn, docked, onRetry, onAsk, latest }: Props) {
   if (!shown)
     return (
       <div className="flex min-w-0 flex-col gap-4" aria-busy={P.isLive(turn)}>
-        <LoopProgress turn={turn} />
+        <LoopProgress turn={turn} fold={fold} />
         {stopped && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             <span className="flex items-center gap-2">
@@ -2498,6 +2583,7 @@ function AnswerOfLoop({ turn, docked, onRetry, onAsk, latest }: Props) {
     <Finished
       loop={shown}
       answer={answer}
+      fold={fold}
       {...{
         docked,
         typed,
@@ -2526,6 +2612,7 @@ function AnswerOfLoop({ turn, docked, onRetry, onAsk, latest }: Props) {
 function Finished({
   loop,
   answer,
+  fold,
   onRetry,
   onAsk,
   latest,
@@ -2547,6 +2634,7 @@ function Finished({
 }: {
   loop: LoopTurn
   answer: Answer
+  fold: Fold
   /** Its words are typed in: the words come a word at a time, and the rest fades in after them. */
   typed: boolean
   /** How many characters of the words show while they are typed in; none once all are in. */
@@ -2606,6 +2694,7 @@ function Finished({
           !typed && 'animate-in duration-(--dur-3) fade-in-0',
         )}
       >
+        <WhatAskRead loop={loop} fold={fold} />
         {bare ? (
           <>
             <StateRow loop={loop} words={words} />
@@ -2714,10 +2803,14 @@ function Finished({
                   question={answer.question}
                   items={used.filter((i) => !shownUsed.includes(i))}
                 />
-                {(footer.length > 0 || loop.read.length > 0 || loop.notTold) && (
+                {(footer.length > 0 || loop.notTold) && (
                   <div className="flex flex-col gap-1">
-                    {(footer.length > 0 || loop.read.length > 0) && (
-                      <WhatAskRead loop={loop} footer={footer} />
+                    {footer.length > 0 && (
+                      <p className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        {footer.map((line, i) => (
+                          <span key={i}>{line}</span>
+                        ))}
+                      </p>
                     )}
                     {loop.notTold && <NotToldLine notTold={loop.notTold} />}
                   </div>

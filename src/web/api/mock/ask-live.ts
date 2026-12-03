@@ -8,21 +8,72 @@ import { metrics } from './data/world'
 import loopAnswers from './data/loop-answers.json'
 
 // How the mock's answers arrive in a live chat, so Ask on the mock reads as it does on the service:
-// the working line while Ask reads, then the turn. The time is the mock's, named here so it can be
-// tuned; the service's comes from the real work.
+// the working line while Ask reads, each read of the recorded turn under way and then done in its
+// one sentence, then the turn. The time is the mock's, named here so it can be tuned; the service's
+// comes from the real work.
 
 /** Reading, before the turn is in. */
 export const MOCK_READ_MS = 800
 
-/** The answer's way in: the working line, then the answer itself, stopped by `live.signal`. */
+/** What a read says while it is under way, as the service's progressOf words it. */
+function underWay({ tool, input }: LoopTurn['reads'][number]) {
+  const words = (key: string) => {
+    const v = input[key]
+    return typeof v === 'string' && v.trim() ? `“${v.trim().slice(0, 80)}”` : null
+  }
+  switch (tool) {
+    case 'find_context':
+      return `Searching the context for ${words('words') ?? 'your words'}…`
+    case 'get_context':
+      return `Looking up what applies to ${words('about') ?? 'your question'}…`
+    case 'read_context':
+      return 'Reading a context item…'
+    case 'definitions':
+      return 'Reading Definitions…'
+    default:
+      return 'Reading…'
+  }
+}
+
+/**
+ * The answer's way in: the working line, each read the recorded turn made (when each has its one
+ * line), then the answer itself, stopped by `live.signal`.
+ */
 export async function playAnswer(answer: Answer, live: AskLive): Promise<Answer> {
-  await new Promise<void>((done, fail) => {
-    const stopped = () => fail(new DOMException('The answer was stopped.', 'AbortError'))
-    if (live.signal?.aborted) return stopped()
-    const timer = setTimeout(done, MOCK_READ_MS)
-    live.signal?.addEventListener('abort', () => (clearTimeout(timer), stopped()), { once: true })
-    live.onEvent?.({ type: 'plan', working: 'Reading the context…' })
-  })
+  const wait = (ms: number) =>
+    new Promise<void>((done, fail) => {
+      const stopped = () => fail(new DOMException('The answer was stopped.', 'AbortError'))
+      if (live.signal?.aborted) return stopped()
+      const timer = setTimeout(done, ms)
+      live.signal?.addEventListener('abort', () => (clearTimeout(timer), stopped()), {
+        once: true,
+      })
+    })
+  const loop = answer.loop
+  const reads = loop && loop.reads.length === loop.read.length ? loop.reads : []
+  // The time is shared: before the first read, each read, and the answer being written.
+  const slice = MOCK_READ_MS / (reads.length ? reads.length + 2 : 1)
+  live.onEvent?.({ type: 'plan', working: 'Reading the context…' })
+  await wait(slice)
+  const steps = (done: number, running: boolean) => [
+    ...loop!.read
+      .slice(0, done)
+      .map((text) => ({ runs: [{ t: 'text' as const, text }], done: true })),
+    ...(running
+      ? [{ runs: [{ t: 'text' as const, text: underWay(reads[done]!) }], done: false }]
+      : []),
+  ]
+  for (let i = 0; i < reads.length; i++) {
+    live.onEvent?.({ type: 'reads', reads: { steps: steps(i, true), nouns: loop!.nouns } })
+    await wait(slice)
+  }
+  if (reads.length) {
+    live.onEvent?.({
+      type: 'reads',
+      reads: { steps: steps(reads.length, false), nouns: loop!.nouns },
+    })
+    await wait(slice)
+  }
   return answer
 }
 

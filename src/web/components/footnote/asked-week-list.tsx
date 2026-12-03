@@ -250,7 +250,7 @@ function Row({
   )
 }
 
-/** Under the lifted box: the three states an answer is most often in, taught once. */
+/** Under the box, wherever Ask is: the three states an answer is most often in. */
 const LEGEND: AnswerState[] = ['grounded', 'stale', 'missing']
 
 export function Legend({ parts }: { parts: WeekParts }) {
