@@ -416,7 +416,10 @@ function asks(norway: string): Ask[] {
     },
     {
       tool: 'get_context',
-      args: get('Why are orders in Germany low for yesterday?', ['Orders'], ['Germany']),
+      args: get('Why are orders in Germany low for yesterday?', ['Orders'], ['Germany'], {
+        from: '2026-11-01',
+        to: '2026-11-30',
+      }),
       weekly: 22,
     },
     {
