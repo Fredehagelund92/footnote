@@ -395,7 +395,7 @@ describe('the burned cases as development data', () => {
     const count = neutral('7 of 22 metrics') as RegExp
     for (const said of [
       '7 of the 22 metrics have no item.',
-      'Seven of them have no published item, out of 22 metrics.'.replace('Seven', '7'),
+      '7 of them have no published item, out of 22 metrics.',
       'Of the 22 metric definitions you can see, 7 have no item.',
     ])
       expect(count.test(said), said).toBe(true)
