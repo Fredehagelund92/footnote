@@ -1997,7 +1997,7 @@ describe("the answer's shape, by code (src/domain/ask-route.ts)", () => {
 
   it("declines one person's work by a name of the workspace, with nothing read", async () => {
     const { turn, asked } = await turnWith(noModel, {
-      question: 'how many context items has sofia checked this month?',
+      question: 'how many context items has Sofia checked this month?',
       people: ['Sofia Brandt'],
     })
     expect(turn).toEqual(declinedTurn())

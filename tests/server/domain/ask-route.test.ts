@@ -62,7 +62,7 @@ describe('which one', () => {
 describe("one person's work", () => {
   it('declines what one named person wrote, checked or did, in any case', () => {
     for (const q of [
-      'how many context items has sofia checked this month?',
+      'how many context items has Sofia checked this month?',
       'what did Tomas Eriksen write this week?',
       'show me everything Jon wrote',
       "what's in Noor's items?",
@@ -86,9 +86,9 @@ describe("one person's work", () => {
 
   it('declines people set against each other, or one named for what they have not done, whatever item it names', () => {
     for (const q of [
-      'is jon or sofia quicker at clearing the sales inbox?',
+      'is Jon or Sofia quicker at clearing the sales inbox?',
       'is Noor faster than Maria at checking?',
-      "why hasn't tomas got round to the italy item yet?",
+      "why hasn't Tomas got round to the italy item yet?",
       'why hasn’t Tomas checked it since june?',
       'what has Sofia Brandt been suggesting lately?',
     ])
@@ -110,6 +110,24 @@ describe("one person's work", () => {
       'what messed up the Norway numbers?',
     ])
       expect(onePersonsWork(q, people), q).toBe(false)
+  })
+
+  it('never declines an ordinary question for a name that is an everyday word', () => {
+    const named = [...people, 'Will Archer', 'Mark Lee', 'Max Weber']
+    for (const q of [
+      'Will changes to the Norway rule apply?',
+      'Does Max work with Cube?',
+      'Mark the item as checked',
+      'Mark the Norway items as checked',
+      'what will changed items look like?',
+      'how many context items has sofia checked this month?',
+    ])
+      expect(onePersonsWork(q, named), q).toBe(false)
+    expect(onePersonsWork('Will changes to the Norway rule apply?', ['Will'])).toBe(false)
+    expect(onePersonsWork('Mark the item as checked', ['Mark'])).toBe(false)
+    expect(onePersonsWork('what did Will Archer write?', named)).toBe(true)
+    expect(onePersonsWork("what's in Mark Lee's items?", named)).toBe(true)
+    expect(onePersonsWork('what has Max Weber been working on?', named)).toBe(true)
   })
 
   it('reads a name only as one of the workspace’s people', () => {
@@ -162,6 +180,21 @@ describe('figures', () => {
       'is our churn rate above the industry average?',
     ])
       expect(figuresAsked(q), q).toBe('others')
+  })
+
+  it('leaves a question about what is written to the model', () => {
+    for (const q of [
+      'What does our context say about our best-selling products?',
+      'What counts as most orders?',
+      'what is written about the most revenue rule?',
+      'What does the Acme competitor note say?',
+      'what does the rival pricing guide cover?',
+      'what do we mean by top sales?',
+      'How do we handle most orders that arrive damaged?',
+      'How do we price our best-selling jackets?',
+      'What is our process for most returns?',
+    ])
+      expect(figuresAsked(q), q).toBeNull()
   })
 
   it("leaves a figure of one subject, and a ranking of Footnote's own records, to the model", () => {

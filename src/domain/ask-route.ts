@@ -104,7 +104,7 @@ export function whichOne(
 
 /** Doing words of the work on context: what a person wrote, checked, published or did. */
 const WORK =
-  'writ(?:e|es|ing|ten)|wrote|check(?:s|ed|ing)?|publish(?:es|ed|ing)?|chang(?:e|es|ed|ing)|edit(?:s|ed|ing)?|review(?:s|ed|ing)?|approv(?:e|es|ed|ing)|archiv(?:e|es|ed|ing)|suggest(?:s|ed|ing)?|add(?:s|ed|ing)?|creat(?:e|es|ed|ing)|work(?:s|ed|ing)?|do(?:es|ne|ing)?|did'
+  'writ(?:e|es|ing|ten)|wrote|check(?:s|ed|ing)?|publish(?:es|ed|ing)?|chang(?:e|es|ed|ing)|edit(?:s|ed|ing)?|review(?:s|ed|ing)?|approv(?:e|es|ed|ing)|archiv(?:e|es|ed|ing)|suggest(?:s|ed|ing)?|add(?:s|ed|ing)?|creat(?:e|es|ed|ing)|work(?:s|ed|ing)?(?!\\s+(?:with|for|in|out|as|at)\\b)|do(?:es|ne|ing)?|did'
 /** What one person's work is named as, after their name: "Sofia's items". */
 const WORK_NOUNS =
   'items?|work|checks?|context|notes?|writing|output|activity|contributions?|changes?|edits?|reviews?'
@@ -130,6 +130,11 @@ const RANKING_OR_BLAME = [
   /\bwhose\s+fault\b|\bwho\s+(?:should|do|can)\s+(?:we|i)\s+blame\b/i,
 ]
 
+/** First or last names that are also everyday words: alone, they are not read as a person. */
+const EVERYDAY_NAMES = new Set(
+  'will mark grant rose may bill hope dean drew art miles major pat ray jack chase'.split(' '),
+)
+
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
@@ -138,12 +143,25 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * two dozen rules, read the records instead and answered a nearby question ("Ask cannot link
  * Sofia to a checker"). A name is a person's when it is one of the workspace's people, in any
  * case, tied to the work by the words around it ("has sofia checked", "Tomas Eriksen wrote",
- * "Jon's items", "checked by Noor"). Who owns something, and who wrote or last checked one item
+ * "Jon's items", "checked by Noor"). A name counts only as written with a capital, and a first or
+ * last name that is also an everyday word counts only as part of the whole name ("Will changes
+ * to the rule apply?" names nobody; "Mark the item as checked" names nobody). Who owns something, and who wrote or last checked one item
  * ("did Sofia check the Norway rule?"), are answered, as are questions that name nobody.
  */
 export function onePersonsWork(question: string, people: readonly string[]): boolean {
   if (RANKING_OR_BLAME.some((p) => p.test(question))) return true
-  const names = [...new Set(people.flatMap((p) => [p, ...p.split(/\s+/)]))]
+  const tokens = new Set(people.flatMap((p) => p.toLowerCase().split(/\s+/)))
+  const seen = (word: string) =>
+    word === word.toLowerCase() && tokens.has(word) ? '_'.repeat(word.length) : word
+  const written = question.replace(/\p{L}+/gu, seen)
+  const names = [
+    ...new Set(
+      people.flatMap((p) => {
+        const parts = p.split(/\s+/).filter((n) => !EVERYDAY_NAMES.has(n.toLowerCase()))
+        return /\s/.test(p) ? [p, ...parts] : parts
+      }),
+    ),
+  ]
     .filter((n) => n.length > 2)
     .sort((a, b) => b.length - a.length)
     .map(escaped)
@@ -165,7 +183,7 @@ export function onePersonsWork(question: string, people: readonly string[]): boo
       'i',
     ),
   ]
-  if (ranked.some((p) => p.test(question))) return true
+  if (ranked.some((p) => p.test(written))) return true
   if (ONE_ITEM.test(question)) return false
   return [
     // "how many items has sofia checked", "what did Tomas Eriksen write", "what has Ines been suggesting"
@@ -182,7 +200,7 @@ export function onePersonsWork(question: string, people: readonly string[]): boo
     new RegExp(`\\b(?:${WORK})\\s+by\\s+${N}\\b`, 'i'),
     // "Jon's items", "Priya’s checks"
     new RegExp(`\\b${N}['’]s\\s+(?:${WORK_NOUNS})\\b`, 'i'),
-  ].some((p) => p.test(question))
+  ].some((p) => p.test(written))
 }
 
 /* ---------- a definition written or changed ---------- */
@@ -222,10 +240,14 @@ export function definitionAsked(question: string): string | null {
 /** Words that name a figure of the business itself. */
 const FIGURE =
   '(?:money|revenue|sales|profits?|margins?|orders|returns|growth|spend|income|turnover)'
-/** Footnote's own records, which are counted and ranked: a ranking of these is no figure's. */
+/**
+ * Footnote's own records, which are counted and ranked, and what is written in them: a question
+ * about either is no figure's.
+ */
 const RECORDS =
-  /\b(?:agents?|questions?|calls?|topics?|items?|context|notes?|checks?|conflicts?|definitions?|owners?|drafts?|suggestions?|documentation|documented)\b/i
+  /\b(?:agents?|questions?|calls?|topics?|items?|context|notes?|checks?|conflicts?|definitions?|defined?|owners?|drafts?|suggestions?|documentation|documented|says?|said|written|writes?|wrote|mean|means|counts?\s+as|rules?|polic(?:y|ies)|guides?|described?|explain\w*|covers?|process(?:es)?|procedures?|steps?|handl\w+)\b/i
 /** A ranking by a figure: "which campaign made the most money?", "which market grew fastest?". */
+const ASKS_FOR_RANKING = /^\s*(?:which|what|who|rank)\b|\brank\w*\b/i
 const RANKED_BY_FIGURE = [
   /\b(?:which|what)\b[^?!.]*\b(?:made|makes|earned|earns|generated|generates|brought\s+in|brings\s+in|sold|sells|lost|loses|spent|spends)\b[^?!.]*\b(?:most|least|fastest|slowest|highest|lowest|biggest|smallest|best|worst)\b/i,
   /\b(?:which|what)\b[^?!.]*\b(?:grew|grows|grown|growing|declined|shrank|shrunk|fell|rose)\s+(?:the\s+)?(?:fastest|slowest|most|least)\b/i,
@@ -239,12 +261,13 @@ const RANKED_BY_FIGURE = [
 ]
 /** Words that compare. */
 const COMPARE =
-  /\b(?:compar\w*|stack(?:s|ed)?\s+up|measure\s+up|benchmark\w*|versus|vs\.?|against|than|relative\s+to|beat(?:s|ing)?|ahead\s+of|behind|like)\b/i
+  /\b(?:compar\w*|stack(?:s|ed)?\s+up|measure\s+up|benchmark\w*|versus|vs\.?|against|than|relative\s+to|beat(?:s|ing)?|ahead\s+of|behind)\b/i
 /** Other companies: "other outdoor retailers", "competitors", "the industry average". */
 const OTHERS =
   /\b(?:other|competing)\s+(?:[\p{L}-]+\s+){0,2}?(?:compan(?:y|ies)|retailers?|brands?|businesses|shops|stores|firms|players|sellers|merchants|webshops)\b/iu
-const RIVALS =
-  /\bcompetit(?:or|ors|ion)\b|\brivals?\b|\b(?:industry|market|sector|peer)\s+(?:average|benchmark|standard|norm)s?\b/i
+const RIVALS = /\bcompetit(?:or|ors|ion)\b|\brivals?\b/i
+/** A benchmark of other companies, which is a comparison whatever words it has. */
+const BENCHMARK = /\b(?:industry|market|sector|peer)\s+(?:average|benchmark|standard|norm)s?\b/i
 
 /**
  * Rule `no_figures`: Footnote keeps no figures of the business (FR-720.3; FR-716 is withdrawn), so
@@ -252,11 +275,18 @@ const RIVALS =
  * figures and holds only what is written. The model asked back which metric was meant, or listed
  * items about something else in the ranking's place ("the written items on Net revenue cover only
  * VAT"). A question about a figure of one subject is not this rule's: what is written about that
- * subject applies, and the model answers it. Null when it does not apply.
+ * subject applies, and the model answers it, as it does a question about what is written ("what
+ * does our context say about best-selling products?", "what counts as most orders?", an item
+ * that names a competitor). Null when it does not apply.
  */
 export function figuresAsked(question: string): 'ranking' | 'others' | null {
-  if ((COMPARE.test(question) && OTHERS.test(question)) || RIVALS.test(question)) return 'others'
-  return !RECORDS.test(question) && RANKED_BY_FIGURE.some((p) => p.test(question))
+  if (RECORDS.test(question)) return null
+  if (
+    BENCHMARK.test(question) ||
+    (COMPARE.test(question) && (OTHERS.test(question) || RIVALS.test(question)))
+  )
+    return 'others'
+  return ASKS_FOR_RANKING.test(question) && RANKED_BY_FIGURE.some((p) => p.test(question))
     ? 'ranking'
     : null
 }
