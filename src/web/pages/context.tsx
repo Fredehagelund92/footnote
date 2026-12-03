@@ -201,7 +201,7 @@ const COLS = 8
 type Line = { group: string; rows: number; open: boolean } | Fact | { again: Fact; in: string }
 const keyOfLine = (l: Line) =>
   'group' in l ? `group:${l.group}` : 'again' in l ? `${l.again.id}\n${l.in}` : l.id
-const factOfLine = (l: Line) => ('again' in l ? l.again : l)
+const factOfLine = (l: Exclude<Line, { group: string }>) => ('again' in l ? l.again : l)
 /**
  * The heights the lines are drawn at (h-8 and h-row, a Waiting row with its second line), until
  * taller rows are measured.
