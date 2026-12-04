@@ -2213,7 +2213,7 @@ describe('the answer catalogue (src/domain/ask-catalogue.ts)', () => {
       reads: [],
     })
     expect(planned).toEqual([
-      { kind: null, entry: null, fallback: 'other' },
+      { kind: null, entry: null, fallback: 'planner' },
       { kind: 'stale', entry: null, fallback: 'reads' },
     ])
   })

@@ -1541,10 +1541,10 @@ async function catalogued(
   )
   /** The loop answers: the log is told the kind proposed and why. */
   const loopAnswers = (kind: AskKind | null, fallback: Fallback) => {
-    deps.onPlan?.({ kind, entry: null, fallback })
+    if (!signal.aborted) deps.onPlan?.({ kind, entry: null, fallback })
     return null
   }
-  if (!plan) return loopAnswers(null, 'other')
+  if (!plan) return loopAnswers(null, 'planner')
   const picked = disposed(plan, question, chat)
   if ('fallback' in picked) return loopAnswers(plan.kind, picked.fallback)
   const again = earlier.map(readOf)
@@ -1567,7 +1567,7 @@ async function catalogued(
     last && !last.asked ? last.sources : [],
   )
   if (!words) return loopAnswers(plan.kind, 'reads')
-  deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
+  if (!signal.aborted) deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
   return { turn: turnOf(words, made, again, question), made }
 }
 

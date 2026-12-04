@@ -76,7 +76,9 @@ export type EntryId = Entry['id']
 
 /** Why a question went to Ask's loop: logged with the kind proposed, never with its words. */
 export type Fallback =
-  /** The planner proposed no kind the catalogue holds, or the call failed. */
+  /** The planner's call failed, was stopped or gave no input that fits its tool. */
+  | 'planner'
+  /** The planner proposed no kind the catalogue holds. */
   | 'other'
   /** A kind of the map whose entry is not built yet. */
   | 'not_built'
