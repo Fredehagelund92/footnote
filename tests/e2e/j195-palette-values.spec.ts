@@ -72,7 +72,7 @@ test.describe('390', () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })),
       ),
     )
-    await search(page).getByPlaceholder('Search context, or type a place…').fill('norw')
+    await search(page).getByPlaceholder('Search context, or type a place…').fill('norway')
     // The dimension's name is on a wide screen only: the row is just its name here.
     await search(page)
       .getByRole('group', { name: 'Values' })
