@@ -69,10 +69,12 @@ test('Display groups by domain, oldest first, one line each, and Show as it come
   await expect(page).toHaveURL(/time=waited/)
   await page.keyboard.press('Escape')
 
-  // A header for each domain, A to Z, and each row says how long it has waited.
+  // A header for each domain, A to Z with No domain last, and each row says how long it has waited.
   const heads = page.locator('ul:has([data-row-open]) > li > button[aria-expanded]')
   const names = (await heads.allInnerTexts()).map((t) => t.replace(/\s*\d+.*$/s, '').trim())
-  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+  const named = names.filter((n) => n !== 'No domain')
+  expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b)))
+  if (names.includes('No domain')) expect(names.at(-1)).toBe('No domain')
   await expect(rows(page).first()).toContainText(/Today|\d+ days?|\d+ weeks/)
 
   // The address keeps Display, and the button says the list is shown its own way.
