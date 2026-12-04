@@ -194,6 +194,8 @@ export const wiredMethods = [
   'getKeptApart',
   'getAskedMarks',
   'addValues',
+  'getWaitingValues',
+  'decideValues',
   'saveTerm',
   'addSynonym',
   'removeTerm',
@@ -579,6 +581,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         operation === 'inbox.decideNames' ||
         // A value added, or published with an item, is a word an item and a mention name.
         operation === 'vocabulary.addValues' ||
+        operation === 'vocabulary.decideValues' ||
         operation === 'items.publish' ||
         operation === 'review.publish' ||
         operation === 'review.publishRead' ||
@@ -1731,6 +1734,13 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const input = { dimension: key, values }
       return write('vocabulary.addValues', input, (o) => client.vocabulary.addValues(input, o))
     },
+    getWaitingValues: async ({ dimension }) => {
+      const key = (await readGlossary()).keyOf(dimension)
+      if (!key?.startsWith('dim:')) return []
+      return (await read(() => client.vocabulary.waitingValues({ dimension: key }))).values
+    },
+    decideValues: (input) =>
+      write('vocabulary.decideValues', input, (o) => client.vocabulary.decideValues(input, o)),
     getDefinitions: async () => (await readGlossary()).definitions,
     definitionsPage: async () => (await readGlossary()).definitions,
     definitionPage: async ({ name }) =>

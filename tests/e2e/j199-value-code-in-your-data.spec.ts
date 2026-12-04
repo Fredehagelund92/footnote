@@ -24,11 +24,11 @@ test('other names are chips, and the code in your data is folded with a line on 
 }) => {
   await go(page, '/definitions/Market')
   const values = page.getByRole('region', { name: /^Values/ })
-  await values.getByRole('button', { name: 'Add a value' }).click()
+  await values.getByRole('button', { name: 'Add value' }).click()
   await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Iceland')
 
   // A comma or Enter makes a chip; Backspace in the empty box takes the last one back to edit.
-  const names = values.getByRole('textbox', { name: 'Other names' })
+  const names = values.getByRole('textbox', { name: 'Also called optional' })
   await names.pressSequentially('Island, IS')
   await expect(values.getByRole('button', { name: 'Remove the other name Island' })).toBeVisible()
   await expect(names).toHaveValue('IS')
@@ -67,9 +67,11 @@ test('other names are chips, and the code in your data is folded with a line on 
 
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Iceland is published')).toBeVisible()
-  await expect(values.getByRole('listitem').filter({ hasText: 'Iceland' })).toHaveText(
-    'Icelandalso Island, Islandia · code in your data IS',
-  )
+  // Its row shows its other names, and its code in a column of its own.
+  const row = values.locator('tr[data-value="Iceland"]')
+  await expect(row).toContainText('IslandIslandia')
+  await expect(row.getByRole('cell').nth(2)).toHaveText('IS')
+  await expect(values.getByRole('columnheader', { name: 'Code in your data' })).toBeVisible()
 })
 
 test('a name made of more than one word is read as its code already, in snake_case', async ({
@@ -77,7 +79,7 @@ test('a name made of more than one word is read as its code already, in snake_ca
 }) => {
   await go(page, '/definitions/Channel')
   const values = page.getByRole('region', { name: /^Values/ })
-  await values.getByRole('button', { name: 'Add a value' }).click()
+  await values.getByRole('button', { name: 'Add value' }).click()
   const name = values.getByRole('textbox', { name: 'Name', exact: true })
   await name.fill('Paid social')
   await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
@@ -108,9 +110,9 @@ for (const { name, width, height } of [
       await page.emulateMedia({ colorScheme: theme })
       await go(page, `/definitions/Channel?theme=${theme}`)
       const values = page.getByRole('region', { name: /^Values/ })
-      await values.getByRole('button', { name: 'Add a value' }).click()
+      await values.getByRole('button', { name: 'Add value' }).click()
       await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Paid social')
-      await values.getByRole('textbox', { name: 'Other names' }).fill('Social ads,')
+      await values.getByRole('textbox', { name: 'Also called optional' }).fill('Social ads,')
       await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
       await values.getByRole('textbox', { name: 'Code in your data' }).fill('paid_social')
       await expect(values.getByText(/^An agent that filters Channel by/)).toBeVisible()

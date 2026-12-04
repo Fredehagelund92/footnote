@@ -133,9 +133,7 @@ test('a new value takes other names in the picker, and is published with them', 
   // Published with the item, Affiliate is on Channel's page with its other names.
   await moveTo(page, '/definitions/Channel')
   const values = page.getByRole('region', { name: /^Values/ })
-  await expect(values.locator('li', { hasText: 'Affiliate' })).toContainText(
-    'also Partners, Affiliates',
-  )
+  await expect(values.locator('tr[data-value="Affiliate"]')).toContainText('PartnersAffiliates')
 })
 
 for (const { name, width, height } of [

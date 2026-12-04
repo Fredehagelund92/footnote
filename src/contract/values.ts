@@ -32,6 +32,58 @@ export const addValuesResultSchema = z.object({
   edition: z.nullable(z.string()),
 })
 
+/** A dimension's values that wait for an owner, as its page lists them (`vocabulary.waitingValues`). */
+export const waitingValuesInputSchema = z.strictObject({
+  /** The dimension, by key: `dim:market`. */
+  dimension: z.string().check(z.regex(/^dim:[a-z0-9_]+$/)),
+})
+
+export const waitingValuesSchema = z.object({
+  /**
+   * The values that wait, by name: the ones the person added, and the ones the person may publish
+   * as an owner of the dimension's domain or an admin. Nobody else sees them.
+   */
+  values: z.array(
+    z.object({
+      /** The suggestion, by id: `vocabulary.decideValues` publishes it or leaves it out. */
+      id: z.string(),
+      key: z.string(),
+      name: z.string(),
+      aliases: z.array(z.string()),
+      writtenAs: z.array(z.string()),
+      by: z.object({ personId: z.string(), name: z.nullable(z.string()) }),
+      at: z.string(),
+      /** The person added it. */
+      mine: z.boolean(),
+      /** The person may publish it, or leave it out. */
+      decides: z.boolean(),
+    }),
+  ),
+})
+
+/** Waiting values a person publishes or leaves out on the dimension's page, by suggestion. */
+export const decideValuesSchema = z
+  .strictObject({
+    accept: z.array(z.string().check(z.uuid())).check(z.maxLength(valueLimits.perRequest)),
+    leaveOut: z.array(z.string().check(z.uuid())).check(z.maxLength(valueLimits.perRequest)),
+  })
+  .check(
+    z.refine(
+      (input) => input.accept.length + input.leaveOut.length > 0,
+      'Choose a value to publish or to leave out.',
+    ),
+  )
+
+export const decideValuesResultSchema = z.object({
+  /** The edition that made the published ones live; null when none was published. */
+  edition: z.nullable(z.string()),
+  accepted: z.number(),
+  leftOut: z.number(),
+})
+
 export type AddValues = z.infer<typeof addValuesSchema>
+export type WaitingValues = z.infer<typeof waitingValuesSchema>
+export type DecideValues = z.infer<typeof decideValuesSchema>
+export type DecideValuesResult = z.infer<typeof decideValuesResultSchema>
 export type AddValuesResult = z.infer<typeof addValuesResultSchema>
 export type WrittenValueInput = z.input<typeof writtenValueSchema>

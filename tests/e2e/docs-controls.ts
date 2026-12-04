@@ -468,7 +468,7 @@ export const docControls: DocControl[] = [
     drawn: 'text',
   },
   {
-    phrase: 'Add a value',
+    phrase: 'Add value',
     page: 'definitions',
     at: '/definitions/Market',
     drawn: 'button',

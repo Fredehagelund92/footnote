@@ -3,7 +3,7 @@ title: Definitions
 line: Metrics, dimensions and terms, a definition's page, the values of a dimension, and what a metric is built from.
 group: Definitions
 order: 1
-minutes: 6
+minutes: 8
 reviewed: 2026-12-04
 open:
   label: Open Definitions
@@ -47,11 +47,29 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 
 ## Values of a dimension
 
-A dimension's page lists its values, such as the markets of Market. These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it.
+A dimension's page lists its values in a table, such as the markets of Market: each value's name, its other names, its code in your data when one has it, and how many context items apply to it.
 
-A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see how many context items apply to it.
+These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it, and its page opens on the box to paste them in.
 
-Choose **Add a value** to add one. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
+A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit.
+
+So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see what it is, and Show in Context.
+
+A long list, such as Campaign's 2,400, scrolls as one table.
+
+Choose **Add value** to add one, in the row at the top of the table. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Enter in the name adds the value and opens the next one, so a short list goes in without the mouse.
+
+A word or a code another value has is said at the word, before anything is sent.
+
+### Paste a list
+
+Choose **Paste a list**, and paste one value per line, with other names after commas: Norway, Norge. The lines show as the table's new rows, marked New, before anything is published; a value the dimension has already says in your list.
+
+Lines that can't go in wait above the table, each with the reason: a word another value has, a code another value has, or a line twice in your list. Change the name there, leave out the other name or code that clashes, or skip the line. A line you change stays there, marked Ready to go in, until you choose Done.
+
+From a spreadsheet, copy the code and name columns: the first column is read as the code in your data, then the name, then other names. When the first column is the name, choose Read it as the name.
+
+The bar under the table says how many values go in, and who publishes them. Lines that still need a change stay in the box after the rest go in.
 
 ### Code in your data
 
@@ -61,9 +79,11 @@ An agent that sends the code as a filter, such as Market: NO, finds the value. T
 
 Most values need no code. Leave it empty when your data has the value's name, whatever its case. Leave it empty too when your data writes the name in small letters joined by underscores, such as paid_social for Paid social: an agent's filter finds the value by that already.
 
-> **Who publishes a value.** An owner of the dimension's domain, or an admin, publishes values at once. Anyone else's wait for one on the Names card in the Inbox, which publishes them or leaves them out.
+> **Who publishes a value.** An owner of the dimension's domain, or an admin, publishes values at once. Anyone else's wait for one, who publishes them or leaves them out, in the table or on the Names card in the Inbox.
 
-A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a value for a dimension of dates, numbers or yes and no.
+A value that waits is in the table for whoever added it, with whom it waits for, and for whoever publishes it, with who suggested it, Publish and Leave out. Nobody else sees it until it is published.
+
+A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a code another value has: a code finds one value. A value's name in small letters joined by underscores counts as its code. A value for a dimension of dates, numbers or yes and no is refused too.
 
 ## What a metric is built from
 

@@ -38,7 +38,7 @@ test.describe('1440', () => {
     await page.keyboard.press('Enter')
     await expect(search(page)).toHaveCount(0)
     await expect(page).toHaveURL(/dock=def\.Market&value=Norway/)
-    const row = page.getByRole('region', { name: 'Definition' }).locator('li[aria-current="true"]')
+    const row = page.getByRole('region', { name: 'Definition' }).locator('tr[aria-current="true"]')
     await expect(row).toHaveAttribute('data-value', 'Norway')
     await expect(row).toBeInViewport()
   })
@@ -58,7 +58,7 @@ test.describe('1440', () => {
     await search(page).getByRole('option', { name: 'Spain Value of Market' }).click()
     await expect(page).toHaveURL(/dock=def\.Market&value=Spain/)
     await expect(
-      page.getByRole('region', { name: 'Definition' }).locator('li[aria-current="true"]'),
+      page.getByRole('region', { name: 'Definition' }).locator('tr[aria-current="true"]'),
     ).toHaveAttribute('data-value', 'Spain')
   })
 })

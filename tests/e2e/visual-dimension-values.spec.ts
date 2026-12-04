@@ -5,7 +5,9 @@ import { expect, test, type Page } from '@playwright/test'
 // at 1440 and 390 wide, light and dark: Applies to inside Channel with the row that adds “Paid”,
 // the form it opens with a word Email has already, the same form with other names, one of them a
 // word Email has, and the value form on Channel's page with an other name and the code in your
-// data open, and with the code left empty, which says the snake_case one is read already. Each platform keeps its own baselines (Playwright's default
+// data open, and with the code left empty, which says the snake_case one is read already; and
+// (slice 3) Market's values table, the add row with a word Email has, a pasted list with lines to
+// fix and its new rows, and columns pasted from a spreadsheet. Each platform keeps its own baselines (Playwright's default
 // path ends in the platform's name); where a platform has none yet the check says so and skips,
 // and `npx playwright test tests/e2e/visual-dimension-values.spec.ts --update-snapshots` writes
 // them, for review by eye in a pull request.
@@ -62,18 +64,58 @@ const shots: Record<string, (page: Page, theme: string, wide: boolean) => Promis
   'value-form-key-code': async (page, theme) => {
     await page.goto(`/definitions/Channel?theme=${theme}`)
     const values = page.getByRole('region', { name: /^Values/ })
-    await values.getByRole('button', { name: 'Add a value' }).click()
+    await values.getByRole('button', { name: 'Add value' }).click()
     await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Paid social')
     await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
     await expect(values.getByText(/finds Paid social already/)).toBeVisible()
     return values.locator('form')
   },
+  'values-table': async (page, theme) => {
+    await page.goto(`/definitions/Market?theme=${theme}`)
+    const table = page.getByRole('table', { name: 'Values of Market' })
+    await expect(table.locator('tr[data-value]')).toHaveCount(12)
+    return table
+  },
+  'add-row-clash': async (page, theme) => {
+    await page.goto(`/definitions/Channel?theme=${theme}`)
+    const values = page.getByRole('region', { name: /^Values/ })
+    await values.getByRole('button', { name: 'Add value' }).click()
+    const form = values.getByRole('form', { name: 'Add a value' })
+    await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Newsletter')
+    const also = form.getByRole('textbox', { name: 'Also called optional' })
+    await also.fill('Mail,')
+    await also.fill('email')
+    await expect(form.getByText('Channel has Email already.')).toBeVisible()
+    return values.getByRole('table')
+  },
+  'paste-fixes': async (page, theme) => {
+    await page.goto(`/definitions/Channel?theme=${theme}`)
+    const values = page.getByRole('region', { name: /^Values/ })
+    await values.getByRole('button', { name: 'Paste a list' }).click()
+    const box = values.getByRole('textbox', { name: 'Values to add, one per line' })
+    await box.fill('Affiliate, Partners\nNewsletter, Email\nReferral\nReferral\nOrganic')
+    await box.blur()
+    await expect(values.getByRole('group', { name: 'What goes in' })).toContainText('2 new values')
+    return values
+  },
+  'paste-columns': async (page, theme) => {
+    await page.goto(`/definitions/Platform?theme=${theme}`)
+    const values = page.getByRole('region', { name: /^Values/ })
+    await values.getByRole('button', { name: 'Paste a list' }).click()
+    const box = values.getByRole('textbox', { name: 'Values to add, one per line' })
+    await box.fill('web\tWeb\nmac\tmacOS\tMac\nwin\tWindows')
+    await box.blur()
+    await expect(
+      values.getByText('Two columns: the first is read as the code in your data.'),
+    ).toBeVisible()
+    return values
+  },
   'value-form': async (page, theme) => {
     await page.goto(`/definitions/Channel?theme=${theme}`)
     const values = page.getByRole('region', { name: /^Values/ })
-    await values.getByRole('button', { name: 'Add a value' }).click()
+    await values.getByRole('button', { name: 'Add value' }).click()
     await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Paid social')
-    await values.getByRole('textbox', { name: 'Other names' }).fill('Social ads,')
+    await values.getByRole('textbox', { name: 'Also called optional' }).fill('Social ads,')
     await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
     await values.getByRole('textbox', { name: 'Code in your data' }).fill('paid_social')
     await expect(values.getByText(/^An agent that filters Channel by/)).toBeVisible()

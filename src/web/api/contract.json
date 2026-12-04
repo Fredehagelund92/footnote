@@ -1469,6 +1469,30 @@
           "path": "/vocabulary/values"
         }
       }
+    },
+    "waitingValues": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "GET",
+          "path": "/vocabulary/values/waiting"
+        }
+      }
+    },
+    "decideValues": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "propose"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/vocabulary/values/decide"
+        }
+      }
     }
   },
   "inbox": {

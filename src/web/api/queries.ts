@@ -73,6 +73,8 @@ export const queryKeys = {
   inbox: ['getInbox'] as const,
   inboxPage: ['inboxPage'] as const,
   names: ['getNames'] as const,
+  waitingValues: (dimension: string) => ['getWaitingValues', dimension.toLowerCase()] as const,
+  waitingValueLists: ['getWaitingValues'] as const,
   reviews: ['getReviews'] as const,
   savedQuestions: ['getSavedQuestions'] as const,
   savedCheck: ['getSavedCheck'] as const,
@@ -275,6 +277,11 @@ export const inboxQuery = () =>
 
 export const namesQuery = () =>
   queryOptions({ queryKey: queryKeys.names, queryFn: () => api.getNames() })
+export const waitingValuesQuery = (dimension: string) =>
+  queryOptions({
+    queryKey: queryKeys.waitingValues(dimension),
+    queryFn: () => api.getWaitingValues({ dimension }),
+  })
 export const inboxPageQuery = () =>
   queryOptions({ queryKey: queryKeys.inboxPage, queryFn: () => api.inboxPage() })
 
@@ -706,6 +713,15 @@ export const invalidations: {
     queryKeys.vocabulary,
     queryKeys.scopeSearches,
     queryKeys.names,
+    queryKeys.waitingValueLists,
+    ...inbox,
+  ],
+  decideValues: () => [
+    ...definitions,
+    queryKeys.vocabulary,
+    queryKeys.scopeSearches,
+    queryKeys.names,
+    queryKeys.waitingValueLists,
     ...inbox,
   ],
   saveTerm: () => definitions,

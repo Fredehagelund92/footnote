@@ -169,9 +169,33 @@ export function createMockNames(
   const taken = new Set<string>()
   const left = new Set<string>()
   let values: WaitingValue[] = []
+  /** Whether the person publishes a waiting value: an owner of its domain, or an admin. */
+  const decides = (who: Reader, v: WaitingValue) =>
+    who.admin || (v.areaId !== null && who.owns.includes(v.areaId))
   /** The values that wait for the person: those of a domain they own, or any for an admin. */
-  const valuesFor = (who: Reader) =>
-    values.filter((v) => who.admin || (v.areaId !== null && who.owns.includes(v.areaId)))
+  const valuesFor = (who: Reader) => values.filter((v) => decides(who, v))
+  /**
+   * Publishes waiting values and leaves others out, by suggestion: the first of two people's same
+   * value is published, and the other waits for nothing. Refused when one no longer waits for the
+   * person.
+   */
+  const settle = (
+    decided: { accept: readonly string[]; leaveOut: readonly string[] },
+    who: Reader,
+  ) => {
+    const mine = valuesFor(who)
+    for (const id of [...decided.accept, ...decided.leaveOut])
+      if (!mine.some((v) => v.id === id))
+        throw new ApiError(
+          'conflict',
+          'A value here no longer waits. Look at the latest list, then try again.',
+        )
+    const published = values.filter((v) => decided.accept.includes(v.id))
+    publish(published)
+    const settled = new Set(published.map((v) => v.key))
+    values = values.filter((v) => !decided.leaveOut.includes(v.id) && !settled.has(v.key))
+    return published.length
+  }
 
   const names = () =>
     waiting
@@ -231,6 +255,27 @@ export function createMockNames(
     },
     /** The values that wait, of every dimension: what a new one must not repeat. */
     waitingValues: () => values,
+    /** A dimension's values that wait, for whoever added them and whoever publishes them. */
+    waitingFor: (dimensionKey: string, who: Reader, personId: string) =>
+      values
+        .filter(
+          (v) =>
+            v.dimension.key === dimensionKey && (v.by.personId === personId || decides(who, v)),
+        )
+        .map(({ dimension: _d, areaId, ...v }) => ({
+          ...v,
+          mine: v.by.personId === personId,
+          decides: who.admin || (areaId !== null && who.owns.includes(areaId)),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    /** Publishes waiting values and leaves others out on the dimension's page. */
+    decideValues: (
+      input: { accept: readonly string[]; leaveOut: readonly string[] },
+      who: Reader,
+    ) => {
+      const accepted = settle(input, who)
+      return { edition: accepted ? 'today.1' : null, accepted, leftOut: input.leaveOut.length }
+    },
     card(me: string, who: Reader): InboxCard | null {
       const list = readable(who)
       const ready = list.filter((n) => n.state === 'ready').length
@@ -261,9 +306,8 @@ export function createMockNames(
       if ((await read(who)).revision !== input.revision)
         throw new ApiError('conflict', 'The names changed after you opened them.')
       const decided = input.values ?? { accept: [], leaveOut: [] }
-      const mine = valuesFor(who)
       for (const id of [...decided.accept, ...decided.leaveOut])
-        if (!mine.some((v) => v.id === id))
+        if (!valuesFor(who).some((v) => v.id === id))
           throw new ApiError(
             'conflict',
             'A value here no longer waits. Look at the latest list, then try again.',
@@ -330,16 +374,12 @@ export function createMockNames(
           })
       for (const key of input.leaveOut)
         list.find((n) => n.key === key)?.definitionRefs.forEach((ref) => left.add(ref))
-      // The first of two people's same value is published, and the other waits for nothing.
-      const published = values.filter((v) => decided.accept.includes(v.id))
-      publish(published)
-      const settled = new Set(published.map((v) => v.key))
-      values = values.filter((v) => !decided.leaveOut.includes(v.id) && !settled.has(v.key))
+      const published = settle(decided, who)
       return {
-        edition: chosen.size || published.length ? 'today.1' : null,
+        edition: chosen.size || published ? 'today.1' : null,
         accepted: chosen.size,
         leftOut: input.leaveOut.length,
-        values: { accepted: published.length, leftOut: decided.leaveOut.length },
+        values: { accepted: published, leftOut: decided.leaveOut.length },
         waiting: await read(who),
       }
     },

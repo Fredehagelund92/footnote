@@ -1385,6 +1385,14 @@ export function createRouter({
           context.values.add(input),
         ),
       ),
+      waitingValues: authorized.vocabulary.waitingValues.handler(async ({ context, input }) => ({
+        values: await context.values.waitingFor(input.dimension),
+      })),
+      decideValues: authorized.vocabulary.decideValues.handler(({ context, input }) =>
+        retryWrite(context.tx, idempotencyKey(context), 'vocabulary.decideValues', input, () =>
+          context.values.decideHere(input),
+        ),
+      ),
     },
     inbox: {
       feed: authorized.inbox.feed.handler(({ context, input }) => context.cards.feed(input.tab)),

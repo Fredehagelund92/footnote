@@ -456,6 +456,8 @@ describe('the API over HTTP', () => {
       '/vocabulary',
       '/vocabulary/search',
       '/vocabulary/values',
+      '/vocabulary/values/decide',
+      '/vocabulary/values/waiting',
       '/workspace',
       '/writing-help/drafts',
       '/writing-help/turns',

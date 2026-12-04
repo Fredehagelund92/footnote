@@ -1,29 +1,32 @@
+import type { Locator } from '@playwright/test'
 import { expect, go, newContext, signInAs, test } from './go.ts'
 
-// J131, values people write (values without figures): a dimension's page lists its values, and
-// Jon, an admin, adds one there, which the Applies to picker finds at once; a value nobody has
-// added yet is offered where an item is written. Ines, who owns no domain, pastes two values for
-// Channel, which has no domain, so they wait for an admin; Ravi publishes them from the Names card.
+// J131, values people write (values without figures): a dimension's page lists its values in a
+// table, and Jon, an admin, adds one there, which the Applies to picker finds at once; a value
+// nobody has added yet is offered where an item is written. Ines, who owns no domain, pastes two
+// values for Channel, which has no domain, so they wait for an admin, in the table for her too;
+// Ravi publishes them from the Names card.
+
+/** The names of the values the table shows, in its order. */
+const shown = (values: Locator) =>
+  values.locator('tr[data-value]').evaluateAll((rows) => rows.map((r) => r.dataset.value))
 
 test('people add values on a dimension’s page and where they write, and an admin publishes the rest', async ({
   page,
 }) => {
   await go(page, '/definitions/Product')
   const values = page.getByRole('region', { name: /^Values/ })
-  await expect(values.getByRole('listitem')).toHaveText([
-    'Camping',
-    'Climbing',
-    'Clothing',
-    'Footwear',
-  ])
-  await values.getByRole('button', { name: 'Add a value' }).click()
+  await expect.poll(() => shown(values)).toEqual(['Camping', 'Climbing', 'Clothing', 'Footwear'])
+  await values.getByRole('button', { name: 'Add value' }).click()
   await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Running')
-  await values.getByRole('textbox', { name: 'Other names' }).fill('Run, Jogging')
-  await expect(values.getByText('It is published at once.')).toBeVisible()
+  await values.getByRole('textbox', { name: 'Also called optional' }).fill('Run, Jogging')
+  await expect(values.getByText('Published at once: you are an admin.')).toBeVisible()
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Running is published')).toBeVisible()
-  await expect(values.getByRole('listitem')).toHaveCount(5)
-  await expect(values).toContainText('Runningalso Run, Jogging')
+  await expect
+    .poll(() => shown(values))
+    .toEqual(['Camping', 'Climbing', 'Clothing', 'Footwear', 'Running'])
+  await expect(values.locator('tr[data-value="Running"]')).toContainText('RunJogging')
 
   // The picker finds it, by another name too, and offers what nobody has added yet.
   await newContext(page)
@@ -44,17 +47,25 @@ test('people add values on a dimension’s page and where they write, and an adm
   await go(page, '/inbox')
   await page.getByRole('button', { name: 'Leave and lose it' }).click()
 
-  // Someone who owns no domain suggests values for a dimension of none: they wait for an admin.
+  // Someone who owns no domain suggests values for a dimension of none: they wait for an admin,
+  // and the line twice in her list is said before anything is sent.
   await signInAs(page, 'Ines Duarte')
   await go(page, '/definitions/Channel')
   await values.getByRole('button', { name: 'Paste a list' }).click()
   await values
-    .getByRole('textbox', { name: 'Values, one per line' })
+    .getByRole('textbox', { name: 'Values to add, one per line' })
     .fill('Affiliate\nReferral, Word of mouth\n\nAffiliate')
-  await expect(values.getByText('They wait for an admin, since it has no domain.')).toBeVisible()
+  await expect(values.getByText('Affiliate is in your list twice.')).toBeVisible()
+  await values.getByRole('button', { name: 'Skip it' }).click()
+  await expect(
+    values.getByText('They wait for an admin, since Channel has no domain.'),
+  ).toBeVisible()
   await values.getByRole('button', { name: 'Suggest 2 values' }).click()
-  await expect(page.getByText('2 values wait for an admin, since it has no domain')).toBeVisible()
-  await expect(values.getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByText('2 values wait for an admin')).toBeVisible()
+  // In the table for her, as waiting; Channel still has its four.
+  await expect(values.getByRole('heading', { name: 'Values 4' })).toBeVisible()
+  await expect(values.locator('tr[data-value="Affiliate"]')).toContainText('Waits for an admin')
+  await expect(values.locator('tr[data-value="Referral"]')).toContainText('Waits for an admin')
 
   await signInAs(page, 'Ravi Kapoor')
   await go(page, '/inbox?card=names:waiting')
@@ -66,17 +77,22 @@ test('people add values on a dimension’s page and where they write, and an adm
   await waiting.getByRole('button', { name: 'Publish 2 values' }).click()
   await expect(page.getByText('2 values are published')).toBeVisible()
   await go(page, '/definitions/Channel')
-  await expect(values.getByRole('listitem')).toHaveCount(6)
-  await expect(values).toContainText('Referralalso Word of mouth')
+  await expect(values.getByRole('heading', { name: 'Values 6' })).toBeVisible()
+  await expect(values.locator('tr[data-value="Referral"]')).toContainText('Word of mouth')
+  await expect(values.locator('tr[data-value="Referral"]')).not.toContainText('Waits')
 })
 
-test('the Values part fits a phone, with its form open', async ({ page }) => {
+test('the Values part fits a phone, with its form open, and draws only the rows in view', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/definitions/Campaign')
   const values = page.getByRole('region', { name: /^Values/ })
-  await expect(values.getByRole('listitem')).toHaveCount(12)
-  await expect(values.getByRole('button', { name: 'Show all 2,400' })).toBeVisible()
-  await values.getByRole('button', { name: 'Add a value' }).click()
+  await expect(values.getByRole('heading', { name: 'Values 2,400' })).toBeVisible()
+  // A long list draws the rows in view and a few more, not all 2,400.
+  await expect(values.locator('tr[data-value]').first()).toBeVisible()
+  expect(await values.locator('tr[data-value]').count()).toBeLessThan(100)
+  await values.getByRole('button', { name: 'Add value' }).click()
   await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
   await expect(values.getByRole('textbox', { name: 'Code in your data' })).toBeVisible()
   const [scroll, client] = await page.evaluate(() => [
