@@ -172,6 +172,10 @@ const readOperations = [
   // Values of a dimension: anyone signed in adds them; an owner of its domain or an admin
   // publishes them, and anyone else's wait for one.
   'vocabulary.addValues',
+  // A dimension's waiting values: read by whoever added them and whoever publishes them, who
+  // publishes them on the dimension's page; the service checks who decides each.
+  'vocabulary.waitingValues',
+  'vocabulary.decideValues',
   'library.index',
   'search.all',
   'catalogue.list',

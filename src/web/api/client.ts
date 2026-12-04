@@ -38,7 +38,13 @@ import type { CommentAnchor, Comments, MentionNote, Subject } from '@/model/comm
 import type { DomainId, Fact, Kind, LogEntry, Metric, Sent, WrittenKind } from '@/model/items'
 import type { Version, VersionPair } from '@/model/history'
 import type { DecideNamesInput, NamesDecision, NamesRead } from '@contract/inbox'
-import type { AddValuesResult, WrittenValueInput } from '@contract/values'
+import type {
+  AddValuesResult,
+  DecideValues,
+  DecideValuesResult,
+  WaitingValues,
+  WrittenValueInput,
+} from '@contract/values'
 import type { Conflict, ConflictDecision, ConflictRow, SettleConflict } from '@/model/conflicts'
 import type { InboxCard, LaterMark, Outcome, Waiting } from '@/model/inbox'
 import type { Alerts, RaisedPage, RuleId } from '@/model/alerts'
@@ -708,6 +714,13 @@ export interface FootnoteApi {
    * admin publishes them at once; anyone else's wait for one on the Names card.
    */
   addValues: (input: { dimension: string; values: WrittenValueInput[] }) => Promise<AddValuesResult>
+  /**
+   * A dimension's values that wait for an owner, by its name: the ones the person added, and the
+   * ones the person may publish. Nobody else sees them.
+   */
+  getWaitingValues: (input: { dimension: string }) => Promise<WaitingValues['values']>
+  /** Publishes waiting values and leaves others out, by suggestion, on the dimension's page. */
+  decideValues: (input: DecideValues) => Promise<DecideValuesResult>
   /** Saves a term; a renamed one replaces the old entry. Synced definitions are never saved here. */
   saveTerm: (input: { previous?: string; term: Definition }) => Promise<void>
   /** Another name for a definition, refused when the word already means something. */
@@ -1157,6 +1170,8 @@ export const footnoteApiMethods = [
   'getKeptApart',
   'getAskedMarks',
   'addValues',
+  'getWaitingValues',
+  'decideValues',
   'saveTerm',
   'addSynonym',
   'removeTerm',
@@ -1295,6 +1310,7 @@ export const readMethods = [
   'getDefinitionHistory',
   'getKeptApart',
   'getAskedMarks',
+  'getWaitingValues',
   'getInbox',
   'inboxPage',
   'getReviews',

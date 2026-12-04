@@ -4,6 +4,16 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-04
 ---
 
+## A dimension's values in a table
+
+2026-12-04
+
+A dimension's page lists its values in a table, with their other names, their codes in your data and how many items apply to each. Add value opens a row at the top: Enter adds a value and opens the next.
+
+Paste a list shows what you paste as the table's new rows before anything is published. Lines that can't go in sit above it, each with its reason and a fix. A spreadsheet's code and name columns are read.
+
+A value that waits is in the table for whoever added it, and for whoever publishes it, with Publish and Leave out. See [Definitions](definitions.md#values-of-a-dimension).
+
 ## A fifth kind of context item: the Driver
 
 2026-12-04

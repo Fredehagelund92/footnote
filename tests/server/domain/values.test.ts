@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   newValuesSchema,
   otherNames,
+  pastedLines,
+  pastedRows,
   pastedValues,
   takesValues,
+  valueClash,
   valueKeyOf,
   valuePart,
+  valueRefusal,
+  type HeldValue,
 } from '../../../src/domain/values.ts'
 
 describe('valueKeyOf', () => {
@@ -35,6 +40,161 @@ describe('pastedValues', () => {
       ],
       unreadable: ['***'],
     })
+  })
+})
+
+describe('pastedLines', () => {
+  it('reads columns copied from a spreadsheet as the code, the name and other names', () => {
+    const read = pastedLines(
+      'dim:channel',
+      'aff\tAffiliate\tPartners, Affiliates\npaid_social\tPaid social\n',
+    )
+    expect(read.columns).toBe(true)
+    expect(read.codeFirst).toBe(true)
+    expect(
+      read.lines.map(({ name, aliases, writtenAs, key }) => ({ name, aliases, writtenAs, key })),
+    ).toEqual([
+      {
+        name: 'Affiliate',
+        aliases: ['Partners', 'Affiliates'],
+        writtenAs: ['aff'],
+        key: 'val:channel/affiliate',
+      },
+      {
+        name: 'Paid social',
+        aliases: [],
+        writtenAs: ['paid_social'],
+        key: 'val:channel/paid_social',
+      },
+    ])
+  })
+
+  it('reads the first column as the name when it has spaces, or when the person says so', () => {
+    const spaced = pastedLines('dim:channel', 'Paid social\tPaid social media')
+    expect(spaced.codeFirst).toBe(false)
+    expect(spaced.lines[0]).toMatchObject({
+      name: 'Paid social',
+      aliases: ['Paid social media'],
+      writtenAs: [],
+    })
+    const asked = pastedLines('dim:channel', 'aff\tAffiliate', 'name')
+    expect(asked.codeFirst).toBe(false)
+    expect(asked.lines[0]).toMatchObject({ name: 'aff', aliases: ['Affiliate'], writtenAs: [] })
+  })
+
+  it('keeps a line with no code in its column, and a line by hand among columns', () => {
+    const read = pastedLines('dim:channel', 'aff\tAffiliate\n\tReferral\nDisplay, Banners')
+    expect(read.codeFirst).toBe(true)
+    expect(
+      read.lines.map(({ at, name, aliases, writtenAs }) => [at, name, aliases, writtenAs]),
+    ).toEqual([
+      [0, 'Affiliate', [], ['aff']],
+      [1, 'Referral', [], []],
+      [2, 'Display', ['Banners'], []],
+    ])
+  })
+})
+
+const held: HeldValue[] = [
+  {
+    key: 'val:channel/email',
+    name: 'Email',
+    words: ['Email', 'E-mail'],
+    codes: [],
+    waiting: false,
+  },
+  {
+    key: 'val:channel/paid_search',
+    name: 'Paid search',
+    words: ['Paid search', 'PPC'],
+    codes: ['ps'],
+    waiting: false,
+  },
+  {
+    key: 'val:channel/affiliate',
+    name: 'Affiliate',
+    words: ['Affiliate'],
+    codes: [],
+    waiting: true,
+  },
+]
+
+describe('valueClash and valueRefusal', () => {
+  const refusal = (value: { name: string; aliases?: string[]; writtenAs?: string[] }) =>
+    valueRefusal(
+      { name: 'Channel', types: ['string'] },
+      { key: valueKeyOf('dim:channel', value.name)!, aliases: [], ...value },
+      held,
+    )
+
+  it('says the word another value has, and that value', () => {
+    expect(refusal({ name: 'Email' })).toBe('Channel has Email already.')
+    expect(refusal({ name: 'e-mail' })).toBe(
+      '“e-mail” already names Email. A word can name one value only.',
+    )
+    expect(refusal({ name: 'Newsletter', aliases: ['ppc'] })).toBe(
+      '“ppc” already names Paid search. A word can name one value only.',
+    )
+    expect(refusal({ name: 'Newsletter', aliases: ['email'] })).toBe('Channel has Email already.')
+    expect(refusal({ name: 'Affiliate' })).toBe('Affiliate waits for an owner of Channel already.')
+    expect(refusal({ name: 'Partners', aliases: ['affiliate'] })).toBe(
+      'Affiliate waits for an owner of Channel already.',
+    )
+  })
+
+  it('refuses a code another value has, written or read from its key, and passes a new one', () => {
+    expect(refusal({ name: 'Search ads', writtenAs: ['PS'] })).toBe(
+      'Paid search has the code PS in your data already. A code finds one value.',
+    )
+    expect(refusal({ name: 'Search ads', writtenAs: ['paid_search'] })).toBe(
+      'Paid search has the code paid_search in your data already. A code finds one value.',
+    )
+    expect(refusal({ name: 'Search ads', writtenAs: ['sa'] })).toBeNull()
+    expect(
+      valueClash(
+        { key: 'val:channel/search_ads', name: 'Search ads', aliases: [], writtenAs: ['ps'] },
+        held,
+      ),
+    ).toMatchObject({
+      field: 'code',
+      other: { name: 'Paid search' },
+    })
+  })
+})
+
+describe('pastedRows', () => {
+  it('says what goes in, what is there already, and what needs a change first, and why', () => {
+    const read = pastedLines(
+      'dim:channel',
+      'Referral\nEmail\nNewsletter, email\nReferral\nWord of mouth, referral\n***\nsa\tSearch ads\nps\tPaid ads',
+    )
+    expect(
+      pastedRows('Channel', read.lines, held).map((row) => [
+        row.name,
+        row.status,
+        'why' in row ? row.why : row.status === 'there' ? row.other : null,
+        'drop' in row ? row.drop : undefined,
+      ]),
+    ).toEqual([
+      ['Referral', 'new', null, undefined],
+      ['Email', 'there', 'Email', undefined],
+      ['Newsletter', 'fix', 'Channel has Email already.', { field: 'alias', word: 'email' }],
+      ['Referral', 'fix', 'Referral is in your list twice.', undefined],
+      [
+        'Word of mouth',
+        'fix',
+        '“referral” names Referral in your list already.',
+        { field: 'alias', word: 'referral' },
+      ],
+      ['***', 'fix', '“***” has no letter or digit to name a value with.', undefined],
+      ['Search ads', 'new', null, undefined],
+      [
+        'Paid ads',
+        'fix',
+        'Paid search has the code ps in your data already. A code finds one value.',
+        { field: 'code', word: 'ps' },
+      ],
+    ])
   })
 })
 

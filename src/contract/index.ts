@@ -223,7 +223,14 @@ import {
 } from './catalogue.ts'
 import { searchAllInputSchema, searchResultsSchema } from './search.ts'
 import { scopeSearchInputSchema, scopeSearchSchema } from './scope.ts'
-import { addValuesResultSchema, addValuesSchema } from './values.ts'
+import {
+  addValuesResultSchema,
+  addValuesSchema,
+  decideValuesResultSchema,
+  decideValuesSchema,
+  waitingValuesInputSchema,
+  waitingValuesSchema,
+} from './values.ts'
 import {
   deletedTermSchema,
   termChangeResultSchema,
@@ -1866,6 +1873,26 @@ export const contract = {
       })
       .input(addValuesSchema)
       .output(addValuesResultSchema),
+    waitingValues: read
+      .route({
+        method: 'GET',
+        path: '/vocabulary/values/waiting',
+        tags: ['reference'],
+        summary:
+          "A dimension's values that wait for an owner, for the person who added them and for whoever may publish them: an owner of the dimension's domain or an admin (FR-125)",
+      })
+      .input(waitingValuesInputSchema)
+      .output(waitingValuesSchema),
+    decideValues: review
+      .route({
+        method: 'POST',
+        path: '/vocabulary/values/decide',
+        tags: ['reference'],
+        summary:
+          "Publishes waiting values of a dimension and leaves others out, from the dimension's page, as the Names card does (FR-125)",
+      })
+      .input(decideValuesSchema)
+      .output(decideValuesResultSchema),
   },
   inbox: {
     feed: read

@@ -1661,6 +1661,7 @@ export function createMockApi() {
               key: v.key,
               name: v.name,
               words: [v.name, ...v.aliases],
+              codes: v.writtenAs,
               waiting: true,
             })),
         ]
@@ -1681,9 +1682,20 @@ export function createMockApi() {
             )
           if (!key)
             throw new ApiError('invalid', `“${name}” has no letter or digit to name a value with.`)
-          const refusal =
-            valueRefusal({ name: of.name, types: [] }, { key, name, aliases }, held) ??
-            (added.some((v) => v.key === key) ? `${name} is in the list twice.` : null)
+          // A value earlier in the list counts as held: two may not share a word or a code.
+          const listed = added.map((v) => ({
+            key: v.key,
+            name: v.name,
+            words: [v.name, ...v.aliases],
+            codes: v.writtenAs,
+            waiting: false,
+          }))
+          const refusal = added.some((v) => v.key === key)
+            ? `${name} is in the list twice.`
+            : valueRefusal({ name: of.name, types: [] }, { key, name, aliases, writtenAs }, [
+                ...held,
+                ...listed,
+              ])
           if (refusal) throw new ApiError('invalid', refusal)
           added.push({ key, name, aliases, writtenAs })
         }
@@ -1705,6 +1717,12 @@ export function createMockApi() {
         )
         return { outcome: 'waiting' as const, values: listed, edition: null }
       }),
+    getWaitingValues: ({ dimension }) =>
+      now(() => {
+        const of = dimensionTermOf(dimension)
+        return of ? names.waitingFor(of.key, obsReader(), meAsPerson().id) : []
+      }),
+    decideValues: (input) => now(() => names.decideValues(input, obsReader())),
     saveTerm: ({ previous, term }) => now(() => definitions.saveTerm(previous, term)),
     addSynonym: ({ target, word }) => now(() => definitions.addSynonym(target, word, me())),
     removeTerm: ({ name }) => now(() => remember(definitions.removeTerm(name))),

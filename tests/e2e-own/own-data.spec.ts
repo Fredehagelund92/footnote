@@ -697,21 +697,25 @@ test('values people write, on an install that has none', async ({ browser }) => 
     "No values of Channel are kept yet, so this was read for every channel, not only 'Partner'.",
   )
 
-  // Channel's page says it has none, and Jon, an owner of its domain, adds one, published at once.
+  // Channel's page has none, so it opens on the paste box; Jon, an owner of its domain, adds one
+  // from the table's row instead, published at once.
   await moveTo(page, '/definitions/Channel')
   const values = page.getByRole('region', { name: /^Values/ })
-  await expect(values.getByText(/^No values yet/)).toBeVisible()
+  await expect(values.getByText('Paste Channel’s values')).toBeVisible()
+  await shot('19-values-empty')
   expect(await demoWords(page), 'a dimension with no values').toEqual([])
-  await values.getByRole('button', { name: 'Add a value' }).click()
+  await values.getByRole('button', { name: 'Add value' }).click()
+  await expect(values.getByText(/^Published at once: you own /)).toBeVisible()
   await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Partner')
-  await values.getByRole('textbox', { name: 'Other names' }).fill('Partners')
+  await values.getByRole('textbox', { name: 'Also called optional' }).fill('Partners')
   await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
   await values.getByRole('textbox', { name: 'Code in your data' }).fill('PTR')
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Partner is published')).toBeVisible()
-  await expect(values.getByRole('listitem')).toHaveText([
-    'Partneralso Partners · code in your data PTR',
-  ])
+  await values.getByRole('button', { name: 'Done' }).click()
+  const partner = values.locator('tr[data-value="Partner"]')
+  await expect(partner).toContainText('Partners')
+  await expect(partner.getByRole('cell').nth(2)).toHaveText('PTR')
   await shot('20-values-added')
 
   // Where an item is written: a channel nobody added yet, added in Applies to.
@@ -752,8 +756,8 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await expect(page.getByText(/^Published just now by you/)).toBeVisible()
   // The value went live with the item, and an agent's filter on it gets the item.
   await moveTo(page, '/definitions/Channel')
-  await expect(values.getByRole('listitem')).toHaveCount(2)
-  await expect(values).toContainText('Direct')
+  await expect(values.locator('tr[data-value]')).toHaveCount(2)
+  await expect(values.locator('tr[data-value="Direct"]')).toBeVisible()
   const scoped = await getContext(page, key, asked(['Direct']))
   expect(JSON.stringify(scoped)).toContain('Direct sales paused for a week')
   expect(scoped.say).not.toContain('No values of Channel')
@@ -763,10 +767,19 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await moveTo(maria, '/definitions/Channel')
   const hers = maria.getByRole('region', { name: /^Values/ })
   await hers.getByRole('button', { name: 'Paste a list' }).click()
-  await hers.getByRole('textbox', { name: 'Values, one per line' }).fill('Wholesale\nRetail, Shops')
-  await hers.getByRole('button', { name: 'Suggest 2 values' }).click()
-  await expect(maria.getByText('2 values wait for an owner of Sales')).toBeVisible()
-  await expect(hers.getByRole('listitem')).toHaveCount(2)
+  await hers
+    .getByRole('textbox', { name: 'Values to add, one per line' })
+    .fill('Wholesale\nRetail, Shops')
+  // Sent to Sales's owner, by name when it has one.
+  await expect(hers.getByRole('group', { name: 'What goes in' })).toContainText(
+    /They wait for .*Sales\./,
+  )
+  await hers.getByRole('button', { name: /^(Send|Suggest) 2 values/ }).click()
+  await expect(maria.getByText(/^2 values wait for /)).toBeVisible()
+  // In the table for her, waiting, beside the two live ones.
+  await expect(hers.locator('tr[data-value]')).toHaveCount(4)
+  await expect(hers.locator('tr[data-value="Retail"]')).toContainText('Waits for')
+  await shot('21-values-waiting', maria)
   // She writes an item about a channel nobody added yet: it goes to the owners with its value.
   const read = async <T>(path: string) =>
     (await maria.request.get(`/api/v1${path}`)).json() as Promise<T>
@@ -838,9 +851,9 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await pane.getByRole('button', { name: 'Publish 2 values' }).click()
   await expect(page.getByText('2 values are published')).toBeVisible()
   await moveTo(page, '/definitions/Channel')
-  await expect(values.getByRole('listitem')).toHaveCount(5)
-  await expect(values).toContainText('Onlinealso Web shop')
-  await expect(values).toContainText('Retailalso Shops')
+  await expect(values.locator('tr[data-value]')).toHaveCount(5)
+  await expect(values.locator('tr[data-value="Online"]')).toContainText('Web shop')
+  await expect(values.locator('tr[data-value="Retail"]')).toContainText('Shops')
   await shot('25-values-all')
 })
 

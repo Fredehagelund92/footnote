@@ -94,6 +94,10 @@ export const policies = {
   // Values people write (values without figures): an owner of the dimension's domain or an admin
   // publishes at once; anyone else's wait for one on the Names card.
   'vocabulary.addValues': 'propose',
+  // A dimension's waiting values, to whoever added them and whoever may publish them, who
+  // publishes them or leaves them out on the dimension's page as on the Names card.
+  'vocabulary.waitingValues': 'read',
+  'vocabulary.decideValues': 'propose',
   'library.index': 'read',
   'search.all': 'read',
   'catalogue.list': 'read',

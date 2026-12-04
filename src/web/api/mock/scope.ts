@@ -123,11 +123,17 @@ export function publishValues(
   published++
 }
 
-/** The values a dimension has, live, by the words each is written with. */
+/** The values a dimension has, live, by the words each is written with and their codes. */
 export const heldValuesOf = (dimensionKey: string) =>
   terms
     .filter((t) => t.kind === 'dimension_value' && t.parentKey === dimensionKey)
-    .map((t) => ({ key: t.key, name: t.name, words: [t.name, ...t.aliases], waiting: false }))
+    .map((t) => ({
+      key: t.key,
+      name: t.name,
+      words: [t.name, ...t.aliases],
+      codes: spelled.get(t.key) ?? [],
+      waiting: false,
+    }))
 
 /** A term as "Applies to" holds it. */
 function scopeTermOf(t: Term): ScopeTerm {

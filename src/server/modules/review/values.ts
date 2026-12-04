@@ -1,6 +1,12 @@
 import { ORPCError } from '@orpc/client'
 import type { WaitingValue } from '../../../contract/inbox.ts'
-import type { AddValues, AddValuesResult } from '../../../contract/values.ts'
+import type {
+  AddValues,
+  AddValuesResult,
+  DecideValues,
+  DecideValuesResult,
+  WaitingValues,
+} from '../../../contract/values.ts'
 import { contentDigest } from '../../../domain/canonical.ts'
 import { textFindings, type Draft, type FormatFinding } from '../../../domain/draft.ts'
 import {
@@ -59,12 +65,12 @@ async function liveDimension(tx: Queryable, key: string): Promise<Dimension> {
 /** The values a dimension has live, and the ones that wait for an owner, with their words. */
 async function heldValues(tx: Queryable, dimensionKey: string): Promise<HeldValue[]> {
   return tx.query<HeldValue>(
-    `select s.term_key as key,v.name,array[v.name]||v.aliases as words,false as waiting
+    `select s.term_key as key,v.name,array[v.name]||v.aliases as words,v.written_as as codes,false as waiting
        from vocab_term_service s join vocab_term_versions v on v.id=s.version_id
        join vocab_terms t on t.key=s.term_key
       where s.editions @> (select seq from live_edition) and v.parent_key=$1
      union all
-     select v.term_key,v.name,array[v.name]||v.aliases,true
+     select v.term_key,v.name,array[v.name]||v.aliases,v.written_as,true
        from proposals p join vocab_term_versions v on v.id=p.vocab_version_id
        join vocab_terms t on t.key=v.term_key
       where p.subject='vocabulary' and p.state='submitted' and v.parent_key=$1`,
@@ -154,9 +160,17 @@ export function createValuesService(tx: Queryable) {
         })
         return
       }
-      const refusal =
-        valueRefusal(dimension, { key, name, aliases }, held) ??
-        (values.some((v) => v.key === key) ? `${name} is in the list twice.` : null)
+      // A value earlier in the list counts as held: two may not share a word or a code.
+      const listed = values.map((v) => ({
+        key: v.key,
+        name: v.name,
+        words: [v.name, ...v.aliases],
+        codes: v.writtenAs,
+        waiting: false,
+      }))
+      const refusal = values.some((v) => v.key === key)
+        ? `${name} is in the list twice.`
+        : valueRefusal(dimension, { key, name, aliases, writtenAs }, [...held, ...listed])
       if (refusal) {
         findings.push({ code: 'value_taken', field, message: refusal, severity: 'error' })
         return
@@ -259,7 +273,10 @@ export function createValuesService(tx: Queryable) {
    * Publishes waiting values and leaves others out, as the Names card decides them: published ones
    * in `edition` when the caller publishes one, else in an edition of their own.
    */
-  async function decide(input: { accept: readonly string[]; leaveOut: readonly string[] }) {
+  async function decide(
+    input: { accept: readonly string[]; leaveOut: readonly string[] },
+    reason = 'Decided on the Names card.',
+  ) {
     if (!input.accept.length && !input.leaveOut.length) return { versions: [], decided: noEvents }
     const rows = new Map((await waitingRows()).map((row) => [row.id, row]))
     const found = (id: string) => {
@@ -289,10 +306,7 @@ export function createValuesService(tx: Queryable) {
               (e->>'outcome')::decision_outcome,$2
          from jsonb_array_elements($1::jsonb) e
        returning id::text,proposal_id::text as "proposalId",capacity::text`,
-      [
-        JSON.stringify(decisions.map(({ row, outcome }) => ({ ...row, outcome }))),
-        'Decided on the Names card.',
-      ],
+      [JSON.stringify(decisions.map(({ row, outcome }) => ({ ...row, outcome }))), reason],
     )
     const decisionOf = new Map(made.map((d) => [d.proposalId, d]))
     await tx.query(
@@ -317,13 +331,60 @@ export function createValuesService(tx: Queryable) {
             decisionId: decisionOf.get(row.id)?.id,
             outcome,
             capacity: decisionOf.get(row.id)?.capacity,
-            reason: 'Decided on the Names card.',
+            reason,
             ...(outcome === 'accept' && edition ? { edition } : {}),
           },
           audit: `decision.${outcome}`,
         })),
       )
     return { versions: accepted.map((row) => row.versionId), decided: events }
+  }
+
+  /**
+   * A dimension's values that wait, for the person who added them and for whoever may publish
+   * them, by name: nobody else sees a suggestion before it is decided.
+   */
+  async function waitingFor(dimensionKey: string): Promise<WaitingValues['values']> {
+    return tx.query<WaitingValues['values'][number]>(
+      `select p.id::text,v.term_key as key,v.name,v.aliases,v.written_as as "writtenAs",
+              jsonb_build_object('personId',p.proposer_id::text,'name',pe.display_name) as by,
+              to_char(p.submitted_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') as at,
+              p.proposer_id=cl_person() as mine,
+              coalesce(cl_is_admin_now() or (p.area_id is not null and cl_is_owner_now(p.area_id)),false) as decides
+         from proposals p join vocab_term_versions v on v.id=p.vocab_version_id
+         join vocab_terms t on t.key=v.term_key
+         left join people pe on pe.id=p.proposer_id
+        where p.subject='vocabulary' and p.state='submitted' and t.kind='dimension_value'
+          and v.parent_key=$1
+          and (p.proposer_id=cl_person() or cl_is_admin_now()
+               or (p.area_id is not null and cl_is_owner_now(p.area_id)))
+        order by v.name,p.submitted_at,p.id`,
+      [dimensionKey],
+    )
+  }
+
+  /**
+   * Publishes waiting values and leaves others out on the dimension's page, as the Names card
+   * does: the published ones in one edition of their own.
+   */
+  async function decideHere(input: DecideValues): Promise<DecideValuesResult> {
+    await lockReleases(tx)
+    const areaOf = new Map((await waitingRows()).map((row) => [row.id, row.areaId]))
+    const decided = await decide(input, 'Decided on the dimension’s page.')
+    const areas = new Set(input.accept.map((id) => areaOf.get(id) ?? null))
+    const edition = decided.versions.length
+      ? await publishEdition(
+          tx,
+          { reason: 'vocabulary_changed', vocabulary: decided.versions },
+          areas.size === 1 ? [...areas][0]! : null,
+        )
+      : null
+    await decided.decided(edition?.label ?? null)
+    return {
+      edition: edition?.label ?? null,
+      accepted: decided.versions.length,
+      leftOut: input.leaveOut.length,
+    }
   }
 
   /**
@@ -371,7 +432,7 @@ export function createValuesService(tx: Queryable) {
     return { versions: recorded.versions, decided: recorded.decided }
   }
 
-  return { add, waiting, decide, withItem, keys, closeSettled }
+  return { add, waiting, waitingFor, decide, decideHere, withItem, keys, closeSettled }
 }
 
 /** Each value's content digest by key, as its version stores it. */

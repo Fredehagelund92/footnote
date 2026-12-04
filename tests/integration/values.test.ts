@@ -5,7 +5,11 @@ import type { PublishItemResult } from '../../src/contract/context.ts'
 import type { Feed, NamesDecision, NamesRead } from '../../src/contract/inbox.ts'
 import type { ProposalRecord } from '../../src/contract/proposals.ts'
 import type { ReviewSheet } from '../../src/contract/review-path.ts'
-import type { AddValuesResult } from '../../src/contract/values.ts'
+import type {
+  AddValuesResult,
+  DecideValuesResult,
+  WaitingValues,
+} from '../../src/contract/values.ts'
 import type { Draft } from '../../src/domain/draft.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { UTC_CALENDAR } from '../../src/domain/dates.ts'
@@ -388,7 +392,9 @@ describe('values added in Definitions', () => {
     const add = (dimension: string, name: string) =>
       refused(call('POST', '/vocabulary/values', 'author', { dimension, values: [{ name }] }))
     expect(await add('dim:market', 'Norway')).toBe('Market has Norway already.')
-    expect(await add('dim:market', 'danmark')).toBe('Market has Denmark already.')
+    expect(await add('dim:market', 'danmark')).toBe(
+      '“danmark” already names Denmark. A word can name one value only.',
+    )
     expect(await add('dim:order_date', 'August')).toBe(
       'Order date holds dates, numbers or yes and no, which have no values to add.',
     )
@@ -400,6 +406,95 @@ describe('values added in Definitions', () => {
       }),
     )
     expect(twice).toBe('poland is in the list twice.')
+  })
+
+  it('refuse a code another value has, written or read from its key, and two alike in a list', async () => {
+    const add = (values: object[]) =>
+      refused(call('POST', '/vocabulary/values', 'author', { dimension: 'dim:market', values }))
+    expect(await add([{ name: 'Danish islands', writtenAs: ['dk'] }])).toBe(
+      'Denmark has the code dk in your data already. A code finds one value.',
+    )
+    expect(await add([{ name: 'Norge', writtenAs: ['NORWAY'] }])).toBe(
+      'Norway has the code NORWAY in your data already. A code finds one value.',
+    )
+    expect(
+      await add([
+        { name: 'Austria', writtenAs: ['AT'] },
+        { name: 'Australia', writtenAs: ['at'] },
+      ]),
+    ).toBe('Austria has the code at in your data already. A code finds one value.')
+  })
+
+  it('wait on the dimension’s page for whoever added them and whoever publishes them', async () => {
+    await ok<AddValuesResult>(
+      call('POST', '/vocabulary/values', 'author', {
+        dimension: 'dim:channel',
+        values: [
+          { name: 'Affiliate', aliases: ['Partners'], writtenAs: ['aff'] },
+          { name: 'Referral' },
+        ],
+      }),
+    )
+    const waiting = (who: Who) =>
+      ok<WaitingValues>(call('GET', '/vocabulary/values/waiting?dimension=dim:channel', who))
+    const author = await waiting('author')
+    expect(author.values.map((v) => [v.name, v.aliases, v.writtenAs, v.mine, v.decides])).toEqual([
+      ['Affiliate', ['Partners'], ['aff'], true, false],
+      ['Referral', [], [], true, false],
+    ])
+    // Channel is Marketing's: its owner publishes them, an admin too, and nobody else sees them.
+    const owner = await waiting('stranger')
+    expect(owner.values.map((v) => [v.name, v.by.name, v.mine, v.decides])).toEqual([
+      ['Affiliate', 'author', false, true],
+      ['Referral', 'author', false, true],
+    ])
+    expect((await waiting('admin')).values.every((v) => v.decides)).toBe(true)
+    expect((await waiting('owner')).values).toEqual([])
+    expect(
+      (
+        await ok<WaitingValues>(
+          call('GET', '/vocabulary/values/waiting?dimension=dim:market', 'stranger'),
+        )
+      ).values,
+    ).toEqual([])
+
+    // Someone who doesn't publish them can't decide them.
+    const [affiliate, referral] = owner.values
+    const r = await call('POST', '/vocabulary/values/decide', 'author', {
+      accept: [affiliate!.id],
+      leaveOut: [],
+    })
+    expect(r.statusCode, r.body).toBe(409)
+
+    const decided = await ok<DecideValuesResult>(
+      call('POST', '/vocabulary/values/decide', 'stranger', {
+        accept: [affiliate!.id],
+        leaveOut: [referral!.id],
+      }),
+    )
+    expect(decided).toMatchObject({ accepted: 1, leftOut: 1 })
+    expect(decided.edition).not.toBeNull()
+    expect((await liveValues('dim:channel')).find((v) => v.name === 'Affiliate')).toEqual({
+      key: 'val:channel/affiliate',
+      name: 'Affiliate',
+      aliases: ['Partners'],
+      writtenAs: ['aff'],
+    })
+    expect((await liveValues('dim:channel')).some((v) => v.name === 'Referral')).toBe(false)
+    expect((await waiting('author')).values).toEqual([])
+    // Decided on the page, as the Names card records it.
+    const [decision] = (
+      await client.query<{ reason: string; capacity: string }>(
+        `select d.reason,d.capacity::text from decisions d where d.proposal_id=$1`,
+        [affiliate!.id],
+      )
+    ).rows
+    expect(decision).toEqual({ reason: 'Decided on the dimension’s page.', capacity: 'owner' })
+    const empty = await call('POST', '/vocabulary/values/decide', 'stranger', {
+      accept: [],
+      leaveOut: [],
+    })
+    expect(empty.statusCode, empty.body).toBe(400)
   })
 
   it('are in the catalogue with the dimension, and in the picker', async () => {

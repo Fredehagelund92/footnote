@@ -53,7 +53,7 @@ test.describe('1440', () => {
     if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click()
     await panel(page).getByRole('button', { name: 'Norway', exact: true }).click()
     await expect(page).toHaveURL(/dock=def\.Market&value=Norway/)
-    const row = definition.locator('li[aria-current="true"]')
+    const row = definition.locator('tr[aria-current="true"]')
     await expect(row).toHaveAttribute('data-value', 'Norway')
     await expect(row).toBeInViewport()
   })

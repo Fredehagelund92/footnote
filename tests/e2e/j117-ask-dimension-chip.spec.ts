@@ -43,7 +43,7 @@ for (const { name, viewport } of [
       await expect(page).toHaveURL(/dock=def\.Market&value=Germany/)
       await expect(pane(page).getByRole('heading', { name: 'Market' })).toBeVisible()
       // The value's row is lit and in sight.
-      const row = pane(page).locator('li[aria-current="true"]')
+      const row = pane(page).locator('tr[aria-current="true"]')
       await expect(row).toHaveAttribute('data-value', 'Germany')
       await expect(row).toBeInViewport()
     })
