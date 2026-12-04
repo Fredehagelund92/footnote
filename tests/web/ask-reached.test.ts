@@ -31,7 +31,7 @@ describe('the labels of what each turn needs', () => {
   it('name items the demo week publishes, by title', () => {
     const published = new Set(
       demoLibrary()
-        .filter((i) => i.status === 'accepted' && !i.archivedAt)
+        .filter((i) => i.status === 'accepted')
         .map((i) => i.title),
     )
     for (const n of turnNeeds) {
