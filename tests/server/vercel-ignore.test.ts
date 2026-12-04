@@ -7,56 +7,39 @@ import { appShouldBuild } from '../../scripts/vercel-release.ts'
 
 /** When the demo on Vercel builds (vercel.json, scripts/vercel-ignore.ts, deploy/vercel/README.md). */
 
-const release = {
-  production: true,
-  previous: 'a',
-  current: 'b',
-  version: '0.3.0',
-  released: true,
-  previousVersion: '0.2.0',
-}
+const push = { production: true, previous: 'a', current: 'b' }
 
 describe('the demo on Vercel', () => {
-  it('builds production for a release the deployment it replaces does not run', () => {
-    expect(appShouldBuild(release)).toBe(true)
+  it('builds every production push', () => {
+    expect(appShouldBuild(push)).toBe(true)
   })
 
-  it('builds nothing on production for a push that brings no release', () => {
-    expect(appShouldBuild({ ...release, previousVersion: '0.3.0' })).toBe(false)
-    // The release pull request merged, and the version is not tagged yet.
-    expect(appShouldBuild({ ...release, released: false, previousVersion: undefined })).toBe(false)
-  })
-
-  it('builds nothing for a pull request or another branch, whatever it brings', () => {
-    expect(appShouldBuild({ ...release, production: false })).toBe(false)
-    expect(appShouldBuild({ ...release, production: false, previous: undefined })).toBe(false)
+  it('builds nothing for a pull request or another branch', () => {
+    expect(appShouldBuild({ ...push, production: false })).toBe(false)
+    expect(appShouldBuild({ ...push, production: false, previous: undefined })).toBe(false)
   })
 
   it("builds a redeploy of the commit already deployed, and production's first deployment", () => {
-    expect(appShouldBuild({ ...release, production: false, previous: 'b' })).toBe(true)
-    expect(appShouldBuild({ ...release, previous: 'b', previousVersion: '0.3.0' })).toBe(true)
-    expect(appShouldBuild({ ...release, previous: undefined, released: undefined })).toBe(true)
+    expect(appShouldBuild({ ...push, production: false, previous: 'b' })).toBe(true)
+    expect(appShouldBuild({ ...push, previous: undefined })).toBe(true)
   })
 
-  it('builds production when git cannot tell', () => {
-    expect(appShouldBuild({ ...release, released: undefined, previousVersion: undefined })).toBe(
-      true,
-    )
-    expect(appShouldBuild({ ...release, previousVersion: undefined })).toBe(true)
+  it('builds production when a commit is missing', () => {
+    expect(appShouldBuild({ ...push, current: undefined })).toBe(true)
   })
 })
 
 /*
   Vercel runs the ignored build step before the install, so it must load with nothing but Node:
-  copied alone, with no node_modules, it still answers.
+  copied alone, with no node_modules and no git, it still answers.
 */
 describe('the ignored build step', () => {
   let scratch: string
-  const files = ['scripts/vercel-ignore.ts', 'scripts/vercel-release.ts', 'site/lib/repository.ts']
+  const files = ['scripts/vercel-ignore.ts', 'scripts/vercel-release.ts']
 
   beforeAll(() => {
     scratch = mkdtempSync(join(tmpdir(), 'vercel-ignore-'))
-    for (const file of [...files, 'package.json']) {
+    for (const file of files) {
       mkdirSync(join(scratch, file, '..'), { recursive: true })
       cpSync(join(import.meta.dirname, '../..', file), join(scratch, file))
     }
@@ -81,6 +64,19 @@ describe('the ignored build step', () => {
   it('skips a pull request', () => {
     const preview = run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_SHA: 'abc123' })
     expect(preview.status).toBe(0)
-    expect(preview.stdout).toContain('builds only for a release')
+    expect(preview.stdout).toContain('Only production builds')
+  })
+
+  it('builds a production push', () => {
+    const production = run({
+      VERCEL_ENV: 'production',
+      VERCEL_GIT_PREVIOUS_SHA: 'abc123',
+      VERCEL_GIT_COMMIT_SHA: 'def456',
+    })
+    expect(production.status).toBe(1)
+  })
+
+  it('builds production when no commit is known', () => {
+    expect(run({ VERCEL_ENV: 'production' }).status).toBe(1)
   })
 })

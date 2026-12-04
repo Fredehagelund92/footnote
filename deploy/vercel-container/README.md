@@ -104,6 +104,8 @@ The first build of the image takes about a minute and a half, later ones under a
 To deploy a change in `main`, run steps 3 and 4 again from the new commit. Migrate the database
 first when the change brings a migration.
 
+A project that Vercel builds from Git builds every push to `main`, so migrate the database before a pull request that brings a migration merges ([What builds](../vercel/README.md#what-builds)).
+
 ## 5. Check it
 
 ```sh

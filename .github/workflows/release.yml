@@ -382,24 +382,24 @@ jobs:
           echo "Vercel is building the site again, with this release's docs."
 
   app-deploy:
-    # Vercel builds the demo only for a release (vercel.json, scripts/vercel-ignore.ts): every push
-    # and pull request is skipped, and a tag starts no build there. So once the release exists this
-    # asks Vercel to build main, which then runs the release's version. The hook is a secret a
-    # maintainer adds once (deploy/vercel/README.md, "Build"); without it the next push to main does the
-    # same.
+    # Vercel builds the demo for every push to main (vercel.json, scripts/vercel-ignore.ts), and a
+    # tag starts no build there. So once the release exists this asks Vercel to redeploy main. That
+    # is harmless: a redeploy of the commit already deployed builds it again. The hook is a secret
+    # a maintainer adds once (deploy/vercel/README.md, "What builds"); without it every push to
+    # main builds anyway.
     name: App on Vercel
     needs: release
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Build the demo of this release
+      - name: Redeploy the demo of this release
         env:
           HOOK: ${{ secrets.APP_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::notice::No APP_DEPLOY_HOOK secret, so Vercel was not asked to build the demo of this release. Deploy main to production in Vercel, or the next push to main builds it."
+            echo "::notice::No APP_DEPLOY_HOOK secret, so Vercel was not asked to redeploy the demo of this release. Every push to main builds it anyway."
             exit 0
           fi
           curl --fail --silent --show-error --request POST "$HOOK" > /dev/null
-          echo "Vercel is building the demo of this release."
+          echo "Vercel is redeploying the demo of this release."
