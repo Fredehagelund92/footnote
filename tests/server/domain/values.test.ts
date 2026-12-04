@@ -82,6 +82,15 @@ describe('pastedLines', () => {
     expect(asked.lines[0]).toMatchObject({ name: 'aff', aliases: ['Affiliate'], writtenAs: [] })
   })
 
+  it('keeps a line with a code and no name, to be named', () => {
+    const read = pastedLines('dim:channel', 'aff\tAffiliate\nNO\t')
+    expect(read.lines[1]).toMatchObject({ at: 1, name: '', writtenAs: ['NO'], key: null })
+    expect(pastedRows('Channel', read.lines, held)[1]).toMatchObject({
+      status: 'fix',
+      why: '“NO” has a code but no name. Write its name.',
+    })
+  })
+
   it('keeps a line with no code in its column, and a line by hand among columns', () => {
     const read = pastedLines('dim:channel', 'aff\tAffiliate\n\tReferral\nDisplay, Banners')
     expect(read.codeFirst).toBe(true)
