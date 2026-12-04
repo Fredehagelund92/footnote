@@ -699,7 +699,10 @@ SDK's shape.
   floor, a topic under the minimum is not listed and reads as one never asked; how many of a
   topic's calls found no context, and the listed topics' calls added up, are said in words, and a
   read of what found nothing names apart, with no count beside them, the topics whose count of it
-  is hidden: fewer than the minimum each, which may be none) and `inbox` (the
+  is hidden: fewer than the minimum each, which may be none; a read may ask for one domain's
+  topics, or add the listed topics up by domain, each domain with its topics, their calls and the
+  calls that found no context, from the counts its topics show and so never a hidden one, and how
+  many of its topics hide that count, in words) and `inbox` (the
   person's own cards, never a comment's, a report's or a saved question's words).
 - **Beside the words.** A name `definitions` looks up also gives a dimension's values (the first
   40 by name, then how many more), a metric's group, the other metrics in it and how many items

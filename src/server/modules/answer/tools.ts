@@ -2569,7 +2569,35 @@ const askedInput = z.strictObject({
     .describe(
       'Only topics whose calls found no context: each with a count of them, and in nothingHidden the topics whose count of them is hidden (fewer than the minimum each, which may be none). A topic whose every call found context is left out.',
     ),
+  domain: name.optional().describe('Only topics of this domain, by its name, such as Sales.'),
+  group_by: z
+    .enum(['domain'])
+    .optional()
+    .describe(
+      'Add the listed topics up by domain as well: each domain with its topics, their calls and how many of them found no context.',
+    ),
   limit: z.number().int().min(1).max(25).default(10),
+})
+/** The listed topics of one domain, added up as Observability shows them (FR-614). */
+const askedDomainSchema = z.object({
+  domain: z.string(),
+  /** Null for the topics no domain owns. */
+  domainId: z.nullable(z.string()),
+  /** How many of its topics are listed. */
+  topics: z.number(),
+  /** Their calls added up, in words, a floor when one of them is: "at least 45 calls to the 3 topics listed". */
+  calls: z.string(),
+  /**
+   * The calls that found no context among its topics whose count of them is shown, in words:
+   * "12 calls found no context, in the topics whose count of them is shown", or none.
+   */
+  foundNothing: z.string(),
+  /**
+   * Its topics whose count of calls that found no context is hidden, in words, with no count:
+   * "in 1 topic fewer than 5 calls found no context: the count is hidden, and may be none"; null
+   * when every one is shown.
+   */
+  nothingHidden: z.nullable(z.string()),
 })
 const askedOutput = z.object({
   /** The 7 full days counted, as Observability counts them. */
@@ -2610,6 +2638,11 @@ const askedOutput = z.object({
    * read as one of theirs.
    */
   nothingHidden: z.optional(z.object({ topics: z.array(z.string()), count: z.string() })),
+  /**
+   * With group_by, the listed topics added up by domain, the most calls first: only what the
+   * topics show, so no hidden count can be worked out from them (FR-614).
+   */
+  domains: z.optional(z.array(askedDomainSchema)),
   notListed: z.array(z.string()),
   note: z.string(),
   names: namesSchema,
@@ -2622,6 +2655,46 @@ function listedWords(rows: readonly { count: number | null; atLeast: number }[])
   const calls = rows.reduce((n, r) => n + (r.count ?? r.atLeast), 0)
   const floor = rows.some((r) => r.count === null) ? 'at least ' : ''
   return `${floor}${plural(calls, 'call', 'calls')} to the ${plural(rows.length, 'topic', 'topics')} listed`
+}
+
+/**
+ * The listed topics added up by domain, the most calls first, then by name. Each sum is of counts
+ * the topics already show, a floor where one of them is one, so it tells nothing a hidden count
+ * would (FR-614): what found nothing adds only the shown counts, and names how many topics hide
+ * theirs, never as a count of calls.
+ */
+function askedByDomain(
+  view: View,
+  rows: readonly {
+    area: string | null
+    count: number | null
+    atLeast: number
+    nothing: number | null
+  }[],
+  minimum: number,
+) {
+  const areas = [...new Set(rows.map((r) => r.area))]
+  return areas
+    .map((area) => {
+      const topics = rows.filter((r) => r.area === area)
+      const nothing = topics.reduce((n, r) => n + (r.nothing ?? 0), 0)
+      const hidden = topics.filter((r) => r.nothing === null).length
+      return {
+        domain: view.areaName(area),
+        domainId: area ? `domain:${area}` : null,
+        topics: topics.length,
+        calls: listedWords(topics),
+        foundNothing: nothing
+          ? `${plural(nothing, 'call', 'calls')} found no context, in the topics whose count of them is shown`
+          : 'none, in the topics whose count of them is shown',
+        nothingHidden: hidden
+          ? `in ${plural(hidden, 'topic', 'topics')} fewer than ${minimum} calls found no context: the count is hidden, and may be none`
+          : null,
+        sum: topics.reduce((n, r) => n + (r.count ?? r.atLeast), 0),
+      }
+    })
+    .sort((a, b) => b.sum - a.sum || a.domain.localeCompare(b.domain, 'en'))
+    .map(({ sum: _, ...d }) => d)
 }
 
 async function agentQuestions(view: View, reads: ToolReads, input: z.output<typeof askedInput>) {
@@ -2639,6 +2712,8 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
         })
         .join(' '),
     )
+  const area = input.domain ? domainNamed(view, input.domain) : undefined
+  if (input.domain && !area) throw new ToolInputError(unknownDomain(view, input.domain))
   const about = (input.about ?? []).map(keysOf)
   const matching = asked.rows.filter((r) => {
     const named = new Set(
@@ -2646,7 +2721,7 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
         (k) => view.familyOf.get(k) ?? k,
       ),
     )
-    return about.every((keys) => keys.some((k) => named.has(k)))
+    return (!area || r.area === area.id) && about.every((keys) => keys.some((k) => named.has(k)))
   })
   // Only a count shown says calls found nothing. A hidden one is fewer than the minimum and may be
   // none: what keeps finding nothing names those topics too, apart and as such (nothingHidden),
@@ -2688,7 +2763,7 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
     topics,
     more: rows.length - topics.length,
     // A total names every call, so it is given only for the whole list, as the page gives it.
-    total: input.about?.length || input.found_nothing ? null : asked.asked,
+    total: input.about?.length || input.found_nothing || area ? null : asked.asked,
     listedAtLeast: listedWords(rows),
     ...(input.found_nothing
       ? {
@@ -2698,8 +2773,11 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
           },
         }
       : {}),
+    ...(input.group_by ? { domains: askedByDomain(view, matching, minimum) } : {}),
     notListed:
-      about.length && !rows.length && !hidden.length ? [(input.about ?? []).join(' in ')] : [],
+      (about.length || area) && !rows.length && !hidden.length
+        ? [[...(input.about ?? []), ...(area ? [area.name] : [])].join(' in ')]
+        : [],
     note: `A topic is listed only when agents asked about it at least ${minimum} times in these days; one asked fewer times, or never, is not listed, and the two read the same. A count with + is a floor: the page shows no more.`,
     names: namesFor(view, {
       terms: [...rows.slice(0, input.limit), ...hidden].flatMap((r) => [
@@ -3080,7 +3158,7 @@ const definitionsFor = {
   },
   agent_questions: {
     description:
-      "What AI agents asked about in the last 7 full days, as the person's Observability may show it: each topic with its count or a floor such as \"13+\", how many of its calls found no context, in words (a count; none, when every call found context; or fewer than the minimum where the count is hidden, which may be none, so never say such a topic came up empty), and the state a question about it gets now. With found_nothing, nothingHidden names the topics whose count of calls that found nothing is hidden: say it of them as it gives it, never with a count. total is every call of those days, to every topic, and listedAtLeast the listed topics' calls added up: calls, never topics, and never one topic's or one domain's. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.",
+      "What AI agents asked about in the last 7 full days, as the person's Observability may show it: each topic with its count or a floor such as \"13+\", how many of its calls found no context, in words (a count; none, when every call found context; or fewer than the minimum where the count is hidden, which may be none, so never say such a topic came up empty), and the state a question about it gets now. With found_nothing, nothingHidden names the topics whose count of calls that found nothing is hidden: say it of them as it gives it, never with a count. total is every call of those days, to every topic, and listedAtLeast the listed topics' calls added up: calls, never topics, and never one topic's. With domain, only that domain's topics are listed; with group_by, domains adds the listed topics up by domain, each with its calls and how many of them found no context, in words as it gives them. A topic asked fewer than the minimum times is not listed, and reads the same as one never asked: no hidden count is given, and none is zero.",
     input: askedInput,
     output: askedOutput,
   },
