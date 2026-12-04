@@ -1,3 +1,4 @@
+import { DEMO_TODAY } from '@/lib/today'
 import { kindLabel } from '@/model/items'
 import { ASK_SOMEONE, UPDATE_IT, type InboxCard, type Waiting } from '@/model/inbox'
 import { factById, facts } from './world'
@@ -553,3 +554,19 @@ export const reportCards: InboxCard[] = [
     },
   },
 ]
+
+/**
+ * When a card came in, from the words the demo gives it, on the demo's day (lib/today.ts): as the
+ * service gives every card its time. "This week" is three days back; words with no day are today.
+ */
+export function atOf(when: string): string {
+  const day = Date.parse(`${DEMO_TODAY}T00:00:00Z`)
+  const time = /(\d{2}:\d{2})/.exec(when)?.[1] ?? '09:00'
+  const at = (ms: number) => `${new Date(ms).toISOString().slice(0, 10)}T${time}:00Z`
+  if (/^Yesterday/.test(when)) return at(day - DAY)
+  if (/^This week/.test(when)) return at(day - 3 * DAY)
+  const date = /(\d{1,2} [A-Z][a-z]{2})(?: (\d{4}))?/.exec(when)
+  if (!date) return at(day)
+  return at(Date.parse(`${date[1]} ${date[2] ?? DEMO_TODAY.slice(0, 4)} 00:00 UTC`))
+}
+const DAY = 86_400_000

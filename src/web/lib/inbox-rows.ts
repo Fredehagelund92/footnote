@@ -3,6 +3,7 @@ import type { Inbox } from '@/api'
 import { useInbox, useSession } from '@/api/queries'
 import type { MentionNote, Subject } from '@/model/comments'
 import type { InboxCard, Outcome, Waiting } from '@/model/inbox'
+import type { DomainId, Fact } from '@/model/items'
 import type { Domains } from '@/model/people'
 import { useDomains, useMe } from '@/lib/workspace'
 
@@ -55,14 +56,37 @@ export const GROUP_FIRST = 6
 export const GROUP_STEP = 10
 
 /**
- * The rows a list draws: each group's first `limit(group)`, in the list's order. `hidden` is how
- * many each group keeps back for its Show more.
+ * The params of the Inbox's view in the address (lib/list-view.ts): its filters, then Display's
+ * choices. With none of them the list is as it comes, and the view's code is not needed.
  */
-export function cutGroups(rows: readonly InboxRow[], limit: (group: InboxGroup) => number) {
-  const seen = new Map<InboxGroup, number>()
+export const VIEW_PARAMS = [
+  'domain',
+  'kind',
+  'waited',
+  'chips',
+  'group',
+  'sort',
+  'rows',
+  'time',
+] as const
+
+/** A list with no grouping shows its first 25 rows, then Show more. */
+export const FLAT_FIRST = 25
+
+/**
+ * The rows a list draws: each group's first `limit(group)`, in the list's order. `hidden` is how
+ * many each group keeps back for its Show more. A group is the row's kind, or the part of the list
+ * Display put it in (`sectionOf`, lib/inbox-view.ts).
+ */
+export function cutGroups<G extends string = InboxGroup>(
+  rows: readonly InboxRow[],
+  limit: (group: G) => number,
+  sectionOf: (r: InboxRow) => G = groupOf as (r: InboxRow) => G,
+) {
+  const seen = new Map<G, number>()
   const drawn: InboxRow[] = []
   for (const r of rows) {
-    const g = groupOf(r)
+    const g = sectionOf(r)
     const n = seen.get(g) ?? 0
     seen.set(g, n + 1)
     if (n < limit(g)) drawn.push(r)
@@ -72,11 +96,15 @@ export function cutGroups(rows: readonly InboxRow[], limit: (group: InboxGroup) 
 }
 
 /** A row's group and its place in it, counting from one: how far the group must show to draw it. */
-export function placeInGroup(rows: readonly InboxRow[], id: string) {
+export function placeInGroup<G extends string = InboxGroup>(
+  rows: readonly InboxRow[],
+  id: string,
+  sectionOf: (r: InboxRow) => G = groupOf as (r: InboxRow) => G,
+) {
   const row = rows.find((r) => rowId(r) === id)
   if (!row) return undefined
-  const group = groupOf(row)
-  const inGroup = rows.filter((r) => groupOf(r) === group)
+  const group = sectionOf(row)
+  const inGroup = rows.filter((r) => sectionOf(r) === group)
   return { group, n: inGroup.indexOf(row) + 1 }
 }
 
@@ -111,6 +139,36 @@ export const groupOf = (r: InboxRow): InboxGroup =>
         : r.card.type
 
 const order = (r: InboxRow) => INBOX_GROUPS.findIndex((g) => g.id === groupOf(r))
+
+/** A part of the list under its own header: a kind, a domain or how long; none for no grouping. */
+export type Section = {
+  key: string
+  label: string
+  /** The kind's group, when the list is grouped by kind: what folds by itself and its scope. */
+  group?: InboxGroup
+}
+
+/** A row's part of the list as it comes: its kind's group. */
+export function kindSection(r: InboxRow): Section {
+  const group = groupOf(r)
+  return { key: group, label: INBOX_GROUPS.find((g) => g.id === group)!.label, group }
+}
+
+/** The domain of what a comment hangs on: a context item, or a suggestion's card. */
+export function subjectDomain(subject: Subject, facts: Fact[], cards: InboxCard[]) {
+  const [kind, id] = subject.split(':')
+  if (kind === 'context') return facts.find((f) => f.id === id)?.domain
+  if (kind === 'review') return cards.find((c) => c.id === id)?.domain
+  return undefined
+}
+
+/** A row's domain: its card's, its suggestion's, or that of what the mention hangs on. */
+export const rowDomain = (r: InboxRow, facts: Fact[], cards: InboxCard[]): DomainId | undefined =>
+  r.kind === 'card'
+    ? r.card.domain
+    : r.kind === 'waiting'
+      ? r.item.domain
+      : subjectDomain(r.subject, facts, cards)
 
 /**
  * What needs you: an open card, your suggestion an owner returned to you, one an owner closed
@@ -166,6 +224,8 @@ export function inboxRows(
       id: x.id,
       for: me,
       title: x.title,
+      // Sent on this visit: just now.
+      at: new Date().toISOString(),
       waitingFor: `${x.to}, owner of ${domains[x.domain]?.name ?? x.domain}`,
       domain: x.domain,
       sent: 'Today',

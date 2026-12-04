@@ -218,6 +218,13 @@ export const docControls: DocControl[] = [
   },
   { phrase: 'Invite people', page: 'domains-and-owners', at: '/settings/people', drawn: 'button' },
   { phrase: 'Filter', page: 'context', at: '/context', drawn: 'button' },
+  { phrase: 'Filter', page: 'inbox', at: '/inbox', drawn: 'button' },
+  { phrase: 'Display', page: 'inbox', at: '/inbox', drawn: 'button' },
+  // Display's choices are in what it opens.
+  { phrase: 'Group by', page: 'inbox', at: '/inbox', open: 'Display', drawn: 'text' },
+  { phrase: 'Order', page: 'inbox', at: '/inbox', open: 'Display', drawn: 'text' },
+  { phrase: 'Rows', page: 'inbox', at: '/inbox', open: 'Display', drawn: 'text' },
+  { phrase: 'Each row says', page: 'inbox', at: '/inbox', open: 'Display', drawn: 'text' },
   // Clear all shows once two chips are on.
   {
     phrase: 'Clear all',

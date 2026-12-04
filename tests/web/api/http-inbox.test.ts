@@ -674,6 +674,7 @@ describe('the Inbox', () => {
         waitingFor: 'Jon Abara or Sofia Brandt, owners of Sales',
         domain: 'area_sales',
         sent: '20 Oct',
+        at: at(20),
         card: 'p5',
       },
     ])

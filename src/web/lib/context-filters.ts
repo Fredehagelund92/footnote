@@ -24,6 +24,8 @@ import {
   type Filters,
 } from '@/lib/obs-views'
 import { kindLabel, type Fact, type Kind, type Status } from '@/model/items'
+import { CONTEXT_FIELD_KEYS } from '@/lib/obs-chips'
+import type { ViewSpec } from '@/lib/list-view'
 
 // Context's filters, read in the browser: the list holds the whole library, and every row carries
 // what it applies to (its metrics and its values with their dimension), so the chips filter it
@@ -32,6 +34,20 @@ import { kindLabel, type Fact, type Kind, type Status } from '@/model/items'
 // AND, and a field's values are counted without its own chip, so the others stay in sight: the rule
 // By time's `countsOf` keeps (lib/time-layout.ts). A metric is kept by its name, a value by its
 // key (`val:market/norway`), as the address writes them on both pages.
+
+/**
+ * Context's list: grouped by domain or metric, archived items shown, and its sort (lib/sort.ts),
+ * whose empty value is the list's own order: last checked, or the best match while searching.
+ */
+export const CONTEXT_VIEW = {
+  fields: CONTEXT_FIELD_KEYS,
+  display: {
+    group: ['none', 'domain', 'metric'],
+    archived: ['hidden', 'shown'],
+    sort: ['', 'checked', 'title', 'domain', 'best'],
+    dir: ['', 'asc', 'desc'],
+  },
+} as const satisfies ViewSpec
 
 /** Each status as the address says it: `status=due,draft`. */
 export const STATUS_OF = {

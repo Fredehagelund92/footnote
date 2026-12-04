@@ -59,7 +59,7 @@ import {
 import { ResultIcon } from '@/components/obs/result'
 import { SiteHeader } from '@/components/site-header'
 import { Button } from '@/components/ui/button'
-import { CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Empty,
@@ -82,20 +82,26 @@ import { safeHref } from '@/lib/host'
 import {
   cutGroups,
   dueScope,
+  FLAT_FIRST,
   GROUP_FIRST,
   GROUP_STEP,
   groupOf,
-  INBOX_GROUPS,
   needs,
   nextInList,
   placeInGroup,
   rowId,
   rowTitle,
+  kindSection,
+  rowDomain,
   startsFolded,
+  subjectDomain,
+  VIEW_PARAMS,
   useInboxRows,
-  type InboxGroup,
   type InboxRow,
+  type Section,
 } from '@/lib/inbox-rows'
+import { chipsTo, INBOX_FIELD_KEYS } from '@/lib/obs-chips'
+import { todayMs } from '@/lib/today'
 import { pageKey } from '@/lib/keys'
 import { useListKeys } from '@/lib/list'
 import { marksExceptions } from '@/lib/marks'
@@ -143,6 +149,22 @@ const Setup = React.lazy(() => import('@/first-use').then((m) => ({ default: m.S
 const NextCard = React.lazy(() => import('@/first-use').then((m) => ({ default: m.NextCard })))
 /** Going through the cards: all of it that runs only with ?run= is one lazy module. */
 const RunMode = React.lazy(() => import('@/pages/inbox-run-mode'))
+// Filter and Display: asked for as the page's code loads, so they are there by the time the
+// Inbox's read is (pages/inbox-view-bar.tsx).
+const viewBar = import('@/pages/inbox-view-bar')
+const InboxViewBar = React.lazy(() => viewBar)
+const ViewNote = React.lazy(() => viewBar.then((m) => ({ default: m.ViewNote })))
+// The view's own code: how the chips narrow the list and Display arranges it (lib/inbox-view.ts).
+const inboxView = import('@/lib/inbox-view')
+/** The list as it comes: by need, under its kinds, each row saying when it came. */
+const AS_IT_COMES = (rows: InboxRow[]) => ({
+  chips: 0,
+  rows,
+  sectionOf: kindSection,
+  days: (_: InboxRow): string | undefined => undefined,
+  outside: 0,
+  look: undefined,
+})
 
 // The Inbox, built like shadcn's Mail example (a list with All and Needs me and a search field, and
 // a detail pane with the selected card's one primary action) and dressed as Efferd's dashboard 2:
@@ -263,21 +285,13 @@ function RowMeta({ row, plain }: { row: InboxRow; plain: boolean }) {
  * On a one-line row the second line is not drawn, so a mention of you or a new reply on a card
  * keeps a quiet mark after the title; the words stay for a screen reader in the row's second line.
  */
-function RowMark({ row }: { row: InboxRow }) {
+function RowMark({ row, className }: { row: InboxRow; className: string }) {
   const reply = useNewReply(`review:${rowId(row)}`)
   if (row.kind !== 'card') return null
   const Icon = row.note ? AtSignIcon : reply && !row.done ? MessageSquareTextIcon : undefined
   return Icon ? (
-    <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground @max-sm:hidden" />
+    <Icon aria-hidden className={cn('size-3.5 shrink-0 text-muted-foreground', className)} />
   ) : null
-}
-
-/** The domain of what a comment hangs on: a context item, or a suggestion's card. */
-function subjectDomain(subject: Subject, facts: Fact[], cards: InboxCard[]) {
-  const [kind, id] = subject.split(':')
-  if (kind === 'context') return facts.find((f) => f.id === id)?.domain
-  if (kind === 'review') return cards.find((c) => c.id === id)?.domain
-  return undefined
 }
 
 /** When a row came in, short: a time today, a day before. A done card says its outcome instead. */
@@ -336,8 +350,29 @@ function rowIcon(row: InboxRow, reviews: Review[]) {
             : ClockIcon
 }
 
+/**
+ * How a row is laid out as the list's width allows: one line from 384px, the title and the line
+ * under it below. Display's One line and Two lines are laid out by the view's code
+ * (lib/inbox-view.ts).
+ */
+const BY_WIDTH = {
+  open: 'min-h-14 py-2 @sm:h-row @sm:min-h-0 @sm:py-0',
+  words: 'flex-col gap-0.5 @sm:flex-row @sm:items-center @sm:gap-1.5',
+  title: 'text-sm leading-snug @sm:line-clamp-1',
+  mark: '@max-sm:hidden',
+  meta: 'block @sm:sr-only',
+  end: 'flex-col items-end gap-1.5 @sm:flex-row @sm:items-center @sm:gap-3',
+  when: '@sm:min-w-16',
+  done: '@max-sm:hidden',
+}
+export type RowLook = typeof BY_WIDTH
+
 function InboxList({
   rows,
+  sectionOf,
+  domainOf,
+  days: daysOf,
+  rowLook,
   folded,
   onFold,
   drawn,
@@ -349,25 +384,32 @@ function InboxList({
   list,
 }: {
   rows: InboxRow[]
+  /** The part of the list each row is in, under its header: its kind, unless Display says else. */
+  sectionOf: (r: InboxRow) => Section
+  domainOf: (r: InboxRow) => DomainId | undefined
+  /** How long a row has waited, when Display says to say it: "3 days". */
+  days: (r: InboxRow) => string | undefined
+  /** How a row is laid out, when Display says one line or two. */
+  rowLook?: RowLook
   /** The groups whose rows are folded away; their header stays, with the count. */
-  folded: ReadonlySet<InboxGroup>
-  onFold: (group: InboxGroup) => void
+  folded: ReadonlySet<string>
+  onFold: (group: string) => void
   /** The rows drawn: each group's first few. */
   drawn: ReadonlySet<string>
   /** How many rows each group keeps back, and its Show more. */
-  hidden: ReadonlyMap<InboxGroup, number>
-  onMore: (group: InboxGroup) => void
+  hidden: ReadonlyMap<string, number>
+  onMore: (group: string) => void
   selected?: string
   /** `pointer` is false for a key (a click with detail 0), which keeps the pane change instant. */
   onSelect: (id: string, pointer: boolean, key?: boolean) => void
   sel: RowSelection
   list: React.RefObject<HTMLUListElement | null>
 }) {
-  const { opened, cards } = useInbox()
+  const { opened } = useInbox()
   const me = useMe()
   const domains = useDomains()
-  const facts = useFacts()
   const reviews = useReviews()
+  const look = rowLook ?? BY_WIDTH
   const leaving = useLeavingRows()
   // Rows added after the list first shows open in; the first ones are simply there.
   React.useEffect(() => arriveRef(list.current), [list])
@@ -411,12 +453,15 @@ function InboxList({
         const Icon = rowIcon(row, reviews)
         // A suggestion that needs care says so on its row, before it is opened.
         const care = rowCare(row, reviews)
-        const group = groupOf(row)
-        const firstOfGroup = i === 0 || groupOf(rows[i - 1]!) !== group
-        const lastOfGroup = i === rows.length - 1 || groupOf(rows[i + 1]!) !== group
+        const section = sectionOf(row)
+        const group = section.key
+        const firstOfGroup = i === 0 || sectionOf(rows[i - 1]!).key !== group
+        const lastOfGroup = i === rows.length - 1 || sectionOf(rows[i + 1]!).key !== group
         const more = folded.has(group) ? 0 : (hidden.get(group) ?? 0)
         const isDrawn = drawn.has(id)
-        const inGroup = rows.filter((r) => groupOf(r) === group).length
+        const inGroup = rows.filter((r) => sectionOf(r).key === group).length
+        const domain = domainOf(row)
+        const days = daysOf(row)
         const source = row.kind === 'card' ? row.card.source : undefined
         const prev = rows[i - 1]
         // Suggestions from one sync read sit under one header: "From Google Drive, today 06:00".
@@ -425,12 +470,6 @@ function InboxList({
         const fromRead = source
           ? rows.filter((r) => r.kind === 'card' && r.card.source?.read === source.read).length
           : 0
-        const domain =
-          row.kind === 'card'
-            ? row.card.domain
-            : row.kind === 'waiting'
-              ? row.item.domain
-              : subjectDomain(row.subject, facts, cards)
         const done = row.kind === 'card' && !!row.done && !row.note
         // The dot is "not opened yet": it goes once the card was opened here or in the review.
         const unread = row.note
@@ -442,18 +481,19 @@ function InboxList({
         const ticked = sel.isSelected(id)
         return (
           <React.Fragment key={id}>
-            {firstOfGroup && (
-              <li>
+            {/* A list Display does not group has no headers. */}
+            {firstOfGroup && group && (
+              <li data-vt-move>
                 <button
                   type="button"
                   aria-expanded={!folded.has(group)}
                   onClick={() => onFold(group)}
                   className="flex h-8 w-full items-end gap-1.5 px-4 pb-1.5 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset @md:px-6"
                 >
-                  {INBOX_GROUPS.find((g) => g.id === group)!.label}
+                  {section.label}
                   <span className="font-normal tabular-nums">
                     {inGroup}
-                    {group === 'check' && ` ${dueScope(me)}`}
+                    {section.group === 'check' && ` ${dueScope(me)}`}
                   </span>
                   <ChevronDownIcon
                     aria-hidden
@@ -490,6 +530,7 @@ function InboxList({
             {isDrawn && (
               <li
                 data-row={id}
+                data-vt-move
                 data-leaving={leaving.has(id) || undefined}
                 onMouseDown={sel.onMouseDown}
                 className={cn(
@@ -519,7 +560,10 @@ function InboxList({
                       e.currentTarget.focus({ preventScroll: true })
                       return sel.rowClick(id, e) || onSelect(id, e.detail > 0, !e.detail)
                     }}
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left outline-none @sm:h-row @sm:min-h-0 @sm:py-0 @md:pr-6 @md:pl-0"
+                    className={cn(
+                      'flex min-w-0 flex-1 items-center gap-3 px-4 text-left outline-none @md:pr-6 @md:pl-0',
+                      look.open,
+                    )}
                   >
                     <span
                       aria-hidden={!care}
@@ -537,17 +581,17 @@ function InboxList({
                       )}
                     </span>
                     {/* One line on a wide list (the title, a mark, the domain, the day); on a narrow one the title and the line under it. */}
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 @sm:flex-row @sm:items-center @sm:gap-1.5">
+                    <span className={cn('flex min-w-0 flex-1', look.words)}>
                       <TruncatedText
                         text={rowTitle(row)}
-                        lines={2}
+                        lines={rowLook ? 1 : 2}
                         className={cn(
-                          'text-sm leading-snug @sm:line-clamp-1',
+                          look.title,
                           done ? 'text-muted-foreground' : 'text-foreground',
                         )}
                       />
-                      <RowMark row={row} />
-                      <span className="block @sm:sr-only">
+                      <RowMark row={row} className={look.mark} />
+                      <span className={look.meta}>
                         <RowMeta row={row} plain={plain} />
                       </span>
                     </span>
@@ -557,12 +601,17 @@ function InboxList({
                         <span className="truncate">{domains[domain].name}</span>
                       </span>
                     )}
-                    <span className="flex shrink-0 flex-col items-end gap-1.5 @sm:flex-row @sm:items-center @sm:gap-3">
-                      <span className="text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums @sm:min-w-16">
+                    <span className={cn('flex shrink-0', look.end)}>
+                      <span
+                        className={cn(
+                          'text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums',
+                          look.when,
+                        )}
+                      >
                         {row.kind === 'card' && row.done && !row.note ? (
-                          <span className="@max-sm:hidden">{row.done.label}</span>
+                          <span className={look.done}>{row.done.label}</span>
                         ) : (
-                          rowWhen(row)
+                          (days ?? rowWhen(row))
                         )}
                       </span>
                       {unread ? (
@@ -1515,7 +1564,15 @@ export function InboxPage() {
   const { needing, rows, waiting: mineWaiting } = useInboxRows(decided)
   const tab = query.get('tab') === 'all' ? 'all' : 'needs'
   const [search, setSearch] = React.useState('')
-  useClearFilters(!!search, () => setSearch(''))
+  // Clear all, and Shift and Esc: the search, and the chips of the view (lib/list-view.ts).
+  const clearChips = () => void changeQuery(chipsTo([], query, INBOX_FIELD_KEYS))
+  const clearAll = () => {
+    setSearch('')
+    clearChips()
+  }
+  const facts = useFacts()
+  const domains = useDomains()
+  const domainOf = (r: InboxRow) => rowDomain(r, facts, inbox.cards)
   // The last card leaving while the page is open ends on a calm "Nothing needs you"; a page that
   // opens already empty just shows it.
   const emptied = needing.length === 0
@@ -1531,26 +1588,52 @@ export function InboxPage() {
     React.startTransition(() => setArrive(false))
   }, [])
 
-  const visible = rows.filter((r) => {
+  // The tab's rows and the search's, before the chips: what the chips count.
+  const listed = rows.filter((r) => {
     if (tab === 'needs' && !needs(r, inbox.opened)) return false
     const text = r.kind === 'card' ? `${r.card.title} ${r.card.line}` : rowTitle(r)
     return text.toLowerCase().includes(search.toLowerCase())
   })
+  // As it comes, the list is in the order of need under its kinds. With a view in the address
+  // (the chips that narrow it, Display's grouping, order and rows), it is shaped by the view's own
+  // code, which waits for nothing: it was asked for with the page's.
+  const viewed = VIEW_PARAMS.some((p) => query.has(p))
+  const {
+    chips,
+    rows: visible,
+    sectionOf,
+    days,
+    outside,
+    look,
+  } = viewed
+    ? React.use(inboxView).shape(listed, rows, query, {
+        domainOf,
+        domainName: (id) => domains[id]?.name,
+        opened: inbox.opened,
+        today: todayMs(),
+      })
+    : AS_IT_COMES(listed)
+  useClearFilters(!!search || chips > 0, clearAll)
+  const sectionKey = (r: InboxRow) => sectionOf(r).key
   // Groups fold by hand; a long run of checks starts folded, unless a link points into it. A
-  // search shows every match.
-  const [byHand, setByHand] = React.useState<Partial<Record<InboxGroup, boolean>>>({})
+  // search shows every match. A list with no grouping has no header to fold.
+  const [byHand, setByHand] = React.useState<Partial<Record<string, boolean>>>({})
   const linked = rows.find((r) => rowId(r) === query.get('card'))
-  const linkedGroup = linked && groupOf(linked)
+  const linkedGroup = linked && sectionKey(linked)
+  const sections = [...new Map(visible.map((r) => [sectionKey(r), sectionOf(r)])).values()]
   const folded = new Set(
-    INBOX_GROUPS.map((g) => g.id).filter((id) => {
-      const count = visible.filter((r) => groupOf(r) === id).length
-      return count && (byHand[id] ?? (!(search || linkedGroup === id) && startsFolded(id, count)))
-    }),
+    sections
+      .filter(({ key, group }) => {
+        const count = visible.filter((r) => sectionKey(r) === key).length
+        const kept = !!group && !(search || linkedGroup === key) && startsFolded(group, count)
+        return key && count && (byHand[key] ?? kept)
+      })
+      .map((s) => s.key),
   )
-  const toggleFold = (g: InboxGroup) => setByHand((b) => ({ ...b, [g]: !folded.has(g) }))
+  const toggleFold = (g: string) => setByHand((b) => ({ ...b, [g]: !folded.has(g) }))
   // What the list holds past its folds, and so what J and K, the pane's arrows and the card after a
   // decision walk through. A group shows its first few; the walk draws the rest as it reaches them.
-  const shown = visible.filter((r) => !folded.has(groupOf(r)))
+  const shown = visible.filter((r) => !folded.has(sectionKey(r)))
   // Going through the cards one by one (?run=) is its own lazy module, which owns the card on show;
   // the list is not drawn meanwhile.
   const runToken = query.get('run') ?? undefined
@@ -1564,13 +1647,13 @@ export function InboxPage() {
   const selected = rows.find((r) => rowId(r) === selectedId)
   // Each group shows its first six and a Show more, so a long group never buries the next; a search
   // shows every match. The card on show is always drawn, however far down its group it is.
-  const [more, setMore] = React.useState<Partial<Record<InboxGroup, number>>>({})
-  const limit = (g: InboxGroup) => (search ? Infinity : (more[g] ?? GROUP_FIRST))
-  const place = selectedId ? placeInGroup(shown, selectedId) : undefined
+  const [more, setMore] = React.useState<Partial<Record<string, number>>>({})
+  const first = (g: string) => (g ? GROUP_FIRST : FLAT_FIRST)
+  const limit = (g: string) => (search ? Infinity : (more[g] ?? first(g)))
+  const place = selectedId ? placeInGroup(shown, selectedId, sectionKey) : undefined
   if (place && place.n > limit(place.group)) setMore((m) => ({ ...m, [place.group]: place.n }))
-  const { drawn, hidden } = cutGroups(shown, limit)
-  const showMore = (g: InboxGroup) =>
-    setMore((m) => ({ ...m, [g]: (m[g] ?? GROUP_FIRST) + GROUP_STEP }))
+  const { drawn, hidden } = cutGroups(shown, limit, sectionKey)
+  const showMore = (g: string) => setMore((m) => ({ ...m, [g]: (m[g] ?? first(g)) + GROUP_STEP }))
   // How the card on show was picked: a pointer pick or a decision fades its body in, a key does not.
   const [picked, setPicked] = React.useState<{ id?: string; fade: boolean; key?: boolean }>({
     fade: false,
@@ -1630,8 +1713,8 @@ export function InboxPage() {
     const row = rowItem(id)
     if (row) return then(row)
     asked.current = { id, then }
-    const p = placeInGroup(shown, id)
-    if (p) setMore((m) => ({ ...m, [p.group]: Math.max(m[p.group] ?? GROUP_FIRST, p.n) }))
+    const p = placeInGroup(shown, id, sectionKey)
+    if (p) setMore((m) => ({ ...m, [p.group]: Math.max(m[p.group] ?? first(p.group), p.n) }))
   }
   // Ticked rows, read: the dot goes, and a mention or a new reply is marked seen.
   const markRead = () => {
@@ -1664,7 +1747,11 @@ export function InboxPage() {
 
   // Go through (W): a run over what the list shows under Needs me, in its order, folded groups too.
   const runnable = tab === 'needs' ? visible.map(rowId) : []
-  const runLabel = search ? `Needs me, matching “${search}”` : 'Needs me'
+  const runLabel = search
+    ? `Needs me, matching “${search}”`
+    : chips
+      ? `Needs me, with ${chips === 1 ? 'a filter' : `${chips} filters`}`
+      : 'Needs me'
   const goThrough = (cards: string[], label: string) =>
     void import('@/lib/inbox-run').then(({ keepRun, newRunToken }) => {
       const token = newRunToken()
@@ -1787,6 +1874,18 @@ export function InboxPage() {
     )
 
   const allDone = tab === 'needs' && needing.length === 0
+  // Needs me and All: a filter, not navigation, so quiet words with counts.
+  const showSwitch = (
+    <TextSwitch
+      label="Show"
+      value={tab}
+      onChange={(v) => setQuery({ tab: v === 'all' ? 'all' : undefined, card: undefined })}
+      options={[
+        { value: 'needs', label: 'Needs me', count: needing.length },
+        { value: 'all', label: 'All', count: rows.length },
+      ]}
+    />
+  )
 
   const back = isMobile ? () => select(undefined) : undefined
   const at = ids.indexOf(selectedId ?? '')
@@ -1859,19 +1958,23 @@ export function InboxPage() {
           <CardDescription className="@max-sm/card-header:col-span-full">
             {tab === 'all' ? 'Yours, waiting on others, and done.' : <WeekLine />}
           </CardDescription>
-          {/* Beside the introduction on a wide list; under it on a phone, where a 180 px column would run it to three lines. */}
-          <CardAction className="@max-sm/card-header:col-span-full @max-sm/card-header:row-span-1 @max-sm/card-header:row-start-3 @max-sm/card-header:mt-2 @max-sm/card-header:justify-self-start">
-            {/* A filter, not navigation: quiet words with counts. */}
-            <TextSwitch
-              label="Show"
-              value={tab}
-              onChange={(v) => setQuery({ tab: v === 'all' ? 'all' : undefined, card: undefined })}
-              options={[
-                { value: 'needs', label: 'Needs me', count: needing.length },
-                { value: 'all', label: 'All', count: rows.length },
-              ]}
+          {/* Needs me and All, then Filter and Display: one bar under the introduction. Until
+              Filter's code is in, the bar is the switch alone. */}
+          <React.Suspense
+            fallback={
+              <div className="col-span-full mt-3 flex min-w-0 items-center">{showSwitch}</div>
+            }
+          >
+            <InboxViewBar
+              show={showSwitch}
+              listed={listed}
+              all={rows}
+              domainOf={domainOf}
+              domainName={(id) => domains[id]?.name}
+              onSearch={setSearch}
+              onClearAll={clearAll}
             />
-          </CardAction>
+          </React.Suspense>
           <form
             className="col-span-full mt-3 flex items-center gap-2"
             onSubmit={(e) => e.preventDefault()}
@@ -1920,10 +2023,20 @@ export function InboxPage() {
           {allDone ? (
             <AllDone waitingCount={mineWaiting.length} arrive={arrive} onShown={onShown} />
           ) : visible.length === 0 ? (
-            <p className="px-6 py-4 text-sm text-muted-foreground">No cards match “{search}”.</p>
+            chips ? (
+              <React.Suspense fallback={null}>
+                <ViewNote search={search} onClear={clearAll} />
+              </React.Suspense>
+            ) : (
+              <p className="px-6 py-4 text-sm text-muted-foreground">No cards match “{search}”.</p>
+            )
           ) : (
             <InboxList
               rows={visible}
+              sectionOf={sectionOf}
+              domainOf={domainOf}
+              days={days}
+              rowLook={look}
               folded={folded}
               onFold={toggleFold}
               drawn={new Set(drawn.map(rowId))}
@@ -1934,6 +2047,12 @@ export function InboxPage() {
               sel={sel}
               list={listRef}
             />
+          )}
+          {/* A view only narrows: what needs the person past its filters is said, with the way to it. */}
+          {outside > 0 && !allDone && (
+            <React.Suspense fallback={null}>
+              <ViewNote outside={outside} onClear={clearChips} />
+            </React.Suspense>
           )}
           {/* Under what already waits: a card that needs the person comes first. */}
           {tab === 'needs' && !search && (

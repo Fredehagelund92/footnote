@@ -167,7 +167,12 @@ function gapLine(times: number | null, told: number): string {
 
 function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => string): InboxCard {
   // Names can belong to no domain; every other card belongs to one.
-  const base = { id: idOf(card), domain: card.areaId ?? '', when: whenWords(card.at, now) }
+  const base = {
+    id: idOf(card),
+    domain: card.areaId ?? '',
+    when: whenWords(card.at, now),
+    at: card.at,
+  }
   switch (card.group) {
     case 'names':
       return {
@@ -437,6 +442,8 @@ function waitingOf(w: Feed['waiting'][number], me: string, domains: Domains, now
       : `an owner of ${of}`,
     domain,
     sent: w.sentAt ? whenWords(w.sentAt, now) : '',
+    // What the row's time says: closed, returned, else sent.
+    at: w.closed?.at ?? w.returned?.at ?? w.sentAt ?? undefined,
     card: w.proposalId,
     ...(w.returned
       ? { returned: { by: w.returned.by ?? 'An owner', when: whenWords(w.returned.at, now) } }

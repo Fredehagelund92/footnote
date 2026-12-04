@@ -25,7 +25,7 @@ import { familyHistoryOf } from '../http-family-meaning'
 import { connectorById, oneOnWords } from '@/model/catalogue'
 import { DEMO_DEFINITIONS, demoTool, demoTools } from './data/integrations'
 import { linksOf } from '@/lib/links'
-import { cards, demoQuestions, questionDays, reportCards, waiting, week } from './data/inbox'
+import { atOf, cards, demoQuestions, questionDays, reportCards, waiting, week } from './data/inbox'
 import { norwayDraft } from './data/drafts'
 import { obsData } from './data/observability'
 import { obsPage } from './obs-page'
@@ -410,6 +410,7 @@ export function createMockApi() {
     const shown = [...(nameCard ? [nameCard] : []), ...domainCards(), ...draftsCard()]
       .filter(reaches)
       .map((card) => withAsked(checkedFor(card)))
+      .map((card) => (card.at ? card : { ...card, at: atOf(card.when) }))
     // As the service: the undecided cards the person put away, soonest back first.
     const undecided = new Set(shown.filter((c) => !state.done[c.id]).map((c) => c.id))
     const later = Object.fromEntries(
@@ -421,7 +422,7 @@ export function createMockApi() {
     return {
       cards: shown,
       later,
-      waiting: state.fresh ? [] : waiting,
+      waiting: state.fresh ? [] : waiting.map((w) => ({ ...w, at: atOf(w.sent) })),
       sent: state.sent,
       done: state.done,
       opened: state.opened,

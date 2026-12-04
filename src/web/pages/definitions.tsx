@@ -13,7 +13,9 @@ import {
   LayersIcon,
   TriangleAlertIcon,
   EqualIcon,
+  XIcon,
 } from '@/components/icons'
+import { useCountNotice } from '@/lib/notices'
 import { cn } from '@/lib/utils'
 import { useClearFilters } from '@/lib/clear-filters'
 import { ToolLogo } from '@/components/footnote/tool-logo'
@@ -502,6 +504,22 @@ export function DefinitionsPage() {
   // the filters and the search show, whatever their cue.
   const measurable = rows.filter((d) => d.type !== 'dimension' && !d.sameAs && pass(d, 'cue'))
   const uncovered = measurable.filter((d) => about(d) === 0)
+  // A live count (lib/notices.ts): closed, it stays away until another definition has no context.
+  // It follows every such definition, not the ones this view, filter or search shows.
+  const noContextAnywhere = React.useMemo(
+    () =>
+      all
+        .filter(
+          (d) =>
+            d.type !== 'dimension' &&
+            !d.sameAs &&
+            !glossary.foldsInto(d) &&
+            index.contextAbout(d).length === 0,
+        )
+        .map((d) => d.name),
+    [all, glossary, index],
+  )
+  const noContext = useCountNotice(me.name, 'definitions-no-context', noContextAnywhere)
   const filters = domain.length + cues.length + Number(synonymRows)
   // Each view's count, in one pass over the rows.
   const byView: Record<View, number> = { all: 0, metric: 0, family: 0, dimension: 0, term: 0 }
@@ -1058,7 +1076,7 @@ export function DefinitionsPage() {
               </span>
             </p>
             {/* Coverage first: how much of what agents can be asked has nothing written down. */}
-            {view !== 'family' && uncovered.length > 0 && (
+            {view !== 'family' && uncovered.length > 0 && noContext.shown && (
               <div className="flex shrink-0 items-center gap-3 border-b px-4 py-2.5 text-sm md:px-6">
                 <CircleDashedIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <WithAction
@@ -1080,10 +1098,20 @@ export function DefinitionsPage() {
                     </span>
                   </p>
                 </WithAction>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 self-start text-muted-foreground"
+                  aria-label="Close until another one has no context"
+                  title="Close until another one has no context"
+                  onClick={noContext.close}
+                >
+                  <XIcon />
+                </Button>
               </div>
             )}
             {/* For someone with no agent of their own yet: these definitions, from their own AI. */}
-            <ConnectBar className="shrink-0 border-b py-1.5 pr-2 pl-4 md:pl-6" />
+            <ConnectBar className="shrink-0 border-b px-4 py-1.5 md:px-6" />
             {view === 'family' ? (
               <DefinitionFamilies
                 rows={rowsShown ? shown : NO_DEFINITIONS}
