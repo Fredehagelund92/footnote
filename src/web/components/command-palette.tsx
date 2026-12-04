@@ -18,6 +18,7 @@ import {
   SettingsIcon,
   SunIcon,
   TagIcon,
+  TrendingUpDownIcon,
   UserIcon,
 } from '@/components/icons'
 import { openDock } from '@/lib/dock'
@@ -54,6 +55,7 @@ function KindGlyph({ kind }: { kind: Kind }) {
     issue: TriangleAlertIcon,
     note: StickyNoteIcon,
     guide: MapIcon,
+    driver: TrendingUpDownIcon,
   }[kind]
   return <Icon className="text-muted-foreground" aria-hidden />
 }

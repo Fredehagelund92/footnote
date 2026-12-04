@@ -12,6 +12,7 @@ import { answer, topicWords, type Answer, type AnswerBundle } from '../../../dom
 import { notToldOf } from '../../../domain/not-told.ts'
 import { CLAIMS_SHOWN, claimCheck } from '../../../domain/claim-check.ts'
 import { docDiff, docMarkdown, plainText, type DocSide } from '../../../domain/doc-diff.ts'
+import { driverClashes, type DriverSide } from '../../../domain/drivers.ts'
 import { publishable, type ItemVersion } from '../../../domain/item-version.ts'
 import { previewVersion } from '../../../domain/draft.ts'
 import { TRY_ITEM_ID } from '../../../domain/served-review.ts'
@@ -243,6 +244,44 @@ export function createReviewPath(
     return { ...scope, window: { start: day, end: shiftDate(day, 1) } }
   }
 
+  /**
+   * The published drivers the reader may read, as the clash rule reads them, with the words the
+   * review shows of each (FR-150). Never in what agents get, so never in a bundle.
+   */
+  async function liveDrivers() {
+    const rows = await tx.query<{
+      id: string
+      title: string
+      summary: string
+      from: string
+      to: string
+      start: string
+      end: string | null
+      values: string[]
+      dimensions: string[]
+      conflicts: string[]
+      replaces: string[]
+    }>(
+      `select item_id as id,title,summary,moves_from as "from",moves_to as "to",
+              valid_from::text as start,valid_until::text as "end",value_keys as values,
+              dimension_keys as dimensions,conflicts,replaces
+         from serving_drivers((select seq from live_edition))
+        where cl_audience_allows(audience_groups) order by item_id`,
+    )
+    return rows.map((row) => ({
+      title: row.title,
+      summary: row.summary,
+      side: {
+        id: row.id,
+        moves: { from: row.from, to: row.to },
+        validity: { start: row.start, end: row.end },
+        place: { values: row.values, dimensions: row.dimensions },
+        replaces: row.replaces,
+        conflicts: row.conflicts,
+      } satisfies DriverSide,
+    }))
+  }
+
   /** What one suggestion is, read once: its versions, the bundles with and without it, its clashes. */
   async function reading(p: LoadedProposal) {
     if (p.subject !== 'item')
@@ -270,6 +309,7 @@ export function createReviewPath(
         scope: ownScope(bundle, version.itemId),
         clashes: [] as string[],
         added: [] as NewValues,
+        drivers: new Map<string, { title: string; summary: string }>(),
         gapId,
         standing: waits(p) ? standingOf({ written: p.itemVersionId, live }) : 'current',
       }
@@ -292,6 +332,9 @@ export function createReviewPath(
       },
       added,
     )
+    // A driver is never what agents get (FR-150), so it has no scope of its own there, and it
+    // clashes only with a published driver about the same two metrics.
+    const driver = after.version.kind === 'driver' ? after.version.moves : undefined
     const scope = ownScope(candidate, after.itemId)
     // A clash: a live item agents would get in the same answer, that the suggestion neither
     // changes nor already names as replaced or conflicting (FR-225, decided 26 October 2026). An
@@ -313,8 +356,25 @@ export function createReviewPath(
     // Of those, only an item about the same thing clashes (same-thing.ts, decided 3 December
     // 2026): one that only applies to the same topic is another item agents get beside it.
     const topic = scope ? topicWords(candidate, scope) : ''
-    const clashes =
-      scope && !wordsSame && only !== 'formatting' && only !== 'order' && only !== 'dates'
+    const drivers = driver ? await liveDrivers() : []
+    const clashes = driver
+      ? wordsSame && only !== null
+        ? []
+        : driverClashes(
+            {
+              id: after.itemId,
+              moves: driver,
+              validity: after.version.validity,
+              place: {
+                values: after.version.scope.dimensionValues.map((v) => v.value),
+                dimensions: after.version.scope.dimensions,
+              },
+              replaces: after.version.replaces,
+              conflicts: after.version.conflicts,
+            },
+            drivers.map((d) => d.side),
+          )
+      : scope && !wordsSame && only !== 'formatting' && only !== 'order' && only !== 'dates'
         ? answer(candidate as AnswerBundle, { scope }, { today: clock.today() })
             .items.filter((item) => !named.has(item.id))
             .filter((item) =>
@@ -342,6 +402,7 @@ export function createReviewPath(
       itemId: after.itemId,
       scope,
       clashes,
+      drivers: new Map(drivers.map((d) => [d.side.id, { title: d.title, summary: d.summary }])),
       added,
       gapId,
       standing,
@@ -517,6 +578,7 @@ export function createReviewPath(
     const words = readinessWords(ready, {
       diff,
       clashes: r.clashes.length,
+      ...(r.after?.version.kind === 'driver' ? { driver: true } : {}),
       ...(withdrawn?.by.name ? { withdrawnBy: withdrawn.by.name } : {}),
       ...(name?.name ? { from: name.name } : {}),
     })
@@ -567,8 +629,8 @@ export function createReviewPath(
       })),
       clashes: r.clashes.map((itemId) => ({
         itemId,
-        title: live.get(itemId)?.title ?? itemId,
-        summary: live.get(itemId)?.summary ?? '',
+        title: live.get(itemId)?.title ?? r.drivers.get(itemId)?.title ?? itemId,
+        summary: live.get(itemId)?.summary ?? r.drivers.get(itemId)?.summary ?? '',
         relation: relations.get(itemId) ?? null,
       })),
       overlaps: r.after ? await acceptedOverlaps(tx, p.draft, r.itemId) : [],
@@ -706,14 +768,19 @@ export function createReviewPath(
           message: 'Answer only for the live context items this suggestion clashes with.',
         })
     const known = await relationsOf(r)
-    if (clashesOnly)
+    // The editor lists what overlaps by its own rule, which reads no driver: a driver's clash is
+    // always the owner's to answer (FR-225).
+    if (clashesOnly && r.after?.version.kind !== 'driver')
       for (const id of r.clashes) if (!given.has(id) && !known.has(id)) given.set(id, 'unrelated')
     const open = r.clashes.filter((id) => !given.has(id) && !known.has(id))
     if (open.length) {
       // Each one by its title, so the editor can ask how this relates to it.
       const clashes = open.map((itemId) => ({
         itemId,
-        title: r.candidate.items.find((i) => i.id === itemId)?.title ?? itemId,
+        title:
+          r.candidate.items.find((i) => i.id === itemId)?.title ??
+          r.drivers.get(itemId)?.title ??
+          itemId,
       }))
       throw new ORPCError('UNPROCESSABLE_CONTENT', {
         message: `Say how this relates to “${clashes[0]!.title}” first: it replaces it, they disagree, or they are unrelated.`,

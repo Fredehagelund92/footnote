@@ -1,7 +1,7 @@
 import { aboutBusinessBlock } from './about-business.ts'
 import { ANSWER_LINES } from './answer-state.ts'
 import { dayWords, fiscalYearDays, UTC_CALENDAR, type Calendar } from './dates.ts'
-import type { ItemKind } from './item.ts'
+import type { ContextKind } from './item.ts'
 import { concepts } from './words.ts'
 
 /*
@@ -116,7 +116,7 @@ export const toolWords: Readonly<Record<AgentToolName, { title: string; line: st
  * A kind as agents read it (docs/product.md, section 7): the label, in lower case. The stored
  * names stay the earlier ones.
  */
-export const agentKinds: Readonly<Record<ItemKind, string>> = {
+export const agentKinds: Readonly<Record<ContextKind, string>> = {
   event: 'event',
   issue: 'warning',
   note: 'rule',

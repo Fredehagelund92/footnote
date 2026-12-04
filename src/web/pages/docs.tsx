@@ -31,7 +31,7 @@ import {
 import { Kbd } from '@/components/ui/kbd'
 import { AGENT_TOOLS, CHECKS, PROMPT, writePrompt } from '@/lib/agents'
 import { setupSteps } from '@/lib/setup'
-import { kindHint, kindLabel, type Kind } from '@/model/items'
+import { kindHint, kindLabel, writtenKinds } from '@/model/items'
 import { ANSWER_LINES, supportHref, supportTarget, WORDS } from '@/lib/help-content'
 import {
   CHANGELOG_SLUG,
@@ -354,7 +354,7 @@ function Include({ block }: { block: Extract<DocBlock, { type: 'include' }> }) {
     case 'kinds':
       return (
         <List
-          items={(Object.keys(kindLabel) as Kind[]).map((k) => (
+          items={writtenKinds.map((k) => (
             <>
               {b(kindLabel[k])}: {kindHint[k]}
             </>

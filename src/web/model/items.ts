@@ -11,8 +11,14 @@ import { whenLabel, type Validity } from './validity'
 /** A domain's id: `sales`, `customer_value`. Domains are created and deleted, so any string. */
 export type DomainId = string
 
-/** The four kinds the app writes. */
+/** The five kinds of context item. */
 export type Kind = ItemKind
+/**
+ * The kinds the editor, Change kind and the Context list's filters offer. A driver is written on
+ * a metric's page, as which metric moves which (FR-150), and never becomes another kind.
+ */
+export const writtenKinds = ['event', 'issue', 'note', 'guide'] as const satisfies readonly Kind[]
+export type WrittenKind = (typeof writtenKinds)[number]
 
 /**
  * A draft was never published: agents never got it, so it can be deleted. Waiting (for review) was
@@ -22,14 +28,15 @@ export type Kind = ItemKind
 export type Status = 'Draft' | 'Waiting' | 'Live' | 'Needs a recheck' | 'Archived'
 
 /**
- * The four kinds of context, in plain words most people know, native English or not. The one
- * place their names and hints live; the stored values (event, issue, note, guide) stay as they are.
+ * The kinds of context, in plain words most people know, native English or not. The one place
+ * their names and hints live; the stored values (event, issue, note, guide, driver) stay as they are.
  */
 export const kindLabel: Record<Kind, string> = {
   event: kinds.event.label,
   issue: kinds.issue.label,
   note: kinds.note.label,
   guide: kinds.guide.label,
+  driver: kinds.driver.label,
 }
 
 /** A kind by the label people read, as a review's fields give it; none for a label it doesn't know. */
@@ -41,6 +48,7 @@ export const kindHint: Record<Kind, string> = {
   issue: kinds.issue.hint,
   note: kinds.note.hint,
   guide: kinds.guide.hint,
+  driver: kinds.driver.hint,
 }
 
 /**

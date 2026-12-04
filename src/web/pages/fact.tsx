@@ -171,9 +171,13 @@ export function FactPage({ id }: { id: string }) {
       }
       navigate('/context')
       undo.offer(done.sent.length ? `Sent to the owners of ${done.to}` : 'Published', done.undo, {
-        description: done.sent.length
-          ? 'Agents get it once an owner publishes it.'
-          : 'Agents get it from the next question.',
+        // No agent gets a driver yet (FR-150).
+        description:
+          fact.kind === 'driver'
+            ? "Agents don't get drivers yet."
+            : done.sent.length
+              ? 'Agents get it once an owner publishes it.'
+              : 'Agents get it from the next question.',
       })
     } catch (error) {
       toast(owner ? "Couldn't publish it" : "Couldn't send it", {
@@ -247,6 +251,7 @@ export function FactPage({ id }: { id: string }) {
           <VersionHistory
             versions={history}
             itemId={fact.id}
+            served={fact.kind !== 'driver'}
             canRestore={owner}
             onRestore={(version) => write('restoreAsDraft', { id: fact.id, v: version.v })}
             onUndo={(token) => write('undo', { token })}
@@ -520,7 +525,10 @@ export function FactPage({ id }: { id: string }) {
                   className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground"
                 >
                   <CircleCheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
-                  Published {published} by you. Agents get it from the next question.
+                  Published {published} by you.{' '}
+                  {fact.kind === 'driver'
+                    ? "Agents don't get drivers yet."
+                    : 'Agents get it from the next question.'}
                 </p>
                 {again && (
                   <Button

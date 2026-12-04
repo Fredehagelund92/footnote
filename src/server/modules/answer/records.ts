@@ -1,4 +1,5 @@
 import type { RecordsItem } from '../../../domain/records.ts'
+import { isContextKind } from '../../../domain/item.ts'
 import { metricKeyOf } from '../../../domain/vocabulary.ts'
 import type { Clock } from '../../clock.ts'
 import type { Queryable } from '../../db/database.ts'
@@ -73,7 +74,8 @@ export async function itemsOf(
   moment: Pick<ReturnType<typeof momentOf>, 'moved'>,
   dated = true,
 ): Promise<RecordsItem[]> {
-  const listed = index.items
+  // Ask's model is told no driver until a test shows it gives better answers (FR-150).
+  const listed = index.items.flatMap((i) => (isContextKind(i.kind) ? [{ ...i, kind: i.kind }] : []))
   const times = await timesOf(tx, dated ? listed : [])
   const moved = (iso: string | null | undefined) => (iso ? moment.moved(iso) : null)
   return listed.map((i) => {

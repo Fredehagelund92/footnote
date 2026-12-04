@@ -18,7 +18,7 @@ import { cardKey } from '@domain/inbox'
 import { parseMentions } from '@domain/mentions'
 import { answerText, savedWhy } from '@domain/saved-check'
 import { staleWords } from '@domain/suggestion-standing'
-import { shiftDate } from '@domain/validity'
+import { anyDate, shiftDate } from '@domain/validity'
 import type { Inbox, Workspace } from './client'
 import { mentionIdOf, textFromService, type Words } from './http-context'
 import { commentWhen } from './http-map'
@@ -864,7 +864,8 @@ export function fieldSideOf(f: ReviewSheet['fields']['before']): FieldSide | nul
     owner: f.owner ? (f.owner.name ?? 'Someone no longer here') : 'Not set',
     scope: f.scope,
     validity: {
-      ...(f.validity.from ? { from: f.validity.from } : {}),
+      // The earliest day is how the service says "always", as the list reads it (validityOf).
+      ...(f.validity.from && f.validity.from !== anyDate.start ? { from: f.validity.from } : {}),
       ...(f.validity.until
         ? { until: shiftDate(f.validity.until, -1) }
         : f.kind === 'issue'

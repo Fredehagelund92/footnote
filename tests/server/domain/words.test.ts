@@ -83,13 +83,14 @@ describe('the glossary v2', () => {
   })
 })
 
-describe('the four kinds', () => {
-  it('names them Event, Warning, Rule and Guide, by the value stored for each', () => {
+describe('the five kinds', () => {
+  it('names them Event, Warning, Rule, Guide and Driver, by the value stored for each', () => {
     expect(Object.fromEntries(Object.entries(kinds).map(([kind, w]) => [kind, w.label]))).toEqual({
       event: 'Event',
       issue: 'Warning',
       note: 'Rule',
       guide: 'Guide',
+      driver: 'Driver',
     })
   })
 

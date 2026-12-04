@@ -31,7 +31,7 @@ import { dateLabel } from '@/model/validity'
 import { today } from '@/lib/today'
 import { leaveAllThen } from '@/lib/presence'
 import { APP_URL } from '@/lib/brand'
-import { kindLabel, type DomainId, type Fact, type Kind } from '@/model/items'
+import { kindLabel, writtenKinds, type DomainId, type Fact } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import type { RowSelection } from '@/hooks/use-selection'
 import { useDeleteConfirmation } from '@/hooks/use-delete-confirmation'
@@ -70,7 +70,7 @@ import type { LogEntry } from '@/model/items'
 // rows it may change and says what it left alone; the rows left alone stay ticked, with the reasons.
 // Every change is written to the items' History, and a deletion to Settings, Advanced.
 
-const KINDS = Object.keys(kindLabel) as Kind[]
+const KINDS = writtenKinds
 const OFFLINE = "Off while you're offline. Nothing is lost."
 const workingVerbs: Partial<Record<FactAction, string>> = {
   publish: 'Publishing',

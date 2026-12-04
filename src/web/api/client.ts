@@ -35,7 +35,7 @@ import type { Answer, AskedWeek, AskInput, Example, SentReport, Thread } from '@
 import type { AskLive } from '@/model/ask-turn'
 import type { HelpLive, HelpReply } from '@/model/writing-help'
 import type { CommentAnchor, Comments, MentionNote, Subject } from '@/model/comments'
-import type { DomainId, Fact, Kind, LogEntry, Metric, Sent } from '@/model/items'
+import type { DomainId, Fact, Kind, LogEntry, Metric, Sent, WrittenKind } from '@/model/items'
 import type { Version, VersionPair } from '@/model/history'
 import type { DecideNamesInput, NamesDecision, NamesRead } from '@contract/inbox'
 import type { AddValuesResult, WrittenValueInput } from '@contract/values'
@@ -385,7 +385,7 @@ export type BulkChange = {
   /** Change domain: where to. */
   domain?: DomainId
   /** Change kind: to what. */
-  kind?: Kind
+  kind?: WrittenKind
   /** Add or change owner: who, by name. */
   person?: string
   patches: Record<string, Partial<Fact>>

@@ -6,7 +6,7 @@ import {
   matchDomain,
   storedNameNote,
 } from '../../domain/domain-match.ts'
-import { audienceAllows, itemKinds, noGroups, type ItemKind } from '../../domain/item.ts'
+import { audienceAllows, contextKinds, noGroups, type ContextKind } from '../../domain/item.ts'
 import { canRead, withholding } from '../../domain/links.ts'
 import { ownCaveat } from '../../domain/proposal-rules.ts'
 import {
@@ -343,14 +343,14 @@ function itemLine(bundle: ServingBundle, item: ServingItem, today: string) {
 
 /** Counts of items by kind, in words: "3 issues, 5 events and 2 notes". */
 function kindWords(items: readonly ServingItem[]) {
-  const words: Record<ItemKind, [string, string]> = {
+  const words: Record<ContextKind, [string, string]> = {
     event: ['event', 'events'],
     issue: ['issue', 'issues'],
     note: ['note', 'notes'],
     guide: ['guide', 'guides'],
   }
   return list(
-    itemKinds.flatMap((kind) => {
+    contextKinds.flatMap((kind) => {
       const count = items.filter((item) => item.kind === kind).length
       return count ? [plural(count, ...words[kind])] : []
     }),

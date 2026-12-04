@@ -76,9 +76,12 @@ async function deliveryCheck(
   attached: ReadonlySet<string>,
 ): Promise<{ outcome: Outcome; details: object }> {
   const id = stored.itemId
-  const own = candidate.items.find((i) => i.id === id)!
-  const probe = matchingProbes(own, candidate, candidate.terms)[0]!
-  const input = {
+  const serving = asDelivered(candidate, stored.version.areaId)
+  // A driver is never what agents get (FR-150): it has no probe of its own, and only the test
+  // questions are asked, which with it get what they get now.
+  const own = candidate.items.find((i) => i.id === id)
+  const probe = own ? matchingProbes(own, candidate, candidate.terms)[0]! : null
+  const input = probe && {
     question: '',
     metrics: probe.scope.metrics,
     dimension_filters: Object.entries(probe.scope.filters).map(([dimension, values]) => ({
@@ -87,12 +90,11 @@ async function deliveryCheck(
     })),
     window: { from: probe.scope.window.start, to: probe.scope.window.start },
   }
-  const serving = asDelivered(candidate, stored.version.areaId)
-  const reply = await deliver(serving, clock, input)
-  const ids = delivered(reply)
-  const cut = reply.check_report?.cut_ids?.includes(id) ?? false
+  const reply = input ? await deliver(serving, clock, input) : null
+  const ids = reply ? delivered(reply) : new Set<string>()
+  const cut = reply?.check_report?.cut_ids?.includes(id) ?? false
   const replacedShown = stored.version.replaces.filter((r) => ids.has(r))
-  const ownOk = checkStatus(reply) !== 'check_failed' && (ids.has(id) || cut)
+  const ownOk = !reply || (checkStatus(reply) !== 'check_failed' && (ids.has(id) || cut))
   const rows = await tx.query<{ id: string; wordings: unknown; scope: unknown; expected: unknown }>(
     `select id,wordings,scope,expected from golden_questions
       where area_id=$1 and status='active' order by id`,
@@ -143,15 +145,20 @@ async function deliveryCheck(
   const passed = ownOk && !replacedShown.length && !questions.some((q) => q.regression)
   return {
     outcome: passed ? 'passed' : 'failed',
-    details: {
-      probe: input,
-      status: checkStatus(reply) ?? 'check_failed',
-      delivered: ids.has(id),
-      cut,
-      replacedShown,
-      questions,
-      note: 'Checked as delivered once nothing stops it.',
-    },
+    details: reply
+      ? {
+          probe: input,
+          status: checkStatus(reply) ?? 'check_failed',
+          delivered: ids.has(id),
+          cut,
+          replacedShown,
+          questions,
+          note: 'Checked as delivered once nothing stops it.',
+        }
+      : {
+          questions,
+          note: 'A driver is never what agents get: only the test questions are asked.',
+        },
   }
 }
 
@@ -223,7 +230,11 @@ async function computeChecks(
     })
   }
   if (levels.includes('matching')) {
-    const matching = matchingCheck(candidate, stored.itemId, candidate.terms, today)
+    // A driver is never what agents get (FR-150): no question is to match it.
+    const matching =
+      stored.version.kind === 'driver'
+        ? { passed: true, probes: [] }
+        : matchingCheck(candidate, stored.itemId, candidate.terms, today)
     runs.push({
       level: 'matching',
       outcome: matching.passed ? 'passed' : 'failed',

@@ -85,7 +85,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { kindLabel, servedToAgents, type Fact, type Kind } from '@/model/items'
+import { servedToAgents, writtenKinds, type Fact } from '@/model/items'
 import { waitingLine } from '@/model/waiting'
 import { today } from '@/lib/today'
 import { closeDock, openDock, openFromRow, useDock } from '@/lib/dock'
@@ -135,13 +135,13 @@ import { ContextBulk } from '@/components/footnote/context-bulk'
 // words (?metric=Orders&d.market=norway), so a link or a reload keeps them. A metric or a value in
 // a row's Applies to adds itself as a chip, and a list the chips empty says which one to take off.
 
-const KINDS = Object.keys(kindLabel) as Kind[]
+const KINDS = writtenKinds
 /** The fields Filter offers, in order: what an item is about first. */
 const FIELDS = (domains: string[]): Field[] => [
   { key: 'metric', values: [] },
   { key: 'domain', values: domains },
   { key: 'status', values: [...STATUS_KEYS] },
-  { key: 'kind', values: KINDS },
+  { key: 'kind', values: [...KINDS] },
   { key: 'conflict', values: [CONFLICTS], one: true },
 ]
 const toggle = <T,>(list: T[], v: T) =>

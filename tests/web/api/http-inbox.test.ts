@@ -3,7 +3,7 @@ import type { Card, Feed } from '@contract/inbox'
 import type { ReviewSheet } from '@contract/review-path'
 import type { Area } from '@domain/item'
 import { wordsOf } from '@/api/http-context'
-import { inboxOf, refOf, reviewOf, whenWords, workspaceOf } from '@/api/http-inbox'
+import { fieldSideOf, inboxOf, refOf, reviewOf, whenWords, workspaceOf } from '@/api/http-inbox'
 import type { Domains } from '@/model/people'
 import { careLine, readiness } from '@/model/review'
 import { readTime } from '@/model/review-page'
@@ -36,6 +36,26 @@ const people = [
   { id: 'p_sofia', name: 'Sofia Brandt' },
   { id: 'p_ines', name: 'Ines Duarte' },
 ]
+
+describe("a suggestion's fields, as the review's table reads them", () => {
+  const side = (from: string, kind: 'note' | 'driver' = 'note') =>
+    fieldSideOf({
+      title: 'Higher Sessions, higher Orders',
+      kind,
+      domain: { id: 'sales', name: 'Sales' },
+      owner: null,
+      scope: [],
+      validity: { from, until: null },
+      reviewDate: '2027-03-04',
+      sources: [],
+      notToConclude: 'cause not proven',
+    })
+  it('reads the earliest day as always, as the list does', () => {
+    expect(side('1900-01-01', 'driver')!.validity).toEqual({})
+    expect(side('2026-08-04')!.validity).toEqual({ from: '2026-08-04' })
+    expect(side('1900-01-01', 'driver')!.kind).toBe('Driver')
+  })
+})
 
 describe('the workspace', () => {
   it('names each domain’s owners, and what each person owns', () => {

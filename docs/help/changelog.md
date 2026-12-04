@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-04
 ---
 
+## A fifth kind of context item: the Driver
+
+2026-12-04
+
+A driver says what moves a metric, as its owner says, with a source: "Higher Sessions, higher Orders". Its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. A new driver about the same two metrics as a published one waits until its owner says how the two relate.
+
+For now a driver comes in through an item file, and Context lists it with its kind. Agents don't get drivers yet. See [Context](context.md#the-four-kinds).
+
 ## Search finds values
 
 2026-12-04

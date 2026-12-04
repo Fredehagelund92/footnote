@@ -46,14 +46,20 @@ export const concepts = {
   contextItem: {
     name: 'context item',
     definition:
-      'One entry of context: an event, a warning, a rule or a guide, with a source and a check date.',
+      'One entry of context: an event, a warning, a rule, a guide or a driver, with a source and a check date.',
     internal: ['item', 'fact'],
     phrases: ['3 context items'],
   },
   kind: {
     name: 'kind',
-    definition: 'The type of a context item: an Event, a Warning, a Rule or a Guide.',
+    definition: 'The type of a context item: an Event, a Warning, a Rule, a Guide or a Driver.',
     internal: ['kind'],
+  },
+  driver: {
+    name: 'driver',
+    definition:
+      'A context item that says what moves a metric, and which way, as its owner says with a source. Agents do not get it yet.',
+    internal: [],
   },
   definition: {
     name: 'definition',
@@ -234,7 +240,7 @@ export type ConceptKey = keyof typeof concepts
 export type KindWords = { readonly label: string; readonly hint: string }
 
 /**
- * The four kinds, by the value stored for each (docs/product.md, section 7). A kind shows as a
+ * The five kinds, by the value stored for each (docs/product.md, section 7). A kind shows as a
  * neutral icon; the label is in its tooltip and in Details.
  */
 export const kinds = {
@@ -248,6 +254,7 @@ export const kinds = {
     hint: 'A fixed way to read the numbers, like a house rule.',
   },
   guide: { label: 'Guide', hint: 'What to check before you explain a change.' },
+  driver: { label: 'Driver', hint: 'What moves a metric, as its owner says, with a source.' },
 } as const satisfies Record<string, KindWords>
 
 export type Kind = keyof typeof kinds

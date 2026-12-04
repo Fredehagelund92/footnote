@@ -177,6 +177,8 @@ export function readinessWords(
     clashes?: number
     /** Who sent it, by name. */
     from?: string
+    /** It is a driver, which no agent gets yet (FR-150). */
+    driver?: boolean
   } = {},
 ): { title: string; text: string } {
   const n = r.claimsToCheck
@@ -243,7 +245,9 @@ export function readinessWords(
         text: 'It says what the quoted document says. Who owns it is yours to decide.',
       }
     case 'ready':
-      return { title: 'Ready', text: 'It reaches the questions it is meant for.' }
+      return context.driver
+        ? { title: 'Ready', text: "Agents don't get drivers yet. People read it in Context." }
+        : { title: 'Ready', text: 'It reaches the questions it is meant for.' }
   }
 }
 

@@ -6,11 +6,13 @@ import type { Queryable } from '../../db/database.ts'
  * version's flag on another served item, once per pair, with the holder pairOf picks (the lower id
  * when it holds the flag). They are the pairs conflictPairs reads from a whole serving bundle,
  * without building one, so an item's page and the library's rows stay as quick with many items
- * as with few. A subquery with the columns `holder` and `other`.
+ * as with few. A subquery with the columns `holder` and `other`. Two drivers that disagree are no
+ * such pair: agents get neither (FR-150).
  */
 export const livePairs = `(with served as materialized (
      select s.item_id, s.version_id from item_version_service s
-      where s.editions @> (select seq from live_edition)),
+      join item_versions v on v.id = s.version_id
+      where s.editions @> (select seq from live_edition) and v.kind <> 'driver'),
    flags as (
      select h.item_id as a, c.other_item_id as b
        from served h join item_version_conflicts c on c.version_id = h.version_id

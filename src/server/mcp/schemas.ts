@@ -3,7 +3,7 @@ import { AGENT_MAX_ITEMS } from '../../domain/answer.ts'
 import { replyStatuses } from '../../domain/answer-state.ts'
 import { kindFilters } from '../../domain/mcp-text.ts'
 import { isCalendarDate } from '../../domain/validity.ts'
-import { itemKinds } from '../../domain/item.ts'
+import { contextKinds } from '../../domain/item.ts'
 import { relations } from '../../domain/links.ts'
 import {
   fieldMarks,
@@ -184,7 +184,7 @@ export const findInput = z.strictObject({
       'A few words or the question as asked: a metric, a dimension value, a domain or a topic, such as "GMV Spain" or "what is net revenue".',
     ),
   domain: domainName.optional(),
-  kind: z.enum(itemKinds).optional(),
+  kind: z.enum(contextKinds).optional(),
   window: scopeFields.window.describe(
     'Inclusive UTC dates, for the items that apply when no words match. Today when left out.',
   ),
@@ -307,7 +307,7 @@ const draftWords = {
       `One or two sentences an agent reads first, at most ${limits.summary} characters. Do not claim a cause.`,
     ),
   kind: z
-    .enum(itemKinds)
+    .enum(contextKinds)
     .optional()
     .describe(
       'event: something that happened on a day. issue: a data problem that lasts a while. note: a lasting remark. guide: how to investigate. example: a checked answer to a question.',

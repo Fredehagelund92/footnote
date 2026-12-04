@@ -22,7 +22,7 @@ A context item is one short note about a number: what happened, where it applies
 
 <!-- include word: Context item -->
 
-One thing agents should know about the numbers: an event, a warning, a rule or a guide. It has a source and a check date.
+One thing agents should know about the numbers: an event, a warning, a rule or a guide. A driver says what moves a metric. Each has a source and a check date.
 
 <!-- /include -->
 
@@ -40,6 +40,8 @@ Each one belongs to a [domain](what-it-is.md#domain), and its [owner](what-it-is
 <!-- /include -->
 
 A new context item starts as an Event. Pick another kind under Kind when it is one.
+
+A fifth kind, the Driver, says what moves a metric, as its owner says, with a source: "Higher Sessions, higher Orders". It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. For now a driver comes in through an item file, and Context lists it with its kind. Agents don't get drivers yet.
 
 ## An example
 

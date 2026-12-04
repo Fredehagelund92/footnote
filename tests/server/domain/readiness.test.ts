@@ -138,6 +138,15 @@ describe('the Ready line', () => {
     expect(needsCare(plain)).toBe(false)
   })
 
+  it('says a ready driver reaches no agent yet (FR-150)', () => {
+    const ready = readiness(input({ diff: docDiff(null, side()) }))
+    expect(readinessWords(ready).text).toBe('It reaches the questions it is meant for.')
+    expect(readinessWords(ready, { driver: true })).toEqual({
+      title: 'Ready',
+      text: "Agents don't get drivers yet. People read it in Context.",
+    })
+  })
+
   it('holds Publish for a clash until the owner says how they relate, and never sends it in bulk', () => {
     const clash = input({
       diff: docDiff(null, side()),

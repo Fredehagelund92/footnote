@@ -104,6 +104,12 @@ const duplicate = (match: { overlaps: boolean; score: number | null }) =>
  * What a draft's names resolve against: the live vocabulary, each metric's domain and the active
  * domains. Writing help's fields resolve against the same (modules/writing-help).
  */
+/** Whether an item is a driver, which no agent is given (FR-150). */
+async function isDriver(tx: Queryable, itemId: string) {
+  const [row] = await tx.query<{ yes: boolean }>('select cl_is_driver($1) as yes', [itemId])
+  return row?.yes === true
+}
+
 export async function draftVocabulary(tx: Queryable) {
   const terms = await tx.query<Term>(
     `select key,kind::text as kind,parent_key as "parentKey",name,aliases,area_id as "areaId",
@@ -315,6 +321,15 @@ export function createDraftSession(options: {
           return refusal("Your account isn't active, so nothing was saved.")
         const context = { ...(await draftVocabulary(tx)), today: clock.today() }
         const proposals = createProposalsService(tx, clock, personId)
+        // No agent is given a driver, nor writes one, until a test shows it gives better answers
+        // (FR-150): a driver, or a draft of one, is not there for it.
+        if (args.item_id && (await isDriver(tx, args.item_id)))
+          return refusal('No published context item has that item_id. Nothing was saved.')
+        if (args.draft_id !== undefined) {
+          const p = await proposals.read(args.draft_id).catch(() => null)
+          if (p?.draft.kind === 'driver')
+            return refusal('No draft of yours has that draft_id. Nothing was changed.')
+        }
         if (args.draft_id === undefined) {
           const first = { ...args, text: args.text! }
           const cut = summaryCut(first)
@@ -476,8 +491,9 @@ export function createDraftSession(options: {
           return refusal("Your account isn't active, so nothing was read.")
         const proposals = createProposalsService(tx, clock, personId)
         const p = await proposals.read(args.draft_id).catch(() => null)
-        // Row security lets an owner read a suggestion sent to them: only the writer's own is theirs here.
-        if (!ownDraft(p, personId)) return notFound
+        // Row security lets an owner read a suggestion sent to them: only the writer's own is theirs
+        // here. A driver is no agent's to read (FR-150).
+        if (!ownDraft(p, personId) || p.draft.kind === 'driver') return notFound
         return resultFor({
           status: p.state === 'draft' ? 'draft' : 'sent',
           title: p.title,
@@ -509,7 +525,8 @@ export function createDraftSession(options: {
           return refusal("Your account isn't active, so nothing was sent.")
         const proposals = createProposalsService(tx, clock, personId)
         const p = await proposals.read(args.draft_id).catch(() => null)
-        if (!ownDraft(p, personId)) return refusal('No draft of yours has that draft_id.')
+        if (!ownDraft(p, personId) || p.draft.kind === 'driver')
+          return refusal('No draft of yours has that draft_id.')
         if (p.state !== 'draft')
           return refusal('It was sent already, and waits for review. Nothing was sent again.')
         const named = { draft_id: p.id, number: p.number, title: p.draft.title ?? p.title }

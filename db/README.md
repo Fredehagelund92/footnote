@@ -100,6 +100,18 @@ person of the transaction or says how long until the next, under `limits.writing
 API role runs only the function. `creation_channel` has `writing_help` for a draft started there,
 and `proposals.provenance` and `proposals.field_stamps` may name `writing_help` as a writer.
 
+## Drivers
+
+A driver (FR-150, `item_kind` `driver`, 0040 and 0041) says what moves a metric. What it says is
+four columns of its version, set exactly for a driver: `moves_from` and `moves_to` (two different
+`metric:` or `group:` keys), `moves_way` (`same`, `opposite` or `either`) and `moves_part`. Its
+metrics are never rows of `item_version_metrics`: `item_versions_scope_nonempty` refuses one, and
+lets a driver hold everywhere with no scope at all. `item_versions_driver_review_check` refuses a
+driver without a review date, even with an end date. No agent is given one: `serving_items`,
+`serving_links`, `serving_reviews` and `serving_metadata` leave out every driver and every link,
+conflict, replacement and archived row that names one (`cl_is_driver`). `serving_drivers` lists
+the published drivers of an edition for the clash rule (FR-225), to the API role only.
+
 ## Gaps, counts and privacy
 
 `topic_week_counts` is kept by a trigger on `deliveries`: each agent

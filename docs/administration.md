@@ -129,7 +129,7 @@ Admins can read it. Reading or exporting it is not itself logged.
 - To apply, send `Idempotency-Key`. It makes suggestions only when no entry has an error and there are at most 500 to make.
 - `submit: false` keeps them as drafts.
 
-The [templates](templates) have an item file and a test question file to start from.
+The [templates](templates) have an item file and a test question file to start from, and one for a driver: what moves a metric, as its owner's claim (FR-150). A driver is checked as any item, its title is the sentence its fields make, it always has a check date, and no agent gets one yet.
 
 ## Export an edition
 

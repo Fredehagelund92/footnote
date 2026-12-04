@@ -372,12 +372,15 @@ export default function HistoryWindow({
   start,
   returnTo,
   canRestore,
+  served,
   onRestore,
   onUndo,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   itemId: string
+  /** Whether agents get its live version: a driver's they don't yet (FR-150). */
+  served: boolean
   versions: readonly Version[]
   /** The version it opens at. */
   start: Version
@@ -504,7 +507,7 @@ export default function HistoryWindow({
       Version {n} <span className="font-normal text-muted-foreground">of {list.length}</span>
       {isLive && (
         <Badge variant="secondary" className="ml-2 bg-good/8 align-middle text-good">
-          What agents get now
+          {served ? 'What agents get now' : 'Published now'}
         </Badge>
       )}
     </DialogTitle>

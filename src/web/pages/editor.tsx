@@ -130,6 +130,7 @@ import {
   type ScopeTerm,
   type Status,
   unpublished,
+  writtenKinds,
 } from '@/model/items'
 import { homeDomain, ownersOf, type Domain, type Domains } from '@/model/people'
 import { ApiError, toApiError, type Clash } from '@/api/errors'
@@ -397,7 +398,7 @@ const STATUS_OPTIONS: Option<Status>[] = [
   },
   { value: 'Archived', label: 'Archived', hint: 'Agents stop getting it.' },
 ]
-const KIND_OPTIONS = (Object.keys(kindLabel) as Kind[]).map((k) => {
+const KIND_OPTIONS = writtenKinds.map((k) => {
   const Icon = kindIcons[k]
   return {
     value: k,
@@ -1872,6 +1873,8 @@ function Editor({
           onFocus={() => setTitleFocused(true)}
           onBlur={() => setTitleFocused(false)}
           value={form.title}
+          // A driver's title is the sentence its fields make, never typed (FR-150).
+          readOnly={form.kind === 'driver'}
           onChange={(e) => set('title', e.target.value.replace(/\n/g, ' '))}
           onPaste={(e) => noteEmoji(e.clipboardData.getData('text/plain'))}
         />
@@ -2029,6 +2032,8 @@ function Editor({
                 value={form.kind}
                 options={KIND_OPTIONS}
                 onChange={(k) => set('kind', k)}
+                // A driver stays a driver, and nothing else becomes one (FR-150).
+                disabled={form.kind === 'driver'}
                 display={<TagChip icon={<KindIcon aria-hidden />}>{kindLabel[form.kind]}</TagChip>}
               />
               {versionOf('kind', 'mt-1 mb-2 max-w-xl')}
