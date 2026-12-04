@@ -45,7 +45,8 @@ const reachedToday: Record<'demoWeek' | 'atScale', Omit<Reached, 'short'> & { le
     items: 102,
     itemsReached: 102,
     itemsNamedOnly: 0,
-    given: 479,
+    // The answer catalogue's narrower reads moved this (all needed items still reach).
+    given: 464,
     neededGiven: 110,
     givenMedian: 8.5,
     givenMost: 18,
