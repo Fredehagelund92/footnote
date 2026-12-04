@@ -103,7 +103,11 @@ Whoever publishes a dimension's values can change one and merge one into another
 
 Edit opens the value in its row: its name, its other names and its code in your data. Publish changes publishes it at once. The value keeps its place in every item that applies to it, under its new name.
 
-Merge into… is for two values that are the same thing, such as Email and Newsletter. Find the value to keep, and read what the merge does before you merge. The value that goes becomes another name of the one you keep, and its codes go with it. The context items that apply to it apply to the one you keep, at the same moment. Then it is no longer a value of the dimension.
+Merge into… is for two values that are the same thing, such as Email and Newsletter. Find the value to keep, and read what the merge does before you merge.
+
+- The value that goes becomes another name of the one you keep, and its codes go with it.
+- The context items that apply to it apply to the one you keep, at the same moment.
+- It is no longer a value of the dimension.
 
 You merge a value only if you can change every item that applies to it. When one belongs to a domain you don't own, the merge says which domain, and an owner of that domain or an admin merges it.
 
