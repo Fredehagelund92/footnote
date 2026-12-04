@@ -131,6 +131,7 @@ export const policies = {
   'items.deleted': 'admin',
   'drafts.fromText': 'propose',
   'drafts.save': 'propose',
+  'drafts.tryIt': 'propose',
   // Writing help writes in the person's own draft only; the service refuses it while it is off.
   'writingHelp.start': 'propose',
   'writingHelp.turn': 'propose',

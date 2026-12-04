@@ -7,6 +7,7 @@
  * links. Pure, so the rules are tested without a service.
  */
 import type {
+  DraftTry as ServiceDraftTry,
   ItemChange,
   ItemPage as ServiceItemPage,
   ItemVersionEntry,
@@ -15,6 +16,7 @@ import type {
 import type { ProposalRecord } from '@contract/proposals'
 import type { TermVersion } from '@contract/terms'
 import type { Draft } from '@domain/draft'
+import { answerText, savedWhy } from '@domain/saved-check'
 import type { MarkedField } from '@domain/provenance'
 import type { Scope, Vocabulary as ServiceVocabulary } from '@domain/item'
 import { defaultNotToConclude, ownCaveat } from '@domain/proposal-rules'
@@ -24,6 +26,7 @@ import { metricKeyOf } from '@domain/vocabulary'
 import type { Link, LinkEnd, Rel } from '@/lib/links'
 import { mentionParts, mentionToken, parseMentionId } from '@/lib/mentions'
 import type { DraftSession, FieldBy, SessionField } from '@/model/draft-session'
+import type { DraftTry } from '@/model/draft-try'
 import type { Version, VersionKind } from '@/model/history'
 import type { Fact, LogEntry, ScopeTerm } from '@/model/items'
 import { dateLabel, whenLabel } from '@/model/validity'
@@ -570,6 +573,41 @@ export function logOf(changes: readonly ItemChange[], names: Names, shift: numbe
       summary: c.summary,
       items: c.items.map((i) => ({ id: i.id, title: i.title, domain: i.areaId })),
     }))
+}
+
+/* ---------- the editor's Try it ---------- */
+
+/**
+ * The service's Try it on a draft as the editor's panel reads it: each side's sentence and items,
+ * the draft's own under `draftId`, its item's id or TRY_ITEM_ID for a new one.
+ */
+export function draftTryOf(t: ServiceDraftTry, draftId: string): DraftTry {
+  const side = (a: ServiceDraftTry['before']) => ({
+    state: a.state,
+    say: a.say,
+    items: a.items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      kind: item.kind,
+      summary: item.summary,
+    })),
+    ...(a.notTold ? { notTold: a.notTold } : {}),
+  })
+  return {
+    question: t.question,
+    draftId,
+    before: side(t.before),
+    after: side(t.after),
+    reach: t.reach?.questions ?? null,
+    saved: t.saved.map((x) => ({
+      id: x.id,
+      question: x.question,
+      result: x.result,
+      why: savedWhy({ reason: x.reason, saved: x.live, now: x.draft, expect: x.expectItems }),
+      before: answerText(x.live),
+      now: answerText(x.draft),
+    })),
+  }
 }
 
 /* ---------- the editor's item, as a draft ---------- */

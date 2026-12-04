@@ -715,7 +715,8 @@ function Editor({
     ...toFact(form, original?.id ?? savedId ?? 'draft', me.name, domains, original),
     ...(base ? { version: base } : {}),
   }
-  React.useEffect(() => setDraft(draft))
+  // Try it asks about a published item's change as that item, and about anything else as new.
+  React.useEffect(() => setDraft({ fact: draft, isNew: !original || unpublished(original) }))
 
   const whereNames = form.where.map((t) => t.name)
   const inside = (a: string[], b: string[]) => a.every((w) => b.includes(w))

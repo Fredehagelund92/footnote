@@ -2,7 +2,7 @@ import * as React from 'react'
 import { ArrowRightIcon, BookAIcon } from '@/components/icons'
 import { StateLine } from '@/components/footnote/bits'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { DRAFT_LABEL, type AnswerState } from '@/model/ask'
+import type { AnswerState } from '@/model/ask'
 import { ANSWER_LINES } from '@/lib/help-content'
 import { useRoute } from '@/lib/router'
 
@@ -49,12 +49,10 @@ function placeFor(badge: Element, words: Element | null | undefined, height: num
  */
 export function StateHelp({
   state,
-  draft,
   words,
   children,
 }: {
   state: AnswerState
-  draft?: boolean
   /** The answer's words, which the card goes beside when there is room. */
   words?: React.RefObject<HTMLElement | null>
   children?: React.ReactNode
@@ -66,11 +64,7 @@ export function StateHelp({
       label={line.label}
       words={words}
       tall={!!children}
-      badge={
-        <StateLine state={state} draft={draft} tip={false} className="h-6 py-0">
-          {draft && state === 'grounded' ? DRAFT_LABEL : undefined}
-        </StateLine>
-      }
+      badge={<StateLine state={state} tip={false} className="h-6 py-0" />}
       title={`${line.label}: ${line.sentence.charAt(0).toLowerCase() + line.sentence.slice(1)}`}
       means={line.means}
       todo={line.todo}

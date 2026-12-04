@@ -7,7 +7,6 @@ import {
   CircleAlertIcon,
   CircleStopIcon,
   EllipsisIcon,
-  FileTextIcon,
   FlagIcon,
   PencilIcon,
   RefreshCwIcon,
@@ -391,11 +390,11 @@ function LoopReads({ answer }: { answer: Answer }) {
 /* ---------- the answer ---------- */
 
 /** One citation: a small marker; hovered or pressed, a card with the context item and a way to open it. */
-function Citation({ n, fact, draft }: { n: number; fact?: Fact; draft?: boolean }) {
+function Citation({ n, fact }: { n: number; fact?: Fact }) {
   const marker =
     // 24px to see, 44px to tap: the hit area grows, the marker doesn't.
     'relative ml-0.5 mr-px inline-flex h-6 min-w-6 -translate-y-px items-center justify-center rounded-md bg-muted px-1.5 align-middle text-xs font-medium text-foreground tabular-nums outline-none after:absolute after:-inset-[13px] hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50'
-  if (!fact || draft)
+  if (!fact)
     return (
       <span className={marker} aria-label={`Source ${n}`}>
         {n}
@@ -505,18 +504,16 @@ function AnswerWords({
   answerId,
   where,
   live,
-  draft,
 }: {
   sentences: Sentence[]
   revealed: number
   facts: Fact[]
   conflict?: string[]
   answerId: string
-  /** Each sentence opens where it says that (not in a draft, or Ask in the right panel). */
+  /** Each sentence opens where it says that (not where Ask is itself in the right panel). */
   where: boolean
   /** Still being revealed: words fade in, and nothing opens yet. */
   live: boolean
-  draft?: boolean
 }) {
   const dock = useDock()
   const { query } = useRoute()
@@ -563,7 +560,7 @@ function AnswerWords({
               {n}
             </span>
           ) : (
-            <Citation key={n} n={n} fact={facts[n - 1]} draft={draft} />
+            <Citation key={n} n={n} fact={facts[n - 1]} />
           ),
         )
       : null
@@ -657,18 +654,15 @@ function AnswerWords({
 
 /**
  * One source under the words: the one chip, numbered as its markers, with its kind's icon and its
- * title. Hovered or focused, its card; pressed, the item opens in the right panel. An answer from a
- * draft has nothing to open.
+ * title. Hovered or focused, its card; pressed, the item opens in the right panel.
  */
 function SourceChip({
   n,
   fact,
-  draft,
   card: hasCard = true,
 }: {
   n: number
   fact: Fact
-  draft?: boolean
   /** Its card on hover; off inside another card. */
   card?: boolean
 }) {
@@ -684,7 +678,6 @@ function SourceChip({
       <span className="truncate">{fact.title}</span>
     </>
   )
-  if (draft) return <span className={chip}>{label}</span>
   const press = cn(
     chip,
     'transition-colors outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50',
@@ -957,7 +950,6 @@ export function Related({ ids }: { ids: string[] }) {
 type AnswerBodyProps = {
   /** The question and its answer, as far as the look-up has got. */
   turn: Turn
-  draft?: Fact
   /** Ask is itself in the right panel: what would open there opens in place. */
   docked?: boolean
   onRetry?: () => void
@@ -1010,7 +1002,7 @@ function DefinitionLead({
 
 /**
  * An answer in the chat: a turn of Ask's loop, drawn by its own body; or an answer it could not
- * give, a draft's preview, or nothing shared yet, with its state and sources.
+ * give, or nothing shared yet, with its state and sources.
  */
 export function AnswerBody(props: AnswerBodyProps) {
   if (props.turn.error) return <Unanswered error={props.turn.error} onRetry={props.onRetry} />
@@ -1076,15 +1068,7 @@ function Unanswered({ error, onRetry }: { error: string; onRetry?: () => void })
   )
 }
 
-function ContextAnswerBody({
-  turn,
-  draft,
-  onRetry,
-  onAsk,
-  docked,
-  onRevealing,
-  latest,
-}: AnswerBodyProps) {
+function ContextAnswerBody({ turn, onRetry, onAsk, docked, onRevealing, latest }: AnswerBodyProps) {
   const { answer, stopped } = turn
   // A Conflict's pair is read while the answer is still being written, so it shows with the rest
   // of the finished answer and nothing below it moves once it is in view.
@@ -1099,13 +1083,11 @@ function ContextAnswerBody({
   const all = useFacts()
   const facts = React.useMemo(
     () =>
-      draft
-        ? [draft]
-        : answer.sources.flatMap((id) => {
-            const f = all.find((x) => x.id === id)
-            return f ? [f] : []
-          }),
-    [draft, answer.sources, all],
+      answer.sources.flatMap((id) => {
+        const f = all.find((x) => x.id === id)
+        return f ? [f] : []
+      }),
+    [answer.sources, all],
   )
   const key = answerKey(answer)
   // Something wrong? opens beside the answer, or under it where Ask is itself in the right panel.
@@ -1115,13 +1097,13 @@ function ContextAnswerBody({
   const [sentNow, setSentNow] = React.useState(answer.report)
   const sentBeside = useReportSent(key)
   // A report the person sent about this answer, here or before: what the owners did comes back.
-  const mine = useQuery({ ...myReportsQuery(), enabled: !draft }).data?.find(
+  const mine = useQuery(myReportsQuery()).data?.find(
     (r) => r.question.toLowerCase() === askedOf(answer).toLowerCase(),
   )
   const report = mine
     ? { on: mine.on, outcome: mine.outcome }
     : (sentNow ?? (sentBeside ? { on: 'just now' } : undefined))
-  const canReport = !draft && facts.length > 0 && !report
+  const canReport = facts.length > 0 && !report
   const reporting = docked ? wrong : dock?.kind === 'report' && dock.id === key
   const onWrong = (open: boolean, from?: HTMLElement | null) => {
     if (!canReport) return
@@ -1162,13 +1144,13 @@ function ContextAnswerBody({
   }, [revealing, onRevealing, id])
   const finished = turn.stage === 'done' && answered && !revealing && !stopped
   const writing = answered && isLive(turn) && !revealed
-  const where = !draft && !docked && facts.length > 0
+  const where = !docked && facts.length > 0
   // A finished answer is kept by its key, so the right panel can share it, report it or show where
   // it says that.
   const note = answer.note
   React.useEffect(() => {
-    if (finished && !draft) keepShown(key, { answer, facts })
-  }, [finished, draft, key, answer, facts])
+    if (finished) keepShown(key, { answer, facts })
+  }, [finished, key, answer, facts])
   // While the words are revealed a screen reader hears each sentence once it is whole, never word
   // by word; the words on screen are read once finished.
   const whole = sentences.filter((_, i) => ends[i]! <= revealed)
@@ -1179,7 +1161,6 @@ function ContextAnswerBody({
   // follows with its state. With no context the definition is the whole answer: a Definition mark
   // stands for Not found, and one quiet line says nothing else is written.
   const lead =
-    !draft &&
     !!answer.definitions?.some((d) => d.words) &&
     asksWhatItIs(askedOf(answer), { values: answer.values.length > 0, dates: !!answer.dates })
       ? answer.definitions
@@ -1229,13 +1210,13 @@ function ContextAnswerBody({
             {!lead && <ScopeLine answer={answer} />}
             {/* The badge alone; what it means is its card, on hover, focus or a tap. */}
             {answer.state && (
-              <StateHelp state={answer.state} draft={!!draft} words={wordsRef}>
+              <StateHelp state={answer.state} words={wordsRef}>
                 {disagree.length > 0 && (
                   <div className="flex flex-col gap-1.5">
                     <p className="text-sm font-medium">These two disagree</p>
                     <div className="flex flex-wrap gap-1.5">
                       {disagree.map(({ n, fact }) => (
-                        <SourceChip key={fact.id} n={n} fact={fact} draft={!!draft} card={false} />
+                        <SourceChip key={fact.id} n={n} fact={fact} card={false} />
                       ))}
                     </div>
                   </div>
@@ -1276,7 +1257,6 @@ function ContextAnswerBody({
             answerId={key}
             where={where}
             live={revealing}
-            draft={!!draft}
           />
         </div>
       )}
@@ -1296,7 +1276,7 @@ function ContextAnswerBody({
       {answered && (
         <LookupCard answer={answer} facts={facts} turn={turn} shown={shownStage}>
           {facts.map((f, i) => (
-            <SourceChip key={f.id} n={i + 1} fact={f} draft={!!draft} />
+            <SourceChip key={f.id} n={i + 1} fact={f} />
           ))}
         </LookupCard>
       )}
@@ -1329,8 +1309,8 @@ function ContextAnswerBody({
             </div>
           )}
           {answer.related?.length ? <Related ids={answer.related} /> : null}
-          {answer.state !== null && !draft && <NextStep answer={answer} facts={facts} />}
-          {!draft && report && (
+          {answer.state !== null && <NextStep answer={answer} facts={facts} />}
+          {report && (
             <ReportLine report={report} focus={!!sentNow && !answer.report} answerKey={key} />
           )}
           {docked && wrong && canReport && (
@@ -1351,7 +1331,6 @@ function ContextAnswerBody({
             answer={answer}
             copyText={copyText}
             facts={facts}
-            draft={!!draft}
             latest={latest}
             onRetry={onRetry}
             wrong={reporting}
@@ -1394,7 +1373,6 @@ export function AnswerActions({
   answer,
   copyText,
   facts,
-  draft,
   latest,
   onRetry,
   wrong,
@@ -1405,7 +1383,6 @@ export function AnswerActions({
   /** What Copy copies: the words on screen, the definition first when it leads. */
   copyText: string
   facts: Fact[]
-  draft: boolean
   latest?: boolean
   onRetry?: () => void
   /** Whether Something wrong? is open for this answer. */
@@ -1424,7 +1401,7 @@ export function AnswerActions({
   // What More opened that needs a card of its own, beside the More button.
   const more = React.useRef<HTMLButtonElement>(null)
   const [opened, setOpened] = React.useState<'save' | null>(null)
-  const save = !draft && !!answer.state && answer.state !== 'failed' && canSave
+  const save = !!answer.state && answer.state !== 'failed' && canSave
   const hasMore = canReport || save
   // A check that did not run has its own Ask again above, and nothing to rate, copy or report.
   if (answer.state === 'failed' && !copyText && !hasMore) return null
@@ -1450,7 +1427,7 @@ export function AnswerActions({
           <CopiedIcon copied={copied} />
         </IconButton>
       )}
-      {answer.state !== 'failed' && !draft && (
+      {answer.state !== 'failed' && (
         <>
           <IconButton
             label="Good answer"
@@ -1525,15 +1502,6 @@ export function AnswerActions({
           onClose={() => setOpened(null)}
         />
       )}
-    </div>
-  )
-}
-
-export function DraftBanner() {
-  return (
-    <div className="flex items-center gap-2 rounded-surface border border-dashed border-input px-3 py-2 text-sm">
-      <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      Trying the draft. Agents don't get it yet.
     </div>
   )
 }

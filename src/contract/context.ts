@@ -11,7 +11,9 @@ import { draftSchema } from '../domain/draft.ts'
 import { newValuesSchema } from '../domain/values.ts'
 import { itemKinds, itemSchema } from '../domain/item.ts'
 import { itemChecks, itemTrusts } from '../domain/status.ts'
-import { reviewFieldsSchema } from './review-path.ts'
+import { reachSchema } from './answer.ts'
+import { answerBriefSchema, reviewFieldsSchema } from './review-path.ts'
+import { savedDraftSchema as savedQuestionDraftSchema } from './saved-questions.ts'
 import { undoOfferSchema } from './undo.ts'
 
 const isoDate = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))
@@ -309,6 +311,44 @@ export const saveDraftInputSchema = z
     }),
   )
 export const savedDraftSchema = z.object({ proposalId: z.string(), revision: z.number() })
+
+/**
+ * The editor's Try it: the words being written, kept nowhere, with a question in words or none for
+ * the draft's own topic. What agents get today and with it published, as the review reads it.
+ */
+export const tryDraftInputSchema = z.strictObject({
+  draft: draftSchema,
+  newValues: z.optional(newValuesSchema),
+  /** The published item it changes; left out for a new item. */
+  itemId: z.optional(itemIdSchema),
+  /** A question in words; left out, the draft's own topic is asked, as the review asks it. */
+  question: z.optional(z.string().check(z.minLength(1), z.maxLength(2000))),
+})
+export type TryDraftInput = z.infer<typeof tryDraftInputSchema>
+/**
+ * One side of Try it: the answer line, the sentence that says what applies, and the items agents
+ * get, each with the words they read first, as the answer engine hands them over.
+ */
+const triedSideSchema = z.object({
+  ...answerBriefSchema.shape,
+  items: z.array(
+    z.object({ id: z.string(), title: z.string(), kind: z.enum(itemKinds), summary: z.string() }),
+  ),
+})
+/**
+ * What the answer engine hands agents for the question, today and with the draft published (no
+ * model), how many questions agents asked this week would get the draft (FR-614), and the saved
+ * questions the person manages whose answer the draft touches (FR-526). Shown only, never kept.
+ */
+export const draftTrySchema = z.object({
+  /** The draft's topic as people say it ("Orders in Spain"), or the question as it was asked. */
+  question: z.string(),
+  before: triedSideSchema,
+  after: triedSideSchema,
+  reach: z.nullable(reachSchema),
+  saved: z.array(savedQuestionDraftSchema),
+})
+export type DraftTry = z.infer<typeof draftTrySchema>
 
 /**
  * Someone who left with drafts they never sent (FR-139): counted for an admin, who may delete them

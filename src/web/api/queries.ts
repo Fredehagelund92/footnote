@@ -27,6 +27,9 @@ import type { Source } from '@/model/integrations'
 // one table of what each write makes stale. A screen never names a cache itself.
 
 /** Query keys in one place: the read's method first, then its input. */
+/** Try it's draft as the editor holds it, and the question asked of it, if one was typed. */
+type TryDraftInput = Parameters<FootnoteApi['tryDraft']>[0]
+
 export const queryKeys = {
   session: ['getSession'] as const,
   signInPeople: ['listSignInPeople'] as const,
@@ -101,6 +104,7 @@ export const queryKeys = {
   replay: (topic: string, when: string) => ['replayTopic', topic, when] as const,
   replays: ['replayTopic'] as const,
   readQuestion: (question: string) => ['readQuestion', question] as const,
+  tryDraft: (input: TryDraftInput) => ['tryDraft', input] as const,
   ask: (input: AskInput) => ['ask', input] as const,
   asks: ['ask'] as const,
   askExamples: ['getAskExamples'] as const,
@@ -414,6 +418,18 @@ export const readQuestionQuery = (question: string) =>
     queryKey: queryKeys.readQuestion(question),
     queryFn: () => api.readQuestion({ question }),
     staleTime: Infinity,
+  })
+
+/**
+ * Try it on the editor's draft: read again whenever the words change, and kept a moment, so going
+ * back to writing and back to Try it reads nothing new. A draft not finished enough is not retried.
+ */
+export const tryDraftQuery = (input: TryDraftInput) =>
+  queryOptions({
+    queryKey: queryKeys.tryDraft(input),
+    queryFn: () => api.tryDraft(input),
+    staleTime: 30_000,
+    retry: (count, error) => !(error instanceof ApiError && error.kind === 'invalid') && count < 2,
   })
 
 export const observabilityPageQuery = (input: ObsPageInput) =>

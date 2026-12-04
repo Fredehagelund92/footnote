@@ -14,6 +14,7 @@ export {
   liveBundle as liveServingBundle,
   liveEditionKey,
   minimumCount,
+  reachIn,
   reachOfDraft,
   replayTopic,
   type AskTrace,

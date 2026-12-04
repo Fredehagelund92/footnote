@@ -59,6 +59,7 @@ import type { ObsData, Range } from '@/model/observability'
 import type { Replay, When } from '@/model/replay'
 import type { Domain, Invite, Person } from '@/model/people'
 import type { Relation, Review } from '@/model/review'
+import type { DraftTry } from '@/model/draft-try'
 import type { SettingGroup } from '@/model/settings'
 import type { SavedQuestion } from '@/model/saved-questions'
 
@@ -555,6 +556,12 @@ export interface FootnoteApi {
   autosaveDraft: (input: { fact: Fact; before: Fact; revision: number }) => Promise<{
     revision: number
   }>
+  /**
+   * Try it in the editor (FR-108): what agents get for the draft's own topic, or `question`, today
+   * and with the draft published, how many questions agents asked this week would get it, and the
+   * saved questions it touches. No model, and nothing is kept. `isNew` as Save as draft has it.
+   */
+  tryDraft: (input: { fact: Fact; isNew: boolean; question?: string }) => Promise<DraftTry>
   /** Deletes every draft of someone who left, unread, and says how many (FR-139). */
   clearLeftDrafts: (input: { id: string }) => Promise<{ deleted: number }>
   /** A draft made from pasted text or a link: every field filled in, for the writer to check. */
@@ -1117,6 +1124,7 @@ export const footnoteApiMethods = [
   'saveItem',
   'saveDraft',
   'autosaveDraft',
+  'tryDraft',
   'clearLeftDrafts',
   'applyBulk',
   'sendSuggestion',
@@ -1277,6 +1285,7 @@ export const readMethods = [
   'compareVersions',
   'getRelated',
   'draftFromText',
+  'tryDraft',
   'getComments',
   'getDefinitions',
   'definitionsPage',

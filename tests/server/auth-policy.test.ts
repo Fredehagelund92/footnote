@@ -210,6 +210,8 @@ const readOperations = [
   'drafts.fromText',
   // Save as draft: the person's own draft, which only they read (FR-139).
   'drafts.save',
+  // Try it in the editor: the draft is read as it is sent, and kept nowhere (FR-108).
+  'drafts.tryIt',
   // Writing help writes in the person's own draft, as them; the service refuses it while it is off.
   'writingHelp.start',
   'writingHelp.turn',

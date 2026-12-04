@@ -1111,6 +1111,12 @@ export function createRouter({
           context.context.saveDraft(input),
         ),
       ),
+      tryIt: authorized.drafts.tryIt.handler(async ({ input, context }) =>
+        context.path.tryDraft({
+          ...input,
+          draft: await context.proposals.completed(input.draft, input.itemId),
+        }),
+      ),
       left: authorized.drafts.left.handler(({ context }) => leftDrafts(context.tx)),
       clearLeft: authorized.drafts.clearLeft.handler(({ input, context }) =>
         retryWrite(context.tx, idempotencyKey(context), 'drafts.clearLeft', input, () =>

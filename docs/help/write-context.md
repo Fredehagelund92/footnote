@@ -1,9 +1,9 @@
 ---
 title: Write context
-line: How to add a context item, what to put in it, drafts, and waiting for review.
+line: How to add a context item, what to put in it, trying it, drafts, and waiting for review.
 group: Context
 order: 2
-minutes: 5
+minutes: 6
 reviewed: 2026-12-04
 open:
   label: Write context
@@ -54,6 +54,19 @@ A value that isn't there yet, such as a new market or channel, can be added wher
 A small form takes the value's name. When another value of the dimension has the word already, the form says which, with Choose to pick that value instead.
 
 The form also says who publishes the value. It goes with your item, so whoever publishes the item publishes the value with it: you, in a domain you own, or else the owner the item goes to, by name. Add other names and the code in your data on the dimension's page: see [Definitions](definitions.md#code-in-your-data).
+
+## Try it before you publish
+
+Choose **Try it** at the top of the editor to see what agents get, beside what you write. It reads your words as they are now, with no AI model, and keeps nothing.
+
+- **Agents get today**: what an agent asking about your item's topic, such as Orders in Spain, gets now. Each item comes with its first paragraph, the words agents read first.
+- **After you publish**: what that agent would get with your item published. An answer from your item says Based on this draft, never Checked.
+- How many questions agents asked this week would get your item. A topic asked fewer times than the workspace's minimum is not counted.
+- The saved questions your item touches, if you own a domain or are an admin: how many still answer the same, and before and now for each one that moves. See [Quality: saved questions](see-what-agents-asked.md#quality-saved-questions).
+
+It follows your words as you write. To ask your draft something else, type a question in words in the box under it and choose **Ask**: it is asked as an agent would ask it. Back to its own topic returns.
+
+Try it shows what agents are handed. Each agent still writes its own reply from it, so it can't tell you what your own AI will answer.
 
 ## Save as draft
 

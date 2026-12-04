@@ -2835,7 +2835,6 @@ function Finished({
               answer={answer}
               copyText={loop.kind === 'stopped' ? '' : copyOf(answer)}
               facts={cited}
-              draft={false}
               latest={latest}
               onRetry={bare ? undefined : onRetry}
               wrong={reporting}

@@ -5,6 +5,7 @@ import type {
   SavedQuestionRecord,
   SavedStatus,
 } from '../../src/contract/saved-questions.ts'
+import type { DraftTry } from '../../src/contract/context.ts'
 import type { ReviewSheet } from '../../src/contract/review-path.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { systemClock } from '../../src/server/clock.ts'
@@ -447,6 +448,54 @@ describe('the free check', () => {
       return draftChecks(tx, today, item, { live: bundle, draft: bundle })
     })
     expect(theirs).toEqual([])
+  })
+
+  it("the editor's Try it checks words kept nowhere against the saved questions they touch", async () => {
+    const proposals = async () =>
+      (await client.query<{ n: number }>('select count(*)::int as n from proposals')).rows[0]!.n
+    const before = await proposals()
+    // A change sent as its new words alone: the rest is the item's, as Save would keep it.
+    const words = 'Orders in Norway were counted twice on 2 August.'
+    const changed = await ok<DraftTry>('owner', 'POST', '/drafts/try-it', {
+      draft: { summary: words },
+      itemId: item,
+    })
+    expect(changed.question).toBe('Orders')
+    expect(changed.before.items.find((i) => i.id === item)!.summary).not.toBe(words)
+    expect(changed.after.items.find((i) => i.id === item)!.summary).toBe(words)
+    expect(changed.reach).toMatchObject({ questions: 0 })
+    expect(changed.saved).toEqual([
+      expect.objectContaining({ id: saved.id, question, result: 'changed', reason: 'words' }),
+    ])
+    // A new item about the same metric, still going on, comes into the question's answer: it
+    // touches it too.
+    const fresh = await ok<DraftTry>('owner', 'POST', '/drafts/try-it', {
+      draft: {
+        areaId: 'finance',
+        kind: 'note',
+        title: 'Orders counted twice on 2 August',
+        summary: words,
+        scope: { metrics: ['metric:orders'], dimensions: [], dimensionValues: [] },
+        validity: { start: '2026-08-02', end: null },
+        evidence: [
+          { url: 'https://example.test/twice', quote: 'Counted twice.', date: '2026-08-03' },
+        ],
+      },
+    })
+    expect(fresh.before.items.some((i) => i.summary === words)).toBe(false)
+    expect(fresh.after.items.some((i) => i.summary === words)).toBe(true)
+    expect(fresh.saved.map((x) => x.id)).toEqual([saved.id])
+    // Someone who manages no domain sees what agents get, and no saved question.
+    const theirs = await ok<DraftTry>('author', 'POST', '/drafts/try-it', {
+      draft: { summary: words },
+      itemId: item,
+    })
+    expect(theirs.after.items.find((i) => i.id === item)!.summary).toBe(words)
+    expect(theirs.saved).toEqual([])
+    // Words that cannot be read as an item are refused, and nothing is kept either way.
+    const refused = await api('owner', 'POST', '/drafts/try-it', { draft: { summary: words } })
+    expect(refused.statusCode).toBe(422)
+    expect(await proposals()).toBe(before)
   })
 
   it('removing a question keeps it, marked removed, out of every list and every check', async () => {

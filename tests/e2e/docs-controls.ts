@@ -233,6 +233,26 @@ export const docControls: DocControl[] = [
   { phrase: 'Settings', page: 'general', at: '/inbox', drawn: 'link' },
   { phrase: 'General', page: 'general', at: '/settings/agents', drawn: 'link' },
   { phrase: 'Save as draft', page: 'write-context', at: '/context/new', drawn: 'button' },
+  { phrase: 'Try it', page: 'write-context', at: '/context/new', drawn: 'button' },
+  // Try it beside a draft for a topic with nothing written: its two answers and its question box.
+  {
+    phrase: 'Agents get today',
+    page: 'write-context',
+    at: '/context/new?gap=gap-spain&dock=try.editor',
+    drawn: 'text',
+  },
+  {
+    phrase: 'After you publish',
+    page: 'write-context',
+    at: '/context/new?gap=gap-spain&dock=try.editor',
+    drawn: 'text',
+  },
+  {
+    phrase: 'Ask',
+    page: 'write-context',
+    at: '/context/new?gap=gap-spain&dock=try.editor',
+    drawn: 'button',
+  },
   { phrase: 'Advanced', page: 'write-with-your-agent', at: '/settings/agents', drawn: 'link' },
   { phrase: 'Settings', page: 'write-with-your-agent', at: '/inbox', drawn: 'link' },
   { phrase: 'Settings', page: 'writing-help', at: '/inbox', drawn: 'link' },

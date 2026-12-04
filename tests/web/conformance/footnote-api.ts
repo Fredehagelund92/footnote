@@ -721,6 +721,43 @@ export function describeFootnoteApi(
       await api().signIn({ name: person })
     })
 
+    it.skipIf(lacks('signIn', 'getLibrary', 'itemPage', 'tryDraft'))(
+      'tries a draft as agents would get it, today and published, and keeps nothing (FR-108)',
+      async () => {
+        const live = await signedIn()
+        const { items } = await live.getLibrary()
+        const from = items.find((f) => f.status === 'Live' && f.where.length >= 2)!
+        const { item } = (await live.itemPage({ id: from.id }))!
+        const words = 'Conformance: what agents get only once this is published.'
+        // A change: agents get the item as it is today, and its new words after.
+        const changed = await live.tryDraft({ fact: { ...item, summary: words }, isNew: false })
+        expect(changed.question).toBeTruthy()
+        expect(changed.draftId).toBe(item.id)
+        const today = changed.before.items.find((i) => i.id === item.id)
+        expect(today?.summary).toBeTruthy()
+        expect(today?.summary).not.toBe(words)
+        expect(changed.after.items.find((i) => i.id === item.id)?.summary).toBe(words)
+        expect(changed.reach === null || changed.reach >= 0).toBe(true)
+        // Nothing is kept: the item agents get is as it was.
+        expect((await live.itemPage({ id: item.id }))!.item.summary).toBe(item.summary)
+        // A new item about the same place: agents get it after, never today.
+        const fresh = {
+          ...item,
+          id: 'new',
+          title: 'Conformance: a new item to try',
+          summary: words,
+        }
+        const added = await live.tryDraft({ fact: fresh, isNew: true })
+        expect(added.draftId).not.toBe(item.id)
+        expect(added.before.items.some((i) => i.id === added.draftId)).toBe(false)
+        expect(added.after.items.find((i) => i.id === added.draftId)?.summary).toBe(words)
+        // A question in words is asked as it was typed.
+        const question = `What should I know about ${item.where[0]} in ${item.where[1]}?`
+        const asked = await live.tryDraft({ fact: fresh, isNew: true, question })
+        expect(asked.question).toBe(question)
+      },
+    )
+
     it.skipIf(
       lacks(
         'signIn',

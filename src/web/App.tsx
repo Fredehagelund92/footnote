@@ -40,7 +40,7 @@ import { clamp, readWidth, saveWidth } from '@/lib/pane-width'
 import { navigate, redirectTo, useInAppLinks, useRoute } from '@/lib/router'
 import { rememberSignedOut } from '@/lib/demo-profiles'
 import { ThemeProvider } from '@/lib/theme'
-import { AskDock, TryIt } from '@/pages/ask'
+import { AskDock } from '@/pages/ask'
 import { ReviewSheet } from '@/pages/review'
 import { SignInPage } from '@/pages/signin'
 import type { Shape } from '@/components/footnote/app-skeleton'
@@ -128,6 +128,7 @@ const FactPeek = React.lazy(() =>
 
 // A suggested family's panel opens only from the Names card, so its code comes when it opens.
 const SuggestedFamilyPeek = React.lazy(() => import('@/components/footnote/suggested-family-peek'))
+const DraftTryDock = React.lazy(() => import('@/components/footnote/draft-try'))
 
 // Where it says that opens from an answer's quoted line, and Share chat from Ask's More: each
 // comes with its own code when it opens.
@@ -227,7 +228,11 @@ function DockContent() {
     case 'ask':
       return <AskDock />
     case 'try':
-      return <TryIt cardId={dock.id} />
+      return (
+        <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.try} />}>
+          <DraftTryDock />
+        </React.Suspense>
+      )
     case 'write':
       return (
         <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.write} />}>
