@@ -35,6 +35,8 @@ export function askWorld(
     modelChecks?: ModelChecks
     /** Every pair the mock marks as disagreeing, not only Norway's (seedDemoWeek). */
     allConflicts?: boolean
+    /** The week's items among the demo's generated library, about 1,400 more (seedDemoWeek). */
+    atScale?: boolean
     writingHelpModel?: ModelChoice
     readPage?: PageReader
   } = {},
@@ -58,9 +60,14 @@ export function askWorld(
   const sessions = new Map<string, Promise<FootnoteApi>>()
   let seeded: Awaited<ReturnType<typeof seedDemoWeek>> | null = null
 
+  // The library at scale is some 1,400 items more to seed.
+  const seeding = options.atScale ? 600_000 : 240_000
   beforeAll(async () => {
     await client.query('reset role')
-    seeded = await seedDemoWeek(url, { allConflicts: options.allConflicts ?? false })
+    seeded = await seedDemoWeek(url, {
+      allConflicts: options.allConflicts ?? false,
+      atScale: options.atScale ?? false,
+    })
     // A run asks more than the default 600 requests a minute; the limit is not what it tests.
     await client.query(
       `insert into settings_versions (key, version, value, reason)
@@ -76,7 +83,7 @@ export function askWorld(
         [JSON.stringify(options.assistant)],
       )
     address = await app.listen({ host: '127.0.0.1', port: 0 })
-  }, 240_000)
+  }, seeding)
   afterAll(() => app.close())
 
   /** The app's own binding, signed in as this person, with a cookie jar of its own. */

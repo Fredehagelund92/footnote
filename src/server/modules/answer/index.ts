@@ -51,6 +51,7 @@ export {
   definitionSourceWords,
   figuresInstead,
   footerOf,
+  forModel,
   LOOP_MAX_TOKENS,
   LOOP_SECONDS,
   LOOP_STEPS,

@@ -65,7 +65,13 @@ const battery: { [N in AskToolName]: object[] } = {
   ],
   audit: [{}, { domain: 'Marketing' }],
   conflicts: [{}, { domain: 'Sales' }],
-  agent_questions: [{ limit: 25 }, { about: ['Norway'] }, { found_nothing: true }],
+  agent_questions: [
+    { limit: 25 },
+    { about: ['Norway'] },
+    { found_nothing: true },
+    { domain: 'Customer value', found_nothing: true },
+    { group_by: 'domain' },
+  ],
   inbox: [{ limit: 25 }],
   help: [{ words: 'checked answer line' }, { words: 'add a context item' }],
 }
@@ -320,6 +326,77 @@ describe.each(persons)('as %s', (name) => {
           .map((t) => t.title),
         count: `fewer than ${asked.minimum} calls about each found no context: the count is hidden, and may be none`,
       })
+    })
+  })
+
+  it('agent_questions narrows to a domain and adds its topics up by domain, from shown counts only', async () => {
+    await world.withTools(name, async (tools) => {
+      const asked = await ok(tools, 'agent_questions', { limit: 25 })
+      const domainsListed = [...new Set(asked.topics.map((t) => t.domain))]
+      // A topic no domain owns is read as no domain's, and is in no domain's read.
+      for (const domain of domainsListed.filter((d) => d !== 'no domain')) {
+        const own = asked.topics.filter((t) => t.domain === domain)
+        const narrowed = await ok(tools, 'agent_questions', { domain, limit: 25 })
+        expect(narrowed.topics).toEqual(own)
+        // A total names every call, so a domain's read gives none, as a read about a name does.
+        expect(narrowed.total).toBeNull()
+        expect(narrowed.notListed).toEqual([])
+      }
+      const grouped = await ok(tools, 'agent_questions', { group_by: 'domain', limit: 25 })
+      expect(grouped.domains!.map((d) => d.domain).sort()).toEqual([...domainsListed].sort())
+      const sum = (topics: typeof asked.topics) =>
+        topics.reduce((n, t) => n + (t.exact ?? t.atLeast), 0)
+      for (const d of grouped.domains!) {
+        const own = asked.topics.filter((t) => t.domain === d.domain)
+        expect(d.topics).toBe(own.length)
+        // Only what the topics show, added up: a floor when one of them is.
+        const floor = own.some((t) => t.exact === null) ? 'at least ' : ''
+        expect(d.calls).toBe(
+          `${floor}${sum(own).toLocaleString('en-GB')} ${sum(own) === 1 ? 'call' : 'calls'} to the ${own.length} ${own.length === 1 ? 'topic' : 'topics'} listed`,
+        )
+        const shown = own.reduce(
+          (n, t) =>
+            n + Number(/^([\d,]+) calls?/.exec(t.foundNothing)?.[1]?.replace(/,/g, '') ?? 0),
+          0,
+        )
+        expect(d.foundNothing).toBe(
+          shown
+            ? `${shown.toLocaleString('en-GB')} ${shown === 1 ? 'call' : 'calls'} found no context, in the topics whose count of them is shown`
+            : 'none, in the topics whose count of them is shown',
+        )
+        const hidden = own.filter((t) => t.foundNothing.startsWith('fewer than')).length
+        expect(d.nothingHidden).toBe(
+          hidden
+            ? `in ${hidden} ${hidden === 1 ? 'topic' : 'topics'} fewer than ${asked.minimum} calls found no context: the count is hidden, and may be none`
+            : null,
+        )
+        // No count under the minimum is given as a number (FR-614).
+        expect(stringsOf(d).join(' ')).not.toMatch(/\b[1-4] calls?\b/)
+      }
+      const groupedNothing = await ok(tools, 'agent_questions', {
+        group_by: 'domain',
+        found_nothing: true,
+        limit: 25,
+      })
+      const nothingRead = await ok(tools, 'agent_questions', { found_nothing: true, limit: 25 })
+      const domainOf = new Map(asked.topics.map((t) => [t.title, t.domain]))
+      const read = [
+        ...nothingRead.topics.map((t) => t.domain),
+        ...nothingRead.nothingHidden!.topics.map((title) => domainOf.get(title)),
+      ]
+      expect(Object.fromEntries(groupedNothing.domains!.map((d) => [d.domain, d.topics]))).toEqual(
+        Object.fromEntries(
+          [...new Set(read)].map((domain) => [domain, read.filter((d) => d === domain).length]),
+        ),
+      )
+      // The most calls first.
+      const sums = grouped.domains!.map((d) =>
+        sum(asked.topics.filter((t) => t.domain === d.domain)),
+      )
+      expect(sums).toEqual([...sums].sort((a, b) => b - a))
+      // A name that is no domain is refused, with the closest.
+      const wrong = await tools.run('agent_questions', { domain: 'Salse' })
+      expect((wrong as { error: string }).error).toContain('The closest is Sales.')
     })
   })
 
@@ -725,5 +802,5 @@ describe('read only, and not an agent (FR-718.4, FR-718.5)', () => {
         await runAll(tools)
       })
     expect(await tableContents(world.client)).toEqual(before)
-  })
+  }, 120_000)
 })

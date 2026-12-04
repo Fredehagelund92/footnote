@@ -699,7 +699,10 @@ SDK's shape.
   floor, a topic under the minimum is not listed and reads as one never asked; how many of a
   topic's calls found no context, and the listed topics' calls added up, are said in words, and a
   read of what found nothing names apart, with no count beside them, the topics whose count of it
-  is hidden: fewer than the minimum each, which may be none) and `inbox` (the
+  is hidden: fewer than the minimum each, which may be none; a read may ask for one domain's
+  topics, or add the listed topics up by domain, each domain with its topics, their calls and the
+  calls that found no context, from the counts its topics show and so never a hidden one, and how
+  many of its topics hide that count, in words) and `inbox` (the
   person's own cards, never a comment's, a report's or a saved question's words).
 - **Beside the words.** A name `definitions` looks up also gives a dimension's values (the first
   40 by name, then how many more), a metric's group, the other metrics in it and how many items
@@ -726,6 +729,56 @@ SDK's shape.
 | FR-719.4 a question's words kept nowhere    | The tools keep nothing and log nothing                                                         | `tests/integration/privacy.test.ts`: a marker given to every tool is in no table, and no table changes                  |
 | FR-719.5 text is data                       | An item's words come back only as its fields                                                   | `ask-tools.test.ts`, "text is data": an instruction written into an item                                                |
 | FR-720.2, FR-720.3 citations and numbers    | Every result lists its ids; every count, rank and denominator is computed in code              | `ask-tools.test.ts` (every id is readable and listed); `tests/server/ask-tools.test.ts` (the records and audit tools)   |
+
+### What reached the model
+
+How Ask finds context is measured on its own, apart from what the model writes, as RAGAS and
+TruLens measure a retriever apart from its writer, with no model and no spend
+(`tests/web/integration/ask-reached.test.ts`: the demo week in every build, the library at scale
+on request with `npm run eval:ask-reached`, since it takes minutes to seed and read).
+
+- **What each turn needs** (`tests/web/ask-eval/needs.ts`). The development cases' turns whose
+  right answer names or rests on items of the demo week are labelled with those items, by title:
+  a caveat, a conflict's two sides, the items a records question lists. A turn whose right answer
+  is that nothing written covers it, a definition, an owner, what agents asked, a count alone, a
+  decline or a question back needs no item and is not labelled, and a follow-up that rests on the
+  items of the turn before needs them again. The labels were written from the cases' own words
+  before any measure was read. No held-back case is labelled or read: a unit test counts, without
+  naming them, that none is.
+- **On the demo week.** Ask's loop answers every labelled case on the last real run's steps
+  (`ask-eval-loop-steps.json`), and each labelled turn's reads, the chat's earlier reads made again
+  included, are read as the model is given them (`forModel` in `loop.ts`). A needed item
+  _reached the model_ when a read gave it whole; one a read only names by title below its cut
+  (`get_context`'s `rest`, past the first 20 that apply) is counted apart, and a result's own lists
+  of ids and names never count. Context recall is the turns in which every needed item reached
+  the model; context precision is the share of the items given to the model in those turns that
+  were needed. A turn that took, or followed, a step no real run recorded is the scripted reader's,
+  not the model's, so it is left out and counted.
+- **At scale.** The same reads are made again, as the same person, on the demo week among the
+  demo's generated library (`db/seed/fixtures/items.ts`, which a new install's demo loads): about
+  1,400 items more, the size of a real company's library. The model's reads are the ones it made
+  on the demo week, so this measures what those reads give at that size, not what the model
+  would read next. A turn whose items are what a list of the library gives (what needs a recheck,
+  what is written twice, what came in since a day, the pairs that clash: `listed` in the labels) is
+  measured on the demo week only: in a larger library a right list may hold others first.
+- **The figures** are held in the test, as the held-back count is: a change that moves them
+  changes them there, and says why.
+
+Measured on 4 December 2026 (main `09b075747`, the steps recorded for #632), with no model:
+
+| Library                                      | Labelled turns | The needed items reached the model | Needed items reached | Items given that were needed (precision) | Items given a turn, median and most |
+| -------------------------------------------- | -------------- | ---------------------------------- | -------------------- | ---------------------------------------- | ----------------------------------- |
+| The demo week, 38 published items            | 64             | 64 of 64 (100%)                    | 102 of 102           | 110 of 479 (23%)                         | 8.5 and 18                          |
+| Among the generated library, 1,414 published | 46             | 42 of 46 (91%)                     | 66 of 71             | 70 of 1,147 (6%)                         | 19 and 79                           |
+
+67 turns of 54 development cases are labelled; 3 took or followed a step no real run recorded and
+are left out, and 18 are list turns, measured on the demo week only. At 1,414 items, of the 5
+needed items that did not reach the model whole, 2 were named only by title, below
+`get_context`'s cut of 20 (H18: both Norway store credit items), and 3 did not reach it at all
+(K10 and G21, both asking about payment provider switches: the Spain switch; G13: the Italy
+regulator item). The same reads gave each of them on the demo week, so what misses them is what
+those reads give among far more items, not the words searched. A needed item named only by title
+can still be read with `read_context`; the replayed reads do not take that step.
 
 ### Ask's loop
 
