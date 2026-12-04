@@ -12,7 +12,11 @@ test.describe('1440', () => {
   test('Enter on a value found opens its dimension at its row, lit', async ({ page }) => {
     await go(page, '/context')
     await page.keyboard.press('ControlOrMeta+k')
-    await search(page).getByPlaceholder('Search context, or type a place…').fill('norway')
+    const input = search(page).getByPlaceholder('Search context, or type a place…')
+    await input.fill('norw')
+    await expect(search(page).getByRole('option').first()).toHaveText(/^Norway/)
+    await expect(search(page).getByRole('option', { name: 'Integrations' })).toHaveCount(0)
+    await input.fill('norway')
     const values = search(page).getByRole('group', { name: 'Values' })
     const norway = values.getByRole('option', { name: /^Norway Value of Market/ })
     await expect(norway).toContainText('Value of Market')
