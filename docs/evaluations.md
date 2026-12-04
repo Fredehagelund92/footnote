@@ -485,7 +485,7 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   of 136 in every try (pass@1 83%). Two runs of the same code differ by about two held-back cases,
   so the held-back count is level within that noise while the development cases gained. Those
   are the loop's steps in use, and replayed they pass 16 (`heldPassingToday`): the 21 before
-  them was a single try's recording replayed.
+  them was a single try's recording replayed. The owner's approval of that lowering is recorded.
 
 - **The report** prints scores by class, the defect scan beside them (how many cases show a
   person a visible defect in any try, and the turns of each kind; held-back ones as a count),
