@@ -23,6 +23,8 @@ test('F narrows the Inbox to one kind, and a line says what needs you outside it
   const all = await count(page)
 
   // F opens Filter, ready to type: a few letters find a kind, with how many cards it would show.
+  // The view bar is a lazy chunk (compiled on demand in http mode); F is only live once it is up.
+  await expect(page.getByRole('button', { name: /^Filter/ })).toBeVisible()
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('f')
   const box = page.getByRole('combobox', { name: 'Filter by a field or a value' })
@@ -79,6 +81,7 @@ test('Display groups by domain, oldest first, one line each, and Show as it come
 
   // The address keeps Display, and the button says the list is shown its own way.
   await page.reload()
+  await expect(page.getByRole('button', { name: /^Filter/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Display, changed' })).toBeVisible()
   await page.getByRole('button', { name: 'Display, changed' }).click()
   await expect(choice(page, 'Group by', 'Domain')).toBeChecked()

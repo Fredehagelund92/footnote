@@ -193,5 +193,5 @@ askEvalSuite({
     'P13',
   ],
   heldPassingToday: 14,
-  missedStepsAtMost: 19,
+  missedStepsAtMost: 18,
 })
