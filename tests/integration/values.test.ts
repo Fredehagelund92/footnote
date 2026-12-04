@@ -7,7 +7,9 @@ import type { ProposalRecord } from '../../src/contract/proposals.ts'
 import type { ReviewSheet } from '../../src/contract/review-path.ts'
 import type {
   AddValuesResult,
+  ChangeValueResult,
   DecideValuesResult,
+  MergeValuesResult,
   WaitingValues,
 } from '../../src/contract/values.ts'
 import type { Draft } from '../../src/domain/draft.ts'
@@ -59,9 +61,10 @@ const ok = async <T>(response: Promise<{ statusCode: number; body: string; json:
 }
 const refused = async (
   response: Promise<{ statusCode: number; body: string; json: <U>() => U }>,
+  status = 422,
 ) => {
   const r = await response
-  expect(r.statusCode, r.body).toBe(422)
+  expect(r.statusCode, r.body).toBe(status)
   return r.json<{ message: string }>().message
 }
 
@@ -560,5 +563,206 @@ describe('values added in Definitions', () => {
     })
     const unknown = await get(['XX'])
     expect(unknown.structuredContent).toMatchObject({ status: 'need_more_detail' })
+  })
+})
+
+describe('changing and merging values', () => {
+  const change = (who: Who, payload: object) =>
+    call('POST', '/vocabulary/values/change', who, {
+      aliases: [],
+      writtenAs: [],
+      ...payload,
+    })
+  const merge = (who: Who, value: string, into: string) =>
+    call('POST', '/vocabulary/values/merge', who, { value, into })
+
+  it('changes a live value at once for an owner of its domain, keeping its key', async () => {
+    const changed = await ok<ChangeValueResult>(
+      change('stranger', {
+        key: 'val:channel/stores',
+        name: 'Shops',
+        aliases: ['High street'],
+        writtenAs: ['store'],
+      }),
+    )
+    expect(changed).toMatchObject({
+      outcome: 'published',
+      value: { key: 'val:channel/stores', name: 'Shops' },
+    })
+    expect(changed.edition).not.toBeNull()
+    expect((await liveValues('dim:channel')).find((v) => v.key === 'val:channel/stores')).toEqual({
+      key: 'val:channel/stores',
+      name: 'Shops',
+      aliases: ['High street'],
+      writtenAs: ['store'],
+    })
+    // A new version of the same term, accepted by the owner as a change of the one before.
+    const versions = (
+      await client.query<{ no: number; action: string; capacity: string }>(
+        `select v.version_no as no,p.action::text,d.capacity::text
+           from vocab_term_versions v join proposals p on p.vocab_version_id=v.id
+           join decisions d on d.proposal_id=p.id
+          where v.term_key='val:channel/stores' order by v.version_no`,
+      )
+    ).rows
+    expect(versions.at(-1)).toEqual({ no: versions.length, action: 'change', capacity: 'owner' })
+  })
+
+  it('refuses a change by anyone else, a word another value has, and no change at all', async () => {
+    expect(
+      await refused(change('author', { key: 'val:channel/stores', name: 'Outlets' }), 403),
+    ).toBe('Only an owner of Marketing or an admin changes Shops.')
+    expect(await refused(change('stranger', { key: 'val:channel/stores', name: 'Web' }))).toBe(
+      '“Web” already names Webshop. A word can name one value only.',
+    )
+    expect(
+      await refused(
+        change('stranger', {
+          key: 'val:channel/stores',
+          name: 'Shops',
+          aliases: ['High street'],
+          writtenAs: ['aff'],
+        }),
+      ),
+    ).toBe('Affiliate has the code aff in your data already. A code finds one value.')
+    expect(
+      await refused(
+        change('stranger', {
+          key: 'val:channel/stores',
+          name: 'Shops',
+          aliases: ['High street'],
+          writtenAs: ['store'],
+        }),
+      ),
+    ).toBe('Nothing changed. Change its name, another name or a code first.')
+    expect(
+      await refused(change('stranger', { key: 'val:channel/nowhere', name: 'Nowhere' }), 404),
+    ).toContain("We couldn't find this value.")
+  })
+
+  it('changes a waiting value where it waits, for the one who publishes it', async () => {
+    await ok<AddValuesResult>(
+      call('POST', '/vocabulary/values', 'author', {
+        dimension: 'dim:channel',
+        values: [{ name: 'Referal' }],
+      }),
+    )
+    const waiting = (who: Who) =>
+      ok<WaitingValues>(call('GET', '/vocabulary/values/waiting?dimension=dim:channel', who))
+    const [suggestion] = (await waiting('stranger')).values
+    expect(suggestion?.name).toBe('Referal')
+    // Its writer waits for an owner: they can't change it now.
+    expect(
+      (await change('author', { suggestion: suggestion!.id, name: 'Referral' })).statusCode,
+    ).toBe(409)
+    const changed = await ok<ChangeValueResult>(
+      change('stranger', {
+        suggestion: suggestion!.id,
+        name: 'Referral',
+        aliases: ['Word of mouth'],
+      }),
+    )
+    expect(changed).toEqual({
+      outcome: 'changed',
+      value: { key: 'val:channel/referal', name: 'Referral' },
+      edition: null,
+    })
+    expect(
+      (await waiting('author')).values.map((v) => [v.name, v.aliases, v.mine, v.by.name]),
+    ).toEqual([['Referral', ['Word of mouth'], true, 'author']])
+    const names = await ok<NamesRead>(call('GET', '/inbox/names', 'stranger'))
+    expect(names.values.map((v) => [v.id, v.name])).toEqual([[suggestion!.id, 'Referral']])
+    const [edited] = (
+      await client.query<{ data: { changes: object } }>(
+        `select data from proposal_events where proposal_id=$1 and kind='edited'`,
+        [suggestion!.id],
+      )
+    ).rows
+    expect(edited?.data.changes).toEqual({
+      name: { before: 'Referal', after: 'Referral' },
+      aliases: { before: [], after: ['Word of mouth'] },
+    })
+    await ok<DecideValuesResult>(
+      call('POST', '/vocabulary/values/decide', 'stranger', {
+        accept: [suggestion!.id],
+        leaveOut: [],
+      }),
+    )
+    expect(
+      (await liveValues('dim:channel')).find((v) => v.key === 'val:channel/referal'),
+    ).toMatchObject({ name: 'Referral', aliases: ['Word of mouth'] })
+  })
+
+  it('merges a value into another: its words, its codes and the items that apply to it move', async () => {
+    const webshop = { dimension: 'dim:channel', value: 'val:channel/webshop' }
+    const item = await ok<PublishItemResult>(
+      call('POST', '/items/publish', 'owner', {
+        draft: draft({ metrics: ['metric:orders'], dimensions: [], dimensionValues: [webshop] }),
+      }),
+    )
+    if (!item.published) throw new Error('The owner publishes in their own domain.')
+    // The item is Finance's: an owner of Marketing alone can't move it.
+    expect(await refused(merge('stranger', 'val:channel/webshop', 'val:channel/stores'), 403)).toBe(
+      'A context item in Finance applies to Webshop. Only an owner of Finance or an admin can move it to Shops, so ask one to merge it.',
+    )
+    expect(await refused(merge('author', 'val:channel/webshop', 'val:channel/stores'), 403)).toBe(
+      'Only an owner of Marketing or an admin merges Webshop.',
+    )
+    expect(await refused(merge('admin', 'val:market/norway', 'val:channel/stores'))).toBe(
+      'Norway and Shops are values of different dimensions. Merge a value into one of its own dimension.',
+    )
+
+    const merged = await ok<MergeValuesResult>(
+      merge('admin', 'val:channel/webshop', 'val:channel/stores'),
+    )
+    expect(merged).toMatchObject({ into: { key: 'val:channel/stores', name: 'Shops' }, items: 1 })
+    const live = await liveValues('dim:channel')
+    expect(live.some((v) => v.key === 'val:channel/webshop')).toBe(false)
+    expect(live.find((v) => v.key === 'val:channel/stores')).toEqual({
+      key: 'val:channel/stores',
+      name: 'Shops',
+      aliases: ['High street', 'Webshop', 'Web'],
+      writtenAs: ['store'],
+    })
+    // The item agents get applies to Shops now, in the same edition, as a change the admin accepted.
+    const [served] = (
+      await client.query<{ values: string[]; label: string; reason: string; state: string }>(
+        `select array(select d.value_key from item_version_dimension_values d where d.version_id=s.version_id) as values,
+                e.label,p.reason,p.state::text
+           from item_version_service s join editions e on e.seq=lower(s.editions)
+           join proposals p on p.item_version_id=s.version_id
+          where s.item_id=$1 and s.editions @> (select seq from live_edition)`,
+        [item.itemId],
+      )
+    ).rows
+    expect(served).toEqual({
+      values: ['val:channel/stores'],
+      label: merged.edition,
+      reason: 'Merged Webshop into Shops.',
+      state: 'accepted',
+    })
+    // Its words are Shops's now: a value can't take them again.
+    expect(
+      await refused(
+        call('POST', '/vocabulary/values', 'stranger', {
+          dimension: 'dim:channel',
+          values: [{ name: 'Webshop' }],
+        }),
+      ),
+    ).toBe('“Webshop” already names Shops. A word can name one value only.')
+  })
+
+  it('keeps the key of a merged value as a code when its names do not say it', async () => {
+    await ok<AddValuesResult>(
+      call('POST', '/vocabulary/values', 'stranger', {
+        dimension: 'dim:channel',
+        values: [{ name: 'Paid social', writtenAs: ['psoc'] }],
+      }),
+    )
+    // No item applies to it, so an owner of Marketing merges it.
+    await ok<MergeValuesResult>(merge('stranger', 'val:channel/paid_social', 'val:channel/stores'))
+    expect(
+      (await liveValues('dim:channel')).find((v) => v.key === 'val:channel/stores')?.writtenAs,
+    ).toEqual(['store', 'psoc', 'paid_social'])
   })
 })

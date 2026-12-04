@@ -706,6 +706,26 @@ export const invalidations: {
     queryKeys.waitingValueLists,
     ...inbox,
   ],
+  changeValue: () => [
+    ...definitions,
+    queryKeys.vocabulary,
+    queryKeys.scopeSearches,
+    queryKeys.names,
+    queryKeys.waitingValueLists,
+    ...inbox,
+    // A value's name is how an item's scope reads it.
+    ...items,
+  ],
+  // The items that applied to the merged value apply to the other: new versions of them.
+  mergeValues: () => [
+    ...definitions,
+    queryKeys.vocabulary,
+    queryKeys.scopeSearches,
+    queryKeys.names,
+    queryKeys.waitingValueLists,
+    ...inbox,
+    ...live,
+  ],
   saveTerm: () => definitions,
   addSynonym: () => definitions,
   removeTerm: () => definitions,

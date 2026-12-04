@@ -268,6 +268,23 @@ export function createMockNames(
           decides: who.admin || (areaId !== null && who.owns.includes(areaId)),
         }))
         .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    /** A waiting value, changed where it waits by one who publishes it, once `check` passes it. */
+    changeWaiting(
+      id: string,
+      value: Pick<WaitingValue, 'name' | 'aliases' | 'writtenAs'>,
+      who: Reader,
+      check: (was: WaitingValue) => void,
+    ) {
+      const was = valuesFor(who).find((v) => v.id === id)
+      if (!was)
+        throw new ApiError(
+          'conflict',
+          'This value no longer waits for you. Look at the latest list, then try again.',
+        )
+      check(was)
+      values = values.map((v) => (v.id === id ? { ...v, ...value } : v))
+      return was
+    },
     /** Publishes waiting values and leaves others out on the dimension's page. */
     decideValues: (
       input: { accept: readonly string[]; leaveOut: readonly string[] },
