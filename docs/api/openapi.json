@@ -47806,6 +47806,15 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 200
+                        },
+                        "aliases": {
+                          "type": "array",
+                          "maxItems": 20,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
                         }
                       },
                       "required": [
@@ -48995,6 +49004,15 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 200
+                                      },
+                                      "aliases": {
+                                        "type": "array",
+                                        "maxItems": 20,
+                                        "items": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
                                       }
                                     },
                                     "required": [
