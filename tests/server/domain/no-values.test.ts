@@ -167,6 +167,52 @@ describe('how the data writes a value', () => {
   })
 })
 
+describe('a value key read as a code', () => {
+  const paidSearch: Term = {
+    key: 'val:market/paid_search',
+    kind: 'dimension_value',
+    name: 'Paid search',
+    aliases: [],
+    parentKey: 'dim:market',
+    areaId: null,
+    definitionRefs: [],
+  }
+  const filtered = (passed: string, terms: Term[]) =>
+    extractScope('Why did orders drop?', [...noValues, ...terms], today, {
+      metrics: ['orders'],
+      filters: { market: [passed] },
+      window: august,
+    })
+
+  it('finds the value by its key’s own part, in any case, with no code written', () => {
+    for (const passed of ['paid_search', 'PAID_SEARCH']) {
+      expect(filtered(passed, [paidSearch])).toMatchObject({
+        status: 'resolved',
+        scope: { filters: { 'dim:market': ['val:market/paid_search'] } },
+      })
+    }
+  })
+
+  it('reads neither when another value of the dimension has the same code written', () => {
+    const other: Term = { ...norway, writtenAs: ['paid_search'] }
+    const read = filtered('paid_search', [paidSearch, other])
+    expect(read.status).toBe('need_more_detail')
+  })
+
+  it('is never read in the words of a question', () => {
+    const read = extractScope(
+      'Why did orders drop for paid_search?',
+      [...noValues, paidSearch],
+      today,
+      {
+        metrics: ['orders'],
+        window: august,
+      },
+    )
+    expect(JSON.stringify(read)).not.toContain('val:market/paid_search')
+  })
+})
+
 describe('unkeptSay', () => {
   it('names the dimension and every value it did not read', () => {
     expect(

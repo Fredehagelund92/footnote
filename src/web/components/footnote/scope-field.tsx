@@ -13,9 +13,10 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '@/components/icons'
+import { NameChips, withNames } from '@/components/footnote/name-chips'
 import { lookOf, ScopeChip } from '@/components/footnote/scope-chips'
 import { Button } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -27,7 +28,7 @@ import { href } from '@/lib/router'
 import { cn } from '@/lib/utils'
 import type { ScopeTerm } from '@/model/items'
 import { normalizeName } from '@domain/normalize-name'
-import { valueKeyOf } from '@domain/values'
+import { otherNames, valueKeyOf } from '@domain/values'
 
 // "Applies to" (FR-107, FR-126): the item's metrics, dimensions and values as chips, and one picker
 // that searches the vocabulary on the server. A dimension can hold thousands of values, so nothing
@@ -43,8 +44,9 @@ import { valueKeyOf } from '@domain/values'
 // exactly (Enter when nothing matches, Alt+Enter otherwise). Outside one, words that name nothing
 // exactly end on "Add “x” as a new value…", which asks which dimension, each with a few of its
 // values; words that find nothing at all ask that at once. Either opens a small form in the picker:
-// the name, a word another value has already (with Choose), and who publishes it. The value goes
-// with the item to whoever publishes the item, and is published with it.
+// the name, other names people say for it as chips, a word another value has already (with Choose
+// for the name), and who publishes it. The value goes with the item to whoever publishes the item,
+// and is published with it, other names and all.
 
 /** Rows the service reads at a time inside one dimension. */
 const PAGE = 50
@@ -84,11 +86,26 @@ type Row =
   /** "Add “x” as a new value…": asks which dimension. */
   | { id: string; type: 'new'; words: string }
 
-/** A value the words would add to a dimension, as "Applies to" holds it; null for no key. */
-function addedTerm(dimension: ScopeHit, words: string): ScopeTerm | null {
+/**
+ * A value the words would add to a dimension, with the other names given for it, as "Applies to"
+ * holds it; null for no key.
+ */
+function addedTerm(dimension: ScopeHit, words: string, aliases: string[] = []): ScopeTerm | null {
   const key = valueKeyOf(dimension.key, words)
-  return key ? { key, kind: 'value', name: words, dimension: dimension.name, added: true } : null
+  return key
+    ? {
+        key,
+        kind: 'value',
+        name: words,
+        dimension: dimension.name,
+        added: true,
+        ...(aliases.length ? { aliases } : {}),
+      }
+    : null
 }
+/** Whether a value this item adds goes by the words: its name or another name it was given. */
+const goesBy = (t: ScopeTerm, words: string) =>
+  same(t.name, words) || !!t.aliases?.some((alias) => same(alias, words))
 type Section = { id: string; heading?: string; count?: string; back?: boolean; rows: Row[] }
 
 const termRow = (hit: ScopeHit, label = hit.name): Row => ({
@@ -110,9 +127,9 @@ const termRow = (hit: ScopeHit, label = hit.name): Row => ({
 const optionId = (list: string, row: string) => `${list}-${row.replace(/[^a-zA-Z0-9_-]/g, '-')}`
 
 /**
- * The form a new value is added with, in the picker's place: its name, a word another value of
- * the dimension has already, and who publishes it. The service takes a name for a value added
- * with an item; other names and the code in your data are given on the dimension's page.
+ * The form a new value is added with, in the picker's place: its name, other names people say for
+ * it, a word another value of the dimension has already, and who publishes it. The code in your
+ * data is given on the dimension's page; its key reads as one already (`paid_social`).
  */
 function NewValue({
   dimension,
@@ -134,10 +151,13 @@ function NewValue({
 }) {
   const id = React.useId()
   const [name, setName] = React.useState(words)
+  const [aliases, setAliases] = React.useState<string[]>([])
+  const [alias, setAlias] = React.useState('')
   const [tried, setTried] = React.useState(false)
   const typed = name.trim()
   const debounced = useDebounced(typed)
   const key = valueKeyOf(dimension.key, typed)
+  const ours = added.filter((t) => t.dimension === dimension.name)
   // The words another value has: its name, another name of it, or the same key.
   const check = useQuery({
     ...scopeSearchQuery({ q: debounced, dimension: dimension.key, limit: 5 }),
@@ -147,9 +167,29 @@ function NewValue({
     typed && debounced === typed
       ? check.data?.groups[0]?.values.find((hit) => namedBy(hit, typed, key))
       : undefined
-  const mine = typed
-    ? added.find((t) => t.dimension === dimension.name && (t.key === key || same(t.name, typed)))
-    : undefined
+  const mine = typed ? ours.find((t) => t.key === key || goesBy(t, typed)) : undefined
+  // The other names, with any still being typed, each checked as the name is.
+  const others = otherNames(typed, withNames(aliases, alias))
+  const typing = useDebounced(alias.trim())
+  const checkedOthers = otherNames(typed, withNames(aliases, typing))
+  const otherChecks = useQueries({
+    queries: checkedOthers.map((word) =>
+      scopeSearchQuery({ q: word, dimension: dimension.key, limit: 5 }),
+    ),
+  })
+  const otherProblem = checkedOthers
+    .map((word, i) => {
+      const own = ours.find((t) => goesBy(t, word))
+      if (own) return `“${word}” names ${own.name}, which this item adds already.`
+      const hit = otherChecks[i]?.data?.groups[0]?.values.find((h) =>
+        namedBy(h, word, valueKeyOf(dimension.key, word)),
+      )
+      if (!hit) return null
+      return hit.alias && same(hit.alias, word) && !same(hit.name, word)
+        ? `“${word}” is another name for ${hit.name}.`
+        : `${dimension.name} has ${hit.name} already.`
+    })
+    .find(Boolean)
   const problem = !typed
     ? tried
       ? 'Write the value’s name.'
@@ -168,8 +208,9 @@ function NewValue({
     e.preventDefault()
     e.stopPropagation()
     setTried(true)
-    const term = addedTerm(dimension, typed)
-    if (!problem && term) onAdd(term)
+    // A name still in the box when the form is sent is one of them too.
+    const term = addedTerm(dimension, typed, others)
+    if (!problem && !otherProblem && term) onAdd(term)
   }
   const Who = adds.publishes ? CircleCheckIcon : ClockIcon
 
@@ -229,6 +270,34 @@ function NewValue({
           </p>
         )}
       </Field>
+      <Field>
+        <FieldLabel htmlFor={`${id}-aliases`}>
+          Also called <span className="font-normal text-muted-foreground">optional</span>
+        </FieldLabel>
+        <NameChips
+          id={`${id}-aliases`}
+          names={aliases}
+          text={alias}
+          onNames={setAliases}
+          onText={setAlias}
+          describedBy={`${id}-aliases-help`}
+          placeholder="Other words people say"
+          invalid={!!otherProblem}
+        />
+        {otherProblem ? (
+          <p
+            id={`${id}-aliases-help`}
+            className="flex items-start gap-1.5 text-xs text-destructive [&>svg]:mt-0.5 [&>svg]:size-3 [&>svg]:shrink-0"
+          >
+            <TriangleAlertIcon aria-hidden />
+            <span>{otherProblem}</span>
+          </p>
+        ) : (
+          <FieldDescription id={`${id}-aliases-help`} className="text-xs">
+            Words people say for it. A comma or Enter adds one.
+          </FieldDescription>
+        )}
+      </Field>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground [&>svg]:mt-0.5 [&>svg]:size-3 [&>svg]:shrink-0">
         <Who aria-hidden />
         <span>{whoLine(adds)}</span>
@@ -237,7 +306,7 @@ function NewValue({
         <Button type="button" variant="ghost" onClick={onBack}>
           Cancel
         </Button>
-        <Button type="submit" disabled={!typed || !!problem}>
+        <Button type="submit" disabled={!typed || !!problem || !!otherProblem}>
           Add to {dimension.name}
         </Button>
       </div>
@@ -765,7 +834,15 @@ function ScopePicker({
                   className={cn(rowClass, 'absolute inset-x-0')}
                   style={place}
                 >
-                  {termContent(term, term.name, hit?.alias ? `also ${hit.alias}` : undefined)}
+                  {termContent(
+                    term,
+                    term.name,
+                    hit?.alias
+                      ? `also ${hit.alias}`
+                      : own?.aliases?.length
+                        ? `also ${own.aliases.join(', ')}`
+                        : undefined,
+                  )}
                 </div>
               )
             })}

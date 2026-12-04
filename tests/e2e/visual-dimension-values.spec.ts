@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
-// Screenshot baselines of adding a dimension's value (the dimension values scout, slice 1), at 1440
-// and 390 wide, light and dark: Applies to inside Channel with the row that adds “Paid”, the form
-// it opens with a word Email has already, and the value form on Channel's page with an other name
-// and the code in your data open. Each platform keeps its own baselines (Playwright's default
+// Screenshot baselines of adding a dimension's value (the dimension values scout, slices 1 and 2),
+// at 1440 and 390 wide, light and dark: Applies to inside Channel with the row that adds “Paid”,
+// the form it opens with a word Email has already, the same form with other names, one of them a
+// word Email has, and the value form on Channel's page with an other name and the code in your
+// data open, and with the code left empty, which says the snake_case one is read already. Each platform keeps its own baselines (Playwright's default
 // path ends in the platform's name); where a platform has none yet the check says so and skips,
 // and `npx playwright test tests/e2e/visual-dimension-values.spec.ts --update-snapshots` writes
 // them, for review by eye in a pull request.
@@ -47,6 +48,25 @@ const shots: Record<string, (page: Page, theme: string, wide: boolean) => Promis
     await picker.getByRole('textbox', { name: 'Name' }).fill('Email')
     await expect(picker.getByText('Channel has Email already.')).toBeVisible()
     return picker
+  },
+  'picker-also-called': async (page, theme, wide) => {
+    const picker = await paidInChannel(page, theme, wide)
+    await page.getByRole('option', { name: 'Add “Paid” to Channel' }).click()
+    await picker.getByRole('textbox', { name: 'Name' }).fill('Paid social')
+    const also = picker.getByRole('textbox', { name: 'Also called optional' })
+    await also.fill('Social ads,')
+    await also.fill('email')
+    await expect(picker.getByText('Channel has Email already.')).toBeVisible()
+    return picker
+  },
+  'value-form-key-code': async (page, theme) => {
+    await page.goto(`/definitions/Channel?theme=${theme}`)
+    const values = page.getByRole('region', { name: /^Values/ })
+    await values.getByRole('button', { name: 'Add a value' }).click()
+    await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Paid social')
+    await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
+    await expect(values.getByText(/finds Paid social already/)).toBeVisible()
+    return values.locator('form')
   },
   'value-form': async (page, theme) => {
     await page.goto(`/definitions/Channel?theme=${theme}`)

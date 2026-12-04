@@ -797,7 +797,7 @@ test('values people write, on an install that has none', async ({ browser }) => 
         { url: 'https://finance.example/spring', quote: 'Online doubled.', date: '2026-04-02' },
       ],
     },
-    newValues: [{ key: online, name: 'Online' }],
+    newValues: [{ key: online, name: 'Online', aliases: ['Web shop'] }],
   })
   expect(sent.published).toBe(false)
   await maria.close()
@@ -814,11 +814,15 @@ test('values people write, on an install that has none', async ({ browser }) => 
     0,
   )
   await expect(
-    page.getByText('New value: Online (Channel). Publishing it publishes the value too.'),
+    page.getByText(
+      'New value: Online (Channel, also Web shop). Publishing it publishes the value too.',
+    ),
   ).toBeVisible()
   await shot('22-new-value-quick-view')
   await button(page, 'Review').click()
-  await expect(page.getByText('New value: Online (Channel).', { exact: false })).toBeVisible()
+  await expect(
+    page.getByText('New value: Online (Channel, also Web shop).', { exact: false }),
+  ).toBeVisible()
   await shot('23-new-value-review')
   await page.locator('#decision').getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(
@@ -835,7 +839,7 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await expect(page.getByText('2 values are published')).toBeVisible()
   await moveTo(page, '/definitions/Channel')
   await expect(values.getByRole('listitem')).toHaveCount(5)
-  await expect(values).toContainText('Online')
+  await expect(values).toContainText('Onlinealso Web shop')
   await expect(values).toContainText('Retailalso Shops')
   await shot('25-values-all')
 })

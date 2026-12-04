@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { pastedValues, takesValues, valueKeyOf, valuePart } from '../../../src/domain/values.ts'
+import {
+  newValuesSchema,
+  otherNames,
+  pastedValues,
+  takesValues,
+  valueKeyOf,
+  valuePart,
+} from '../../../src/domain/values.ts'
 
 describe('valueKeyOf', () => {
   it('makes a key from the name, as every key', () => {
@@ -39,5 +46,33 @@ describe('takesValues', () => {
     expect(takesValues(['time'])).toBe(false)
     expect(takesValues(['string', 'number'])).toBe(false)
     expect(takesValues(['boolean'])).toBe(false)
+  })
+})
+
+describe('otherNames', () => {
+  it('keeps each other name once whatever its case, never the name itself', () => {
+    expect(
+      otherNames('Affiliate', [' Partners ', 'partners', 'AFFILIATE', '', 'Affiliates']),
+    ).toEqual(['Partners', 'Affiliates'])
+  })
+})
+
+describe('newValuesSchema', () => {
+  it('takes a value added in Applies to with other names, or with none', () => {
+    const added = [
+      { key: 'val:channel/affiliate', name: 'Affiliate', aliases: ['Partners'] },
+      { key: 'val:market/norway', name: 'Norway' },
+    ]
+    expect(newValuesSchema.parse(added)).toEqual(added)
+    expect(
+      newValuesSchema.safeParse([
+        { key: 'val:channel/affiliate', name: 'Affiliate', aliases: Array(21).fill('x') },
+      ]).success,
+    ).toBe(false)
+    expect(
+      newValuesSchema.safeParse([
+        { key: 'val:channel/affiliate', name: 'Affiliate', aliases: [' '] },
+      ]).success,
+    ).toBe(false)
   })
 })

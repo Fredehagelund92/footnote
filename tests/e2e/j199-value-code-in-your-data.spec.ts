@@ -6,7 +6,8 @@ import { expect, go, test } from './go.ts'
 // figures, the dimension values scout): other names are chips, as the dimension's own are, made
 // with a comma or Enter. The code your data stores for the value waits under a fold, Your data
 // stores a code for it, since most values need none; open, a line in the value's own words says
-// what it does: an agent's filter finds the value by it, words in a question never do.
+// what it does: an agent's filter finds the value by it, words in a question never do. A name of
+// more than one word is read as its snake_case code with none written (slice 2), and it says so.
 
 /** axe on the page as it stands, as the suite checks every place (accessibility.md). */
 async function violations(page: Page) {
@@ -71,16 +72,29 @@ test('other names are chips, and the code in your data is folded with a line on 
   )
 })
 
-test('a name made of more than one word is its own example of a code', async ({ page }) => {
+test('a name made of more than one word is read as its code already, in snake_case', async ({
+  page,
+}) => {
   await go(page, '/definitions/Channel')
   const values = page.getByRole('region', { name: /^Values/ })
   await values.getByRole('button', { name: 'Add a value' }).click()
-  await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Paid social')
+  const name = values.getByRole('textbox', { name: 'Name', exact: true })
+  await name.fill('Paid social')
   await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
-  await expect(
-    values.getByRole('textbox', { name: 'Code in your data' }),
-  ).toHaveAccessibleDescription(
-    'Fill it in only when your data stores something other than the name, such as paid_social for Paid social. Leave it empty when your data says “Paid social”.',
+  const code = values.getByRole('textbox', { name: 'Code in your data' })
+  await expect(code).toHaveAccessibleDescription(
+    'An agent that filters Channel by paid_social finds Paid social already, with no code written. Fill this in only when your data stores something else, such as NO for Norway.',
+  )
+  // A code written beside it is read too.
+  await code.fill('PS')
+  await expect(code).toHaveAccessibleDescription(
+    'An agent that filters Channel by PS or paid_social finds Paid social. Words in a question never use it, so “PS” in a sentence stays a plain word.',
+  )
+  // A one-word name is its own code, whatever its case: nothing to say about it.
+  await code.fill('')
+  await name.fill('Referral')
+  await expect(code).toHaveAccessibleDescription(
+    'Fill it in only when your data stores something other than the name, such as NO for Norway. Leave it empty when your data says “Referral”.',
   )
 })
 

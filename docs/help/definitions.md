@@ -55,11 +55,11 @@ Choose **Add a value** to add one. Its other names are words people say for it, 
 
 ### Code in your data
 
-Some data keeps a code for a value instead of its name, such as NO for Norway or paid_social for Paid social. Open Your data stores a code for it, under the other names, and write the code in Code in your data.
+Some data keeps a code for a value instead of its name, such as NO for Norway. Open Your data stores a code for it, under the other names, and write the code in Code in your data.
 
 An agent that sends the code as a filter, such as Market: NO, finds the value. The words of a question never do, so NO in a sentence stays a plain word. The line under the field says this with your value's own words.
 
-Most values need no code. Leave it empty when your data has the value's name, whatever its case.
+Most values need no code. Leave it empty when your data has the value's name, whatever its case. Leave it empty too when your data writes the name in small letters joined by underscores, such as paid_social for Paid social: an agent's filter finds the value by that already.
 
 > **Who publishes a value.** An owner of the dimension's domain, or an admin, publishes values at once. Anyone else's wait for one on the Names card in the Inbox, which publishes them or leaves them out.
 

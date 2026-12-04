@@ -19,11 +19,12 @@ export const termLabel = (t: ScopeTerm) => (t.kind === 'dimension' ? anyValue(t.
 
 /**
  * A term in full words, its dimension named: "Channel: Email". For hints and screen readers. A
- * value the writer added says so: "Market: Norway (new value)".
+ * value the writer added says so, with the other names they gave it: "Market: Norway (new value,
+ * also Norge)".
  */
 export const termWords = (t: ScopeTerm) =>
   t.kind === 'value' && t.dimension
-    ? `${t.dimension}: ${t.name}${t.added ? ' (new value)' : ''}`
+    ? `${t.dimension}: ${t.name}${t.added ? ` (new value${t.aliases?.length ? `, also ${t.aliases.join(', ')}` : ''})` : ''}`
     : termLabel(t)
 
 /** The id of a value's dimension by its key: `val:market/norway` is `market`. */
