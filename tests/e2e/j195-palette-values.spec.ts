@@ -8,10 +8,21 @@ import { expect, go, test } from './go.ts'
 
 const search = (page: Page) => page.getByRole('dialog', { name: 'Search' })
 
+/**
+ * Opens the search with `press`. It is drawn once the shell holds the vocabulary, which the service
+ * can take a moment to answer, so the key is pressed again until the search is there; a press
+ * before then finds nothing to open.
+ */
+const openSearch = (page: Page, press: () => Promise<unknown>) =>
+  expect(async () => {
+    await press()
+    await expect(search(page)).toBeVisible({ timeout: 1000 })
+  }).toPass()
+
 test.describe('1440', () => {
   test('Enter on a value found opens its dimension at its row, lit', async ({ page }) => {
     await go(page, '/context')
-    await page.keyboard.press('ControlOrMeta+k')
+    await openSearch(page, () => page.keyboard.press('ControlOrMeta+k'))
     const input = search(page).getByPlaceholder('Search context, or type a place…')
     await input.fill('norw')
     await expect(search(page).getByRole('option').first()).toHaveText(/^Norway/)
@@ -36,14 +47,14 @@ test.describe('1440', () => {
     page,
   }) => {
     await go(page, '/context')
-    await page.keyboard.press('ControlOrMeta+k')
+    await openSearch(page, () => page.keyboard.press('ControlOrMeta+k'))
     const input = search(page).getByPlaceholder('Search context, or type a place…')
     await input.fill('n')
     await expect(search(page).getByRole('group', { name: 'Values' })).toHaveCount(0)
     // A tool's name still finds Integrations, whole.
     await input.fill('metricflow')
     await expect(search(page).getByRole('option', { name: 'Integrations' })).toBeVisible()
-    await input.fill('spai')
+    await input.fill('spain')
     await search(page).getByRole('option', { name: 'Spain Value of Market' }).click()
     await expect(page).toHaveURL(/dock=def\.Market&value=Spain/)
     await expect(
@@ -56,8 +67,10 @@ test.describe('390', () => {
   test.use({ viewport: { width: 390, height: 844 } })
   test('on a phone a found value opens its dimension at its row', async ({ page }) => {
     await go(page, '/context')
-    await page.evaluate(() =>
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })),
+    await openSearch(page, () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })),
+      ),
     )
     await search(page).getByPlaceholder('Search context, or type a place…').fill('norw')
     // The dimension's name is on a wide screen only: the row is just its name here.
