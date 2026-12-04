@@ -713,6 +713,46 @@ export function createMockApi() {
   /** The install's label, as FOOTNOTE_PROFILE_LABEL sets it: the address's ?label=, none without. */
   const profileLabel = () => scenario.address().query.label?.trim() || null
 
+  // The items that apply to a value apply to what it is now, each once.
+  const moveItems = (
+    dimension: string,
+    from: { key: string; name: string },
+    to: { key: string; name: string },
+  ) => {
+    const moved = factsOf(state)
+      .map((f) => withValues(withScope(f)))
+      .filter((f) =>
+        (f.values ?? []).some((v) => v.dimension === dimension && v.name === from.name),
+      )
+    for (const f of moved) {
+      const where = [...new Set(f.where.map((word) => (word === from.name ? to.name : word)))]
+      const scope = f.scope?.some((t) => t.key === from.key)
+        ? [
+            ...new Map(
+              f.scope.map((t) => {
+                const next =
+                  t.key === from.key
+                    ? { key: to.key, kind: 'value' as const, name: to.name, dimension }
+                    : t
+                return [next.key ?? next.name, next] as const
+              }),
+            ).values(),
+          ]
+        : f.scope
+      const values = [
+        ...new Map(
+          (f.values ?? []).map((v) => {
+            const next =
+              v.dimension === dimension && v.name === from.name ? { ...v, name: to.name } : v
+            return [`${next.dimension}/${next.name}`, next] as const
+          }),
+        ).values(),
+      ]
+      dispatch({ type: 'editFact', id: f.id, patch: { where, scope, values } })
+    }
+    return moved
+  }
+
   const api: FootnoteApi = {
     // Session and workspace
     getSession: () =>
@@ -1789,6 +1829,7 @@ export function createMockApi() {
             `Only an admin changes ${value.name}, since it has no domain.`,
           )
         refuse(value.parentKey ?? '', value.dimension, value.key)
+        if (value.name !== name) moveItems(value.dimension, value, { key: value.key, name })
         changeValue(value.key, written)
         return {
           outcome: 'published' as const,
@@ -1830,39 +1871,7 @@ export function createMockApi() {
             'invalid',
             `${into.name} would have too many other names or codes. Take some out first.`,
           )
-        const dimension = gone.dimension
-        // The items that apply to it apply to the other, each once.
-        const moved = factsOf(state)
-          .map((f) => withValues(withScope(f)))
-          .filter((f) =>
-            (f.values ?? []).some((v) => v.dimension === dimension && v.name === gone.name),
-          )
-        for (const f of moved) {
-          const where = [...new Set(f.where.map((word) => (word === gone.name ? into.name : word)))]
-          const scope = f.scope?.some((t) => t.key === gone.key)
-            ? [
-                ...new Map(
-                  f.scope.map((t) => {
-                    const next =
-                      t.key === gone.key
-                        ? { key: into.key, kind: 'value' as const, name: into.name, dimension }
-                        : t
-                    return [next.key ?? next.name, next] as const
-                  }),
-                ).values(),
-              ]
-            : f.scope
-          const values = [
-            ...new Map(
-              (f.values ?? []).map((v) => {
-                const next =
-                  v.dimension === dimension && v.name === gone.name ? { ...v, name: into.name } : v
-                return [`${next.dimension}/${next.name}`, next] as const
-              }),
-            ).values(),
-          ]
-          dispatch({ type: 'editFact', id: f.id, patch: { where, scope, values } })
-        }
+        const moved = moveItems(gone.dimension, gone, into)
         changeValue(into.key, { name: into.name, aliases, writtenAs })
         dropValue(gone.key)
         return {
