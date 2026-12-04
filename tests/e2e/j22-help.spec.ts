@@ -41,6 +41,7 @@ test('? opens the keys from anywhere, and once in the review', async ({ page }) 
     'Search, or go anywhere',
   )
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0)
   await go(page, '/inbox/sug-ines-link/review')
   await expect(
     page
