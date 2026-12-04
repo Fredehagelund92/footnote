@@ -145,8 +145,10 @@ export function pastedLines(
     if (!filled(cells)) continue
     const tabbed = cells.length > 1
     const code = codeFirst && tabbed ? cells[0]! : ''
-    // A line by hand is one cell: its name first, then the other names after commas.
-    const [head = '', ...more] = tabbed ? cells.slice(codeFirst ? 1 : 0) : cells[0]!.split(',')
+    // The name is the cell after the code; its commas, and the cells after it, are other names.
+    const [nameCell = '', ...others] = tabbed ? cells.slice(codeFirst ? 1 : 0) : [cells[0]!]
+    const [head = '', ...inName] = nameCell.split(',')
+    const more = [...inName, ...others]
     const name = head.trim()
     const aliases = aliasesOf(name, more)
     if (!name && !code && !aliases.length) continue

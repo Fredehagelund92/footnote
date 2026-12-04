@@ -91,6 +91,17 @@ describe('pastedLines', () => {
     })
   })
 
+  it('splits commas in the name cell of a tabbed line', () => {
+    const read = pastedLines('dim:channel', 'NO\tNorway, Norge\nSE\tSweden')
+    expect(read.lines[0]).toMatchObject({ name: 'Norway', aliases: ['Norge'], writtenAs: ['NO'] })
+    const trailing = pastedLines('dim:channel', 'Display, Banners\t')
+    expect(trailing.lines[0]).toMatchObject({
+      name: 'Display',
+      aliases: ['Banners'],
+      writtenAs: [],
+    })
+  })
+
   it('keeps a nameless line that has other names, to be named', () => {
     const coded = pastedLines('dim:channel', 'NO\tNorway\tNorge\nSE\t\tSverige')
     expect(coded.codeFirst).toBe(true)
