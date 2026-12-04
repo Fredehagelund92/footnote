@@ -144,3 +144,27 @@ for (const { name, width, height } of [
     })
   }
 }
+
+test('a line being fixed stays with the fixes when its name is cleared, and takes a new name', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Channel')
+  const values = page.getByRole('region', { name: /^Values/ })
+  await values.getByRole('button', { name: 'Paste a list' }).click()
+  await values
+    .getByRole('textbox', { name: 'Values to add, one per line' })
+    .fill('Referral\nReferral')
+
+  const fixes = values.getByRole('group', { name: '1 line needs a change before it goes in' })
+  const name = fixes.getByRole('textbox', { name: 'Name on line 2' })
+  await name.fill('')
+  await expect(name).toBeVisible()
+  await expect(name).toHaveValue('')
+  await expect(fixes).toContainText('Write its name, or skip it.')
+
+  await name.fill('Partner')
+  await expect(name).toHaveValue('Partner')
+  await expect(values.getByRole('group', { name: 'Lines you changed' })).toContainText(
+    'Ready to go in.',
+  )
+})

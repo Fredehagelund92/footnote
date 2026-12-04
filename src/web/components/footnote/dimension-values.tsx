@@ -703,8 +703,24 @@ function PasteList({
   const lines = pastedRows(d.name, read.lines, held)
   const fresh = lines.filter((l) => l.status === 'new')
   const there = lines.filter((l) => l.status === 'there')
-  const fixes = lines.filter((l) => l.status === 'fix' || fixing.has(l.at))
-  const toFix = lines.filter((l) => l.status === 'fix').length
+  const textLines = text.split(/\r?\n/)
+  // A line being fixed whose name was cleared reads as no value, but stays here to be written again.
+  const cleared = [...fixing]
+    .filter((at) => at < textLines.length && !textLines[at]!.trim())
+    .map((at): PastedRow => ({
+      at,
+      text: '',
+      name: '',
+      aliases: [],
+      writtenAs: [],
+      key: null,
+      status: 'fix',
+      why: 'Write its name, or skip it.',
+    }))
+  const fixes = [...lines.filter((l) => l.status === 'fix' || fixing.has(l.at)), ...cleared].sort(
+    (a, b) => a.at - b.at,
+  )
+  const toFix = fixes.filter((l) => l.status === 'fix').length
   const going = fresh.filter((l) => !fixing.has(l.at))
   const again = new Set(
     there.map((l) => normalizeName(l.status === 'there' ? (l.other ?? l.name) : l.name)),
@@ -722,7 +738,6 @@ function PasteList({
     })),
   ].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 
-  const textLines = text.split(/\r?\n/)
   const setLine = (at: number, line: string | null) => {
     const next = [...textLines]
     if (line === null) next.splice(at, 1)
