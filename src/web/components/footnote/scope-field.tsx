@@ -440,7 +440,8 @@ function ScopePicker({
     !!typed &&
     (fresh.some((t) => t.key === typedKey || same(t.name, typed)) ||
       (pageOf(0)?.values ?? []).some((hit) => namedBy(hit, typed, typedKey)))
-  const newWords = typed && !named && valueKeyOf('dim:x', typed) ? typed : ''
+  // Said once the answer for these very letters is in: a value is not new while it is still being read.
+  const newWords = typed && !loading && !named && valueKeyOf('dim:x', typed) ? typed : ''
 
   React.useLayoutEffect(() => {
     const list = listRef.current
