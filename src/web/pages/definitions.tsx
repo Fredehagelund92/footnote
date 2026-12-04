@@ -505,11 +505,21 @@ export function DefinitionsPage() {
   const measurable = rows.filter((d) => d.type !== 'dimension' && !d.sameAs && pass(d, 'cue'))
   const uncovered = measurable.filter((d) => about(d) === 0)
   // A live count (lib/notices.ts): closed, it stays away until another definition has no context.
-  const noContext = useCountNotice(
-    me.name,
-    'definitions-no-context',
-    uncovered.map((d) => d.name),
+  // It follows every such definition, not the ones this view, filter or search shows.
+  const noContextAnywhere = React.useMemo(
+    () =>
+      all
+        .filter(
+          (d) =>
+            d.type !== 'dimension' &&
+            !d.sameAs &&
+            !glossary.foldsInto(d) &&
+            index.contextAbout(d).length === 0,
+        )
+        .map((d) => d.name),
+    [all, glossary, index],
   )
+  const noContext = useCountNotice(me.name, 'definitions-no-context', noContextAnywhere)
   const filters = domain.length + cues.length + Number(synonymRows)
   // Each view's count, in one pass over the rows.
   const byView: Record<View, number> = { all: 0, metric: 0, family: 0, dimension: 0, term: 0 }
