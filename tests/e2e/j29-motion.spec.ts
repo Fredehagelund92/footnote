@@ -637,8 +637,8 @@ test.describe('with reduced motion', () => {
       ),
     ).toBe('90ms')
     await page
-      .getByRole('button', { name: /Jon Abara/ })
-      .last()
+      .getByRole('region', { name: 'Context' })
+      .getByRole('button', { name: 'Jon Abara', exact: true })
       .click()
     // A click on an owner's name opens their sheet, an overlay that is there at once too.
     const sheet = page.getByRole('dialog', { name: 'Jon Abara' })

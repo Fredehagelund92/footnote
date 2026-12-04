@@ -131,7 +131,8 @@ export function ViewAs() {
         ) : (
           <PersonAvatar name={name} size={16} />
         )}
-        <span data-narrow="as">View as</span>
+        <span data-narrow="as">View as</span>{' '}
+        {/* The space keeps the words seen as “View as Jon Abara”, which its label says too. */}
         <span data-narrow="name" className="max-w-32 truncate font-normal text-muted-foreground">
           {name}
         </span>

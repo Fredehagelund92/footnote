@@ -3,8 +3,8 @@ title: Write context
 line: How to add a context item, what to put in it, drafts, and waiting for review.
 group: Context
 order: 2
-minutes: 4
-reviewed: 2026-11-30
+minutes: 5
+reviewed: 2026-12-04
 open:
   label: Write context
   href: /context/new
@@ -44,9 +44,16 @@ When Ask finds nothing written about a question, an owner of its domain, or an a
 
 In a domain you own, it is published at once. In another domain it goes to that domain's owners as a suggestion: [Review a suggestion](review-a-suggestion.md) is what they do with it. Applies to names only what [Definitions](definitions.md) lists.
 
-A value that isn't there yet, such as a new market or channel, can be added where you write. Open a dimension in Applies to, such as Market, type the value, and choose the row that adds it, such as Add “Norway” to Market. Words that find nothing at all offer to add them to each dimension instead.
+### Add a new value
 
-The new value goes to the owner with your item, and publishing the item publishes the value too.
+A value that isn't there yet, such as a new market or channel, can be added where you write.
+
+- Inside a dimension in Applies to, such as Channel, the row under its values is New value in Channel. While what you type names none of its values, it reads Add “Paid social” to Channel. Enter chooses it when nothing matches, and ⌥↵ (Alt+Enter) chooses it from any row.
+- Outside a dimension, words that name nothing exactly end the list on Add “Paid social” as a new value…, which asks which dimension. Each dimension shows a few of its values, so the right one is plain to see. Words that find nothing at all ask at once.
+
+A small form takes the value's name. When another value of the dimension has the word already, the form says which, with Choose to pick that value instead.
+
+The form also says who publishes the value. It goes with your item, so whoever publishes the item publishes the value with it: you, in a domain you own, or else the owner the item goes to, by name. Add other names and the code in your data on the dimension's page: see [Definitions](definitions.md#code-in-your-data).
 
 ## Save as draft
 

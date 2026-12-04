@@ -705,11 +705,12 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await values.getByRole('button', { name: 'Add a value' }).click()
   await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Partner')
   await values.getByRole('textbox', { name: 'Other names' }).fill('Partners')
-  await values.getByRole('textbox', { name: 'How the data writes it' }).fill('PTR')
+  await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
+  await values.getByRole('textbox', { name: 'Code in your data' }).fill('PTR')
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Partner is published')).toBeVisible()
   await expect(values.getByRole('listitem')).toHaveText([
-    'Partneralso Partners · the data writes PTR',
+    'Partneralso Partners · code in your data PTR',
   ])
   await shot('20-values-added')
 
@@ -728,10 +729,11 @@ test('values people write, on an install that has none', async ({ browser }) => 
     .first()
     .click()
   await search.fill('Direct')
-  await expect(list.getByText('Nothing called “Direct”. Add it as a value of')).toBeVisible()
+  await expect(list.getByText('Nothing is called “Direct”. Add it as a new value of')).toBeVisible()
   expect(await demoWords(page), 'the picker adding a value').toEqual([])
   await shot('21-picker-add')
-  await list.getByRole('option', { name: 'Add Direct as a value of Channel' }).click()
+  await list.getByRole('option', { name: 'Add “Direct” to Channel' }).click()
+  await page.getByRole('button', { name: 'Add to Channel' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByTitle('Channel: Direct (new value)')).toBeVisible()
   await page.getByRole('button', { name: /^When/ }).click()

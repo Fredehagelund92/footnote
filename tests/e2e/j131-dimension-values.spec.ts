@@ -33,8 +33,11 @@ test('people add values on a dimension’s page and where they write, and an adm
   await search.fill('Jogging')
   await expect(list.getByRole('option', { name: /^Running/ })).toBeVisible()
   await search.fill('Trail shoes')
-  await expect(list.getByText('Nothing called “Trail shoes”. Add it as a value of')).toBeVisible()
-  await list.getByRole('option', { name: 'Add Trail shoes as a value of Product' }).click()
+  await expect(
+    list.getByText('Nothing is called “Trail shoes”. Add it as a new value of'),
+  ).toBeVisible()
+  await list.getByRole('option', { name: 'Add “Trail shoes” to Product' }).click()
+  await page.getByRole('button', { name: 'Add to Product' }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByTitle('Product: Trail shoes (new value)')).toBeVisible()
   // Left unsaved, the value goes nowhere: it rides only with an item that is sent.
@@ -74,7 +77,8 @@ test('the Values part fits a phone, with its form open', async ({ page }) => {
   await expect(values.getByRole('listitem')).toHaveCount(12)
   await expect(values.getByRole('button', { name: 'Show all 2,400' })).toBeVisible()
   await values.getByRole('button', { name: 'Add a value' }).click()
-  await expect(values.getByRole('textbox', { name: 'How the data writes it' })).toBeVisible()
+  await values.getByRole('button', { name: 'Your data stores a code for it' }).click()
+  await expect(values.getByRole('textbox', { name: 'Code in your data' })).toBeVisible()
   const [scroll, client] = await page.evaluate(() => [
     document.documentElement.scrollWidth,
     document.documentElement.clientWidth,

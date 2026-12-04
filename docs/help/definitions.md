@@ -3,7 +3,7 @@ title: Definitions
 line: Metrics, dimensions and terms, a definition's page, the values of a dimension, and what a metric is built from.
 group: Definitions
 order: 1
-minutes: 5
+minutes: 6
 reviewed: 2026-12-04
 open:
   label: Open Definitions
@@ -51,7 +51,15 @@ A dimension's page lists its values, such as the markets of Market. These are th
 
 A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. Point at a value here to see how many context items apply to it.
 
-Choose **Add a value** to add one, with other names people say for it and how the data writes it, such as NO for Norway. An agent that sends that as a filter, such as Market: NO, finds the value. The words of a question never do. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
+Choose **Add a value** to add one. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
+
+### Code in your data
+
+Some data keeps a code for a value instead of its name, such as NO for Norway or paid_social for Paid social. Open Your data stores a code for it, under the other names, and write the code in Code in your data.
+
+An agent that sends the code as a filter, such as Market: NO, finds the value. The words of a question never do, so NO in a sentence stays a plain word. The line under the field says this with your value's own words.
+
+Most values need no code. Leave it empty when your data has the value's name, whatever its case.
 
 > **Who publishes a value.** An owner of the dimension's domain, or an admin, publishes values at once. Anyone else's wait for one on the Names card in the Inbox, which publishes them or leaves them out.
 

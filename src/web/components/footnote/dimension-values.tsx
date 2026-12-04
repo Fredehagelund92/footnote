@@ -1,13 +1,17 @@
 import * as React from 'react'
-import { pastedValues } from '@domain/values'
+import { normalizeName } from '@domain/normalize-name'
+import { pastedValues, valuePart } from '@domain/values'
 import { toApiError } from '@/api/errors'
 import { useWrite } from '@/api/queries'
-import { PlusIcon } from '@/components/icons'
+import { EqualIcon, PlusIcon } from '@/components/icons'
+import { FoldTrigger } from '@/components/footnote/fold'
+import { TagChip } from '@/components/footnote/tag-chip'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import type { Definition, DefinitionValue } from '@/lib/definitions'
+import { parseTags, type Definition, type DefinitionValue } from '@/lib/definitions'
 import { toast } from '@/lib/toast'
 import { useDomains, useMe } from '@/lib/workspace'
 import { NameCard } from '@/components/footnote/name-card'
@@ -22,12 +26,17 @@ import { cn } from '@/lib/utils'
 // card. Footnote reads no value from the data: these are the values context is written about. A
 // value has no page of its own yet: a click on one anywhere else opens its dimension here, at its
 // row, lit.
+// A value's other names are chips, as the dimension's own are. The code in your data (`NO` for
+// Norway) waits under a fold: most values never need one, and the line under it says, in the
+// value's own words, what it does: an agent's filter finds the value by it, a question never does.
 
 /** How many values show before Show all: a dimension can have thousands. */
 const FIRST_VALUES = 12
 
 const n = (x: number) => x.toLocaleString('en-GB')
 const count = (x: number) => `${n(x)} ${x === 1 ? 'value' : 'values'}`
+/** The names so far with the words typed after them, each once whatever its case. */
+const withNames = (names: string[], typed: string) => parseTags([...names, typed].join(','))
 /** Words after commas, each once: "Norge, NO" is two. */
 const words = (text: string) => [
   ...new Set(
@@ -49,7 +58,7 @@ function ValueLine({ value, of, lit }: { value: DefinitionValue; of: string; lit
   }, [lit])
   const said = [
     value.aliases.length > 0 && `also ${value.aliases.join(', ')}`,
-    value.writtenAs.length > 0 && `the data writes ${value.writtenAs.join(', ')}`,
+    value.writtenAs.length > 0 && `code in your data ${value.writtenAs.join(', ')}`,
   ].filter(Boolean)
   const tone = chipTone('dimension')
   return (
@@ -87,7 +96,8 @@ export default function DimensionValues({ d }: { d: Definition }) {
   const [all, setAll] = React.useState(false)
   const [adding, setAdding] = React.useState<'one' | 'list' | null>(null)
   const [name, setName] = React.useState('')
-  const [aliases, setAliases] = React.useState('')
+  const [aliases, setAliases] = React.useState<string[]>([])
+  const [alias, setAlias] = React.useState('')
   const [writtenAs, setWrittenAs] = React.useState('')
   const [list, setList] = React.useState('')
   const [problem, setProblem] = React.useState<string | null>(null)
@@ -104,7 +114,8 @@ export default function DimensionValues({ d }: { d: Definition }) {
   const close = () => {
     setAdding(null)
     setName('')
-    setAliases('')
+    setAliases([])
+    setAlias('')
     setWrittenAs('')
     setList('')
     setProblem(null)
@@ -131,7 +142,10 @@ export default function DimensionValues({ d }: { d: Definition }) {
   const submitOne = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return setProblem('Write the value’s name.')
-    void send([{ name: name.trim(), aliases: words(aliases), writtenAs: words(writtenAs) }])
+    // A name still in the box when the form is sent is one of them too.
+    void send([
+      { name: name.trim(), aliases: withNames(aliases, alias), writtenAs: words(writtenAs) },
+    ])
   }
   const submitList = (e: React.FormEvent) => {
     e.preventDefault()
@@ -198,27 +212,25 @@ export default function DimensionValues({ d }: { d: Definition }) {
           </Field>
           <Field>
             <FieldLabel htmlFor={`${id}-aliases`}>Other names</FieldLabel>
-            <Input
+            <NameChips
               id={`${id}-aliases`}
-              autoComplete="off"
-              value={aliases}
-              onChange={(e) => setAliases(e.target.value)}
+              names={aliases}
+              text={alias}
+              onNames={setAliases}
+              onText={setAlias}
+              describedBy={`${id}-aliases-help`}
             />
-            <FieldDescription>Words people say for it, after commas.</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={`${id}-written`}>How the data writes it</FieldLabel>
-            <Input
-              id={`${id}-written`}
-              autoComplete="off"
-              value={writtenAs}
-              onChange={(e) => setWrittenAs(e.target.value)}
-            />
-            <FieldDescription>
-              The value as it is in the data, such as a code, so an agent that passes it is
-              understood.
+            <FieldDescription id={`${id}-aliases-help`}>
+              Words people say for it. A comma or Enter adds one.
             </FieldDescription>
           </Field>
+          <CodeInYourData
+            id={`${id}-written`}
+            dimension={d.name}
+            name={name.trim()}
+            code={writtenAs}
+            onCode={setWrittenAs}
+          />
           {problem && <FieldError>{problem}</FieldError>}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
@@ -265,5 +277,165 @@ export default function DimensionValues({ d }: { d: Definition }) {
         </form>
       )}
     </section>
+  )
+}
+
+/**
+ * A value's other names as chips, as the dimension's own are: a comma or Enter makes the words
+ * typed a chip, Backspace in the empty box takes the last one back into it, x removes one.
+ */
+function NameChips({
+  id,
+  names,
+  text,
+  onNames,
+  onText,
+  describedBy,
+}: {
+  id: string
+  names: string[]
+  text: string
+  onNames: (names: string[]) => void
+  onText: (text: string) => void
+  describedBy: string
+}) {
+  const input = React.useRef<HTMLInputElement>(null)
+  const add = (typed: string) => {
+    onNames(withNames(names, typed))
+    onText('')
+  }
+  return (
+    // A press beside the chips puts the caret in the box, as in any text field.
+    <div
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        e.preventDefault()
+        input.current?.focus()
+      }}
+      className="flex min-h-8 w-full flex-wrap items-center gap-1 rounded-md border border-input px-1 py-0.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/10"
+    >
+      {names.map((word) => (
+        <TagChip
+          key={word}
+          tone="term"
+          icon={<EqualIcon aria-hidden />}
+          onRemove={() => {
+            onNames(names.filter((x) => x !== word))
+            input.current?.focus()
+          }}
+          removeLabel={`Remove the other name ${word}`}
+          className="max-w-48"
+        >
+          {word}
+        </TagChip>
+      ))}
+      <input
+        ref={input}
+        id={id}
+        autoComplete="off"
+        value={text}
+        aria-describedby={describedBy}
+        placeholder={names.length ? undefined : 'Such as Norge for Norway'}
+        onChange={(e) => {
+          const v = e.target.value
+          // A comma typed or pasted: every finished word becomes a chip, the rest stays. A space
+          // before a name, as after a comma, is no part of it.
+          if (!v.includes(',')) return onText(v.trimStart())
+          const parts = v.split(',')
+          onNames(withNames(names, parts.slice(0, -1).join(',')))
+          onText(parts[parts.length - 1]!.trimStart())
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && text.trim()) {
+            e.preventDefault()
+            add(text)
+          } else if (e.key === 'Backspace' && !text && names.length) {
+            e.preventDefault()
+            onText(names[names.length - 1]!)
+            onNames(names.slice(0, -1))
+          }
+        }}
+        onBlur={() => text.trim() && add(text)}
+        className="h-6 min-w-28 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground pointer-coarse:h-8"
+      />
+    </div>
+  )
+}
+
+/**
+ * The code your data stores for a value, folded: most values need none. It opens by itself when
+ * it holds one, and the line under it says what the code does with this value's own words.
+ */
+function CodeInYourData({
+  id,
+  dimension,
+  name,
+  code,
+  onCode,
+}: {
+  id: string
+  dimension: string
+  name: string
+  code: string
+  onCode: (code: string) => void
+}) {
+  const codes = words(code)
+  const [open, setOpen] = React.useState(codes.length > 0)
+  // The name as a code in the data, such as paid_social for Paid social: an example in its words.
+  const example = name && valuePart(name)
+  const plain = example && normalizeName(example) !== normalizeName(name) ? example : null
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-2">
+      <p>
+        <FoldTrigger
+          variant="inline"
+          // Folded again, it still says the code it holds, which is sent with the value.
+          label={`Your data stores a code for it${!open && codes.length ? `: ${codes.join(', ')}` : ''}`}
+          className="-ml-1 px-1 text-sm text-muted-foreground"
+        />
+      </p>
+      <CollapsibleContent>
+        <Field>
+          <FieldLabel htmlFor={id}>Code in your data</FieldLabel>
+          <Input
+            id={id}
+            autoComplete="off"
+            spellCheck={false}
+            value={code}
+            placeholder={plain ?? 'NO'}
+            aria-describedby={`${id}-line`}
+            onChange={(e) => onCode(e.target.value)}
+          />
+          <p
+            id={`${id}-line`}
+            aria-live="polite"
+            className="rounded-md bg-muted/50 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground"
+          >
+            {codes.length ? (
+              <>
+                An agent that filters {dimension} by{' '}
+                <span className="font-mono text-foreground">{codes.join(' or ')}</span> finds{' '}
+                <span className="font-medium text-foreground">{name || 'this value'}</span>. Words
+                in a question never use it, so “{codes[0]}” in a sentence stays a plain word.
+              </>
+            ) : (
+              <>
+                Fill it in only when your data stores something other than the name, such as{' '}
+                {plain ? (
+                  <>
+                    <span className="font-mono text-foreground">{plain}</span> for {name}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-mono text-foreground">NO</span> for Norway
+                  </>
+                )}
+                . Leave it empty when your data says “{name || 'the name'}”.
+              </>
+            )}
+          </p>
+        </Field>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
