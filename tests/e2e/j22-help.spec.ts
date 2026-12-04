@@ -41,6 +41,7 @@ test('? opens the keys from anywhere, and once in the review', async ({ page }) 
     'Search, or go anywhere',
   )
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0)
   await go(page, '/inbox/sug-ines-link/review')
   await expect(
     page
@@ -168,5 +169,5 @@ test('the documentation searches the words of its pages, and opens the part that
   // What's new, newest first, from the same pages.
   await go(page, '/docs/changelog')
   await expect(page.getByRole('heading', { level: 1, name: "What's new" })).toBeVisible()
-  await expect(page.locator('time').first()).toHaveText('2 Dec')
+  await expect(page.locator('time').first()).toHaveText('4 Dec')
 })

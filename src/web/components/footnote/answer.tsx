@@ -70,6 +70,7 @@ import { SaveQuestion } from '@/components/obs/save-question'
 import { agentReply } from '@/lib/agent-reply'
 import { parseMentionId, plainText } from '@/lib/mentions'
 import { useRelated } from '@/hooks/use-related'
+import { inPanel } from '@/lib/dock'
 
 // One turn of Ask, drawn the way the chat apps people know draw a thread: the question as a quiet
 // muted bubble on the right, the answer as plain 16/26 text at a reading measure under its state
@@ -805,6 +806,7 @@ function AnswerDefinitions({ definitions }: { definitions: AskedDefinition[] }) 
           <figcaption className="text-xs text-muted-foreground">
             <a
               href={`/definitions/${encodeURIComponent(d.name)}`}
+              onClick={(e) => inPanel(e, d.name)}
               className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {d.name}
@@ -994,6 +996,7 @@ function DefinitionLead({
             From {d.tool},{' '}
             <a
               href={`/definitions/${encodeURIComponent(d.name)}`}
+              onClick={(e) => inPanel(e, d.name)}
               className="rounded-sm text-foreground underline decoration-muted-foreground/50 underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {d.name}

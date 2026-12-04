@@ -3,8 +3,8 @@ title: Context
 line: What a context item is, its four kinds, an example part by part, and the pages on writing one.
 group: Context
 order: 1
-minutes: 4
-reviewed: 2026-11-30
+minutes: 6
+reviewed: 2026-12-04
 open:
   label: Open Context
   href: /context
@@ -77,7 +77,21 @@ Press **Filter**, or F, above the list and type a few letters of what you want: 
 - Press "is" on a chip to leave those items out instead.
 - Press a chip's name to change its values, or its cross to take it off. **Clear all** takes every chip off.
 
-Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip. On Definitions, the count of context about a metric opens this list with that metric chosen.
+Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip: point at it and its icon turns into a funnel, with "Filter by Norway" beside it.
+
+While its filter is on it looks pressed, and pressing it again takes the filter off. Tab reaches it too, and the row's More menu has "Filter by" for each name in the row. On Definitions, the count of context about a metric opens this list with that metric chosen.
+
+## A name's card
+
+Everywhere else, a metric, a dimension, a value, a domain or a person shows a small card when you point at it, Tab to it or tap it on a phone. The card says what the name is, what it means, its other names, and how many context items apply to it, with Show in Context to see them in this list.
+
+A click, Enter, or Open in the card opens the name:
+
+- A metric or a dimension opens its definition in the side panel. In a side panel it opens in the same panel, with a way back to the item you came from; the browser's Back and H go back too.
+- A value, such as Norway, opens its dimension's definition at the value, lit. A value has no page of its own yet.
+- A domain opens its page in Settings, and a person their page in People, for those who can open Settings there.
+
+On a phone a tap shows the card first, with Open in it. In the History window a click shows the card only, and its Open closes the window before it goes.
 
 The address keeps the chips, so a link shows the same list to anyone you send it to. When nothing matches, the list names each chip and how many items you would see without it. Press one to take it off.
 

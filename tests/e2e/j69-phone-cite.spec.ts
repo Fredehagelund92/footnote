@@ -19,13 +19,17 @@ test('pressing a source opens its quick view with no card over it', async ({ pag
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('pressing a metric opens its definition with no card over it', async ({ page }) => {
+test('a tap on a metric shows its card, and Open in the card opens its definition with no card over it', async ({
+  page,
+}) => {
   await go(page, '/ask?example=loop-checked')
   const log = page.getByRole('log')
   await log
     .getByRole('button', { name: /^Orders ?, metric/ })
     .first()
     .tap()
+  await expect(page.getByRole('region', { name: 'Definition' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Open Orders' }).tap()
   await expect(page.getByRole('region', { name: 'Definition' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

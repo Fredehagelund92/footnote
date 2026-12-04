@@ -110,7 +110,7 @@ test('On Context, Shift and Esc clear the search and filters, from the page and 
   // With the filter open, Shift and Esc clear nothing: Esc shuts it.
   await go(page, '/context?status=live&kind=note')
   await page
-    .getByRole('button', { name: /^Filter/ })
+    .getByRole('button', { name: /^Filter(?! by)/ })
     .first()
     .click()
   const picker = page.getByRole('combobox', { name: /^Filter by/ })

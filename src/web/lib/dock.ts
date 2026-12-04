@@ -109,6 +109,7 @@ function dockOpened(
       when: undefined,
       variant: undefined,
       meaning: undefined,
+      value: undefined,
       ...extra,
     },
     { replace: opts?.replace, state: trail },
@@ -125,6 +126,17 @@ export function openDock(
   void dockOpened(kind, id, extra, opts)
 }
 
+/**
+ * A plain click on a link to a definition's page opens it in the side panel instead, in the same
+ * panel with Back when it is pressed in one. A click with a key held or another button keeps the
+ * link's own way, such as a new tab.
+ */
+export function inPanel(e: React.MouseEvent, name: string) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  openDock('def', name)
+}
+
 export function closeDock() {
   setTyped(null)
   setQuery({
@@ -135,6 +147,7 @@ export function closeDock() {
     when: undefined,
     variant: undefined,
     meaning: undefined,
+    value: undefined,
   })
 }
 

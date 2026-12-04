@@ -38,6 +38,9 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
+          // A picture of its own in a view transition, as a popover's: rows moving under a tip
+          // (a filter chip pressed in a list) never paint over it.
+          style={{ viewTransitionName: 'match-element' }}
           className={cn(
             'z-overlay inline-flex w-fit max-w-xs origin-(--transform-origin) pop-motion items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-overlay **:data-[slot=kbd]:rounded-sm',
             className,

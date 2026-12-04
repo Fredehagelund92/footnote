@@ -32,7 +32,7 @@ test('Definitions says where metrics come from in words that are true', async ({
   await expect(main.getByText(/synced/i)).toHaveCount(0)
   await expect(main.getByText(/read today at/i)).toHaveCount(0)
   // Also called is one name, in the filter and in a row.
-  await main.getByRole('button', { name: /^Filter/ }).click()
+  await main.getByRole('button', { name: /^Filter(?! by)/ }).click()
   await expect(page.getByRole('menu').getByText('Also called', { exact: true })).toBeVisible()
   await expect(page.getByRole('menu').getByText('Another name', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('menu').getByText('Synonyms', { exact: true })).toHaveCount(0)

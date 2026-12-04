@@ -20,7 +20,7 @@ async function openStatus(page: Page) {
   // The count is drawn with the page's frame; the rows come a frame later (a deferred value). A
   // pick made before them has no row to move, and no transition of rows to look at.
   await expect(page.locator('[data-vt-move]').first()).toBeVisible()
-  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
   await page.getByRole('option', { name: /^Status/ }).click()
   return page.getByRole('option', { name: /^Draft/ })
 }

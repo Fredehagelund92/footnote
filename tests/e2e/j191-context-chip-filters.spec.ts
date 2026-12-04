@@ -57,9 +57,9 @@ test('F, a few letters and Enter narrow Context to a market, then to a metric in
   await expect.poll(() => shown(page)).toBe(both)
   // Each row shows what the chips chose first in its Applies to.
   for (const row of await page.locator('tbody tr:has([data-row-open])').all())
-    await expect(
-      row.getByRole('button', { name: /^Add the filter / }).first(),
-    ).toHaveAccessibleName(/^Add the filter Market is Norway$|^Add the filter Metric is /)
+    await expect(row.getByRole('button', { name: /^Filter by / }).first()).toHaveAccessibleName(
+      /^Filter by Market is Norway$|^Filter by Metric is /,
+    )
 
   // The address holds both, so a reload keeps them.
   await page.reload()
@@ -83,8 +83,8 @@ test('F, a few letters and Enter narrow Context to a market, then to a metric in
 test("a name in a row's Applies to, and Definitions' count, are ways in", async ({ page }) => {
   await go(page, '/context?metric=Orders')
   await expect(rows(page).first()).toBeVisible()
-  const market = page.getByRole('button', { name: /^Add the filter Market is / }).first()
-  const name = (await market.getAttribute('aria-label'))!.replace('Add the filter Market is ', '')
+  const market = page.getByRole('button', { name: /^Filter by Market is / }).first()
+  const name = (await market.getAttribute('aria-label'))!.replace('Filter by Market is ', '')
   await market.click()
   await expect(chip(page, new RegExp(`^Market is ${name}\\.`))).toBeVisible()
   await expect(chip(page, /^Metric is Orders\./)).toBeVisible()
@@ -127,7 +127,7 @@ test.describe('on a phone', () => {
   test('Filter is a sheet, and its chips wrap without a sideways scroll', async ({ page }) => {
     await go(page, '/context?d.market=norway,sweden')
     await expect(chip(page, /^Market is any of Norway, Sweden\./)).toBeVisible()
-    await page.getByRole('button', { name: /^Filter/ }).click()
+    await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Filter' })
     await expect(sheet).toBeVisible()
     await sheet.getByRole('option', { name: /^Kind/ }).click()

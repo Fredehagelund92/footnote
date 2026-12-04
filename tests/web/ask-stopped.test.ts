@@ -14,13 +14,18 @@ vi.mock('@/lib/workspace', () => ({
   useDomains: () => ({}),
   usePeople: () => [],
 }))
-vi.mock('@/lib/definitions', () => ({ useDefinitions: () => [] }))
+vi.mock('@/lib/definitions', () => ({
+  useDefinitions: () => [],
+  meaningOf: (_all: unknown, d: unknown) => d,
+  alsoCalled: () => [],
+}))
 vi.mock('@/api/queries', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useWrite: () => vi.fn(),
 }))
 vi.mock('@/lib/dock', () => ({
   openDock: vi.fn(),
+  inPanel: vi.fn(),
   openFromButton: vi.fn(),
   closeDock: vi.fn(),
   useDock: () => null,

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PersonAvatar } from '@/components/footnote/bits'
 import { Frame, FrameSection } from '@/components/footnote/frame'
-import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
+import { DomainDot, Named, OPENS, TagChip } from '@/components/footnote/tag-chip'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -63,23 +63,36 @@ function RoleChip({ admin }: { admin: boolean }) {
   return <TagChip tone={admin ? 'term' : 'neutral'}>{admin ? 'Admin' : 'Member'}</TagChip>
 }
 
-/** The domains someone owns, or an invite will own, as domain chips. */
-function OwnedChips({ owns }: { owns: DomainId[] }) {
+/**
+ * The domains someone owns, or an invite will own, as domain chips. A row of the list is one
+ * button, so its chips are plain words there and take their card in the person's sheet.
+ */
+function OwnedChips({ owns, plain }: { owns: DomainId[]; plain?: boolean }) {
   const domains = useDomains()
   const owned = owns.filter((d) => domains[d])
   if (!owned.length) return <span className="text-sm text-muted-foreground">No domain</span>
   return (
     <span className="flex flex-wrap gap-1">
-      {owned.map((d) => (
-        <TagChip
-          key={d}
-          tone="domain"
-          hue={domainHue(d)}
-          icon={<DomainDot id={d} className="size-2" />}
-        >
-          {domains[d]?.name}
-        </TagChip>
-      ))}
+      {owned.map((d) => {
+        const label = domains[d]?.name ?? d
+        const icon = <DomainDot id={d} className="size-2" />
+        return plain ? (
+          <TagChip key={d} tone="domain" hue={domainHue(d)} icon={icon}>
+            {label}
+          </TagChip>
+        ) : (
+          <Named
+            key={d}
+            of={{ kind: 'domain', id: d }}
+            label={label}
+            chip={
+              <TagChip tone="domain" hue={domainHue(d)} icon={icon} className={OPENS}>
+                {label}
+              </TagChip>
+            }
+          />
+        )
+      })}
     </span>
   )
 }
@@ -656,7 +669,7 @@ export function People() {
         </span>
         {/* On a phone the row is a card: the domains and when on a line of their own. */}
         <span className="col-span-3 col-start-2 @3xl/main:col-span-1 @3xl/main:col-start-auto">
-          <OwnedChips owns={p.kind === 'member' ? p.owns : p.willOwn} />
+          <OwnedChips owns={p.kind === 'member' ? p.owns : p.willOwn} plain />
         </span>
         <span className="col-span-3 col-start-2 text-xs text-muted-foreground @3xl/main:col-span-1 @3xl/main:col-start-auto @3xl/main:text-right">
           {p.kind === 'invite' ? (

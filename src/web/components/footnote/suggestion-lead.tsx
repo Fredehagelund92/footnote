@@ -303,7 +303,7 @@ function FieldValue({ row, edit }: { row: FieldRow; edit: boolean }) {
                 {name}
               </Marked>
             ) : (
-              <WhereChip key={name} w={name} />
+              <WhereChip key={name} w={name} named />
             ),
           )}
         </span>

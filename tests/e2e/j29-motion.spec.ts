@@ -640,8 +640,9 @@ test.describe('with reduced motion', () => {
       .getByRole('button', { name: /Jon Abara/ })
       .last()
       .click()
-    const menu = page.locator('[data-slot=dropdown-menu-content]')
-    await expect(menu).toBeVisible()
-    expect(await menu.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
+    // A click on an owner's name opens their sheet, an overlay that is there at once too.
+    const sheet = page.getByRole('dialog', { name: 'Jon Abara' })
+    await expect(sheet).toBeVisible()
+    expect(await sheet.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
   })
 })

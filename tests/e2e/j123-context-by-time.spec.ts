@@ -66,7 +66,7 @@ test('Context by time shows, finds and opens the items along their dates', async
   // Filters: two metrics are either one; a market with them is both.
   const count = page.getByText(/context items$/)
   const all = await count.innerText()
-  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
   await page.getByRole('menuitem', { name: 'Metric' }).click()
   await page.getByRole('menuitemcheckbox', { name: /^Return on ad spend/ }).click()
   await page.getByRole('menuitemcheckbox', { name: /^Discount cost/ }).click()
