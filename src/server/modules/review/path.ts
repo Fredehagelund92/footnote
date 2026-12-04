@@ -358,22 +358,20 @@ export function createReviewPath(
     const topic = scope ? topicWords(candidate, scope) : ''
     const drivers = driver ? await liveDrivers() : []
     const clashes = driver
-      ? wordsSame && only !== null
-        ? []
-        : driverClashes(
-            {
-              id: after.itemId,
-              moves: driver,
-              validity: after.version.validity,
-              place: {
-                values: after.version.scope.dimensionValues.map((v) => v.value),
-                dimensions: after.version.scope.dimensions,
-              },
-              replaces: after.version.replaces,
-              conflicts: after.version.conflicts,
+      ? driverClashes(
+          {
+            id: after.itemId,
+            moves: driver,
+            validity: after.version.validity,
+            place: {
+              values: after.version.scope.dimensionValues.map((v) => v.value),
+              dimensions: after.version.scope.dimensions,
             },
-            drivers.map((d) => d.side),
-          )
+            replaces: after.version.replaces,
+            conflicts: after.version.conflicts,
+          },
+          drivers.map((d) => d.side),
+        )
       : scope && !wordsSame && only !== 'formatting' && only !== 'order' && only !== 'dates'
         ? answer(candidate as AnswerBundle, { scope }, { today: clock.today() })
             .items.filter((item) => !named.has(item.id))
