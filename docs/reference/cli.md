@@ -252,7 +252,7 @@ service  GET /api/v1/inbox 200 (14 ms)
 web      page reload
 ```
 
-Once ready, it opens the web app in your browser. The demo shows its people picker: pick Ravi Kapoor, its admin, or anyone else. It opens nothing without a terminal, as when a script or an agent runs it, and nothing with `--no-open`: it says the address instead.
+Once ready, it opens the web app in your browser. The demo signs a browser in as Ravi Kapoor, its admin, on its first visit. A browser already signed in as someone else stays as that person. It opens nothing without a terminal, as when a script or an agent runs it, and nothing with `--no-open`: it says the address instead.
 
 Then it prints what the service and the web app say, one line each, with the part's name in front. Ctrl+C stops the web app, the service and PostgreSQL, in that order. The service first finishes the jobs it is running, for up to 10 seconds.
 
