@@ -2,11 +2,18 @@ import * as React from 'react'
 import { ListFilterIcon, SlidersHorizontalIcon } from '@/components/icons'
 import { ClearButton } from '@/components/footnote/clear-button'
 import { barButton } from '@/components/footnote/list'
-import { TextSwitch } from '@/components/footnote/switches'
 import { useFilterBar } from '@/components/obs/filter-bar'
 import type { SourceRead, SourceWords, ValueSource } from '@/components/obs/filter-picker'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Sheet,
   SheetContent,
@@ -276,20 +283,31 @@ function DisplayButton({
     />
   )
   const body = (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {CHOICES.map((c) => (
-        <div key={c.param} className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">{c.label}</span>
-          <TextSwitch
-            label={c.label}
-            wrap
+        <div key={c.param} className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">{c.label}</span>
+          <Select
+            items={[...c.options]}
             value={display[c.param] as string}
-            onChange={(v, press) => onChange({ [c.param]: v }, press)}
-            options={[...c.options]}
-          />
+            onValueChange={(v, e) => v && onChange({ [c.param]: v }, e.event)}
+          >
+            <SelectTrigger size="sm" aria-label={c.label} className="w-44 pointer-coarse:h-11">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {c.options.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
       ))}
-      <div className="flex items-center justify-end border-t pt-2">
+      <div className="mt-1 flex items-center justify-end border-t pt-2">
         <Button
           variant="ghost"
           className="text-muted-foreground"
@@ -332,7 +350,7 @@ function DisplayButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={trigger}>{label}</PopoverTrigger>
-      <PopoverContent align="end" aria-label="Display" className="w-72 p-3">
+      <PopoverContent align="end" aria-label="Display" className="w-80 p-3">
         {body}
       </PopoverContent>
     </Popover>
