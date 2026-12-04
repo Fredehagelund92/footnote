@@ -1147,21 +1147,6 @@ function ContextList() {
                 {boxes ? 'Done selecting' : 'Select'}
               </Button>
               <BarSpacer>
-                {archived > 0 && !askedArchived && (
-                  <span className="flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground @max-5xl/main:hidden">
-                    <EyeIcon className="size-3.5" aria-hidden />
-                    {count(archived)} archived {showArchived ? 'shown' : 'hidden'}
-                    <button
-                      type="button"
-                      className="font-medium text-foreground underline underline-offset-4"
-                      onClick={(e) =>
-                        move(e, () => changeQuery({ archived: showArchived ? undefined : 'shown' }))
-                      }
-                    >
-                      {showArchived ? 'Hide' : 'Show'}
-                    </button>
-                  </span>
-                )}
                 <SearchField
                   value={text}
                   onChange={setText}
@@ -1415,6 +1400,23 @@ function ContextList() {
                           <span>{totals(filtered)}</span>
                         )}
                         <span className="flex gap-x-4">
+                          {archived > 0 && !askedArchived && (
+                            <span className="flex items-center gap-1.5 @max-5xl/main:hidden">
+                              <EyeIcon className="size-3.5" aria-hidden />
+                              {count(archived)} archived {showArchived ? 'shown' : 'hidden'}
+                              <button
+                                type="button"
+                                className="font-medium text-foreground underline underline-offset-4"
+                                onClick={(e) =>
+                                  move(e, () =>
+                                    changeQuery({ archived: showArchived ? undefined : 'shown' }),
+                                  )
+                                }
+                              >
+                                {showArchived ? 'Hide' : 'Show'}
+                              </button>
+                            </span>
+                          )}
                           {/* No agent gets a driver yet (FR-150): none applies to an answer. */}
                           {!showDrivers && (
                             <span className="@max-xl/main:hidden">
