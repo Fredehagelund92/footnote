@@ -3,7 +3,7 @@ title: Write context
 line: How to add a context item, what to put in it, trying it, drafts, and waiting for review.
 group: Context
 order: 2
-minutes: 5
+minutes: 6
 reviewed: 2026-12-04
 open:
   label: Write context
