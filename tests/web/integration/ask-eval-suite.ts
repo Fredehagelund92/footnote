@@ -4,6 +4,7 @@ import {
   scriptedLoopModel,
   type AskTrace,
   type MadeRead,
+  type Planned,
 } from '../../../src/server/modules/answer/index.ts'
 import { createModelPort, type ModelRef } from '../../../src/server/modules/models/index.ts'
 import { evalCases } from '../ask-eval/cases.ts'
@@ -115,13 +116,17 @@ export function askEvalSuite(side: Answering) {
     made: [],
     earlier: [],
   }
-  // The steps a build takes that no real run recorded: the scripted reader's.
-  const missed = { steps: 0 }
+  // The steps a build takes that no real run recorded: the scripted reader's, and the scripted
+  // planner's for the planner's calls.
+  const missed = { steps: 0, plans: 0 }
+  // What the answer catalogue did with each turn the routes left (src/domain/ask-catalogue.ts).
+  const planned: Planned[] = []
   const askTrace: AskTrace = {
     loopModel: models
       ? recordingModel(models.choose('assistant', MODEL), written)
       : replayingModel(recorded, scriptedLoopModel(), missed),
     onLoopTurn: (made, earlier) => void (lastReads = { made, earlier }),
+    onPlan: (p) => void planned.push(p),
   }
   const world = askWorld({ ...(models ? { models, assistant: MODEL } : {}), askTrace })
   const answerer = loopAnswerer(
@@ -289,7 +294,8 @@ export function askEvalSuite(side: Answering) {
         const outcome = await evaluate(runWorld, answerer, cases, { tries, held })
         const text = [
           printReport(outcome.report),
-          `${missed.steps} steps were not recorded by a real run: the scripted reader took them.`,
+          catalogueLine(planned),
+          `${missed.steps} steps were not recorded by a real run: the scripted reader took them. ${missed.plans} planner calls were not either: the scripted planner took them, as code confirms a plan.`,
         ].join('\n\n')
         console.log(text)
         if (process.env.ASK_EVAL_OUT)
@@ -382,6 +388,7 @@ export function askEvalSuite(side: Answering) {
         `Answered by ${MODEL.provider}/${MODEL.model}, judged by ${JUDGE.provider}/${JUDGE.model}.`,
         measured,
         printReport(outcome.report),
+        catalogueLine(planned),
         `Spent ${(spent / 1e6).toFixed(4)} USD by the meters (this process's judge ${(judgeMicros / 1e6).toFixed(4)}${spentBefore ? `, the run it resumes ${(spentBefore / 1e6).toFixed(4)}` : ''}); the providers' counters moved ${credits !== null && creditsAtStart !== null ? `${((credits - creditsAtStart) / 1e6).toFixed(4)} USD in this process` : 'by an unknown amount'}. ${outcome.judgeErrors} judge errors${outcome.incomplete ? '. Stopped at the ceiling: the run is incomplete' : ''}.`,
       ].join('\n\n')
       console.log(text)
@@ -402,4 +409,24 @@ export function askEvalSuite(side: Answering) {
         writeFileSync(plansFile, `${JSON.stringify({ plans: written }, null, 2)}\n`)
     }, 10_800_000)
   })
+}
+
+/** A count of each value, the most first, in words: "stale 9, coverage 7". */
+function tally(values: readonly string[]): string {
+  const counts = new Map<string, number>()
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([v, n]) => `${v} ${n}`)
+    .join(', ')
+}
+
+/**
+ * What the answer catalogue did with the turns the routes left: how many an entry answered, by
+ * entry, and why the loop answered the rest, every case's turns counted together.
+ */
+function catalogueLine(planned: readonly Planned[]): string {
+  const answered = planned.flatMap((p) => (p.entry ? [p.entry] : []))
+  const fallen = planned.flatMap((p) => (p.fallback ? [p.fallback] : []))
+  return `The answer catalogue answered ${answered.length} of the ${planned.length} turns the routes left${answered.length ? ` (${tally(answered)})` : ''}; the loop answered the rest${fallen.length ? ` (${tally(fallen)})` : ''}.`
 }

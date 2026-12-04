@@ -26,6 +26,12 @@ import { aboutBusinessBlock } from '../../../domain/about-business.ts'
 import { ACTIONS_SHOWN, isActionId, type ActionOffer } from '../../../domain/actions.ts'
 import type { AnswerState } from '../../../domain/answer-state.ts'
 import { LOOP_READS, LOOP_REPLY } from '../../../domain/ask-chat.ts'
+import {
+  disposed,
+  type AskKind,
+  type EntryId,
+  type Fallback,
+} from '../../../domain/ask-catalogue.ts'
 import { dimensionOf, nounId } from '../../../domain/ask-nouns.ts'
 import { routeOf, type Route } from '../../../domain/ask-route.ts'
 import { dateNote, periodWords, windowWords, type ChosenPeriod } from '../../../domain/dates.ts'
@@ -83,8 +89,10 @@ import {
   type CheckContext,
   type CheckFinding,
 } from './loop-check.ts'
+import { catalogueReads, catalogueWords } from './loop-catalogue.ts'
 import { apartFromDrafts, draftsBlock, draftsLine, draftsRead } from './loop-drafts.ts'
 import { plainStep } from './loop-mock.ts'
+import { planOf } from './loop-plan.ts'
 
 /*
   Ask's loop (FR-718 to FR-720): one model, with the whole chat in view, reading with Ask's tools
@@ -331,6 +339,21 @@ export type LoopDeps = {
   onError?: (error: unknown) => void
   /** Each turn's reads with what they returned, for a run of the cases: never the service. */
   onTurn?: (reads: readonly MadeRead[], earlier: readonly MadeRead[]) => void
+  /** The workspace's domains, by name: what a question's domain is confirmed against. */
+  domains?: readonly string[]
+  /** What the answer catalogue did with a turn, for the service log: never the words. */
+  onPlan?: (planned: Planned) => void
+}
+
+/**
+ * What the answer catalogue did with a turn the routes left (src/domain/ask-catalogue.ts): the
+ * kind the planner proposed (null when it proposed none), and the entry that answered, or why
+ * the loop did.
+ */
+export type Planned = {
+  kind: AskKind | null
+  entry: EntryId | null
+  fallback: Fallback | null
 }
 
 /** Reads one after the other, each in a transaction of its own: one connection at a time. */
@@ -1106,6 +1129,21 @@ export async function* askLoop(
     }
   }
   try {
+    // The answer catalogue (src/domain/ask-catalogue.ts): the planner proposes the kind of the
+    // question and its slots, code keeps the proposal only from the question's own words, and an
+    // entry answers it from its own reads, with no more of the model. Anything else is the
+    // loop's, as before. A period chosen on the read line is the loop's: no entry reads one.
+    if (!chosen.length) {
+      const stop = await spendStop(messages)
+      if (stop) throw new SpendLimitStop(stop)
+      const answered = await catalogued(choice, input.question, turns, earlier, reads, deps, abort)
+      if (deps.signal?.aborted) return
+      if (answered) {
+        deps.onTurn?.(answered.made, earlier.map(readOf))
+        yield { type: 'turn', turn: answered.turn }
+        return
+      }
+    }
     const result = streamText({
       model: choice.model,
       providerOptions: choice.options,
@@ -1473,6 +1511,64 @@ async function routedTurn(
       return { turn: turnOf(words, [read], again, question), made: [read] }
     }
   }
+}
+
+/**
+ * The turn an entry of the answer catalogue answers, by code, with the reads it made; null when
+ * the planner proposed none, code did not keep it, or its reads cannot give the answer, and the
+ * loop answers. What it did is told to `onPlan`, by the kind and the entry, never the words.
+ */
+async function catalogued(
+  choice: ModelChoice,
+  question: string,
+  turns: readonly ChatTurnInput[],
+  earlier: readonly { read: LoopRead; result: unknown }[],
+  reads: ReturnType<typeof serialReads>,
+  deps: Pick<LoopDeps, 'asker' | 'domains' | 'onPlan'>,
+  signal: AbortSignal,
+): Promise<{ turn: LoopTurn; made: MadeRead[] } | null> {
+  const last = turns.at(-1)
+  const chat = {
+    ...(last ? { before: last.question } : {}),
+    domains: deps.domains ?? [],
+    owns: deps.asker.owns,
+  }
+  const plan = await planOf(
+    choice,
+    question,
+    { ...chat, ...(last?.reply ? { said: last.reply } : {}) },
+    signal,
+  )
+  /** The loop answers: the log is told the kind proposed and why. */
+  const loopAnswers = (kind: AskKind | null, fallback: Fallback) => {
+    deps.onPlan?.({ kind, entry: null, fallback })
+    return null
+  }
+  if (!plan) return loopAnswers(null, 'other')
+  const picked = disposed(plan, question, chat)
+  if ('fallback' in picked) return loopAnswers(plan.kind, picked.fallback)
+  const again = earlier.map(readOf)
+  const made: MadeRead[] = []
+  for (const { tool: name, input } of catalogueReads(picked.entry)) {
+    const result = await reads.one(name, input, { lastPeriod: null, question })
+    made.push({
+      tool: name,
+      input,
+      result,
+      ref: `r${earlier.length + made.length + 1}`,
+      call: `catalogue_${made.length + 1}`,
+    })
+  }
+  const words = catalogueWords(
+    picked.entry,
+    question,
+    made.map((m) => m.result),
+    again.map((m) => m.result),
+    last && !last.asked ? last.sources : [],
+  )
+  if (!words) return loopAnswers(plan.kind, 'reads')
+  deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
+  return { turn: turnOf(words, made, again, question), made }
 }
 
 /**

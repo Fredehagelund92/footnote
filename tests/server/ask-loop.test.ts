@@ -1,3 +1,4 @@
+import { MockLanguageModelV4 } from 'ai/test'
 import { describe, expect, it } from 'vitest'
 import type { LookupEvent, LoopTurn } from '../../src/contract/answer.ts'
 import type { Database } from '../../src/server/db/database.ts'
@@ -17,11 +18,13 @@ import {
   type AskTools,
   type LoopDeps,
   type MadeRead,
+  type Planned,
   type ScriptedPrompt,
   type ScriptedStep,
   WHICH_ONE,
 } from '../../src/server/modules/answer/index.ts'
 import { leftOutLine } from '../../src/server/modules/answer/loop-check.ts'
+import { isPlanCall } from '../../src/server/modules/answer/loop-plan.ts'
 import { ABOUT_BUSINESS_STARTER, aboutBusinessBlock } from '../../src/domain/about-business.ts'
 
 /*
@@ -2095,5 +2098,161 @@ describe("the answer's shape, by code (src/domain/ask-route.ts)", () => {
           : undefined,
     })
     expect(written.turn).toMatchObject({ kind: 'answer', text: 'AOV is written in Definitions.' })
+  })
+})
+
+describe('the answer catalogue (src/domain/ask-catalogue.ts)', () => {
+  /** A model the loop never asks: only the planner's call is made, and the scripted planner answers it. */
+  const noModel = (): ScriptedStep => {
+    throw new Error('No step of the loop is taken for a question an entry answers.')
+  }
+  const due = {
+    count: 1,
+    outOf: { count: 14, of: 'published context items you can see' },
+    which: 'needs a recheck',
+    counted: '1 of 14 published context items you can see: the one that needs a recheck',
+    items: [
+      {
+        ...item('itm_macros001'),
+        title: 'Macros are reviewed monthly',
+        why: 'its check date passed',
+        checkDate: '2026-09-01',
+        lastChecked: '2026-06-01',
+        lastCheckedBy: 'Ada Okafor',
+      },
+    ],
+    more: 0,
+    ids: ['itm_macros001'],
+  }
+  const stale = {
+    input: {
+      status: ['due'],
+      show: 'list',
+      sort_by: 'review_date',
+      order: 'oldest_first',
+      limit: 25,
+    },
+  }
+
+  it('answers a question an entry holds by code, from its own reads, and tells only the kind and the entry', async () => {
+    const planned: Planned[] = []
+    const { turn, asked } = await turnWith(noModel, {
+      question: 'is anything out of date?',
+      results: (name) => (name === 'records' ? due : undefined),
+      onPlan: (p) => planned.push(p),
+    })
+    expect(asked).toEqual([{ name: 'records', ...stale }])
+    expect(turn.text).toMatch(
+      /^1 of the 14 published context items you can see needs a recheck:\n\n- Macros are reviewed monthly \[1\]: its check date passed on 1 September 2026; last checked 1 June 2026 by Ada Okafor/,
+    )
+    expect(turn).toMatchObject({
+      kind: 'answer',
+      sources: ['itm_macros001'],
+      state: null,
+      reads: [{ tool: 'records', ...stale }],
+    })
+    expect(planned).toEqual([{ kind: 'stale', entry: 'stale', fallback: null }])
+  })
+
+  it('confirms a domain against the workspace’s and the words', async () => {
+    const { asked } = await turnWith(noModel, {
+      question: 'what needs a recheck in Support?',
+      domains: ['Support', 'Billing'],
+      results: (name) => (name === 'records' ? due : undefined),
+    })
+    expect(asked).toEqual([{ name: 'records', input: { ...stale.input, domain: 'Support' } }])
+  })
+
+  it('leaves to the loop what code does not keep, and tells why, never the words', async () => {
+    const planned: Planned[] = []
+    const loop = (question: string) =>
+      turnWith(() => ({ text: 'Nothing written covers it.' }), {
+        question,
+        onPlan: (p) => planned.push(p),
+      })
+    expect((await loop('what applies to returns in Spain?')).turn.text).toBe(
+      'Nothing written covers it.',
+    )
+    // A period: no entry reads one.
+    expect((await loop('what falls overdue in November?')).turn.text).toBe(
+      'Nothing written covers it.',
+    )
+    expect(planned).toEqual([
+      { kind: 'other', entry: null, fallback: 'other' },
+      { kind: 'stale', entry: null, fallback: 'slots' },
+    ])
+  })
+
+  it('leaves the question to the loop when the planner fails, or the entry’s reads cannot answer it', async () => {
+    const planned: Planned[] = []
+    const scripted = scriptedLoopChoice('test', () => ({ text: 'Nothing written covers it.' }))
+    const failingPlanner = new MockLanguageModelV4({
+      doStream: (options) =>
+        isPlanCall(options)
+          ? Promise.reject(new Error('The planner failed.'))
+          : (scripted.model as MockLanguageModelV4).doStream(options),
+    })
+    const failed = await turnWith(() => ({ text: 'unused' }), {
+      question: 'is anything out of date?',
+      model: { ...scripted, model: failingPlanner },
+      onPlan: (p) => planned.push(p),
+    })
+    expect(failed.turn.text).toBe('Nothing written covers it.')
+    expect(failed.asked).toEqual([])
+    const unread = await turnWith(() => ({ text: 'Nothing written covers it.' }), {
+      question: 'is anything out of date?',
+      results: (name) =>
+        name === 'records'
+          ? { error: 'This read could not be made just now.', ids: [] }
+          : undefined,
+      onPlan: (p) => planned.push(p),
+    })
+    expect(unread.turn).toMatchObject({
+      kind: 'answer',
+      text: 'Nothing written covers it.',
+      reads: [],
+    })
+    expect(planned).toEqual([
+      { kind: null, entry: null, fallback: 'other' },
+      { kind: 'stale', entry: null, fallback: 'reads' },
+    ])
+  })
+
+  it('answers a comparison with a floor from the chat’s reads, reading nothing more', async () => {
+    const floor = {
+      week: '2-8 Mar 2026',
+      minimum: 4,
+      topics: [
+        {
+          title: 'Refund volume',
+          domain: 'Support',
+          calls: '7+',
+          exact: null,
+          atLeast: 7,
+          foundNothing: 'none: every call found context',
+          stateNow: 'missing',
+          itemsNow: 0,
+          about: [],
+        },
+      ],
+      ids: [],
+    }
+    const { turn, asked } = await turnWith(noModel, {
+      question: 'is it more than 10?',
+      turns: [
+        {
+          question: 'how often do agents ask about refund volume?',
+          sources: [],
+          reply: 'Agents asked about Refund volume 7+ times.',
+          reads: [{ tool: 'agent_questions', input: { about: ['refund volume'] } }],
+        },
+      ],
+      results: (name) => (name === 'agent_questions' ? floor : undefined),
+    })
+    // Only the chat's earlier read, made again.
+    expect(asked).toEqual([{ name: 'agent_questions', input: { about: ['refund volume'] } }])
+    expect(turn.text).toBe(
+      'Ask can say only that agents asked about Refund volume 7+ times in the week of 2-8 Mar 2026; 7+ is a floor, and the exact count is hidden from you.',
+    )
   })
 })
