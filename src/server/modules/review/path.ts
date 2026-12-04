@@ -16,7 +16,12 @@ import { publishable, type ItemVersion } from '../../../domain/item-version.ts'
 import { previewVersion } from '../../../domain/draft.ts'
 import { TRY_ITEM_ID } from '../../../domain/served-review.ts'
 import { linksToConfirm } from '../../../domain/questions.ts'
-import { addedValues, dimensionOfValue } from '../../../domain/values.ts'
+import {
+  addedValues,
+  dimensionOfValue,
+  otherNames,
+  type NewValues,
+} from '../../../domain/values.ts'
 import { anyDate, shiftDate } from '../../../domain/validity.ts'
 import { sourceDiff } from '../../../domain/source-diff.ts'
 import { staleWords, standingOf, type Standing } from '../../../domain/suggestion-standing.ts'
@@ -264,7 +269,7 @@ export function createReviewPath(
         itemId: version.itemId,
         scope: ownScope(bundle, version.itemId),
         clashes: [] as string[],
-        added: [] as { key: string; name: string }[],
+        added: [] as NewValues,
         gapId,
         standing: waits(p) ? standingOf({ written: p.itemVersionId, live }) : 'current',
       }
@@ -558,6 +563,7 @@ export function createReviewPath(
         dimension:
           r.bundle.terms.find((term) => term.key === dimensionOfValue(value.key))?.name ??
           dimensionOfValue(value.key),
+        aliases: otherNames(value.name, value.aliases ?? []),
       })),
       clashes: r.clashes.map((itemId) => ({
         itemId,

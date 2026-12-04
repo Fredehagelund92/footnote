@@ -57,6 +57,16 @@ describe('"Applies to" terms', () => {
     expect(termLabel(email)).toBe('Email')
     expect(termWords(email)).toBe('Channel: Email')
     expect(termWords(orders)).toBe('Orders')
+    const affiliate = {
+      ...email,
+      key: 'val:channel/affiliate',
+      name: 'Affiliate',
+      added: true as const,
+    }
+    expect(termWords(affiliate)).toBe('Channel: Affiliate (new value)')
+    expect(termWords({ ...affiliate, aliases: ['Partners', 'Affiliates'] })).toBe(
+      'Channel: Affiliate (new value, also Partners, Affiliates)',
+    )
   })
 
   it('adds a term, and takes it out when it is there', () => {

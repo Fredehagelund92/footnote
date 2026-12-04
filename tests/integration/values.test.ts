@@ -185,7 +185,7 @@ describe('a value added in Applies to', () => {
     expect(sent.published).toBe(false)
     expect(await liveValues('dim:market')).toEqual([])
     const sheet = await ok<ReviewSheet>(call('GET', `/review/${sent.proposalId}/sheet`, 'owner'))
-    expect(sheet.newValues).toEqual([{ name: 'Norway', dimension: 'Market' }])
+    expect(sheet.newValues).toEqual([{ name: 'Norway', dimension: 'Market', aliases: [] }])
     expect(sheet.fields.after?.scope).toContain('Norway')
     const published = await ok<{ edition: { label: string } }>(
       call('POST', `/review/${sent.proposalId}/publish`, 'owner', {
@@ -220,6 +220,84 @@ describe('a value added in Applies to', () => {
     )
     expect(r.published).toBe(true)
     expect((await liveValues('dim:market')).map((v) => v.name)).toEqual(['Norway', 'Sweden'])
+  })
+
+  it('is published with the other names its writer gave it, each once', async () => {
+    const faroes = { dimension: 'dim:market', value: 'val:market/faroe_islands' }
+    const sent = await ok<PublishItemResult>(
+      call('POST', '/items/publish', 'author', {
+        draft: draft({ metrics: ['metric:orders'], dimensions: [], dimensionValues: [faroes] }),
+        newValues: [
+          {
+            key: 'val:market/faroe_islands',
+            name: 'Faroe Islands',
+            aliases: ['Føroyar', 'føroyar', 'Faroe Islands'],
+          },
+        ],
+      }),
+    )
+    const sheet = await ok<ReviewSheet>(call('GET', `/review/${sent.proposalId}/sheet`, 'owner'))
+    expect(sheet.newValues).toEqual([
+      { name: 'Faroe Islands', dimension: 'Market', aliases: ['Føroyar'] },
+    ])
+    await ok(
+      call('POST', `/review/${sent.proposalId}/publish`, 'owner', {
+        id: sent.proposalId,
+        revision: sheet.proposal.revision,
+      }),
+    )
+    expect((await liveValues('dim:market')).find((v) => v.name === 'Faroe Islands')).toEqual({
+      key: 'val:market/faroe_islands',
+      name: 'Faroe Islands',
+      aliases: ['Føroyar'],
+      writtenAs: [],
+    })
+  })
+
+  it('is refused when another name of it is a word another value has', async () => {
+    const findingsOf = async (newValues: object[], values: string[]) =>
+      (
+        await ok<ProposalRecord>(
+          call('POST', '/proposals', 'author', {
+            draft: draft({
+              metrics: ['metric:orders'],
+              dimensions: [],
+              dimensionValues: values.map((value) => ({ dimension: 'dim:market', value })),
+            }),
+            newValues,
+          }),
+        )
+      ).findings.filter((f) => f.code === 'new_value')
+    expect(
+      await findingsOf(
+        [{ key: 'val:market/greenland', name: 'Greenland', aliases: ['sweden'] }],
+        ['val:market/greenland'],
+      ),
+    ).toEqual([
+      expect.objectContaining({ message: 'Market has Sweden already.', severity: 'error' }),
+    ])
+    // Two values the item adds may not share a word either.
+    const twins = await findingsOf(
+      [
+        { key: 'val:market/canary_islands', name: 'Canary Islands', aliases: ['Canaries'] },
+        { key: 'val:market/canaries', name: 'Canaries' },
+      ],
+      ['val:market/canary_islands', 'val:market/canaries'],
+    )
+    expect(twins.map((f) => [f.message, f.severity])).toEqual([
+      ['This item adds Canaries to Market with the same word.', 'error'],
+      ['This item adds Canary Islands to Market with the same word.', 'error'],
+    ])
+    const fine = await findingsOf(
+      [{ key: 'val:market/greenland', name: 'Greenland', aliases: ['Kalaallit Nunaat'] }],
+      ['val:market/greenland'],
+    )
+    expect(fine.map((f) => [f.message, f.severity])).toEqual([
+      [
+        'New value: Greenland (Market, also Kalaallit Nunaat). Publishing this item publishes it too.',
+        'warning',
+      ],
+    ])
   })
 
   it('is refused for a dimension of dates, and an unknown value is still unknown', async () => {
@@ -327,7 +405,12 @@ describe('values added in Definitions', () => {
   it('are in the catalogue with the dimension, and in the picker', async () => {
     const catalogue = await ok<Catalogue>(call('GET', '/catalogue', 'author'))
     const market = catalogue.terms.find((term) => term.key === 'dim:market')
-    expect(market?.values.map((v) => v.name)).toEqual(['Denmark', 'Norway', 'Sweden'])
+    expect(market?.values.map((v) => v.name)).toEqual([
+      'Denmark',
+      'Faroe Islands',
+      'Norway',
+      'Sweden',
+    ])
     expect(market?.values.find((v) => v.name === 'Denmark')?.writtenAs).toEqual(['DK'])
     const search = await ok<{ groups: { count: number; values: { name: string }[] }[] }>(
       call('GET', '/vocabulary/search?q=norway', 'author'),
@@ -374,6 +457,12 @@ describe('values added in Definitions', () => {
     const byWriting = await get(['dk'])
     expect(byWriting.isError).not.toBe(true)
     expect(JSON.stringify(byWriting.structuredContent)).toContain('Denmark')
+    // A value's key reads as a code with none written: faroe_islands for Faroe Islands.
+    const byKey = await get(['FAROE_ISLANDS'])
+    expect(byKey.structuredContent).toMatchObject({
+      status: 'no_match',
+      asked: 'Orders in Faroe Islands in October 2026',
+    })
     const unknown = await get(['XX'])
     expect(unknown.structuredContent).toMatchObject({ status: 'need_more_detail' })
   })

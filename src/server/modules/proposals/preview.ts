@@ -14,7 +14,12 @@ import {
   type ServingItem,
   type ServingTerm,
 } from '../editions/index.ts'
-import { addedValues, dimensionOfValue } from '../../../domain/values.ts'
+import {
+  addedValues,
+  dimensionOfValue,
+  otherNames,
+  type NewValues,
+} from '../../../domain/values.ts'
 import { missing } from '../../../contract/refusals.ts'
 import { UTC_CALENDAR } from '../../../domain/dates.ts'
 
@@ -78,7 +83,7 @@ export async function draftBundle(
 export function candidateBundle(
   bundle: ServingBundle,
   candidate: { id: string; versionNo: number; proposerId: string | null; version: ItemVersion },
-  added: readonly { key: string; name: string }[] = [],
+  added: NewValues = [],
 ): ServingBundle {
   const { id, version: v } = candidate
   const item: ServingItem = {
@@ -163,7 +168,7 @@ export function candidateBundle(
     key: value.key,
     kind: 'dimension_value',
     name: value.name,
-    aliases: [],
+    aliases: otherNames(value.name, value.aliases ?? []),
     parentKey: dimensionOfValue(value.key),
     areaId: v.areaId,
     definitionRefs: [],

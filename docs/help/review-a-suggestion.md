@@ -22,7 +22,7 @@ Select a suggestion in the Inbox to see it as agents will read it: its text, wha
 - A suggestion to archive shows the item agents would stop getting.
 - Details an agent or a draft wrote that the source doesn't plainly say are listed, each beside what the source says, with the source. Nothing here reads as checked before you compare it.
 - A suggestion about the same thing as a published item says so, names that item beside it, and asks how the two relate: it replaces it, they disagree, or they are about different things. Your answer goes with it to the review. Items that only apply to the same metric and place aren't flagged: they are listed as more items that apply.
-- A suggestion that adds a value its writer typed in Applies to says so, such as New value: Norway (Market). Publishing it publishes the value too.
+- A suggestion that adds a value its writer typed in Applies to says so, with the other names they gave it, such as New value: Norway (Market, also Norge). Publishing it publishes the value too.
 - A suggestion to archive that its sender took back in the comments shows their words, and Close the suggestion closes it right there. Nothing changes for agents.
 
 Folded below are What agents will say, the items agents get once you decide, with a new one marked and an archived one struck through, and All fields and the text, as the review compares them.

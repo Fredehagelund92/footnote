@@ -184,7 +184,10 @@ export function createMockApi() {
   /** The values a writer added in "Applies to", published with the item (values without figures). */
   const publishAdded = (terms: Fact['scope']) => {
     for (const t of terms ?? [])
-      if (t.added && t.key) publishValues(dimensionOfValue(t.key), [{ key: t.key, name: t.name }])
+      if (t.added && t.key)
+        publishValues(dimensionOfValue(t.key), [
+          { key: t.key, name: t.name, aliases: t.aliases ?? [] },
+        ])
   }
   const policies = createPolicies()
   /** What the connect flow set for each tool this visit. */

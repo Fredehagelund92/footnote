@@ -59,6 +59,8 @@ export type ScopeTerm = {
    * the owner with the item, and is published with it (values without figures).
    */
   added?: true
+  /** The other names the writer gave a value they added, such as Norge for Norway. */
+  aliases?: string[]
 }
 
 export type Fact = {

@@ -6,6 +6,7 @@ import { textFindings, type Draft, type FormatFinding } from '../../../domain/dr
 import {
   addedValues,
   dimensionOfValue,
+  otherNames,
   valueKeyOf,
   valueRefusal,
   type HeldValue,
@@ -131,9 +132,7 @@ export function createValuesService(tx: Queryable) {
       const field = `values.${index}`
       const name = written.name.trim()
       const key = valueKeyOf(dimension.key, name)
-      const aliases = [
-        ...new Set(written.aliases.map((a) => a.trim()).filter((a) => a && a !== name)),
-      ]
+      const aliases = otherNames(name, written.aliases)
       const writtenAs = [...new Set(written.writtenAs.map((w) => w.trim()).filter(Boolean))]
       const sensitive = textFindings({ name, aliases, writtenAs }, field)
       if (sensitive.length) {
@@ -358,7 +357,7 @@ export function createValuesService(tx: Queryable) {
         kind: 'dimension_value',
         parentKey: dimensionOfValue(value.key),
         name: value.name,
-        aliases: [],
+        aliases: otherNames(value.name, value.aliases ?? []),
         writtenAs: [],
         areaId: options.areaId,
         definitionRefs: [],

@@ -61,6 +61,18 @@ export function valueKeyOf(dimensionKey: string, name: string): string | null {
 /** A value as a person writes it: its name, other names, and how the data writes it. */
 export type WrittenValue = { name: string; aliases: string[]; writtenAs: string[] }
 
+/** A value's other names as kept: each once whatever its case, and never its own name. */
+export function otherNames(name: string, aliases: readonly string[]): string[] {
+  const seen = new Set([normalizeName(name)])
+  return aliases.flatMap((alias) => {
+    const word = alias.trim()
+    const said = normalizeName(word)
+    if (!said || seen.has(said)) return []
+    seen.add(said)
+    return [word]
+  })
+}
+
 /**
  * Values from a pasted list, one per line: the name, then any other names after commas ("Norway,
  * Norge"). Blank lines and repeats are left out; a line whose name holds no letter or digit is
@@ -126,10 +138,10 @@ export function valueRefusal(
 export function addedValues(
   draft: {
     scope?: { dimensionValues: readonly { value: string }[] }
-    newValues?: readonly { key: string; name: string }[]
+    newValues?: NewValues
   },
   live: ReadonlySet<string>,
-) {
+): NewValues {
   const named = new Set(draft.scope?.dimensionValues.map((v) => v.value) ?? [])
   const seen = new Set<string>()
   return (draft.newValues ?? []).filter((value) => {
@@ -141,14 +153,20 @@ export function addedValues(
 
 /**
  * The values a writer added in "Applies to" that the vocabulary has no term for yet ("Add Norway
- * to Market"), by the key the item's scope names each with: the suggestion's own, as its reason
- * is, never part of the item. They go to the owner with it and are published with it.
+ * to Market"), by the key the item's scope names each with, with any other names people say for
+ * it: the suggestion's own, as its reason is, never part of the item. They go to the owner with it
+ * and are published with it.
  */
 export const newValuesSchema = z
   .array(
     z.strictObject({
       key: z.string().check(z.regex(/^val:[a-z0-9_]+\/[a-z0-9_]+$/)),
       name: z.string().check(z.trim(), z.minLength(1), z.maxLength(valueLimits.name)),
+      aliases: z.optional(
+        z
+          .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(valueLimits.name)))
+          .check(z.maxLength(valueLimits.aliases)),
+      ),
     }),
   )
   .check(z.maxLength(valueLimits.perItem))

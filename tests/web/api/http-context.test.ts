@@ -10,6 +10,7 @@ import {
   historyOf,
   itemPageOf,
   linksOfRelated,
+  newValuesOf,
   scopeTermsOf,
   logOf,
   serviceDay,
@@ -80,6 +81,44 @@ describe('what an item about a split family applies to', () => {
       { key: 'metric:gross_sales', kind: 'metric', name: 'Gross sales' },
     ])
     expect(scopeTermsOf(scope, words).map((t) => t.key)).toEqual(['group:sales'])
+  })
+})
+
+describe('a value the writer added in Applies to', () => {
+  it('goes with the suggestion with its other names, and comes back with them', () => {
+    const scope = {
+      metrics: [],
+      dimensions: [],
+      dimensionValues: [
+        { dimension: 'dim:market', value: 'val:market/sweden' },
+        { dimension: 'dim:market', value: 'val:market/denmark' },
+        { dimension: 'dim:market', value: 'val:market/norway' },
+      ],
+    }
+    const added = [
+      { key: 'val:market/sweden', name: 'Sweden', aliases: ['Sverige', 'SE market'] },
+      { key: 'val:market/denmark', name: 'Denmark' },
+    ]
+    const terms = scopeTermsOf(scope, words, added)
+    expect(terms).toEqual([
+      {
+        key: 'val:market/sweden',
+        kind: 'value',
+        name: 'Sweden',
+        dimension: 'Market',
+        added: true,
+        aliases: ['Sverige', 'SE market'],
+      },
+      {
+        key: 'val:market/denmark',
+        kind: 'value',
+        name: 'Denmark',
+        dimension: 'Market',
+        added: true,
+      },
+      { key: 'val:market/norway', kind: 'value', name: 'Norway', dimension: 'Market' },
+    ])
+    expect(newValuesOf({ scope: terms } as Fact)).toEqual(added)
   })
 })
 

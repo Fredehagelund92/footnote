@@ -3,15 +3,15 @@ import { normalizeName } from '@domain/normalize-name'
 import { pastedValues, valuePart } from '@domain/values'
 import { toApiError } from '@/api/errors'
 import { useWrite } from '@/api/queries'
-import { EqualIcon, PlusIcon } from '@/components/icons'
+import { PlusIcon } from '@/components/icons'
 import { FoldTrigger } from '@/components/footnote/fold'
-import { TagChip } from '@/components/footnote/tag-chip'
+import { NameChips, withNames } from '@/components/footnote/name-chips'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { parseTags, type Definition, type DefinitionValue } from '@/lib/definitions'
+import type { Definition, DefinitionValue } from '@/lib/definitions'
 import { toast } from '@/lib/toast'
 import { useDomains, useMe } from '@/lib/workspace'
 import { NameCard } from '@/components/footnote/name-card'
@@ -29,14 +29,13 @@ import { cn } from '@/lib/utils'
 // A value's other names are chips, as the dimension's own are. The code in your data (`NO` for
 // Norway) waits under a fold: most values never need one, and the line under it says, in the
 // value's own words, what it does: an agent's filter finds the value by it, a question never does.
+// The name as snake_case (`paid_social` for Paid social) is the value's key, read as a code already.
 
 /** How many values show before Show all: a dimension can have thousands. */
 const FIRST_VALUES = 12
 
 const n = (x: number) => x.toLocaleString('en-GB')
 const count = (x: number) => `${n(x)} ${x === 1 ? 'value' : 'values'}`
-/** The names so far with the words typed after them, each once whatever its case. */
-const withNames = (names: string[], typed: string) => parseTags([...names, typed].join(','))
 /** Words after commas, each once: "Norge, NO" is two. */
 const words = (text: string) => [
   ...new Set(
@@ -281,90 +280,9 @@ export default function DimensionValues({ d }: { d: Definition }) {
 }
 
 /**
- * A value's other names as chips, as the dimension's own are: a comma or Enter makes the words
- * typed a chip, Backspace in the empty box takes the last one back into it, x removes one.
- */
-function NameChips({
-  id,
-  names,
-  text,
-  onNames,
-  onText,
-  describedBy,
-}: {
-  id: string
-  names: string[]
-  text: string
-  onNames: (names: string[]) => void
-  onText: (text: string) => void
-  describedBy: string
-}) {
-  const input = React.useRef<HTMLInputElement>(null)
-  const add = (typed: string) => {
-    onNames(withNames(names, typed))
-    onText('')
-  }
-  return (
-    // A press beside the chips puts the caret in the box, as in any text field.
-    <div
-      onMouseDown={(e) => {
-        if (e.target !== e.currentTarget) return
-        e.preventDefault()
-        input.current?.focus()
-      }}
-      className="flex min-h-8 w-full flex-wrap items-center gap-1 rounded-md border border-input px-1 py-0.5 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/10"
-    >
-      {names.map((word) => (
-        <TagChip
-          key={word}
-          tone="term"
-          icon={<EqualIcon aria-hidden />}
-          onRemove={() => {
-            onNames(names.filter((x) => x !== word))
-            input.current?.focus()
-          }}
-          removeLabel={`Remove the other name ${word}`}
-          className="max-w-48"
-        >
-          {word}
-        </TagChip>
-      ))}
-      <input
-        ref={input}
-        id={id}
-        autoComplete="off"
-        value={text}
-        aria-describedby={describedBy}
-        placeholder={names.length ? undefined : 'Such as Norge for Norway'}
-        onChange={(e) => {
-          const v = e.target.value
-          // A comma typed or pasted: every finished word becomes a chip, the rest stays. A space
-          // before a name, as after a comma, is no part of it.
-          if (!v.includes(',')) return onText(v.trimStart())
-          const parts = v.split(',')
-          onNames(withNames(names, parts.slice(0, -1).join(',')))
-          onText(parts[parts.length - 1]!.trimStart())
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && text.trim()) {
-            e.preventDefault()
-            add(text)
-          } else if (e.key === 'Backspace' && !text && names.length) {
-            e.preventDefault()
-            onText(names[names.length - 1]!)
-            onNames(names.slice(0, -1))
-          }
-        }}
-        onBlur={() => text.trim() && add(text)}
-        className="h-6 min-w-28 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground pointer-coarse:h-8"
-      />
-    </div>
-  )
-}
-
-/**
  * The code your data stores for a value, folded: most values need none. It opens by itself when
- * it holds one, and the line under it says what the code does with this value's own words.
+ * it holds one, and the line under it says what the code does with this value's own words. The
+ * name as snake_case needs none written: the value's key is read as a code.
  */
 function CodeInYourData({
   id,
@@ -381,9 +299,11 @@ function CodeInYourData({
 }) {
   const codes = words(code)
   const [open, setOpen] = React.useState(codes.length > 0)
-  // The name as a code in the data, such as paid_social for Paid social: an example in its words.
+  // The name as a code in the data, such as paid_social for Paid social: the value's key reads as
+  // one, so an agent's filter finds it with nothing written.
   const example = name && valuePart(name)
   const plain = example && normalizeName(example) !== normalizeName(name) ? example : null
+  const read = plain && !codes.some((c) => normalizeName(c) === plain) ? [...codes, plain] : codes
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-2">
       <p>
@@ -402,7 +322,7 @@ function CodeInYourData({
             autoComplete="off"
             spellCheck={false}
             value={code}
-            placeholder={plain ?? 'NO'}
+            placeholder={plain ? undefined : 'NO'}
             aria-describedby={`${id}-line`}
             onChange={(e) => onCode(e.target.value)}
           />
@@ -414,23 +334,22 @@ function CodeInYourData({
             {codes.length ? (
               <>
                 An agent that filters {dimension} by{' '}
-                <span className="font-mono text-foreground">{codes.join(' or ')}</span> finds{' '}
+                <span className="font-mono text-foreground">{read.join(' or ')}</span> finds{' '}
                 <span className="font-medium text-foreground">{name || 'this value'}</span>. Words
                 in a question never use it, so “{codes[0]}” in a sentence stays a plain word.
+              </>
+            ) : plain ? (
+              <>
+                An agent that filters {dimension} by{' '}
+                <span className="font-mono text-foreground">{plain}</span> finds {name} already,
+                with no code written. Fill this in only when your data stores something else, such
+                as <span className="font-mono text-foreground">NO</span> for Norway.
               </>
             ) : (
               <>
                 Fill it in only when your data stores something other than the name, such as{' '}
-                {plain ? (
-                  <>
-                    <span className="font-mono text-foreground">{plain}</span> for {name}
-                  </>
-                ) : (
-                  <>
-                    <span className="font-mono text-foreground">NO</span> for Norway
-                  </>
-                )}
-                . Leave it empty when your data says “{name || 'the name'}”.
+                <span className="font-mono text-foreground">NO</span> for Norway. Leave it empty
+                when your data says “{name || 'the name'}”.
               </>
             )}
           </p>

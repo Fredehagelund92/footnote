@@ -727,6 +727,12 @@ export function unknownValue(
 }
 
 /**
+ * The code a value's key reads as: its own part, `paid_search` for `val:channel/paid_search`. An
+ * agent's filter that passes it finds the value, as a code in the data does, with none written.
+ */
+const keyCode = (key: string) => key.slice(key.indexOf('/') + 1)
+
+/**
  * Structured fields take precedence. Text extraction uses whole, longest vocabulary phrases, and
  * the dates in the words are read by `readDates`, which says how it read them (`dates`). Dates the
  * words give are never replaced: words Footnote cannot read as dates ask for them, and say what Footnote
@@ -776,8 +782,9 @@ export function extractScope(
     })
     return undefined
   }
-  // How the data writes a value (`NO`) is read only where an agent passes a value, after the
-  // names the value goes by, and never in a question's words.
+  // A value's code in the data (`NO`) is read only where an agent passes a value, after the names
+  // the value goes by, and never in a question's words. Its key's own part (`paid_search`) is a
+  // code too, with none written: the snake_case a data tool often keeps.
   const writtenValue = (value: string, parent: string) => {
     const result = resolveTerm(value, terms, ['dimension_value'], parent)
     if (result.status === 'resolved' || result.named) return undefined
@@ -786,7 +793,9 @@ export function extractScope(
       (term) =>
         term.kind === 'dimension_value' &&
         term.parentKey === parent &&
-        term.writtenAs?.some((spelled) => normalizeName(spelled) === word),
+        [keyCode(term.key), ...(term.writtenAs ?? [])].some(
+          (spelled) => normalizeName(spelled) === word,
+        ),
     )
     return hits.length === 1 ? hits[0]!.key : undefined
   }

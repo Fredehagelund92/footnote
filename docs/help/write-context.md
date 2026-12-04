@@ -53,7 +53,9 @@ A value that isn't there yet, such as a new market or channel, can be added wher
 
 A small form takes the value's name. When another value of the dimension has the word already, the form says which, with Choose to pick that value instead.
 
-The form also says who publishes the value. It goes with your item, so whoever publishes the item publishes the value with it: you, in a domain you own, or else the owner the item goes to, by name. Add other names and the code in your data on the dimension's page: see [Definitions](definitions.md#code-in-your-data).
+Under Also called, add the other words people say for it, such as Partners for Affiliate: type each one and press Enter or a comma, and it becomes a chip. It is optional. A word another value of the dimension has, or another value your item adds, is said at the field, and the value can't be added until you take it out.
+
+The form also says who publishes the value. It goes with your item, so whoever publishes the item publishes the value with it, with its other names: you, in a domain you own, or else the owner the item goes to, by name. Add the code in your data on the dimension's page: see [Definitions](definitions.md#code-in-your-data).
 
 ## Try it before you publish
 

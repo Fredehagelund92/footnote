@@ -180,14 +180,14 @@ const NO_SCOPE: Scope = { metrics: [], dimensions: [], dimensionValues: [] }
 
 /**
  * A scope as "Applies to" holds it: each term by its key, with the name people read. A value the
- * writer added (`added`, a draft's `newValues`) is named as they wrote it.
+ * writer added (`added`, a draft's `newValues`) is named as they wrote it, with its other names.
  */
 export function scopeTermsOf(
   scope: Scope,
   words: Words,
-  added: readonly { key: string; name: string }[] = [],
+  added: readonly { key: string; name: string; aliases?: string[] }[] = [],
 ): ScopeTerm[] {
-  const addedName = new Map(added.map((value) => [value.key, value.name]))
+  const addedValue = new Map(added.map((value) => [value.key, value]))
   return [
     ...scope.metrics
       .flatMap((key) => words.formerOf?.(key) ?? [key])
@@ -198,13 +198,14 @@ export function scopeTermsOf(
       name: words.nameOf(key),
     })),
     ...scope.dimensionValues.map(({ dimension, value }) => {
-      const name = addedName.get(value)
+      const own = addedValue.get(value)
       return {
         key: value,
         kind: 'value' as const,
-        name: name ?? words.nameOf(value),
+        name: own?.name ?? words.nameOf(value),
         dimension: words.nameOf(dimension),
-        ...(name !== undefined ? { added: true as const } : {}),
+        ...(own ? { added: true as const } : {}),
+        ...(own?.aliases?.length ? { aliases: own.aliases } : {}),
       }
     }),
   ]
@@ -662,7 +663,11 @@ export function draftOf(fact: Fact, words: Words, today: string, before?: Fact):
  * names each with: they go with the suggestion, beside its draft (values without figures).
  */
 export const newValuesOf = (fact: Fact) =>
-  (fact.scope ?? []).flatMap((t) => (t.added && t.key ? [{ key: t.key, name: t.name }] : []))
+  (fact.scope ?? []).flatMap((t) =>
+    t.added && t.key
+      ? [{ key: t.key, name: t.name, ...(t.aliases?.length ? { aliases: t.aliases } : {}) }]
+      : [],
+  )
 
 /** The words a draft read from text has, as the editor's item: every field it could read. */
 export function factOfReadDraft(draft: Draft, names: Names, words: Words): Fact {

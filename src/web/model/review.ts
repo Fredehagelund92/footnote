@@ -263,7 +263,7 @@ export type Review = {
    * Values its writer added in "Applies to", each with its dimension: publishing it publishes them
    * too (values without figures). Absent when there are none.
    */
-  newValues?: { name: string; dimension: string }[]
+  newValues?: { name: string; dimension: string; aliases: string[] }[]
   /**
    * The clash with live context: the suggestion's words once, and each live item it overlaps, which the
    * owner answers on its own. Publish sends each answer for its own item.
@@ -353,9 +353,19 @@ export function readiness(r: Review, relation?: { hint: string } | null): Readin
   return { ok: true, title: 'Ready', text: relation.hint, bulk: false }
 }
 
-/** The values a suggestion adds, in words: "New value: Norway (Market). Publishing it publishes the value too." */
-export function newValuesWords(values: readonly { name: string; dimension: string }[]) {
-  const named = values.map((v) => `${v.name} (${v.dimension})`).join(', ')
+/**
+ * The values a suggestion adds, in words, each with the other names its writer gave it: "New
+ * value: Norway (Market, also Norge). Publishing it publishes the value too."
+ */
+export function newValuesWords(
+  values: readonly { name: string; dimension: string; aliases: readonly string[] }[],
+) {
+  const named = values
+    .map(
+      (v) =>
+        `${v.name} (${v.dimension}${v.aliases.length ? `, also ${v.aliases.join(', ')}` : ''})`,
+    )
+    .join(', ')
   return values.length === 1
     ? `New value: ${named}. Publishing it publishes the value too.`
     : `New values: ${named}. Publishing it publishes them too.`

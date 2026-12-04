@@ -1,9 +1,15 @@
-import { type Draft, type FormatFinding, formatDraft } from '../../../domain/draft.ts'
+import { type Draft, type FormatFinding, formatDraft, textFindings } from '../../../domain/draft.ts'
 import type { ItemVersion } from '../../../domain/item-version.ts'
 import { mentionsInFields, parseMentions } from '../../../domain/mentions.ts'
 import { relevantRefs } from '../../../domain/vocabulary.ts'
 import type { Queryable } from '../../db/database.ts'
-import { dimensionOfValue, valueRefusal, type NewValues } from '../../../domain/values.ts'
+import { normalizeName } from '../../../domain/normalize-name.ts'
+import {
+  dimensionOfValue,
+  otherNames,
+  valueRefusal,
+  type NewValues,
+} from '../../../domain/values.ts'
 
 type LiveTerm = {
   key: string
@@ -142,25 +148,45 @@ export async function checkDraft(
   }
   // A value the writer added in "Applies to" goes to the owner with the item, and is published with
   // it (values without figures): said, never refused, when its dimension is live and takes values.
-  const added = new Map(newValues.map((value) => [value.key, value.name]))
+  // Its other names are checked as its name is: against the dimension's values, and against the
+  // other values the item adds to it.
+  const added = new Map(
+    newValues.map((value) => [
+      value.key,
+      { name: value.name, aliases: otherNames(value.name, value.aliases ?? []) },
+    ]),
+  )
   const newValue = (dimension: string, key: string) => {
-    const name = added.get(key)
+    const value = added.get(key)
     const of = known.get(dimension)
-    if (name === undefined || of?.kind !== 'dimension' || dimensionOfValue(key) !== dimension)
+    if (value === undefined || of?.kind !== 'dimension' || dimensionOfValue(key) !== dimension)
       return false
+    const { name, aliases } = value
     const held = [...known.values()].flatMap((t) =>
       t.kind === 'dimension_value' && dimensionOfValue(t.key) === dimension
         ? [{ key: t.key, name: t.name, words: [t.name, ...t.aliases], waiting: false }]
         : [],
     )
     const types = of.definition_refs.map((ref) => defs.get(ref)?.value_type ?? null)
-    const refusal = valueRefusal({ name: of.name, types }, { key, name, aliases: [] }, held)
+    const words = [name, ...aliases].map(normalizeName)
+    const twin = [...added].find(
+      ([other, v]) =>
+        other !== key &&
+        dimensionOfValue(other) === dimension &&
+        [v.name, ...v.aliases].some((word) => words.includes(normalizeName(word))),
+    )?.[1]
+    const refusal =
+      (textFindings({ name, aliases }).length
+        ? 'A value is a name: it may not hold an email address, a phone number or a key.'
+        : null) ??
+      valueRefusal({ name: of.name, types }, { key, name, aliases }, held) ??
+      (twin ? `This item adds ${twin.name} to ${of.name} with the same word.` : null)
     if (refusal) add('new_value', 'scope', refusal)
     else
       add(
         'new_value',
         'scope',
-        `New value: ${name} (${of.name}). Publishing this item publishes it too.`,
+        `New value: ${name} (${of.name}${aliases.length ? `, also ${aliases.join(', ')}` : ''}). Publishing this item publishes it too.`,
         'warning',
       )
     return true
