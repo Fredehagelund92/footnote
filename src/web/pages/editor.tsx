@@ -2094,6 +2094,19 @@ function Editor({
                   value={form.where}
                   onChange={(w) => set('where', w)}
                   nothingPublished={noWords}
+                  adds={
+                    isSuggest
+                      ? {
+                          publishes: false,
+                          to: ownerName,
+                          domain: domains[form.domain]?.name ?? '',
+                        }
+                      : {
+                          publishes: true,
+                          owns: me.owns.includes(form.domain),
+                          domain: domains[form.domain]?.name ?? '',
+                        }
+                  }
                   placeholder={
                     exampleDimension
                       ? `Add a metric, or a dimension such as ${exampleDimension}`

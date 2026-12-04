@@ -168,7 +168,7 @@ function ReadyRow({
 
 /**
  * A value someone added to a dimension in Definitions (values without figures): its dimension,
- * its other names, how the data writes it and who added it, with Publish and Leave out.
+ * its other names, its code in your data and who added it, with Publish and Leave out.
  */
 function ValueRow({
   value,
@@ -184,7 +184,7 @@ function ValueRow({
   const said = [
     `Value of ${value.dimension.name}`,
     value.aliases.length > 0 && `also ${value.aliases.join(', ')}`,
-    value.writtenAs.length > 0 && `the data writes ${value.writtenAs.join(', ')}`,
+    value.writtenAs.length > 0 && `code in your data ${value.writtenAs.join(', ')}`,
     value.by.name && `added by ${value.by.name}`,
   ].filter(Boolean)
   return (
