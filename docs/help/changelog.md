@@ -10,7 +10,7 @@ reviewed: 2026-12-04
 
 Press Cmd K, or Ctrl K, and type two letters or more of a value: "norw" lists Norway under Values, with the dimension it is a value of, such as Market. Enter or a click opens it the way a click on the value does anywhere else: its dimension's page at the value, lit. See [Definitions](definitions.md#values-of-a-dimension).
 
-Search also no longer finds Integrations from letters scattered over the names of the tools. A tool's name, such as dbt, still does.
+Search no longer puts Integrations ahead of a value you type, as it did from letters scattered over the names of the tools, so Enter opens the value. A tool's name, such as dbt, still finds Integrations.
 
 ## A name shows its card, and opens where you are
 
