@@ -842,7 +842,8 @@ FR-720.10 before they are shown (below); the judges' part waits.
   entry's. Anything else goes to the loop as before: a kind with no entry yet, words that do not
   ask it, a slot code cannot confirm, a read that cannot give the answer, or a planner that
   fails. The service logs each turn's outcome as the kind proposed, the entry that answered or
-  why the loop did (`ask catalogue`), never the words, so the next entries come from what people
+  why the loop did (`ask catalogue`; a planner that failed or ran out of time is `planner`, and a
+  turn the person stopped is not logged), never the words, so the next entries come from what people
   ask. The loop's prompt is unchanged, so a turn the loop answers sends the model what it sent
   before. Checked by `tests/server/domain/ask-catalogue.test.ts` (each entry on its questions and
   on the nearby ones it leaves to the loop, on an invented workspace's domains),

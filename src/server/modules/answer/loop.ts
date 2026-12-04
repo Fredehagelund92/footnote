@@ -1567,7 +1567,8 @@ async function catalogued(
     last && !last.asked ? last.sources : [],
   )
   if (!words) return loopAnswers(plan.kind, 'reads')
-  if (!deps.signal?.aborted) deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
+  if (!deps.signal?.aborted)
+    deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
   return { turn: turnOf(words, made, again, question), made }
 }
 
