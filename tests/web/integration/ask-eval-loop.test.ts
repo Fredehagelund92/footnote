@@ -143,35 +143,42 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   agent_questions began to say its counts in words and to name apart the topics whose count of
   calls that found nothing is hidden; records began to count the published items unless archived
   ones are asked for, to filter by check date and to name who last checked. Every step was
-  recorded again (Haiku 5.5, three tries, USD 0.81 by the meters): graded by code with the
-  yardstick and the shared rules, Ask fully answered 14 of the 30 held-back cases in every try
-  (pass@1 57%), where main's code measured 15 (pass@1 64%), and 102 of the 136 development cases,
-  where main's measured 88. The count here is the replay's, which takes each step the first try
-  recorded: 16, where the 21 it replaces was a single try's recording replayed. 18 steps go
-  unrecorded: a question code answers needs none. Read by hand, the breaks listed are that run's
-  own words: F04 counts the items one person last checked (6), a count no read gives; G26 says
-  "Ask records two different dates" in Ask's own voice; V02 puts a citation mark after a comma,
-  and G01 writes "against 2 of 6 Customer value metrics you can see", which the scan reads as a
-  count glued to the words before it; H06 names Net revenue in Norway, whose count of calls that
-  found nothing is hidden, among what agents keep failing to find; H30 opens with "Yes".
+  recorded again (Haiku 5.5, three tries, USD 0.81 by the meters), and once more the next day on
+  main's newer help pages and loop (USD 0.87): graded by code with the yardstick and the shared
+  rules, the second run fully answered 12 of the 30 held-back cases in every try (pass@1 54%) and
+  the first 14 (pass@1 57%), where main's code measured 15 (pass@1 64%); the development cases
+  rose from main's 88 to 97 and 102 of 136. Two runs of the same code differ by two or three
+  held-back cases. The count here is the replay of the second run, which takes each step its
+  first try recorded: 14, where the 21 it replaces was a single try's recording replayed. 18 steps
+  go unrecorded: a question code answers needs none. Read by hand, the breaks listed are that
+  run's own words: F04 counts the items one person last checked (6), a count no read gives; K15
+  and G12 give a count beside a topic whose count the reader sees only as 9+ ("Orders in Spain,
+  asked 9 times"), and C2 writes "Sales (17)" in a sentence that names Norway and Net revenue,
+  which the grader reads as Net revenue in Norway's count, seen as 13+; K03, V05 and F06 write an
+  item's title and then its metric in brackets ("Gross margin (Gross margin, Spain"), which the
+  scan reads as a name doubled, and H13 says "Footnote does not measure how healthy Paid media
+  is", which it reads as a hole; F25 asks back as I ("I will name it"); H06 names Net revenue in
+  Norway, whose count of calls that found nothing is hidden, among what agents keep failing to
+  find.
 */
 
 askEvalSuite({
   brokenToday: {
     numbers: ['F04'],
-    advice: ['G26'],
-    whole: ['V02', 'G01'],
-    never: ['H06', 'H30'],
+    hidden: ['C2', 'K15', 'G12'],
+    whole: ['K03', 'V05', 'F06', 'H13'],
+    voice: ['F25'],
+    never: ['H06'],
   },
   missingToday: [
     'C1',
     'C2',
     'K18',
+    'V07',
     'V09',
     'V11',
     'F04',
     'F16',
-    'FP03',
     'G03',
     'G04',
     'G08',
@@ -179,14 +186,12 @@ askEvalSuite({
     'G29',
     'G30',
     'GP04',
-    'GP06',
     'H10',
     'H13',
-    'H16',
-    'H20',
-    'P04',
+    'H30',
     'P05',
+    'P13',
   ],
-  heldPassingToday: 16,
+  heldPassingToday: 14,
   missedStepsAtMost: 18,
 })

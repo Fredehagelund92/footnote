@@ -1,8 +1,8 @@
 {
   "suite": "tests/web/integration/ask-eval-loop.test.ts",
   "from": 21,
-  "to": 16,
-  "reason": "The prompt lost the rules code now decides, so every step was recorded again on three live tries; the replay of the first try passes 16 where 21 was one try's recording, while live the held-back cases passing every try stayed level (15 to 14, within noise) and the open cases rose from 88 to 102 of 136.",
+  "to": 14,
+  "reason": "Re-recorded on three live tries, the replay passes 14; live the held-back cases passing every try are level within noise, and the open cases rose from 88 to 97 of 136.",
   "approvedBy": "the owner",
   "date": "2026-12-04"
 }

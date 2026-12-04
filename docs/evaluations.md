@@ -479,13 +479,14 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   Later that day code began to choose a few answers' shape before the model writes, the answer
   check began to leave out a sentence that fails twice with a line in the footer, and the reads of
   what agents asked and of the records began to answer the questions people ask (below, "Ask's
-  loop" and "Ask's tools"). Measured live the same way (Haiku 5.5, every case three times, USD
-  0.81 by the meters, graded by the published graders), Ask fully answers 14 of the 30 in every
-  try (pass@1 57%) and keeps every promise in 24, and the development cases rose from 88 to 102
-  of 136 in every try (pass@1 83%). Two runs of the same code differ by about two held-back cases,
-  so the held-back count is level within that noise while the development cases gained. Those
-  are the loop's steps in use, and replayed they pass 16 (`heldPassingToday`): the 21 before
-  them was a single try's recording replayed. The owner's approval of that lowering is recorded.
+  loop" and "Ask's tools"). Measured live the same way twice (Haiku 5.5, every case three times,
+  USD 0.81 and 0.87 by the meters, graded by the published graders), Ask fully answers 14 and 12
+  of the 30 in every try (pass@1 57% and 54%) and keeps every promise in 24 and 25, and the
+  development cases rose from 88 to 102 and 97 of 136 in every try (pass@1 83% and 81%). Two runs
+  of the same code differ by two or three held-back cases, so the held-back count is level within
+  that noise while the development cases gained. The second run's are the loop's steps in use,
+  and replayed they pass 14 (`heldPassingToday`): the 21 before them was a single try's
+  recording replayed. The owner's approval of that lowering is recorded.
 
 - **The report** prints scores by class, the defect scan beside them (how many cases show a
   person a visible defect in any try, and the turns of each kind; held-back ones as a count),
