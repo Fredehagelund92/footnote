@@ -32,6 +32,9 @@ export type ServedReview = {
 export const previewItemId = (proposal: { id: string; itemId?: string | null }) =>
   proposal.itemId ?? `itm_${proposal.id.replaceAll('-', '').slice(-16)}`
 
+/** The id a new item's draft is answered under in the editor's Try it: it has none until published. */
+export const TRY_ITEM_ID = 'itm_draft'
+
 /** Who looks after a domain's items, as a role: "the owner of Sales". */
 export const ownerRole = (domain: string) => `the ${concepts.owner.name} of ${domain}`
 

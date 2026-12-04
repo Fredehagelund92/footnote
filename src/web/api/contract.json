@@ -736,6 +736,18 @@
         }
       }
     },
+    "tryIt": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "propose"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/drafts/try-it"
+        }
+      }
+    },
     "left": {
       "~orpc": {
         "errorMap": {},

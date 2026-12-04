@@ -7,12 +7,14 @@ import type {
   ReviewFields,
   ReviewSheet,
 } from '../../../contract/review-path.ts'
-import type { VersionPair } from '../../../contract/context.ts'
+import type { DraftTry, TryDraftInput, VersionPair } from '../../../contract/context.ts'
 import { answer, topicWords, type Answer, type AnswerBundle } from '../../../domain/answer.ts'
 import { notToldOf } from '../../../domain/not-told.ts'
 import { CLAIMS_SHOWN, claimCheck } from '../../../domain/claim-check.ts'
 import { docDiff, docMarkdown, plainText, type DocSide } from '../../../domain/doc-diff.ts'
 import { publishable, type ItemVersion } from '../../../domain/item-version.ts'
+import { previewVersion } from '../../../domain/draft.ts'
+import { TRY_ITEM_ID } from '../../../domain/served-review.ts'
 import { linksToConfirm } from '../../../domain/questions.ts'
 import { addedValues, dimensionOfValue } from '../../../domain/values.ts'
 import { anyDate, shiftDate } from '../../../domain/validity.ts'
@@ -33,12 +35,12 @@ import type { ProposalRecord } from '../../../contract/proposals.ts'
 import type { Clock } from '../../clock.ts'
 import type { Queryable } from '../../db/database.ts'
 import { undoOffer } from '../../db/undo.ts'
-import { reachOfDraft, type BundleCache } from '../answer/index.ts'
+import { reachIn, reachOfDraft, type BundleCache } from '../answer/index.ts'
 import { syncedOf } from '../connectors/index.ts'
 import { loadServingBundle, publishEdition, type ServingBundle } from '../editions/index.ts'
 import { createGapsService } from '../gaps/index.ts'
 import { forReader } from '../library/index.ts'
-import { draftChecks } from '../saved-questions/index.ts'
+import { draftChecks, touchedChecks } from '../saved-questions/index.ts'
 import {
   acceptedOverlaps,
   candidateBundle,
@@ -79,6 +81,17 @@ const brief = (bundle: AnswerBundle, a: Answer, today: string): AnswerBrief => {
     ...(notTold ? { notTold } : {}),
   }
 }
+
+/** One side of the editor's Try it: the review's brief, with the words of each item agents get. */
+const tried = (bundle: AnswerBundle, a: Answer, today: string) => ({
+  ...brief(bundle, a, today),
+  items: a.items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    kind: item.kind,
+    summary: item.summary,
+  })),
+})
 
 /** The default reason of a publish, as the history keeps it. */
 const publishedReason = 'Published from the review.'
@@ -1009,9 +1022,52 @@ export function createReviewPath(
     return { claims: ready.claimsToCheck, clash: r.clashes.some((id) => !relations.has(id)) }
   }
 
+  /**
+   * The editor's Try it (FR-108): the review's read of what agents get, on words that are kept
+   * nowhere. The draft's own topic is asked, as the review asks it, or the question in words; on the
+   * live edition, and with the draft in it as it would be published. No model, and nothing is kept.
+   */
+  async function tryDraft(input: TryDraftInput): Promise<DraftTry> {
+    const checked = previewVersion(input.draft, await me(), 'form')
+    if (!checked.version)
+      throw new ORPCError('UNPROCESSABLE_CONTENT', {
+        message: 'Write what agents should know and where it applies, then try it.',
+        data: { findings: checked.findings },
+      })
+    const bundle = await liveBundle()
+    const itemId = input.itemId ?? TRY_ITEM_ID
+    const live = bundle.items.find((i) => i.id === itemId)
+    if (input.itemId && !live)
+      throw new ORPCError('NOT_FOUND', { message: missing('this context item') })
+    const version = checked.version
+    const candidate = candidateBundle(
+      bundle,
+      { id: itemId, versionNo: (live?.version ?? 0) + 1, proposerId: await me(), version },
+      addedValues(
+        { scope: version.scope, newValues: input.newValues ?? [] },
+        new Set(bundle.terms.map((term) => term.key)),
+      ),
+    )
+    const today = clock.today()
+    const scope = input.question ? null : ownScope(candidate, itemId)
+    const ask = input.question ? { question: input.question } : scope ? { scope } : null
+    const empty = { state: 'missing' as const, say: '', items: [] }
+    const options = { today, voice: peopleVoice }
+    // The same question on both sides, by the same names: a value its writer added is named so today.
+    const now = { ...bundle, terms: candidate.terms }
+    return {
+      question: input.question ?? (scope ? topicWords(candidate, scope) : ''),
+      before: ask ? tried(now, answer(now, ask, options), today) : empty,
+      after: ask ? tried(candidate, answer(candidate, ask, options), today) : empty,
+      reach: await reachIn(tx, clock, candidate, itemId),
+      saved: await touchedChecks(tx, today, itemId, { live: bundle, draft: candidate }),
+    }
+  }
+
   return {
     sheet,
     sheets,
+    tryDraft,
     publish,
     returnWithNote,
     close,

@@ -474,6 +474,14 @@ function proposalsService(
   return {
     get,
     getItem,
+    /**
+     * A draft as saving it would keep it, though nothing is kept: over the item it changes, with
+     * every default a new draft gets. The editor's Try it reads what Save would keep.
+     */
+    async completed(draft: Draft, itemId?: string): Promise<Draft> {
+      const source = itemId ? await seedItem(itemId) : {}
+      return defaults({ ...source, ...draft }, undefined, source.scope)
+    },
     /** One proposal as the API returns it to the reader. */
     async read(id: string) {
       const [p] = await forReaders(tx, [await get(id)])

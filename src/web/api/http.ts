@@ -71,9 +71,11 @@ import {
   nothingLiveAnswer,
   type Shelf,
 } from './http-ask'
+import { TRY_ITEM_ID } from '@domain/served-review'
 import {
   dayShiftOf,
   draftOf,
+  draftTryOf,
   newValuesOf,
   factOfDraft,
   factOfWaiting,
@@ -173,6 +175,7 @@ export const wiredMethods = [
   'saveItem',
   'saveDraft',
   'autosaveDraft',
+  'tryDraft',
   'clearLeftDrafts',
   'draftFromText',
   'applyBulk',
@@ -1619,6 +1622,22 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const input = { draft, newValues: newValuesOf(fact), draftId: fact.id, revision }
       const saved = await write('drafts.save', input, (o) => client.drafts.save(input, o))
       return { revision: saved.revision }
+    },
+    // The whole draft, never a change's fields alone: nothing is kept, so the service has no
+    // stored version to fill in the rest from.
+    tryDraft: async ({ fact, isNew, question }) => {
+      const vocabulary = await readWords()
+      const itemId = !isNew && isItemId(fact.id) ? fact.id : undefined
+      const input = {
+        draft: draftOf(fact, vocabulary, calendar.today),
+        newValues: newValuesOf(fact),
+        ...(itemId ? { itemId } : {}),
+        ...(question?.trim() ? { question: question.trim() } : {}),
+      }
+      return draftTryOf(
+        await readPosted((o) => client.drafts.tryIt(input, o)),
+        itemId ?? TRY_ITEM_ID,
+      )
     },
     clearLeftDrafts: ({ id }) =>
       write('drafts.clearLeft', { personId: id }, (o) =>

@@ -37,6 +37,8 @@ export default defineConfig({
     // And Details', the review Preview's and the review comparison's.
     /\/visual-details\.spec\.ts$/,
     /\/visual-review-preview\.spec\.ts$/,
+    // And Try it's beside the editor.
+    /\/visual-try-it\.spec\.ts$/,
     /\/visual-review-comparison\.spec\.ts$/,
     // And adding a dimension's value: the mock's Channel and its values.
     /\/visual-dimension-values\.spec\.ts$/,

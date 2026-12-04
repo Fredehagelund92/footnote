@@ -20,7 +20,7 @@ import { toApiError } from '@/api/errors'
 import { cn } from '@/lib/utils'
 import { CLEAR_KEYS, FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { DockFrame } from '@/components/dock'
-import { AnswerBody, DraftBanner, Question } from '@/components/footnote/answer'
+import { AnswerBody, Question } from '@/components/footnote/answer'
 import { ResizableAside } from '@/components/resizable-aside'
 import { SiteHeader } from '@/components/site-header'
 import { ClearButton } from '@/components/footnote/clear-button'
@@ -42,7 +42,6 @@ import {
   askQuery,
   chatSharesQuery,
   useAskExamples,
-  useInbox,
   useSession,
   useWrite,
 } from '@/api/queries'
@@ -79,8 +78,6 @@ import {
 import { isOnline } from '@/lib/send'
 import type { AskQuestion, ComposerHandle } from '@/pages/ask-composer'
 import type * as LiftMotion from '@/lib/lift-motion'
-import type { Fact } from '@/model/items'
-import { useDraft } from '@/lib/draft'
 import { useOpeningRead } from '@/lib/opening-read'
 import { useIsMobile, useMedia } from '@/hooks/use-mobile'
 import { useWide } from '@/hooks/use-wide'
@@ -174,7 +171,6 @@ function ComposerPlaceholder({ placeholder }: { placeholder: string }) {
 export function AskChat({
   initial,
   failedOpening,
-  draft,
   compact,
   prefill,
   onAnswered,
@@ -188,7 +184,6 @@ export function AskChat({
    * could not be read, or none was kept). It shows unanswered, to ask again.
    */
   failedOpening?: { question: string; line: string }
-  draft?: Fact
   compact?: boolean
   /** A question typed into the box, waiting to be sent. */
   prefill?: string
@@ -368,12 +363,6 @@ export function AskChat({
       const index = turns.length
       const id = nextTurnId(turns)
       follow.current = true
-      // A draft's answer is the draft's own, written here: it is there at once.
-      if (draft && initial?.[0]) {
-        setTurns((ts) => [...ts, doneTurn({ ...initial[0]!, id, question: q, parts })])
-        reveal(id)
-        return
-      }
       // An example's question, typed or picked, opens the example. Any other is asked here, one that
       // is already a chat too: once answered it joins that chat, so the history never has it twice.
       if (index === 0 && onExample?.(q)) return
@@ -570,15 +559,13 @@ export function AskChat({
   const width = compact ? 'max-w-none px-4' : 'max-w-176 px-4'
   // Under 480 px the long placeholder is cut off: a phone gets a short one.
   const narrow = useMedia('(max-width: 479px)')
-  const placeholder = draft
-    ? 'Ask another question against the draft'
-    : narrow
-      ? 'Ask about a number'
-      : 'Ask what is written about a number, or why it moved'
+  const placeholder = narrow
+    ? 'Ask about a number'
+    : 'Ask what is written about a number, or why it moved'
 
   // What agents asked this week; a new workspace, with nothing asked yet, gets its starters instead.
   // Under them, on the Ask page itself, the way to ask the same from the person's own AI.
-  const start = draft ? null : (
+  const start = (
     <div className="flex flex-col gap-5">
       {/* On the demo, two questions to try, under the badges line. */}
       {!compact && turns.length === 0 && <DemoTry onPick={(q) => void add(q)} />}
@@ -653,7 +640,6 @@ export function AskChat({
                 aria-label="Questions and answers"
                 className="flex flex-col gap-y-12 pt-6 pb-10"
               >
-                {draft && <DraftBanner />}
                 {turns.map((t, i) => (
                   <div
                     key={t.answer.id}
@@ -668,14 +654,13 @@ export function AskChat({
                   >
                     <Question
                       answer={t.answer}
-                      onRescope={draft ? undefined : rescope}
-                      onReperiod={draft ? undefined : reperiod(t.answer)}
-                      onEdit={draft ? undefined : (parts) => composer.current?.set(parts)}
+                      onRescope={rescope}
+                      onReperiod={reperiod(t.answer)}
+                      onEdit={(parts) => composer.current?.set(parts)}
                     />
                     <AnswerBody
                       key={t.asked}
                       turn={t}
-                      draft={draft}
                       docked={compact}
                       onRetry={retry(i)}
                       {...(i === turns.length - 1 ? { onAsk: (q: string) => void add(q) } : {})}
@@ -1633,45 +1618,4 @@ export function AskDock() {
       />
     </DockFrame>
   )
-}
-
-/** Try it: Ask against a suggestion's draft, before agents get it. */
-export function TryIt({ cardId, embedded }: { cardId?: string; embedded?: boolean }) {
-  const { cards } = useInbox()
-  const card = cards.find((c) => c.id === cardId)
-  const editorDraft = useDraft()
-  const draft = cardId === 'editor' ? (editorDraft ?? undefined) : card?.suggestion?.draft
-  const hasDraft = !!draft
-  const initial = React.useMemo(() => {
-    if (!draft) return []
-    const question =
-      cardId === 'editor'
-        ? `What should I know about ${draft.where[0] ?? 'this'}${draft.where[1] ? ` in ${draft.where[1]}` : ''}?`
-        : card?.id === 'sug-agent'
-          ? 'Why are Poland orders low this week?'
-          : card?.id === 'sug-jon'
-            ? 'Why is return on ad spend in Norway empty since May?'
-            : 'How many test accounts does units sold leave out in Norway?'
-    return [
-      {
-        id: 'try',
-        question,
-        metric: draft.where[0] ?? '',
-        // Only the value the draft names: never one of the demo's in its place.
-        values: draft.where.slice(1, 2),
-        state: 'grounded' as const,
-        text: `${draft.summary
-          .split(/(?<=\.)\s/)
-          .slice(0, 2)
-          .join(' ')} [1]`,
-        sources: [draft.id],
-        said: `1 context item applies to ${draft.where.join(' in ')}. Nothing else was looked up.`,
-      },
-    ]
-    // The draft is read once it exists, when Try it opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardId, hasDraft])
-  const chat = <AskChat key={`${cardId}-${!!draft}`} initial={initial} draft={draft} compact />
-  if (embedded) return chat
-  return <DockFrame title="Try it">{chat}</DockFrame>
 }

@@ -58,6 +58,9 @@ const places = [
   // A new item waiting for review, as an owner decides it.
   '/context/sug-agent',
   '/context/new',
+  // Try it beside the editor: a new item for a topic with nothing written, and a change.
+  '/context/new?gap=gap-spain&dock=try.editor',
+  '/context/itm_norway_stop/edit?dock=try.editor',
   '/definitions',
   '/definitions?dock=def.Orders',
   '/definitions/Orders',

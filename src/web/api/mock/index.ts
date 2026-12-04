@@ -97,6 +97,7 @@ import { dimensionsOf, valuesOf } from './obs-filters'
 import { publishEffects, touchedBy } from './publish'
 import { SAVED_TREND } from './data/saved-questions'
 import { createSaved } from './saved'
+import { tryDraft } from './try-draft'
 import { createScenario, type Address } from './scenario'
 import { searchWorld } from './search'
 import {
@@ -1087,6 +1088,16 @@ export function createMockApi() {
         dispatch({ type: 'addFact', fact: { ...saved, id } })
         return { id }
       }),
+    // Try it on the draft: the matcher on the demo world, with the draft in it and without.
+    tryDraft: ({ fact, isNew, question }) =>
+      now(() =>
+        tryDraft(fact, {
+          isNew,
+          ...(question ? { question } : {}),
+          pool: shownFacts(),
+          saved: saved.list(),
+        }),
+      ),
     // A draft of the person's own, saved as they type, over the revision the editor read. The
     // mock has no agent to change it meanwhile: only another tab of the editor moves it on.
     autosaveDraft: ({ fact, revision }) =>

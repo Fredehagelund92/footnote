@@ -548,6 +548,31 @@ export async function draftChecks(
 }
 
 /**
+ * The saved questions the reader manages that a draft touches, for the editor's Try it: each that
+ * answers from `itemId` or should, as the review checks them (draftChecks), and each other one
+ * whose answer the draft comes into or moves. Shown only, never kept.
+ */
+export async function touchedChecks(
+  tx: Queryable,
+  today: string,
+  itemId: string,
+  bundles: { live: ServingBundle; draft: ServingBundle },
+): Promise<SavedDraft[]> {
+  const rows = await tx.query<ToCheck>(toCheck, [null])
+  return rows.flatMap((q) => {
+    const live = answerNow(bundles.live, q.question, today)
+    const draft = answerNow(bundles.draft, q.question, today)
+    const expectItems = givenOf(live, q.expectItems)
+    const compared = compareSaved(live, draft, expectItems)
+    const own =
+      q.expectItems.includes(itemId) ||
+      [q.saved, live, draft].some((a) => a.items.some((i) => i.id === itemId))
+    if (!own && compared.result === 'same') return []
+    return [{ id: q.id, question: q.question, ...compared, live, draft, expectItems }]
+  })
+}
+
+/**
  * The items a saved question should answer from that an answer gives: an item it should answer
  * from that was not given before a change is not the change's doing.
  */

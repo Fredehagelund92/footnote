@@ -78,8 +78,13 @@ const countsOf = (results: DraftResult[]): DraftCheck => ({
   look: results.filter((x) => x.result === 'look').length,
 })
 
-/** "1 of 1 still answers the same", "2 of 3 still answer the same. 1 needs a look." */
-export function draftLine(c: DraftCheck) {
+/**
+ * "1 of 1 still answers the same", "2 of 3 still answer the same. 1 needs a look.": the review's
+ * line, and the editor's Try it's.
+ */
+export function draftLine(
+  c: Pick<DraftCheck, 'same' | 'changed' | 'look'> & { results: unknown[] },
+) {
   const n = c.results.length
   const head = `${c.same} of ${n} still ${n === 1 ? 'answers' : 'answer'} the same.`
   const rest = [

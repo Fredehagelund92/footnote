@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 // Good and Bad answer as a person clicks them: the pressed button always matches what the service
-// has counted once the clicks settle, even when an earlier one fails, and a draft rates nothing.
+// has counted once the clicks settle, even when an earlier one fails.
 
 const world = vi.hoisted(() => ({
   calls: [] as {
@@ -70,10 +70,7 @@ afterEach(() => {
   world.calls.length = 0
 })
 
-function mount(
-  draft: boolean,
-  onWrong: (open: boolean, from?: HTMLElement | null) => void = () => {},
-) {
+function mount(onWrong: (open: boolean, from?: HTMLElement | null) => void = () => {}) {
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
   const answer = { state: 'grounded', keys: { metrics: ['metric:orders'] } }
@@ -83,7 +80,6 @@ function mount(
         answer: answer as never,
         copyText: 'text',
         facts: [],
-        draft,
         wrong: false,
         onWrong,
         canReport: false,
@@ -110,7 +106,7 @@ const pressed = (name: string) => thumb(name)?.getAttribute('aria-pressed')
 
 describe('Good and Bad answer', () => {
   it('shows the rating the service counted when an earlier click fails behind a later one', async () => {
-    mount(false)
+    mount()
     await click('Good answer')
     await click('Bad answer')
     await settle(0, 'no')
@@ -126,7 +122,7 @@ describe('Good and Bad answer', () => {
   })
 
   it('keeps a rating pressed when its take-back fails', async () => {
-    mount(false)
+    mount()
     await click('Good answer')
     await settle(0, 'ok', { id: 'r1' })
     await click('Good answer')
@@ -136,18 +132,11 @@ describe('Good and Bad answer', () => {
 
   it('opens Something wrong? from Bad answer, which focus goes back to, but not when it takes the rating back', async () => {
     const opened: [boolean, HTMLElement | null | undefined][] = []
-    mount(false, (open, from) => opened.push([open, from]))
+    mount((open, from) => opened.push([open, from]))
     await click('Bad answer')
     expect(opened).toEqual([[true, thumb('Bad answer')]])
     await settle(0, 'ok', { id: 'r1' })
     await click('Bad answer')
     expect(opened).toHaveLength(1)
-  })
-
-  it('shows no rating buttons on a draft preview', () => {
-    mount(true)
-    expect(thumb('Good answer')).toBeUndefined()
-    expect(thumb('Bad answer')).toBeUndefined()
-    expect(world.calls).toHaveLength(0)
   })
 })

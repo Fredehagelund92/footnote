@@ -343,6 +343,7 @@ describe('the API over HTTP', () => {
       '/drafts/from-text',
       '/drafts/left',
       '/drafts/left/{personId}/clear',
+      '/drafts/try-it',
       '/editions',
       '/editions/{label}/export',
       '/editions/{label}/rollback',

@@ -8,6 +8,7 @@ import {
   topicScope,
   topicWords,
   type Answer,
+  type AnswerBundle,
   type TopicCount,
 } from '../../../domain/answer.ts'
 import { compareIds } from '../../../domain/resolver.ts'
@@ -333,11 +334,18 @@ export async function reachOfDraft(
   cache: BundleCache,
   p: ProposalRecord,
 ): Promise<Reach> {
-  const today = clock.today()
   const drafted = await draftBundle(tx, p, (head) => cache.bundle(tx, head))
+  return reachIn(tx, clock, drafted.bundle, drafted.item)
+}
+
+/** The reach of an item in a bundle that already holds it, such as the editor's draft, kept nowhere. */
+export async function reachIn(
+  tx: Queryable,
+  clock: Clock,
+  bundle: AnswerBundle,
+  itemId: string,
+): Promise<Reach> {
+  const today = clock.today()
   const { week, topics } = await topicsOfWeek(tx, today)
-  return {
-    questions: reach(drafted.bundle, drafted.item, topics, today, await minimumCount(tx)),
-    week,
-  }
+  return { questions: reach(bundle, itemId, topics, today, await minimumCount(tx)), week }
 }

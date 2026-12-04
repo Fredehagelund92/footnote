@@ -24,6 +24,8 @@ import {
   leftDraftsSchema,
   saveDraftInputSchema,
   savedDraftSchema,
+  tryDraftInputSchema,
+  draftTrySchema,
   draftFromTextSchema,
   itemBulkInputSchema,
   itemBulkResultSchema,
@@ -1148,6 +1150,17 @@ export const contract = {
       .errors(notFound)
       .input(saveDraftInputSchema)
       .output(savedDraftSchema),
+    tryIt: proposal
+      .route({
+        method: 'POST',
+        path: '/drafts/try-it',
+        tags: ['library'],
+        summary:
+          "Try it in the editor: what agents get for the draft's topic, or a question, today and with the draft published, how many questions agents asked this week would get it, and the saved questions it touches; with no model, and nothing kept",
+      })
+      .errors(notFound)
+      .input(tryDraftInputSchema)
+      .output(draftTrySchema),
     left: admin
       .route({
         method: 'GET',
