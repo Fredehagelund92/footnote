@@ -220,7 +220,7 @@ function Tree({
       if (row.kids && !row.open) toggle(row.id)
       else if (row.kids) move(at + 1)
     } else if (row.open) toggle(row.id)
-    else move(parentRow(shown, at))
+    else if (parentRow(shown, at) >= 0) move(parentRow(shown, at))
   }
 
   return (
