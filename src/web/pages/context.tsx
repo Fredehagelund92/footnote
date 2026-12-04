@@ -15,10 +15,12 @@ import {
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useClearFilters } from '@/lib/clear-filters'
+import { displayTo, viewFrom } from '@/lib/list-view'
 import { useFilterBar, type Field } from '@/components/obs/filter-bar'
 import {
   chipOfName,
   chosenFirst,
+  CONTEXT_VIEW,
   contextSource,
   facetOf,
   filterRowsOf,
@@ -31,11 +33,9 @@ import {
 import {
   ANY,
   chipOf,
-  chipsFrom,
   chipsTo,
   chipValueWords,
   CONFLICTS,
-  CONTEXT_FIELD_KEYS,
   keyWords,
   opWords,
   STATUS_KEYS,
@@ -90,7 +90,6 @@ import { waitingLine } from '@/model/waiting'
 import { today } from '@/lib/today'
 import { closeDock, openDock, openFromRow, useDock } from '@/lib/dock'
 import {
-  listOf,
   useArrivalRow,
   useListAddress,
   useListKeys,
@@ -166,10 +165,8 @@ const HEADS = {
   title: { ...SORTS.title, label: 'Context' },
   checked: { ...SORTS.checked, label: 'Checked' },
 } satisfies Record<Sort, SortKey>
-type Group = 'none' | 'domain' | 'metric'
+type Group = (typeof CONTEXT_VIEW.display.group)[number]
 const GROUPS: Record<Group, string> = { none: 'No grouping', domain: 'Domain', metric: 'Metric' }
-/** The groupings the address names; no grouping is the list without one. */
-const GROUP_KEYS = ['domain', 'metric'] as const
 
 /** When it was last checked; a draft was never checked, so it sorts last. */
 const checked = (f: Fact) => (f.checkedOn ? Date.parse(f.checkedOn) : 0)
@@ -371,12 +368,11 @@ function ContextList() {
   useListAddress('/context')
   const [text, setText] = useSearchWords()
   const { query } = useRoute()
-  // The chips, in Observability's words: `metric=Orders`, `d.market=norway,sweden`, `!` for is not.
+  // The list's view (lib/list-view.ts), the Inbox's model too: the chips, in Observability's words
+  // (`metric=Orders`, `d.market=norway,sweden`, `!` for is not), and the grouping.
   const address = query.toString()
-  const chips = React.useMemo(
-    () => chipsFrom(new URLSearchParams(address), CONTEXT_FIELD_KEYS),
-    [address],
-  )
+  const view = React.useMemo(() => viewFrom(CONTEXT_VIEW, new URLSearchParams(address)), [address])
+  const chips = view.chips
   const onlyConflicts = !!chipOf(chips, 'conflict')
   const statusChip = chipOf(chips, 'status')
   const askedArchived = !!statusChip && !statusChip.not && statusChip.values.includes('archived')
@@ -400,12 +396,12 @@ function ContextList() {
   // A sort chosen stays when a search starts, so it is in the address even when it is the first.
   const setSort = (next: Sorting<Sort>) =>
     changeQuery({ sort: next.key, dir: flipped(SORTS, next) ? next.dir : undefined })
-  const group: Group = listOf(query.get('group'), GROUP_KEYS)[0] ?? 'none'
-  const setGroup = (next: Group) => changeQuery({ group: next === 'none' ? undefined : next })
+  const group = view.display.group
+  const setGroup = (next: Group) => changeQuery(displayTo(CONTEXT_VIEW, { group: next }))
   // The groups folded by hand, in the grouping they were folded in.
   const [foldedIn, setFoldedIn] = React.useState({ group, keys: [] as string[] })
   const folded = foldedIn.group === group ? foldedIn.keys : []
-  const showArchived = query.get('archived') === 'shown'
+  const showArchived = view.display.archived === 'shown'
   const sort = sorting.key
   const way = flipped(SORTS, sorting) ? -1 : 1
   const archived = facts.filter((f) => f.status === 'Archived').length
@@ -497,7 +493,7 @@ function ContextList() {
     },
   })
 
-  const noFilters = chipsTo([], query, CONTEXT_FIELD_KEYS)
+  const noFilters = chipsTo([], query, CONTEXT_VIEW.fields)
   // Back from an item's page, or a reload with its panel open: its row takes the focus, in view.
   useArrivalRow({
     itemPath: '/context/',
@@ -521,7 +517,7 @@ function ContextList() {
   const sheet = useIsMobile()
   const setChips = (next: Filters, instant?: boolean) =>
     moveRows(
-      () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)),
+      () => changeQuery(chipsTo(next, query, CONTEXT_VIEW.fields)),
       reduced || sheet || !!instant,
     )
   const filterButton = React.useRef<HTMLButtonElement>(null)
@@ -566,7 +562,7 @@ function ContextList() {
       c && !c.not && value !== ANY && !c.values.includes(ANY) ? [...c.values, value] : [value]
     const next = withValues(chips, key, values, false)
     bar.say(`Added the filter ${sentenceOf(chipOf(next, key)!, wordsOf)}`)
-    move(press, () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)))
+    move(press, () => changeQuery(chipsTo(next, query, CONTEXT_VIEW.fields)))
   }
   // A list the chips empty: each chip with what taking it off would show, and the search too.
   const without =

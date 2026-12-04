@@ -1,11 +1,11 @@
 import { SHOWN } from '@/model/observability'
 import type { DomainId } from '@/model/items'
 
-// Overview's filters as the address keeps them, and Context's in the same words: a chip is a field
-// or a dimension, how it matches (is, is any of, is not) and its values, in the order they were put
-// in. A dimension's chip keeps keys, never names: `d.store=alder_row,birch_quay` is Store is any of
-// two values, `!` leaves them out and `*` is any value. A metric is kept by its name
-// (`metric=Orders`), so one address reads the same on both pages. Apart from the rest of the
+// Overview's filters as the address keeps them, and Context's and the Inbox's in the same words: a
+// chip is a field or a dimension, how it matches (is, is any of, is not) and its values, in the
+// order they were put in. A dimension's chip keeps keys, never names: `d.store=alder_row,birch_quay`
+// is Store is any of two values, `!` leaves them out and `*` is any value. A metric is kept by its
+// name (`metric=Orders`), so one address reads the same on every page. Apart from the rest of the
 // filters (lib/obs-views.ts), as every page of Observability reads its domain and kind of agent
 // from here, and the app's first load carries it.
 
@@ -22,7 +22,12 @@ export const FIELD_KEYS = [
 ] as const
 /** Context's fixed fields, in the order its picker lists them. */
 export const CONTEXT_FIELD_KEYS = ['metric', 'domain', 'status', 'kind', 'conflict'] as const
-export type FieldKey = (typeof FIELD_KEYS)[number] | (typeof CONTEXT_FIELD_KEYS)[number]
+/** The Inbox's fields: whose it is, what kind of card, and how long it has waited. */
+export const INBOX_FIELD_KEYS = ['domain', 'card', 'waited'] as const
+export type FieldKey =
+  | (typeof FIELD_KEYS)[number]
+  | (typeof CONTEXT_FIELD_KEYS)[number]
+  | (typeof INBOX_FIELD_KEYS)[number]
 /** A dimension, by its key in the definitions: `dim:store`. */
 export type DimKey = `dim:${string}`
 export type FilterKey = FieldKey | DimKey
@@ -49,6 +54,8 @@ export const FILTER_WORDS: Record<FieldKey, string> = {
   status: 'Status',
   kind: 'Kind',
   conflict: 'In a conflict',
+  card: 'Kind',
+  waited: 'Waiting',
 }
 
 /**
@@ -67,6 +74,9 @@ const PARAM: Record<FieldKey, string> = {
   status: 'status',
   kind: 'kind',
   conflict: 'show',
+  // An Inbox card's kind is a kind in the address too, with the Inbox's own values.
+  card: 'kind',
+  waited: 'waited',
 }
 
 export type Gap = 'draft' | 'suggestion' | 'none'
@@ -80,6 +90,23 @@ export const REPORTED_WORDS = { yes: 'Yes', no: 'No' } as const
 export const STATUS_KEYS = ['draft', 'waiting', 'live', 'due', 'archived'] as const
 /** The kinds of context item, as they are stored. */
 const KIND_KEYS = ['event', 'issue', 'note', 'guide']
+/** The kinds of Inbox card, as the Inbox groups them (lib/inbox-rows.ts), done cards apart. */
+export const INBOX_KIND_KEYS = [
+  'names',
+  'mention',
+  'suggestion',
+  'gap',
+  'flag',
+  'look',
+  'alert',
+  'returned',
+  'closed',
+  'check',
+  'drafts',
+  'waiting',
+] as const
+/** How long an Inbox card has waited, as the address keeps it: `waited=longer`. */
+export const WAITED_KEYS = ['today', 'week', 'longer'] as const
 /** An item in a conflict: `show=conflicts`, its one value. */
 export const CONFLICTS = 'conflicts'
 
@@ -121,6 +148,8 @@ function allowed(key: FieldKey, v: string) {
   if (key === 'status') return (STATUS_KEYS as readonly string[]).includes(v)
   if (key === 'kind') return KIND_KEYS.includes(v)
   if (key === 'conflict') return v === CONFLICTS
+  if (key === 'card') return (INBOX_KIND_KEYS as readonly string[]).includes(v)
+  if (key === 'waited') return (WAITED_KEYS as readonly string[]).includes(v)
   return true
 }
 

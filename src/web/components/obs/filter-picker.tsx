@@ -61,7 +61,8 @@ import type { Shown } from '@/model/observability'
 // or is not; a tick applies at once. Where the dimensions and their values come from, and what
 // their counts count, is the page's `source`: Overview's are the service's, what agents asked
 // (obs-source.ts), never every value at once, 50 a page; Context's are its own items, counted in
-// the browser (lib/context-filters.ts). The box keeps the focus: the arrows move, Enter opens or
+// the browser (lib/context-filters.ts). The Inbox has no dimensions: its picker offers its fields
+// alone (lib/inbox-view.ts). The box keeps the focus: the arrows move, Enter opens or
 // adds, Space ticks, Escape goes back a step and then closes, and Backspace in the empty box goes
 // back, then takes the last chip off.
 
@@ -133,6 +134,8 @@ export type ValueSource = {
   /** The words in every dimension's values, from two letters. */
   useSearch: (q: string, on: boolean) => SourceRead<{ groups: ValueGroup[]; notAsked: number }>
   words: SourceWords
+  /** False for a page with no dimensions: the picker offers its fields alone. */
+  dimensions?: false
 }
 
 /** How many dimensions the first step lists as the most asked, and its recent ones. */
@@ -232,6 +235,8 @@ const ICONS: Record<FieldKey, React.ReactNode> = {
   status: <CircleDotIcon />,
   kind: <ShapesIcon />,
   conflict: <SplitIcon />,
+  card: <ShapesIcon />,
+  waited: <ClockIcon />,
 }
 
 /** A field's icon, or a dimension's, for the picker, the chips and the facets. */
@@ -257,7 +262,9 @@ export function FilterPicker(props: PickerProps) {
           <span aria-hidden className="mx-auto mt-2 mb-1 h-1 w-9 shrink-0 rounded-full bg-border" />
           <SheetTitle className="sr-only">{title}</SheetTitle>
           <SheetDescription className="sr-only">
-            Choose a field or a dimension, then its values.
+            {props.source.dimensions === false
+              ? 'Choose a field, then its values.'
+              : 'Choose a field or a dimension, then its values.'}
           </SheetDescription>
           {at && <PickerBody {...props} at={at} box={box} phone />}
         </SheetContent>
@@ -402,8 +409,11 @@ function PickerBody({
   ) : (
     <Keys back={!!step} />
   )
-  let placeholder = chips.length ? 'Add a filter…' : 'Filter by a field, a dimension or a value…'
-  let label = 'Filter by a field, a dimension or a value'
+  const dimensions = source.dimensions !== false
+  let label = dimensions
+    ? 'Filter by a field, a dimension or a value'
+    : 'Filter by a field or a value'
+  let placeholder = chips.length ? 'Add a filter…' : `${label}…`
 
   if (step === null) sections = firstStep()
   else if (step === 'all') {
@@ -569,6 +579,7 @@ function PickerBody({
           ),
           rows: listed(mine),
         })
+      if (!dimensions) return out
       const asked = all.filter((d) => (d.asked?.topics ?? 0) > 0)
       const top = order(
         asked.filter((d) => !pinned.includes(d.key as DimKey) && !mine.includes(d.key as DimKey)),
@@ -611,7 +622,12 @@ function PickerBody({
         .map((f) => fieldRow(f.key)),
       ...all.filter((d) => fit(termOf(d))).map((d) => dimRow(d, typed)),
     ].slice(0, NAMES)
-    if (names.length) out.push({ id: 'names', heading: 'Fields and dimensions', rows: names })
+    if (names.length)
+      out.push({
+        id: 'names',
+        heading: dimensions ? 'Fields and dimensions' : 'Fields',
+        rows: names,
+      })
     const own: Row[] = []
     for (const f of offered) {
       if (f.key === 'agent') continue

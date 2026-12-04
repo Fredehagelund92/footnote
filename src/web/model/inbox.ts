@@ -197,6 +197,8 @@ export type InboxCard = {
    */
   for?: string
   when: string
+  /** When it came in, as an ISO time: what Oldest first orders by and how long it has waited. */
+  at?: string
   title: string
   line: string
   detail: string
@@ -288,6 +290,8 @@ export type Waiting = {
   waitingFor: string
   domain: DomainId
   sent: string
+  /** When it was last sent, returned or closed, as an ISO time. */
+  at?: string
   /** The suggestion's card in the owner's Inbox, where its comments hang. */
   card: string
   /**

@@ -4,7 +4,7 @@ line: The cards that wait for an owner, what each one asks of you, and the pages
 group: Inbox
 order: 1
 minutes: 2
-reviewed: 2026-12-03
+reviewed: 2026-12-04
 open:
   label: Open the Inbox
   href: /inbox
@@ -17,6 +17,21 @@ The Inbox brings an owner what needs them: suggestions, questions nothing answer
 ## Overview
 
 Each card is about one thing, and goes to the [owners](what-it-is.md#owner) of its domain and to admins. Needs me lists the cards that wait for you, and All lists every card, the ones you answered among them. Open a card to see what changes, then decide.
+
+## Filter and arrange the Inbox
+
+Press **Filter**, or F, to narrow the list by its domain, its kind, or how long a card has waited: Today, 1 to 7 days, or Over a week. Each filter is a chip, such as "Domain is Sales" or "Kind is any of Suggestions, Reported", with how many cards each value would show. Its "is" turns to "is not" with a press. Words typed in Filter search the Inbox.
+
+A filter only narrows what you see. Needs me and the count beside Inbox in the sidebar still count every card that waits for you, and under the list a line says how many more need you outside the filters, with Show them.
+
+Press **Display** to choose how the list is shown:
+
+- **Group by** kind (the usual order of need), domain, how long cards have waited, or not at all.
+- **Order** by need, oldest first or newest first, inside each group.
+- **Rows** as the width allows, always one line, or always two, with who sent the card and what it changes.
+- **Each row says** when the card came, or how long it waited.
+
+Show as it comes puts every choice back. The address keeps the filters and the Display choices, so a reload, a link and Back show the same list. Going through, with W, takes the cards in the order you chose.
 
 ## The cards
 

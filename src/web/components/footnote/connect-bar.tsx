@@ -8,6 +8,7 @@ import {
   CircleXIcon,
   ClockIcon,
   LoaderCircleIcon,
+  XIcon,
 } from '@/components/icons'
 import { CopiedIcon, useCopied } from '@/components/footnote/copied-icon'
 import { ToolLogo } from '@/components/footnote/tool-logo'
@@ -28,6 +29,7 @@ import { DEMO_AGENT_NOTE, liveCopy } from '@/lib/connect'
 import { mockControls } from '@/api'
 import { useLive } from '@/lib/connect-live'
 import { open } from '@/lib/events'
+import { useNudge } from '@/lib/notices'
 import { useMe } from '@/lib/workspace'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +38,8 @@ import { cn } from '@/lib/utils'
 // copy: the prompt a coding agent runs, or the address Claude's app and ChatGPT take as a
 // connector. Then it says, as the live line does, whether the agent signed in. A workspace with no
 // address for agents (the hosted trial) shows nothing, nor does it once the person has an agent.
+// It is a nudge (lib/notices.ts): closed, it stays closed for the person in this browser, and
+// Connect an agent stays in their menu.
 
 const LOGOS: Record<Client, string | undefined> = {
   'claude-app': claude,
@@ -52,11 +56,20 @@ export function ConnectBar({ className }: { className?: string }) {
   const mine = useAgentConnections().some((r) => r.kind === 'app' && r.who === me.name)
   // Once shown it stays for this visit, so the agent that just signed in is said to have.
   const [shown] = React.useState(!mine)
-  if (!address || !shown) return null
-  return <Bar address={address} className={className} />
+  const nudge = useNudge(me.name, 'connect-your-ai')
+  if (!address || !shown || !nudge.shown) return null
+  return <Bar address={address} className={className} onClose={nudge.close} />
 }
 
-function Bar({ address, className }: { address: string; className?: string }) {
+function Bar({
+  address,
+  className,
+  onClose,
+}: {
+  address: string
+  className?: string
+  onClose: () => void
+}) {
   const [client, setClient] = React.useState(readClient)
   const { live, start, me } = useLive()
   const [copied, copyNow] = useCopied()
@@ -179,6 +192,16 @@ function Bar({ address, className }: { address: string; className?: string }) {
           )}
         </div>
       )}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="shrink-0 text-muted-foreground"
+        aria-label="Close. Connect an agent stays in your menu"
+        title="Close. Connect an agent stays in your menu"
+        onClick={onClose}
+      >
+        <XIcon />
+      </Button>
     </section>
   )
 }
