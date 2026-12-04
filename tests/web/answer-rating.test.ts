@@ -22,9 +22,14 @@ vi.mock('@/lib/workspace', () => ({
   useFact: () => undefined,
   usePeople: () => [],
 }))
-vi.mock('@/lib/definitions', () => ({ useDefinitions: () => [] }))
+vi.mock('@/lib/definitions', () => ({
+  useDefinitions: () => [],
+  meaningOf: (_all: unknown, d: unknown) => d,
+  alsoCalled: () => [],
+}))
 vi.mock('@/lib/dock', () => ({
   openDock: vi.fn(),
+  inPanel: vi.fn(),
   openFromButton: vi.fn(),
   closeDock: vi.fn(),
   useDock: () => null,
@@ -38,6 +43,7 @@ vi.mock('@/lib/shown-answers', () => ({
   useShownAnswer: () => undefined,
 }))
 vi.mock('@/api/queries', () => ({
+  useVocabulary: () => ({ metrics: [], dimensions: [] }),
   useWrite: () => (op: string, input: Record<string, unknown>) =>
     new Promise((ok, no) => world.calls.push({ op, input, ok, no: () => no(new Error('down')) })),
 }))

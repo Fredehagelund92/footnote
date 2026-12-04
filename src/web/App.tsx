@@ -30,9 +30,9 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster, useSonner } from '@/components/ui/sonner'
 import { allFloors, floorUnder, useFloorsVersion } from '@/lib/toast-floor'
-import { ShareChatPanel } from '@/components/footnote/share-chat'
-import { WherePanel } from '@/components/footnote/where-panel'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { NameCard } from '@/components/footnote/name-card'
+import { NameCardSlot } from '@/components/footnote/tag-chip'
 import { useDockOverPage, useIsMobile, useIsNarrow } from '@/hooks/use-mobile'
 import { onOpen, open } from '@/lib/events'
 import { foldStep, startFold } from '@/lib/sidebar-fold'
@@ -128,6 +128,15 @@ const FactPeek = React.lazy(() =>
 
 // A suggested family's panel opens only from the Names card, so its code comes when it opens.
 const SuggestedFamilyPeek = React.lazy(() => import('@/components/footnote/suggested-family-peek'))
+
+// Where it says that opens from an answer's quoted line, and Share chat from Ask's More: each
+// comes with its own code when it opens.
+const WherePanel = React.lazy(() =>
+  import('@/components/footnote/where-panel').then((m) => ({ default: m.WherePanel })),
+)
+const ShareChatPanel = React.lazy(() =>
+  import('@/components/footnote/share-chat').then((m) => ({ default: m.ShareChatPanel })),
+)
 
 // Connect an agent is asked for now and then, so its dialog is not on the first load: its code is
 // fetched with Settings, which shows the same body, once the browser is idle (main.tsx), and the
@@ -232,7 +241,11 @@ function DockContent() {
         </React.Suspense>
       )
     case 'share':
-      return <ShareChatPanel chat={dock.id ?? ''} />
+      return (
+        <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.share} />}>
+          <ShareChatPanel chat={dock.id ?? ''} />
+        </React.Suspense>
+      )
     case 'report':
       return (
         <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.report} />}>
@@ -240,7 +253,11 @@ function DockContent() {
         </React.Suspense>
       )
     case 'where':
-      return <WherePanel id={dock.id!} />
+      return (
+        <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.where} />}>
+          <WherePanel id={dock.id!} />
+        </React.Suspense>
+      )
     case 'conflict':
       return (
         <React.Suspense fallback={<DockWaiting title={DOCK_TITLE.conflict} />}>
@@ -622,23 +639,28 @@ function AddressTheme({ children }: { children: React.ReactNode }) {
   return <ThemeProvider asked={useRoute().query.get('theme')}>{children}</ThemeProvider>
 }
 
+/** The name card, for the chips that are drawn without importing it (tag-chip.tsx). */
+const nameCardSlot = { NameCard }
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AddressTheme>
         <TooltipProvider>
-          <ScenarioSync />
-          <Loaded>
-            <Gate />
-            <SignedIn>
-              <CommandPalette />
-              <ConnectAgentOnOpen />
-              <ShortcutsDialog />
-              <ReportDialog />
-              <UndoKey />
-            </SignedIn>
-          </Loaded>
-          <AppToaster />
+          <NameCardSlot.Provider value={nameCardSlot}>
+            <ScenarioSync />
+            <Loaded>
+              <Gate />
+              <SignedIn>
+                <CommandPalette />
+                <ConnectAgentOnOpen />
+                <ShortcutsDialog />
+                <ReportDialog />
+                <UndoKey />
+              </SignedIn>
+            </Loaded>
+            <AppToaster />
+          </NameCardSlot.Provider>
         </TooltipProvider>
       </AddressTheme>
     </QueryClientProvider>

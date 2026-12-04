@@ -37,6 +37,7 @@ import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PersonAvatar } from '@/components/footnote/bits'
+import { NameCard } from '@/components/footnote/name-card'
 import { FoldTrigger } from '@/components/footnote/fold'
 import { kindIcons } from '@/components/footnote/kind-icons'
 import { ReadingLine, WorkingMark } from '@/components/footnote/reading'
@@ -104,6 +105,7 @@ export const loopParts = {
   PopoverContent,
   PopoverTrigger,
   PersonAvatar,
+  NameCard,
   FoldTrigger,
   kindIcons,
   ReadingLine,

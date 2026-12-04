@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { and, cn } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { NameWord, PeopleWords } from '@/components/footnote/name-card'
 import {
   ArchiveIcon,
   ArrowLeftRightIcon,
@@ -257,33 +258,44 @@ export function FactPeek({ id }: { id: string }) {
           <PeekFacts>
             {fact.status === 'Archived' ? (
               <PeekFact icon={ArchiveIcon}>
-                <b>{domains[fact.domain]?.name}</b> - archived, agents don't get it
+                <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                  {domains[fact.domain]?.name ?? fact.domain}
+                </NameWord>{' '}
+                - archived, agents don't get it
               </PeekFact>
             ) : fact.status === 'Waiting' ? (
               <PeekFact icon={ClockIcon}>
-                <b>{domains[fact.domain]?.name}</b> - waiting for review
+                <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                  {domains[fact.domain]?.name ?? fact.domain}
+                </NameWord>{' '}
+                - waiting for review
                 {fact.by && (
                   <>
-                    , sent by <b>{fact.by}</b>
+                    , sent by <NameWord of={{ kind: 'person', name: fact.by }}>{fact.by}</NameWord>
                   </>
                 )}
                 , agents don't get it until it is published
               </PeekFact>
             ) : fact.status === 'Draft' ? (
               <PeekFact icon={CircleDashedIcon}>
-                <b>{domains[fact.domain]?.name}</b> - a draft
+                <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                  {domains[fact.domain]?.name ?? fact.domain}
+                </NameWord>{' '}
+                - a draft
                 {fact.by && (
                   <>
                     {' '}
-                    by <b>{fact.by}</b>
+                    by <NameWord of={{ kind: 'person', name: fact.by }}>{fact.by}</NameWord>
                   </>
                 )}
                 , agents don't get it until it is published
               </PeekFact>
             ) : (
               <PeekFact icon={CircleCheckIcon}>
-                <b>{domains[fact.domain]?.name}</b> - owned by <b>{and(owners)}</b> - checked{' '}
-                {fact.checkedOn}
+                <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                  {domains[fact.domain]?.name ?? fact.domain}
+                </NameWord>{' '}
+                - owned by <PeopleWords names={owners} /> - checked {fact.checkedOn}
                 {fact.status === 'Needs a recheck' && (flag || overlap) && ', needs a recheck'}
               </PeekFact>
             )}

@@ -91,17 +91,18 @@ Unused primitives in the mockup (about seven) are not imported.
 
 ### Chips, marks and identity
 
-| Part             | File                                               | Job                                                                   |
-| ---------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
-| Tag chip         | `components/footnote/tag-chip.tsx`, `lib/tones.ts` | The one chip: 24 px, 6 px radius, type icon, tinted by what it names  |
-| Mention chip     | `components/footnote/mention-chip.tsx`             | A mention with its type icon; dashed when the target is gone          |
-| Avatars and bits | `components/footnote/bits.tsx`                     | People, soft tint from the name, domain dot, small shared pieces      |
-| Kind icons       | `components/footnote/kind-icons.ts`                | Event, Warning, Rule, Guide                                           |
-| Definition marks | `components/footnote/definition.tsx`               | Sigma, split, whole-word and equals tiles                             |
-| Tool logo        | `components/footnote/tool-logo.tsx`                | An integration's real logo in a white tile                            |
-| Changed value    | `components/footnote/changed.tsx`                  | A number that changed while you watched, with a fading tint           |
-| Counting number  | `components/footnote/count-up.tsx`                 | A count that counts to its new value in CSS; a reader gets the number |
-| Mark             | `components/footnote/mark.tsx`                     | Marked text in four roles: Needs you, Differs, Wrong, Good            |
+| Part             | File                                                                      | Job                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Tag chip         | `components/footnote/tag-chip.tsx`, `lib/tones.ts`                        | The one chip: 24 px, 6 px radius, type icon, tinted by what it names                                       |
+| Mention chip     | `components/footnote/mention-chip.tsx`                                    | A mention with its type icon; dashed when the target is gone                                               |
+| Name card        | `components/footnote/name-card.tsx`, `name-card-body.tsx`, `lib/names.ts` | A name's card on hover, focus or tap: what it is, its count, Show in Context, Open; a press opens the name |
+| Avatars and bits | `components/footnote/bits.tsx`                                            | People, soft tint from the name, domain dot, small shared pieces                                           |
+| Kind icons       | `components/footnote/kind-icons.ts`                                       | Event, Warning, Rule, Guide                                                                                |
+| Definition marks | `components/footnote/definition.tsx`                                      | Sigma, split, whole-word and equals tiles                                                                  |
+| Tool logo        | `components/footnote/tool-logo.tsx`                                       | An integration's real logo in a white tile                                                                 |
+| Changed value    | `components/footnote/changed.tsx`                                         | A number that changed while you watched, with a fading tint                                                |
+| Counting number  | `components/footnote/count-up.tsx`                                        | A count that counts to its new value in CSS; a reader gets the number                                      |
+| Mark             | `components/footnote/mark.tsx`                                            | Marked text in four roles: Needs you, Differs, Wrong, Good                                                 |
 
 ### The state line and Ask
 

@@ -25,7 +25,10 @@ vi.mock('@/lib/workspace', () => ({
   // What Ask hands its loop's answer (loop-parts.ts); never called here.
   usePeople: () => [],
 }))
-vi.mock('@/api/queries', () => ({ useWrite: () => vi.fn() }))
+vi.mock('@/api/queries', () => ({
+  useVocabulary: () => ({ metrics: [], dimensions: [] }),
+  useWrite: () => vi.fn(),
+}))
 // Reading items ahead needs the app's query cache, which a static drawing has not.
 vi.mock('@/lib/read-ahead', () => ({ useReadAhead: () => () => ({}), useReadCitedAhead: () => {} }))
 

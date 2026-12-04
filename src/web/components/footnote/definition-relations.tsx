@@ -8,6 +8,7 @@ import { TypeGlyph } from '@/components/footnote/type-glyph'
 import { useShowMore } from '@/hooks/use-show-more'
 import type { Definition, DefinitionRelation, Family } from '@/lib/definitions'
 import { foundSaid } from '@domain/family-found'
+import { inPanel } from '@/lib/dock'
 
 /**
  * What a synced metric is built from and what is built from it (FR-143), as its tool's structure
@@ -193,12 +194,16 @@ function Names({ relations, tool }: { relations: DefinitionRelation[]; tool: str
 const chip =
   'inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-md border px-1.5 text-xs'
 
-/** A definition: a link to its page when Definitions lists it, else its name in the tool. */
+/**
+ * A definition: a link to its page when Definitions lists it, which opens it in the side panel (in
+ * the same panel, with Back), else its name in the tool.
+ */
 function Name({ r, tool }: { r: DefinitionRelation; tool: string }) {
   if (r.linked && !r.missing)
     return (
       <a
         href={`/definitions/${encodeURIComponent(r.name)}`}
+        onClick={(e) => inPanel(e, r.name)}
         className={`${chip} font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50`}
       >
         <TypeGlyph d={{ type: 'metric' }} />

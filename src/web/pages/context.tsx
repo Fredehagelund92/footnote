@@ -67,6 +67,7 @@ import {
 import { SiteHeader } from '@/components/site-header'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -187,6 +188,64 @@ const totals = (rows: Fact[]) => {
     .join(', ')
 }
 /** A chip read as a sentence: "Metric is Orders", "Market is any of Norway, Sweden". */
+/**
+ * A name in a row's Applies to, which filters the list (a name's chip anywhere else opens it):
+ * pointed at or in focus its icon turns into a funnel and a tip says "Filter by Orders"; it looks
+ * pressed while its filter is on, and a press then takes the filter off again. It has no card and
+ * no underline, so it never reads as a chip that opens.
+ */
+function FilterChip({
+  w,
+  label,
+  on,
+  said,
+  className,
+  onPress,
+}: {
+  w: string
+  label: React.ReactNode
+  on: boolean
+  /** The filter in words: "Market is Norway". */
+  said: string
+  className: string
+  onPress: (e: React.MouseEvent) => void
+}) {
+  const [hot, setHot] = React.useState(false)
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-pressed={on}
+            aria-label={`Filter by ${said}`}
+            className={cn(
+              'flex max-w-full rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+              className,
+            )}
+            onPointerEnter={() => setHot(true)}
+            onPointerLeave={() => setHot(false)}
+            onFocus={() => setHot(true)}
+            onBlur={() => setHot(false)}
+            onClick={(e) => {
+              e.stopPropagation()
+              onPress(e)
+            }}
+          />
+        }
+      >
+        <WhereChip
+          w={w}
+          label={label}
+          icon={hot ? <ListFilterIcon aria-hidden /> : undefined}
+          className={on ? 'ring-1 ring-inset' : undefined}
+        />
+      </TooltipTrigger>
+      <TooltipContent>{on ? `Stop filtering by ${w}` : `Filter by ${w}`}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 const sentenceOf = (c: Chip, words: (key: FilterKey, v: string) => string) => {
   const values = chipValueWords(c, words)
   return `${keyWords(c.key)} ${opWords(c)} ${typeof values === 'string' ? values : values.join(', ')}`
@@ -483,10 +542,26 @@ function ContextList() {
     },
     { button: filterButton, box: chipBox },
   )
-  // A name in a row's Applies to, pressed: its chip, or its value added to the chip on its field.
-  const addChip = (press: Press, key: FilterKey, value: string) => {
+  // Whether a name's filter is on: its value is in its field's chip, which keeps it.
+  const isOn = (key: FilterKey, value: string) => {
     const c = chipOf(chips, key)
-    if (c && !c.not && c.values.includes(value)) return
+    return !!c && !c.not && c.values.includes(value)
+  }
+  // A name in a row's Applies to, pressed: its chip, or its value added to the chip on its field;
+  // pressed again while its filter is on, its value taken off.
+  const pressChip = (press: Press, key: FilterKey, value: string) => {
+    const c = chipOf(chips, key)
+    if (c && isOn(key, value)) {
+      const next = withValues(
+        chips,
+        key,
+        c.values.filter((v) => v !== value),
+        false,
+      )
+      bar.say(`Removed the filter ${sentenceOf({ key, values: [value] }, wordsOf)}`)
+      move(press, () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)))
+      return
+    }
     const values =
       c && !c.not && value !== ANY && !c.values.includes(ANY) ? [...c.values, value] : [value]
     const next = withValues(chips, key, values, false)
@@ -627,29 +702,19 @@ function ContextList() {
           {/* The scope as the same tag chips as everywhere: two, then how many more. The column is as wide as the chips it holds, up to 20rem; past that the metric chip is cut first. */}
           <span className="flex max-w-80 min-w-0 items-center gap-1 overflow-hidden">
             {scope.slice(0, 2).map((w) => {
-              const chip = <WhereChip w={w} label={<Highlight text={w} query={text} />} />
+              const label = <Highlight text={w} query={text} />
               const pick = chipOfName(f, w, lexicon)
-              if (!pick) return <React.Fragment key={w}>{chip}</React.Fragment>
-              const said = `${keyWords(pick.key)} ${pick.value === ANY ? 'has any value' : `is ${w}`}`
-              // A way in for the pointer: the keyboard has Filter, so the rows keep one stop each.
+              if (!pick) return <WhereChip key={w} w={w} label={label} />
               return (
-                <button
+                <FilterChip
                   key={w}
-                  type="button"
-                  tabIndex={-1}
-                  aria-label={`Add the filter ${said}`}
-                  title={`Add the filter ${said}`}
-                  className={cn(
-                    'flex max-w-full rounded-sm transition-[filter] outline-none hover:brightness-95 dark:hover:brightness-125',
-                    metricNames.has(w) ? 'min-w-0' : 'shrink-0',
-                  )}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    addChip(e.nativeEvent, pick.key, pick.value)
-                  }}
-                >
-                  {chip}
-                </button>
+                  w={w}
+                  label={label}
+                  on={isOn(pick.key, pick.value)}
+                  said={`${keyWords(pick.key)} ${pick.value === ANY ? 'has any value' : `is ${w}`}`}
+                  className={metricNames.has(w) ? 'min-w-0' : 'shrink-0'}
+                  onPress={(e) => pressChip(e.nativeEvent, pick.key, pick.value)}
+                />
               )
             })}
             {scope.length > 2 && (
@@ -674,15 +739,29 @@ function ContextList() {
             title={f.title}
             page={href(`/context/${f.id}`)}
             link={`${APP_URL}/context/${f.id}`}
-            extra={
-              pair && [
-                {
-                  label: pair.canSettle ? 'Compare and decide' : 'Compare the two',
-                  icon: <ArrowLeftRightIcon />,
-                  onSelect: () => openDock('conflict', pair.key),
-                },
-              ]
-            }
+            extra={[
+              ...(pair
+                ? [
+                    {
+                      label: pair.canSettle ? 'Compare and decide' : 'Compare the two',
+                      icon: <ArrowLeftRightIcon />,
+                      onSelect: () => openDock('conflict', pair.key),
+                    },
+                  ]
+                : []),
+              // The keyboard's way to filter by a name in the row, as a press on its chip does.
+              ...scope.flatMap((w) => {
+                const pick = chipOfName(f, w, lexicon)
+                if (!pick) return []
+                return [
+                  {
+                    label: isOn(pick.key, pick.value) ? `Stop filtering by ${w}` : `Filter by ${w}`,
+                    icon: <ListFilterIcon />,
+                    onSelect: () => pressChip(null, pick.key, pick.value),
+                  },
+                ]
+              }),
+            ]}
           />
         </td>
       </tr>

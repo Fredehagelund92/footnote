@@ -1,15 +1,16 @@
 import * as React from 'react'
-import { useDomains, usePeople } from '@/lib/workspace'
+import { useVocabulary } from '@/api/queries'
 import { CircleSlashIcon, FolderIcon, TagIcon, UserRoundIcon } from '@/components/icons'
 import { useReadAhead } from '@/lib/read-ahead'
 import { cn } from '@/lib/utils'
 import { PersonAvatar } from '@/components/footnote/bits'
 import { FamilyGlyph, TypeGlyph } from '@/components/footnote/type-glyph'
 import { kindIcons } from '@/components/footnote/kind-icons'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { NameCard, useNameScope } from '@/components/footnote/name-card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { chipTone, domainHue } from '@/lib/tones'
 import { openDock } from '@/lib/dock'
+import { valueOfKey, type NameRef } from '@/lib/names'
 import {
   mentionParts,
   parseMentionId,
@@ -19,8 +20,8 @@ import {
 } from '@/lib/mentions'
 
 // A mention as a small chip with its type's icon, the same in the editors, the Ask composer, a
-// question, comments and read-only text. A click opens its quick view: a context item or a
-// definition in the dock, a domain or a person as a small card. Navigation only. A target that
+// question, comments and read-only text. A context item opens in the dock; every other name has
+// the one name card (name-card.tsx) and opens as it does everywhere. Navigation only. A target that
 // was deleted or archived keeps the author's words in a calm dashed chip that says it is no
 // longer available.
 
@@ -81,48 +82,6 @@ const Label = ({ children }: { children: React.ReactNode }) => (
   <span className="min-w-0 truncate">{children}</span>
 )
 
-/** A domain's or a person's quick view: a small card. */
-function CardChip({ target, children }: { target: Mentionable; children: React.ReactElement }) {
-  const domains = useDomains()
-  const people = usePeople()
-  const { kind, key } = parseMentionId(target.id)
-  return (
-    <Popover>
-      <PopoverTrigger
-        openOnHover
-        delay={300}
-        closeDelay={150}
-        nativeButton={false}
-        render={children}
-      />
-      <PopoverContent align="start" className="w-64 gap-1.5">
-        {kind === 'domain' ? (
-          <>
-            <p className="flex items-center gap-1.5 font-medium">
-              <FolderIcon className="size-3.5 text-muted-foreground" aria-hidden />
-              {domains[key]?.name}
-            </p>
-            <p className="text-muted-foreground">{domains[key]?.covers}</p>
-            <p className="text-xs text-muted-foreground">
-              Owned by {domains[key]?.owners.join(' and ')}
-            </p>
-          </>
-        ) : (
-          <div className="flex items-center gap-2.5">
-            <PersonAvatar name={key} size={32} />
-            <div className="min-w-0">
-              <p className="truncate font-medium">{key}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {people.find((p) => p.name === key)?.role}
-              </p>
-            </div>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 /**
  * One mention. `interactive` is off inside a text box while typing (the box's own caret and
  * keys come first) and on everywhere it is read.
@@ -138,6 +97,8 @@ export function MentionChip({
 }) {
   const target = useMentionTarget(mention.id)
   const ahead = useReadAhead()
+  const vocabulary = useVocabulary()
+  const scope = useNameScope()
   const label = mention.label || target?.label || ''
 
   if (!target)
@@ -171,51 +132,54 @@ export function MentionChip({
   )
   const { kind, key } = parseMentionId(target.id)
   const tone = mentionTone(kind, key)
-  // A value has no page of its own: it reads as a chip.
-  if (!interactive || kind === 'value')
+  if (!interactive)
     return (
       <span title={label} style={tone.style} className={cn(chip, tone.className, className)}>
         {body}
       </span>
     )
-
-  const open = () => {
-    if (kind === 'context') openDock('context', key)
-    else if (kind === 'metric' || kind === 'dimension' || kind === 'term') openDock('def', key)
+  // In a dialog (History), the dialog closes first: the panel never opens behind it.
+  const openItem = () => {
+    scope.leave?.()
+    openDock('context', key)
   }
   const button = (
     <span
       role="button"
       tabIndex={0}
-      title={label}
       style={tone.style}
       className={cn(
         chip,
         tone.className,
-        // A domain or a person opens nothing on a press, only its card: the arrow, not a pointer.
-        kind === 'domain' || kind === 'person' ? 'cursor-default' : 'cursor-pointer',
-        'transition-[filter] outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:brightness-125',
+        'cursor-pointer transition-[filter] outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:brightness-125',
         className,
       )}
       {...(kind === 'context' ? ahead(key) : {})}
       onClick={(e) => {
+        if (kind !== 'context') return
         e.stopPropagation()
-        open()
+        openItem()
       }}
       onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return
+        if (kind !== 'context' || (e.key !== 'Enter' && e.key !== ' ')) return
         e.preventDefault()
-        open()
+        openItem()
       }}
     >
       {body}
     </span>
   )
-  return kind === 'domain' || kind === 'person' ? (
-    <CardChip target={target}>{button}</CardChip>
-  ) : (
-    button
-  )
+  // A context item opens in the side panel; every other name has its card (name-card.tsx).
+  if (kind === 'context') return button
+  const of: NameRef =
+    kind === 'value'
+      ? valueOfKey(key, label, vocabulary)
+      : kind === 'domain'
+        ? { kind: 'domain', id: key }
+        : kind === 'person'
+          ? { kind: 'person', name: key }
+          : { kind, name: key }
+  return <NameCard of={of} label={label} trigger={button} />
 }
 
 /** Stored text with its mentions as chips: for read-only paragraphs, list items and questions. */

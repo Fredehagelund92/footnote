@@ -48,9 +48,27 @@ vi.mock('@/lib/workspace', () => ({
   }),
   usePeople: () => [world.me, { name: 'Ravi Kapoor', role: 'Admin', owns: [], admin: true }],
 }))
-vi.mock('@/lib/definitions', () => ({ useDefinitions: () => world.definitions }))
+vi.mock('@/lib/definitions', () => ({
+  useDefinitions: () => world.definitions,
+  meaningOf: (_all: unknown, d: unknown) => d,
+  alsoCalled: () => [],
+}))
 vi.mock('@/api/queries', () => ({
   useAgentConnections: () => [],
+  // The names a chip's card counts and opens by (name-card.tsx).
+  useVocabulary: () => ({
+    metrics: [{ name: 'Tickets closed' }],
+    dimensions: [
+      {
+        id: 'team',
+        name: 'Team',
+        values: 'Billing',
+        valueNames: ['Billing'],
+        valueIds: ['billing'],
+        definition: '',
+      },
+    ],
+  }),
   useWrite: () => (op: string, input: unknown) => {
     world.writes.push({ op, input })
     const word = (input as { word?: string }).word
@@ -60,6 +78,7 @@ vi.mock('@/api/queries', () => ({
 }))
 vi.mock('@/lib/dock', () => ({
   openDock: vi.fn(),
+  inPanel: vi.fn(),
   openFromButton: vi.fn(),
   closeDock: vi.fn(),
   useDock: () => null,
@@ -128,12 +147,19 @@ const nameOf = (el: Element) => {
   for (const hidden of said.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
   return said.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 }
-/** A chip's card, opened as a pointer rests on the chip: a press may open the pane instead. */
+/**
+ * A chip's card, opened as a pointer rests on the chip: a press may open the pane instead. A name's
+ * card opens after 300 ms, with its words loaded on their own (name-card-body.tsx).
+ */
 async function cardOf(chip: HTMLElement, name: string) {
   await act(async () => {
     chip.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }))
     chip.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
-    await new Promise((r) => setTimeout(r, 200))
+    await new Promise((r) => setTimeout(r, 400))
+  })
+  await act(async () => {
+    await import('@/components/footnote/name-card-body')
+    await new Promise((r) => setTimeout(r, 0))
   })
   return [...document.querySelectorAll(`[aria-label="${name}"]`)].find((e) => e !== chip)
 }
@@ -1674,20 +1700,20 @@ describe('the nouns of an answer on any workspace', () => {
     expect(dot.className).not.toMatch(/\bbg-chip-dot\b/)
   })
 
-  it("opens a value's dimension in the pane on a press; its card says what it is a value of", async () => {
+  it("opens a value at its row on its dimension's definition on a press; its card says what it is a value of", async () => {
     const el = render(invented, 'Tickets closed by billing?')
     const billing = buttons(el, /^Billing, value$/)[0] as HTMLElement
     expect(billing.className).toMatch(/\bcursor-pointer\b/)
     vi.mocked(openDock).mockClear()
     act(() => billing.click())
-    // A value has no page of its own: its dimension's definition lists it.
-    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team')
+    // A value has no page of its own: its dimension's definition lists it, at its row.
+    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team', { value: 'Billing' })
     const card = (await cardOf(billing, 'Billing'))!
     expect(text(card)).toContain('A value of Team')
-    const open = buttons(card, /^Open Team$/)[0] as HTMLElement
+    const open = buttons(card, /^Open Billing in Team$/)[0] as HTMLElement
     vi.mocked(openDock).mockClear()
     act(() => open.click())
-    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team')
+    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team', { value: 'Billing' })
   })
 
   it("opens a dimension's definition in the pane on a press, as a metric's, and from its card", async () => {
@@ -1711,8 +1737,8 @@ describe('the nouns of an answer on any workspace', () => {
     act(() => team.click())
     expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team')
     const card = (await cardOf(team, 'Team'))!
-    expect(text(card)).toContain('A dimension')
-    const open = buttons(card, /^Open the definition$/)[0] as HTMLElement
+    expect(text(card)).toContain('A dimension with 1 value')
+    const open = buttons(card, /^Open Team$/)[0] as HTMLElement
     vi.mocked(openDock).mockClear()
     act(() => open.click())
     expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('def', 'Team')

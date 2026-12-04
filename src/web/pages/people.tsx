@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PersonAvatar } from '@/components/footnote/bits'
 import { Frame, FrameSection } from '@/components/footnote/frame'
-import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
+import { DomainDot, Named, OPENS, TagChip } from '@/components/footnote/tag-chip'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -71,14 +71,21 @@ function OwnedChips({ owns }: { owns: DomainId[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {owned.map((d) => (
-        <TagChip
+        <Named
           key={d}
-          tone="domain"
-          hue={domainHue(d)}
-          icon={<DomainDot id={d} className="size-2" />}
-        >
-          {domains[d]?.name}
-        </TagChip>
+          of={{ kind: 'domain', id: d }}
+          label={domains[d]?.name ?? d}
+          chip={
+            <TagChip
+              tone="domain"
+              hue={domainHue(d)}
+              icon={<DomainDot id={d} className="size-2" />}
+              className={OPENS}
+            >
+              {domains[d]?.name}
+            </TagChip>
+          }
+        />
       ))}
     </span>
   )

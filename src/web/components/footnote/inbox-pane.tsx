@@ -32,9 +32,11 @@ import { FoldTrigger } from '@/components/footnote/fold'
 import { FreshDot, StatusIcon, TimeGlyph } from '@/components/footnote/columns'
 import { kindIcons } from '@/components/footnote/kind-icons'
 import { DetailsBody } from '@/components/footnote/details-body'
-import { DomainDot, TagChip } from '@/components/footnote/tag-chip'
+import { DomainDot, TagChip, WhereChip } from '@/components/footnote/tag-chip'
 import { AgentAvatar, PersonAvatar, UnnamedAvatar } from '@/components/footnote/bits'
 import { useDomains } from '@/lib/workspace'
+import { useVocabulary } from '@/api/queries'
+import { kindOfWhere } from '@/lib/tones'
 import { kindLabel, type DomainId, type Fact } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { reportedWords, reporterOf } from '@/model/review'
@@ -321,13 +323,20 @@ export function PrimaryAction({
  * are not kept. No count shows when there is none, and a count under the minimum is a floor.
  */
 export function AskedAbout({ scope, times }: { scope: string[]; times: number | null }) {
+  const vocabulary = useVocabulary()
+  const domains = useDomains()
   return (
     <>
       <span className="text-xs font-semibold text-muted-foreground">Agents asked about</span>
       <span className="flex flex-wrap gap-1.5">
-        {scope.map((s) => (
-          <TagChip key={s}>{s}</TagChip>
-        ))}
+        {/* A name has its chip and card; anything else they asked by, such as a period, is words. */}
+        {scope.map((s) =>
+          kindOfWhere(s, vocabulary, domains) === 'term' ? (
+            <TagChip key={s}>{s}</TagChip>
+          ) : (
+            <WhereChip key={s} w={s} named />
+          ),
+        )}
       </span>
       {times !== 0 && (
         <span className="text-xs text-muted-foreground tabular-nums @pane-split:ml-auto">

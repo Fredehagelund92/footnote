@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
+import * as React from 'react'
+import type { ComponentProps, CSSProperties, ReactElement, ReactNode } from 'react'
 import { EqualIcon, FolderIcon, SigmaIcon, SplitIcon, TagIcon, XIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useVocabulary } from '@/api/queries'
@@ -6,9 +7,19 @@ import { chipTone, domainHue, domainIdByName, kindOfWhere, type Tone } from '@/l
 import { useDomains } from '@/lib/workspace'
 import type { DomainId } from '@/model/items'
 
+import type { NameRef } from '@/lib/names'
+import type { NameCard } from '@/components/footnote/name-card'
+
 // The one chip: 24px, a 6px radius, tinted by what it names, with its type's icon. Tags in the
 // editor, Details, the list's Scope column and filters all use it. A metric's name is the one that
 // gives way when a row is tight; a value, a domain or a dimension keeps its words (WhereChip).
+
+/**
+ * A chip that opens its name, with its card (name-card.tsx): a pointer, a focus ring, and the
+ * mention chip's hover.
+ */
+export const OPENS =
+  'cursor-pointer transition-[filter] outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:brightness-125'
 
 export function TagChip({
   tone = 'neutral',
@@ -19,7 +30,8 @@ export function TagChip({
   removeLabel,
   title,
   className,
-}: {
+  ...rest
+}: Omit<ComponentProps<'span'>, 'children' | 'title' | 'className'> & {
   tone?: Tone
   /** A domain's own hue. */
   hue?: number | null
@@ -33,6 +45,7 @@ export function TagChip({
   const t = chipTone(tone, hue)
   return (
     <span
+      {...rest}
       title={title}
       style={t.style}
       className={cn(
@@ -71,10 +84,18 @@ export function WhereChip({
   w,
   label,
   onRemove,
+  named,
+  icon,
+  className,
 }: {
   w: string
   label?: ReactNode
   onRemove?: () => void
+  /** In place of its kind's icon: a filter chip's funnel while it is pointed at. */
+  icon?: ReactNode
+  className?: string
+  /** Read, not edited or filtered by: the name has its card and opens. An author's own word does not. */
+  named?: boolean
 }) {
   const vocabulary = useVocabulary()
   const domains = useDomains()
@@ -82,18 +103,46 @@ export function WhereChip({
   const Icon = whereIcon[kind]
   const domain = kind === 'domain' ? domainIdByName(w, domains) : undefined
   const hue = domain ? domainHue(domain) : undefined
-  return (
+  const of: NameRef | null = !named
+    ? null
+    : kind === 'domain'
+      ? domain
+        ? { kind: 'domain', id: domain }
+        : null
+      : kind === 'term'
+        ? null
+        : { kind, name: w }
+  const chip = (
     <TagChip
       tone={kind === 'value' ? 'dimension' : kind}
       hue={hue}
-      icon={<Icon aria-hidden />}
+      icon={icon ?? <Icon aria-hidden />}
       onRemove={onRemove}
       removeLabel={onRemove ? `Remove ${w}` : undefined}
-      title={w}
-      className={kind === 'metric' ? undefined : 'shrink-0'}
+      title={of ? undefined : w}
+      className={cn(kind === 'metric' ? undefined : 'shrink-0', of && OPENS, className)}
     >
       {label ?? w}
     </TagChip>
+  )
+  return of ? <Named of={of} label={w} chip={chip} /> : chip
+}
+
+/**
+ * The name card (name-card.tsx), handed down by the app's shell rather than imported here: this
+ * module and the mention chip both draw names, and a module both of them import would be split off
+ * the first load into a chunk of its own, with the parts it uses. Outside the shell (a test, a page
+ * of its own) a chip is drawn without a card.
+ */
+export const NameCardSlot = React.createContext<{ NameCard: typeof NameCard } | null>(null)
+
+/** A chip with its name's card. */
+export function Named({ of, label, chip }: { of: NameRef; label: string; chip: ReactElement }) {
+  const slot = React.useContext(NameCardSlot)
+  return slot ? (
+    <slot.NameCard of={of} label={label} trigger={chip as ReactElement<Record<string, unknown>>} />
+  ) : (
+    chip
   )
 }
 

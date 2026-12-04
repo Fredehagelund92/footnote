@@ -1,5 +1,6 @@
-import { and, cn } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { MentionText } from '@/components/footnote/mention-chip'
+import { NameWord, PeopleWords } from '@/components/footnote/name-card'
 import { ContextText } from '@/components/footnote/context-text'
 import {
   ArchiveIcon,
@@ -64,26 +65,37 @@ export function ItemDocument({
         <PeekFacts>
           {fact.status === 'Archived' ? (
             <PeekFact icon={ArchiveIcon}>
-              <b>{domains[fact.domain]?.name}</b> - archived, agents don't get it
+              <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                {domains[fact.domain]?.name ?? fact.domain}
+              </NameWord>{' '}
+              - archived, agents don't get it
             </PeekFact>
           ) : fact.status === 'Waiting' ? (
             <PeekFact icon={ClockIcon}>
-              <b>{domains[fact.domain]?.name}</b> - waiting for review
+              <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                {domains[fact.domain]?.name ?? fact.domain}
+              </NameWord>{' '}
+              - waiting for review
               {fact.by && (
                 <>
-                  , sent by <b>{fact.by}</b>
+                  , sent by <NameWord of={{ kind: 'person', name: fact.by }}>{fact.by}</NameWord>
                 </>
               )}
               , agents don't get it until it is published
             </PeekFact>
           ) : fact.status === 'Draft' ? (
             <PeekFact icon={CircleDashedIcon}>
-              <b>{domains[fact.domain]?.name}</b> - your draft, only you can see it. Agents don't
-              get it until it is published
+              <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                {domains[fact.domain]?.name ?? fact.domain}
+              </NameWord>{' '}
+              - your draft, only you can see it. Agents don't get it until it is published
             </PeekFact>
           ) : (
             <PeekFact icon={CircleCheckIcon}>
-              <b>{domains[fact.domain]?.name}</b> - owned by <b>{and(ownersOf(fact, domains))}</b> -{' '}
+              <NameWord of={{ kind: 'domain', id: fact.domain }}>
+                {domains[fact.domain]?.name ?? fact.domain}
+              </NameWord>{' '}
+              - owned by <PeopleWords names={ownersOf(fact, domains)} /> -{' '}
               {preview ? 'checked when you publish it' : `checked ${fact.checkedOn}`}
             </PeekFact>
           )}

@@ -4,7 +4,7 @@ line: Metrics, dimensions and terms, a definition's page, the values of a dimens
 group: Definitions
 order: 1
 minutes: 5
-reviewed: 2026-11-30
+reviewed: 2026-12-04
 open:
   label: Open Definitions
   href: /definitions
@@ -48,6 +48,8 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 ## Values of a dimension
 
 A dimension's page lists its values, such as the markets of Market. These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it.
+
+A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. Point at a value here to see how many context items apply to it.
 
 Choose **Add a value** to add one, with other names people say for it and how the data writes it, such as NO for Norway. An agent that sends that as a filter, such as Market: NO, finds the value. The words of a question never do. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
 

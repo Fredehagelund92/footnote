@@ -45,7 +45,7 @@ export default function DefinitionPanel({ d, parts }: { d: Definition; parts: Fa
         title="Definition"
         quietTitle
         actions={
-          <PeekBar onExpand={() => navigate(page)}>
+          <PeekBar onExpand={() => navigate(page, { value: query.get('value') ?? undefined })}>
             <DockStepper list="definitions" kind="def" id={d.name} />
           </PeekBar>
         }

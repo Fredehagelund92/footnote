@@ -64,5 +64,9 @@ const ready = router.subscribe('onResolved', () => {
     void import('@/components/footnote/fact-peek')
     // A definition's quick view, for the same reason.
     void import('@/components/footnote/definition-panel')
+    // Where it says that, which an answer's quoted line opens.
+    void import('@/components/footnote/where-panel')
+    // A name card's words, so the first card never opens empty.
+    void import('@/components/footnote/name-card-body')
   })
 })

@@ -30,11 +30,10 @@ export function useParts(): LoopParts {
   gives none); a dimension a dashed outline; a domain its own dot; a person their face and name;
   a day words with a dotted underline; a count bold with what it is out of; a context item a
   number where it is cited. Every hue comes from an id, never a name: no dimension, domain or
-  person is special. Each opens its own card on hover, on keyboard focus and on a press; Escape
-  closes it and focus comes back. A metric's, a dimension's and a value's press opens the
-  definition in the pane instead (a value's, its dimension's): a value has no page of its own. A
-  metric group that is no family has no definition, so it is drawn as a group, whose card names
-  its metrics.
+  person is special. Each has the one name card every chip has (name-card.tsx), on hover, on
+  keyboard focus and on a tap; a press opens the name as it does everywhere: a definition in the
+  pane, a value at its row on its dimension's. A metric group that is no family has no
+  definition, so it is drawn as a group, whose own card names its metrics.
 */
 
 type Noun = LoopTurn['nouns'][number]
@@ -228,22 +227,18 @@ export function NounChip({
             <GroupCard name={name} />
           </HoverCard>
         )
-      return (
-        <HoverCard
-          label={name}
-          still={still}
-          trigger={button(
-            P.cn(tone.className, 'cursor-pointer'),
-            tone.style,
-            <>
-              <P.SigmaIcon aria-hidden className="size-3 shrink-0" />
-              <span className="min-w-0 truncate">{name}</span>
-            </>,
-          )}
-          onOpen={() => P.openDock('def', name)}
-        >
-          <MetricCard name={name} />
-        </HoverCard>
+      const chipped = button(
+        P.cn(tone.className, 'cursor-pointer'),
+        tone.style,
+        <>
+          <P.SigmaIcon aria-hidden className="size-3 shrink-0" />
+          <span className="min-w-0 truncate">{name}</span>
+        </>,
+      )
+      return still ? (
+        chipped
+      ) : (
+        <P.NameCard of={{ kind: 'metric', name }} label={name} trigger={chipped} />
       )
     }
     case 'value':
@@ -254,73 +249,59 @@ export function NounChip({
         '--chip-h': dimensionHue(dimension?.id ?? id),
         borderColor: 'oklch(0.62 0.14 var(--chip-h))',
       } as React.CSSProperties
-      // A value has no page of its own: its dimension's definition lists it.
-      const defined = kind === 'value' ? dimension?.name : name
-      return (
-        <HoverCard
+      // A value opens at its row on its dimension's definition: it has no page of its own yet.
+      const chipped = button(
+        P.cn(
+          'border bg-transparent text-chip-foreground',
+          kind === 'dimension' && 'border-dashed',
+          (kind === 'dimension' || dimension?.name) && 'cursor-pointer',
+        ),
+        style,
+        <>
+          <DimensionGlyph dimension={kind === 'dimension'} type={noun?.type ?? null} />
+          <span className="min-w-0 truncate">{name}</span>
+        </>,
+      )
+      return still ? (
+        chipped
+      ) : (
+        <P.NameCard
+          of={
+            kind === 'value'
+              ? { kind: 'value', name, of: dimension?.name }
+              : { kind: 'dimension', name }
+          }
           label={name}
-          still={still}
-          trigger={button(
-            P.cn(
-              'border bg-transparent text-chip-foreground',
-              kind === 'dimension' && 'border-dashed',
-              defined && 'cursor-pointer',
-            ),
-            style,
-            <>
-              <DimensionGlyph dimension={kind === 'dimension'} type={noun?.type ?? null} />
-              <span className="min-w-0 truncate">{name}</span>
-            </>,
-          )}
-          onOpen={defined ? () => P.openDock('def', defined) : undefined}
-        >
-          <p className="text-xs text-muted-foreground">
-            {kind === 'value' ? `A value of ${dimension?.name ?? 'a dimension'}` : 'A dimension'}
-          </p>
-          <p className="text-sm font-medium">{name}</p>
-          <p className="text-sm text-muted-foreground">
-            {kind === 'value'
-              ? `What context items apply to when they name ${name}.`
-              : `Every value of ${name}.`}
-          </p>
-          {defined && (
-            <OpenDefinition name={defined}>
-              {kind === 'value' ? `Open ${defined}` : 'Open the definition'}
-            </OpenDefinition>
-          )}
-        </HoverCard>
+          trigger={chipped}
+        />
       )
     }
     case 'domain': {
       const hue = P.domainHue(key(id).replace(/^area_/, ''))
-      return (
-        <HoverCard
+      const chipped = button(
+        'bg-muted text-foreground',
+        undefined,
+        <>
+          {/* Its hue's dot, or a neutral ring for a domain with none (the sandbox), as DomainDot. */}
+          <span
+            aria-hidden
+            style={hue === null ? undefined : ({ '--chip-h': hue } as React.CSSProperties)}
+            className={P.cn(
+              'size-2 shrink-0 self-center rounded-full',
+              hue === null ? 'border border-muted-foreground' : 'bg-chip-dot',
+            )}
+          />
+          <span className="min-w-0 truncate">{name}</span>
+        </>,
+      )
+      return still ? (
+        chipped
+      ) : (
+        <P.NameCard
+          of={{ kind: 'domain', id: domain?.id ?? key(id).replace(/^area_/, '') }}
           label={name}
-          still={still}
-          trigger={button(
-            'bg-muted text-foreground',
-            undefined,
-            <>
-              {/* Its hue's dot, or a neutral ring for a domain with none (the sandbox), as DomainDot. */}
-              <span
-                aria-hidden
-                style={hue === null ? undefined : ({ '--chip-h': hue } as React.CSSProperties)}
-                className={P.cn(
-                  'size-2 shrink-0 self-center rounded-full',
-                  hue === null ? 'border border-muted-foreground' : 'bg-chip-dot',
-                )}
-              />
-              <span className="min-w-0 truncate">{name}</span>
-            </>,
-          )}
-        >
-          <p className="text-xs text-muted-foreground">Domain</p>
-          <p className="text-sm font-medium">{name}</p>
-          {domain?.covers && <p className="text-sm text-muted-foreground">{domain.covers}</p>}
-          {!!domain?.owners.length && (
-            <p className="text-xs text-muted-foreground">Owners: {domain.owners.join(', ')}</p>
-          )}
-        </HoverCard>
+          trigger={chipped}
+        />
       )
     }
     case 'person':
@@ -332,76 +313,25 @@ export function NounChip({
 
 export function PersonChip({ name, still }: { name: string; still?: boolean }) {
   const P = useParts()
-  const person = P.usePeople().find((p) => p.name === name)
-  return (
-    <HoverCard
-      label={name}
-      still={still}
-      trigger={
-        <span
-          role={still ? undefined : 'button'}
-          tabIndex={still ? undefined : 0}
-          className={P.cn(chip, 'pr-0 pl-0.5 font-normal')}
-        >
-          <span aria-hidden className="inline-flex">
-            <P.PersonAvatar name={name} size={16} />
-          </span>
-          {/* The name alone sets the chip's baseline, so it sits on the line with the words around
-              it, not the initials in the face. */}
-          <span className="min-w-0 self-baseline truncate">{name}</span>
-          <span className="sr-only">, person</span>
-        </span>
-      }
+  const chipped = (
+    <span
+      role={still ? undefined : 'button'}
+      tabIndex={still ? undefined : 0}
+      className={P.cn(chip, 'pr-0 pl-0.5 font-normal')}
     >
-      <div className="flex items-center gap-2.5">
-        <P.PersonAvatar name={name} size={32} />
-        <div className="min-w-0">
-          <p className="truncate font-medium">{name}</p>
-          {person?.role && <p className="truncate text-xs text-muted-foreground">{person.role}</p>}
-          {person?.email && (
-            <p className="truncate text-xs text-muted-foreground">{person.email}</p>
-          )}
-        </div>
-      </div>
-    </HoverCard>
+      <span aria-hidden className="inline-flex">
+        <P.PersonAvatar name={name} size={16} />
+      </span>
+      {/* The name alone sets the chip's baseline, so it sits on the line with the words around
+          it, not the initials in the face. */}
+      <span className="min-w-0 self-baseline truncate">{name}</span>
+      <span className="sr-only">, person</span>
+    </span>
   )
-}
-
-/** A metric's card: its definition as its tool words it, its domain and owners, and the way to it. */
-function MetricCard({ name }: { name: string }) {
-  const P = useParts()
-  const d = P.useDefinitions().find((x) => x.name === name && x.type === 'metric')
-  const domain = useDomainOf(d?.domain ? `domain:${d.domain}` : null)
-  return (
-    <>
-      <p className="text-xs text-muted-foreground">Metric{d?.tool ? ` · from ${d.tool}` : ''}</p>
-      <p className="text-sm font-medium">{name}</p>
-      {d?.definition && (
-        <p className="line-clamp-3 text-sm text-muted-foreground">{d.definition}</p>
-      )}
-      {domain && (
-        <p className="text-xs text-muted-foreground">
-          In {domain.name}
-          {domain.owners.length ? ` · owners ${domain.owners.join(', ')}` : ''}
-          {d?.sourceNames.length ? ` · also called ${d.sourceNames.join(', ')}` : ''}
-        </p>
-      )}
-      <OpenDefinition name={name}>Open the definition</OpenDefinition>
-    </>
-  )
-}
-
-/** A card's way to a definition: it opens in the pane. */
-function OpenDefinition({ name, children }: { name: string; children: React.ReactNode }) {
-  const P = useParts()
-  return (
-    <button
-      type="button"
-      onClick={() => P.openDock('def', name)}
-      className="w-fit rounded-sm text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      {children}
-    </button>
+  return still ? (
+    chipped
+  ) : (
+    <P.NameCard of={{ kind: 'person', name }} label={name} trigger={chipped} />
   )
 }
 

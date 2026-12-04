@@ -10,11 +10,18 @@ import { Textarea } from '@/components/ui/textarea'
 import type { Definition, DefinitionValue } from '@/lib/definitions'
 import { toast } from '@/lib/toast'
 import { useDomains, useMe } from '@/lib/workspace'
+import { NameCard } from '@/components/footnote/name-card'
+import { OPENS } from '@/components/footnote/tag-chip'
+import { useRoute } from '@/lib/router'
+import { chipTone } from '@/lib/tones'
+import { cn } from '@/lib/utils'
 
 // A dimension's values on its page (values without figures, V1): the ones people and owners
 // published, and two ways to add more, one at a time or as a pasted list. An owner of the
 // dimension's domain or an admin publishes them at once; anyone else's wait for one on the Names
-// card. Footnote reads no value from the data: these are the values context is written about.
+// card. Footnote reads no value from the data: these are the values context is written about. A
+// value has no page of its own yet: a click on one anywhere else opens its dimension here, at its
+// row, lit.
 
 /** How many values show before Show all: a dimension can have thousands. */
 const FIRST_VALUES = 12
@@ -31,14 +38,38 @@ const words = (text: string) => [
   ),
 ]
 
-function ValueLine({ value }: { value: DefinitionValue }) {
+/**
+ * One value: its name with its card (how many items apply, and Show in Context), and its other
+ * names. `lit`: a click on the value elsewhere opened its dimension here, at this row.
+ */
+function ValueLine({ value, of, lit }: { value: DefinitionValue; of: string; lit: boolean }) {
+  const row = React.useRef<HTMLLIElement>(null)
+  React.useEffect(() => {
+    if (lit) row.current?.scrollIntoView({ block: 'center' })
+  }, [lit])
   const said = [
     value.aliases.length > 0 && `also ${value.aliases.join(', ')}`,
     value.writtenAs.length > 0 && `the data writes ${value.writtenAs.join(', ')}`,
   ].filter(Boolean)
+  const tone = chipTone('dimension')
   return (
-    <li className="flex min-w-0 flex-wrap items-baseline gap-x-2 py-1.5">
-      <span className="font-medium">{value.name}</span>
+    <li
+      ref={row}
+      data-value={value.name}
+      aria-current={lit ? 'true' : undefined}
+      // Its left edge in the dimension chips' outline hue, as Ask outlines a value.
+      style={lit ? { ...tone.style, borderColor: 'oklch(0.62 0.14 var(--chip-h))' } : undefined}
+      className={cn(
+        'flex min-w-0 flex-wrap items-baseline gap-x-2 py-1.5',
+        lit && cn('-mx-1.5 scroll-mt-4 rounded-sm border-l-2 px-1.5', tone.className),
+      )}
+    >
+      <NameCard
+        of={{ kind: 'value', name: value.name, of }}
+        label={value.name}
+        here
+        trigger={<span className={cn('rounded-sm font-medium', OPENS)}>{value.name}</span>}
+      />
       {said.length > 0 && <span className="text-xs text-muted-foreground">{said.join(' · ')}</span>}
     </li>
   )
@@ -50,6 +81,9 @@ export default function DimensionValues({ d }: { d: Definition }) {
   const write = useWrite()
   const id = React.useId()
   const values = d.values ?? []
+  // The value a click elsewhere opened this dimension at (`?value=Norway`): lit, and in sight.
+  const at = useRoute().query.get('value')
+  const atIndex = at ? values.findIndex((v) => v.name === at) : -1
   const [all, setAll] = React.useState(false)
   const [adding, setAdding] = React.useState<'one' | 'list' | null>(null)
   const [name, setName] = React.useState('')
@@ -65,7 +99,7 @@ export default function DimensionValues({ d }: { d: Definition }) {
     : 'an admin, since it has no domain'
   // Only the names are sent: the keys the list is read with tell its repeats apart.
   const pasted = pastedValues('dim:pasted', list)
-  const shown = all ? values : values.slice(0, FIRST_VALUES)
+  const shown = all || atIndex >= FIRST_VALUES ? values : values.slice(0, FIRST_VALUES)
 
   const close = () => {
     setAdding(null)
@@ -135,7 +169,7 @@ export default function DimensionValues({ d }: { d: Definition }) {
         <>
           <ul className="flex flex-col text-sm">
             {shown.map((value) => (
-              <ValueLine key={value.name} value={value} />
+              <ValueLine key={value.name} value={value} of={d.name} lit={value.name === at} />
             ))}
           </ul>
           {shown.length < values.length && (
