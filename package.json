@@ -149,6 +149,7 @@
     "connectors:sync": "node --env-file-if-exists=.env.local src/server/sync-definitions.ts",
     "eval": "node --env-file-if-exists=.env.local src/server/run-evals.ts",
     "eval:ask-harness": "node --env-file-if-exists=.env.local scripts/ask-eval.ts",
+    "eval:ask-reached": "ASK_REACHED_AT_SCALE=1 vitest run --project integration tests/web/integration/ask-reached.test.ts",
     "eval:drafts": "node scripts/draft-eval.ts",
     "eval:writing-help": "node --env-file-if-exists=.env.local scripts/writing-help-eval.ts",
     "models:check": "node --env-file-if-exists=.env.local src/server/run-models-check.ts",

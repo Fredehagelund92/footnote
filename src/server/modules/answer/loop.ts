@@ -652,7 +652,7 @@ const withRef = (ref: string, result: unknown) =>
  * (`counted`), which the read line says: in an answer's words it said the count twice ("Nine
  * items are about Norway 9 of 41 context items you can see: those that are about Norway").
  */
-function forModel(result: object): object {
+export function forModel(result: object): object {
   if (!isObj(result)) return result
   const { notTold: _, counted: _counted, ...rest } = result
   const out: Record<string, unknown> = rest

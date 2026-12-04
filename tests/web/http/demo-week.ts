@@ -24,6 +24,8 @@ import { calendarDateTypes, databaseFromPool } from '../../../src/server/db/data
 import { localRoles } from '../../../src/server/db/roles.ts'
 import { createLogger } from '../../../src/server/observability/logger.ts'
 import { definitionRefOf, demoDefinitions } from '../../../db/seed/fixtures/cube-model.ts'
+import { dimensionConflicts, dimensionReplaces } from '../../../db/seed/fixtures/dimension-items.ts'
+import { generateItems } from '../../../db/seed/fixtures/items.ts'
 import {
   areas,
   people as seedPeople,
@@ -1049,20 +1051,47 @@ const disagreeing = (all: boolean) => {
   return pairs.map(([a, b]) => [serverItemId(a), serverItemId(b)] as const)
 }
 
+/**
+ * The demo's generated library (db/seed/fixtures/items.ts), which a new install's demo loads, with
+ * the pairs it marks: what the demo week's items sit among at a real company's size. An item whose
+ * id the demo week's library uses is the week's own, so the generated one is left out.
+ */
+function generatedLibrary() {
+  const week = new Set(demoLibrary().map((i) => i.id))
+  const items = generateItems().filter((i) => !week.has(i.id))
+  const kept = new Set(items.map((i) => i.id))
+  const both = (pair: readonly [string, string]) => kept.has(pair[0]) && kept.has(pair[1])
+  return {
+    items,
+    conflicts: dimensionConflicts.filter(both),
+    replaces: dimensionReplaces.filter(both),
+  }
+}
+
 export async function seedDemoWeek(
   superuserUrl: string,
-  options: { allConflicts?: boolean } = {},
+  options: {
+    allConflicts?: boolean
+    /** The week's items among the demo's generated library (generatedLibrary). */
+    atScale?: boolean
+  } = {},
 ): Promise<DemoWeekIds> {
   let flag: string | undefined
   let topics: Map<string, string> | undefined
+  const generated = options.atScale
+    ? generatedLibrary()
+    : { items: [], conflicts: [], replaces: [] }
   const client = new pg.Client({ connectionString: superuserUrl, types: calendarDateTypes })
   await client.connect()
   try {
-    await bulkSeed(client, demoLibrary(), {
-      conflicts: disagreeing(options.allConflicts ?? false),
-      replaces: facts.flatMap((f) =>
-        f.replaces ? [[serverItemId(f.id), serverItemId(f.replaces)] as const] : [],
-      ),
+    await bulkSeed(client, [...demoLibrary(), ...generated.items], {
+      conflicts: [...disagreeing(options.allConflicts ?? false), ...generated.conflicts],
+      replaces: [
+        ...facts.flatMap((f) =>
+          f.replaces ? [[serverItemId(f.id), serverItemId(f.replaces)] as const] : [],
+        ),
+        ...generated.replaces,
+      ],
       terms: ownTerms(),
       // The word people use for it, as the mock's Cube names it too.
       aliases: { 'metric:discount_cost': ['Discounts'] },
