@@ -384,8 +384,9 @@ jobs:
   app-deploy:
     # Vercel builds the demo for every push to main (vercel.json, scripts/vercel-ignore.ts), and a
     # tag starts no build there. So once the release exists this asks Vercel to redeploy main. That
-    # is harmless: a redeploy of the commit already deployed builds it again. The hook is a secret a maintainer adds once (deploy/vercel/README.md, "What builds"); without it
-    # every push to main builds anyway.
+    # is harmless: a redeploy of the commit already deployed builds it again. The hook is a secret
+    # a maintainer adds once (deploy/vercel/README.md, "What builds"); without it every push to
+    # main builds anyway.
     name: App on Vercel
     needs: release
     if: ${{ !cancelled() && needs.release.result == 'success' }}
