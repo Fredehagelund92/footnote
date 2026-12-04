@@ -99,11 +99,17 @@ describe('the ignored build step', () => {
     expect(preview.stdout).toContain('Only production builds')
   })
 
+  const sha = (name: string) => {
+    const commit = commits[name]
+    if (!commit) throw new Error(`no commit ${name}`)
+    return commit
+  }
+
   const production = (previous: string, current: string) =>
     run({
       VERCEL_ENV: 'production',
-      VERCEL_GIT_PREVIOUS_SHA: commits[previous],
-      VERCEL_GIT_COMMIT_SHA: commits[current],
+      VERCEL_GIT_PREVIOUS_SHA: sha(previous),
+      VERCEL_GIT_COMMIT_SHA: sha(current),
     })
 
   it('builds a production push that changes no migration', () => {
@@ -129,7 +135,7 @@ describe('the ignored build step', () => {
     const lost = run({
       VERCEL_ENV: 'production',
       VERCEL_GIT_PREVIOUS_SHA: '0'.repeat(40),
-      VERCEL_GIT_COMMIT_SHA: commits.migration,
+      VERCEL_GIT_COMMIT_SHA: sha('migration'),
       VERCEL_GIT_REPO_OWNER: 'nobody',
       VERCEL_GIT_REPO_SLUG: 'nothing',
       // The fetch for the lost commit goes nowhere, not to GitHub.
