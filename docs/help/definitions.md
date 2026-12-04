@@ -47,11 +47,19 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 
 ## Values of a dimension
 
-A dimension's page lists its values in a table, such as the markets of Market: each value's name, its other names, its code in your data when one has it, and how many context items apply to it. These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it, and its page opens on the box to paste them in.
+A dimension's page lists its values in a table, such as the markets of Market: each value's name, its other names, its code in your data when one has it, and how many context items apply to it.
 
-A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see what it is, and Show in Context. A long list, such as Campaign's 2,400, scrolls as one table.
+These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it, and its page opens on the box to paste them in.
 
-Choose **Add value** to add one, in the row at the top of the table. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Enter in the name adds the value and opens the next one, so a short list goes in without the mouse. A word or a code another value has is said at the word, before anything is sent.
+A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit.
+
+So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see what it is, and Show in Context.
+
+A long list, such as Campaign's 2,400, scrolls as one table.
+
+Choose **Add value** to add one, in the row at the top of the table. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Enter in the name adds the value and opens the next one, so a short list goes in without the mouse.
+
+A word or a code another value has is said at the word, before anything is sent.
 
 ### Paste a list
 
