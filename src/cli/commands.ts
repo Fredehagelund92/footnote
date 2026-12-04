@@ -20,6 +20,7 @@ import { offlineFindings, readItemFile } from '../domain/item-file.ts'
 import { itemJsonSchema } from '../domain/item-version.ts'
 import { check, describeCheck } from './check.ts'
 import { createClient, type FootnoteClient } from './client.ts'
+import { connectClaude } from './connect.ts'
 import { DATABASE, passwordsFile, resetDatabase } from './dev-database.ts'
 import {
   describeStatus,
@@ -34,6 +35,7 @@ import {
 } from './dev.ts'
 import { describeDoctor, doctor } from './doctor.ts'
 import { operatorInvite } from './invite.ts'
+import { liveModels } from './live.ts'
 import {
   addressOf,
   buildFor,
@@ -49,6 +51,7 @@ import {
   keptPort,
   notTestedOnWindows,
   PostgresError,
+  readJson,
   start,
   stop,
 } from './postgres.ts'
@@ -63,6 +66,12 @@ export type Io = {
   checkout?: string
   /** Asks the person at the terminal, and gives their answer; absent without a terminal. */
   ask?(question: string): Promise<string>
+  /** Asks at the terminal with the answer not shown as it is typed; absent without a terminal. */
+  secret?: (question: string) => Promise<string>
+  /** Opens an address in the person's browser; absent without a terminal. */
+  open?: (url: string) => Promise<boolean>
+  /** Runs a program with the terminal as its own and gives its exit status: claude, for connect. */
+  runProgram?: (command: string, args: readonly string[], cwd: string) => Promise<number>
 }
 
 /** The checkout this footnote runs from. */
@@ -106,9 +115,14 @@ Commands that run the demo from this checkout, on its own PostgreSQL 18:
                       into a template and then copied), the service (node --watch), the web app
                       (Vite), then the real question footnote check asks. Ready only once it is
                       Checked; then each part's output, labelled. Ctrl+C stops what it started,
-                      and only that. Scripted models: nothing leaves this computer. The ports are
-                      kept per checkout (3000 and 5173 when free): --service-port <port> and
-                      --web-port <port> keep others.
+                      and only that. Once ready, it opens the web app in your browser, signed in
+                      as Ravi Kapoor (--no-open does not). Scripted models: nothing leaves this
+                      computer. --live uses real models instead, with the provider's key from
+                      your shell or .env.local (ANTHROPIC_API_KEY by default): a missing key is
+                      asked for at the terminal and never shown, and kept for next time only
+                      after a yes, in a file only you can read. The ports are kept per checkout
+                      (3000 and 5173 when free): --service-port <port> and --web-port <port>
+                      keep others.
   status              Say whether footnote dev runs here, and whether each part answers (exit
                       status 1 when it does not run).
   logs [part]         Print what the service, the web app or PostgreSQL said in the last run
@@ -118,6 +132,9 @@ Commands that run the demo from this checkout, on its own PostgreSQL 18:
                       PostgreSQL. --delete also deletes its data folder, after a yes (--yes).
   reset               Replace the demo database with a fresh copy of the demo, after a yes
                       (--yes): every change made in it is lost. footnote dev must not be running.
+  connect claude      Add this checkout's agents' doorway (http://localhost:<service port>/mcp)
+                      to Claude Code, after a yes (--yes): runs claude mcp add in the folder you
+                      run it from. Without Claude Code, prints the line to run.
 
 Commands that use the database directly (the owner's address in DATABASE_URL_MIGRATE):
   invite <email>      Invite someone, and print the link to send them. --admin makes them an
@@ -202,6 +219,8 @@ export const options = {
   'web-port': { type: 'string' },
   follow: { type: 'boolean', default: false },
   delete: { type: 'boolean', default: false },
+  live: { type: 'boolean', default: false },
+  'no-open': { type: 'boolean', default: false },
 } as const
 
 type Values = ReturnType<
@@ -323,6 +342,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       throw new UsageError('--service-port and --web-port go with dev')
     if (values.follow && command !== 'logs') throw new UsageError('--follow goes with logs')
     if (values.delete && command !== 'down') throw new UsageError('--delete goes with down')
+    if ((values.live || values['no-open']) && command !== 'dev')
+      throw new UsageError('--live and --no-open go with dev')
     switch (command) {
       case 'validate': {
         const file = readItemFile(await readDocument(one('file')))
@@ -372,6 +393,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     if (command === 'db') return await dbCommand(rest, values, io, print)
     if (['dev', 'status', 'logs', 'down', 'reset'].includes(command))
       return await devCommand(command, rest, values, io, print)
+    if (command === 'connect') return await connectCommand(rest, values, io, print)
     if (command === 'doctor') {
       if (rest.length) throw new UsageError('doctor takes no arguments')
       const lines = await doctor({
@@ -714,6 +736,19 @@ async function devCommand(
     if (warning) say(`Warning: ${warning}`)
     const service = portOption('service-port', values['service-port'])
     const web = portOption('web-port', values['web-port'])
+    // Real models need their key before anything starts: asked for here, at the terminal.
+    const live = values.live
+      ? await liveModels({
+          env: io.env,
+          say,
+          ...(io.secret ? { secret: io.secret } : {}),
+          ...(io.ask ? { ask: (question: string) => io.ask!(question) } : {}),
+        })
+      : null
+    if (live && 'refused' in live) {
+      say(live.refused)
+      return 1
+    }
     const stopping = untilStopped(
       io,
       'Stopping what footnote dev started. The service first finishes the jobs it is running, for up to 10 s.',
@@ -730,6 +765,8 @@ async function devCommand(
         print: (line) => io.stdout(`${line}\n`),
         signal: stopping.signal,
         ...(io.fetch ? { fetch: io.fetch } : {}),
+        live,
+        ...(io.open && !values['no-open'] ? { open: io.open } : {}),
       })
     } finally {
       stopping.release()
@@ -819,6 +856,58 @@ async function devCommand(
     if (!started.already) await stop(cluster, { programs })
   }
   return 0
+}
+
+/** Runs a program with this terminal as its own, and gives its exit status. */
+function runProgram(command: string, args: readonly string[], cwd: string): Promise<number> {
+  return new Promise((done) => {
+    const child = spawn(command, [...args], { cwd, stdio: 'inherit' })
+    child.once('error', () => done(127))
+    child.once('exit', (code) => done(code ?? 1))
+  })
+}
+
+/**
+ * `connect claude`: Claude Code connects to this checkout's agents' doorway, at the service port the
+ * checkout keeps (src/cli/connect.ts), from the folder the person runs footnote in (npm run starts
+ * it in the checkout, and says where the person was in INIT_CWD).
+ */
+async function connectCommand(
+  rest: string[],
+  values: Values,
+  io: Io,
+  print: (lines: string[], json: unknown) => void,
+): Promise<number> {
+  if (rest.length !== 1 || rest[0] !== 'claude') throw new UsageError('connect takes claude')
+  const cluster = clusterIn(io.checkout ?? thisCheckout)
+  const ports = await readJson<{ service?: number }>(devFiles(cluster).settings)
+  if (!ports?.service)
+    throw new PostgresError(
+      'footnote dev has not run in this checkout yet, so it keeps no address for agents: run footnote dev first.',
+    )
+  const address = `http://localhost:${ports.service}/mcp`
+  const folder = io.env.INIT_CWD || process.cwd()
+  const lines: string[] = []
+  const say = values.json
+    ? (line: string) => lines.push(line)
+    : (line: string) => io.stdout(`${line}\n`)
+  const result = await connectClaude(
+    address,
+    folder,
+    {
+      env: io.env,
+      say,
+      ...(io.ask ? { ask: (question: string) => io.ask!(question) } : {}),
+      runProgram: io.runProgram ?? runProgram,
+    },
+    values.yes,
+  )
+  if (!result.connected && result.reason === 'no-terminal')
+    throw new UsageError(
+      `connect claude runs claude mcp add --transport http footnote ${address}: run it at a terminal to say yes, or pass --yes`,
+    )
+  if (values.json) print([], { ...result, said: lines })
+  return result.connected ? 0 : 1
 }
 
 async function liveLabel(client: FootnoteClient): Promise<string> {

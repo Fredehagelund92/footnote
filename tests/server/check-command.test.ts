@@ -313,6 +313,36 @@ describe('footnote check', () => {
       expect(out).not.toContain('Agents')
     })
 
+    it("Question: a real model's own words, citing the customs rule first", async () => {
+      // What a real model wrote on footnote dev --live: its words, not the item's.
+      const item = (n: number, title: string) => ({
+        id: `item-${n}`,
+        title,
+        kind: 'event',
+        domain: null,
+        about: [],
+        status: 'live' as const,
+        checked: null,
+        outOfDate: null,
+        n,
+      })
+      const turn = {
+        text: 'Nothing written gives a figure for orders in Norway in October 2026, but the written record says online sales to Norway stopped on 4 August 2026.[1]\n\nThe Norway launch campaign started in 2025.[2]',
+        items: [
+          item(2, 'Norway launch campaign started on 21 September 2025'),
+          item(1, 'Online sales to Norway stopped on 4 August 2026'),
+        ],
+      }
+      const { code, out } = await footnote([web], { turn })
+      expect(out).toContain('Checked, the customs rule first')
+      expect(code).toBe(0)
+      const other = await footnote([web], {
+        turn: { ...turn, items: [item(1, 'Norway launch campaign started on 21 September 2025')] },
+      })
+      expect(other.code).toBe(1)
+      expect(other.out).toContain('Checked, but the customs rule is not first.')
+    })
+
     it('Question: Checked, but something else first', async () => {
       const { code, out } = await footnote([web], {
         turn: { text: `What is written for Orders and Norway.\n\n${launch}\n\n${customs}` },
@@ -328,6 +358,19 @@ describe('footnote check', () => {
       expect(back.out).toContain('Ask answered with a question')
       const none = await footnote([web], { turn: null })
       expect(none.out).toContain('the answer ended with no turn')
+      // With real models, a key the provider refuses stops Ask: the check says so, as Ask does.
+      const key = await footnote([web], {
+        turn: {
+          kind: 'stopped',
+          state: null,
+          stopped: 'key',
+          text: "The model provider refused Ask's key, so nothing is shown. An administrator needs to give Footnote a key that works.",
+        },
+      })
+      expect(key.code).toBe(1)
+      expect(key.out).toContain(
+        `asked "${readmeQuestion}": The model provider refused Ask's key, so nothing is shown. (`,
+      )
       const refused = await footnote([web], {
         lookup: () => {
           throw new ORPCError('PRECONDITION_FAILED', {

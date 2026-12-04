@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -279,8 +279,9 @@ describe('the output, labelled', () => {
       fromStart: true,
     })
     await new Promise((done) => setTimeout(done, 300))
-    await writeFile(service, JSON.stringify({ level: 30, msg: 'listening' }) + '\npartial line\n')
-    await writeFile(web, 'page reload src/web/routes/ask.tsx\n')
+    // Appended, as the parts write: a file rewritten while it is read looks cut short.
+    await appendFile(service, ' line\n')
+    await appendFile(web, 'page reload src/web/routes/ask.tsx\n')
     await new Promise((done) => setTimeout(done, 400))
     stop.abort()
     await following
@@ -289,6 +290,38 @@ describe('the output, labelled', () => {
       'service  partial line',
       'web      page reload src/web/routes/ask.tsx',
     ])
+  })
+
+  it('prints from the place given: a request opened before it follows keeps its method and path', async () => {
+    const folder = await newCheckout()
+    const service = join(folder, 'service.log')
+    const before = JSON.stringify({ level: 30, msg: 'listening' }) + '\n'
+    const opened = {
+      level: 30,
+      reqId: 'r1',
+      req: { method: 'GET', path: '/api/v1/inbox' },
+      msg: 'incoming request',
+    }
+    await writeFile(service, before + JSON.stringify(opened) + '\n')
+    const printed: string[] = []
+    const stop = new AbortController()
+    const following = follow({ service }, (line) => printed.push(line), stop.signal, {
+      from: { service: before.length },
+    })
+    await appendFile(
+      service,
+      JSON.stringify({
+        level: 30,
+        reqId: 'r1',
+        res: { statusCode: 200 },
+        responseTime: 14,
+        msg: 'request completed',
+      }) + '\n',
+    )
+    await new Promise((done) => setTimeout(done, 400))
+    stop.abort()
+    await following
+    expect(printed).toEqual(['service  GET /api/v1/inbox 200 (14 ms)'])
   })
 })
 

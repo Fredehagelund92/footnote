@@ -3,7 +3,7 @@ title: The footnote command
 line: Every footnote command in one place, with what it does, an example to copy and its exit status.
 group: Reference
 order: 1
-reviewed: 2026-12-01
+reviewed: 2026-12-04
 ---
 
 `footnote` is the command-line tool. It checks that Footnote is ready, checks item files, imports and exports through the service, and runs the proof. It is built for people and for coding agents: every command can print JSON.
@@ -35,6 +35,7 @@ The `--` hands everything after it to `footnote`, not to npm. It reads `.env.loc
 | [`prove`](#footnote-prove)                            | Asks the same questions three ways and says which got more right    | The database, and model keys |
 | [`dev`](#footnote-dev)                                | Runs the demo from this clone, checked with a real question         | Nothing else on the computer |
 | [`status`, `logs`, `down`, `reset`](#footnote-dev)    | Say what `dev` runs, print its output, stop it, start the demo over | Nothing else on the computer |
+| [`connect claude`](#footnote-connect-claude)          | Adds the address agents connect to of `dev` to Claude Code          | `dev` run once, Claude Code  |
 | [`db` and `doctor`](#footnote-db-and-footnote-doctor) | Runs this clone's own PostgreSQL 18, and checks the computer for it | Nothing else on the computer |
 
 A digest is a short fingerprint of some content: when the content changes, so does its digest.
@@ -92,7 +93,9 @@ npm run footnote -- check                                                       
 
 `docker compose up` runs it for you, in its `ready` service, and prints the same lines.
 
-A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker. It calls no model, stores no question, and prints no token or secret. Its one write is the setup's "Ask was used" mark.
+A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker.
+
+Ask answers with the install's models: the scripted ones call nothing outside, and with real models a key the provider refuses fails the Question step, with Ask's own reason. It stores no question and prints no token or secret. Its one write is the setup's "Ask was used" mark.
 
 | Option      | Default                                       | What it is                                                                                   |
 | ----------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -243,13 +246,15 @@ ok    Sign-in        signed in as Ravi Kapoor (0.5 s)
 ok    Real question  asked "How did orders in Norway change in October 2026?": Checked, the customs rule first (1.0 s)
 ok    Agents         http://localhost:3000/mcp asks an agent to sign in (0.0 s)
 
-Footnote is ready in 12 s: open http://localhost:5173 and pick Ravi Kapoor.
-Agents connect to http://localhost:3000/mcp.
+Footnote is ready in 12 s. Opened http://localhost:5173 as Ravi Kapoor.
+Agents connect to http://localhost:3000/mcp: footnote connect claude adds it to Claude Code.
 Scripted models: nothing leaves this computer. Ctrl+C stops what this started.
 
 service  GET /api/v1/inbox 200 (14 ms)
 web      page reload
 ```
+
+Once ready, it opens the web app in your browser. The demo signs a browser in as Ravi Kapoor, its admin, on its first visit. A browser already signed in as someone else stays as that person. It opens nothing without a terminal, as when a script or an agent runs it, and nothing with `--no-open`: it says the address instead.
 
 Then it prints what the service and the web app say, one line each, with the part's name in front. Ctrl+C stops the web app, the service and PostgreSQL, in that order. The service first finishes the jobs it is running, for up to 10 seconds.
 
@@ -268,8 +273,22 @@ Then it prints what the service and the web app say, one line each, with the par
 - **The first run** downloads PostgreSQL (128 MB on a Mac) and builds the demo, which takes one to a few minutes, by how busy the computer is. Every run after takes seconds.
 - **The demo's template** is named by the newest migration and a digest of the migrations and the seed, such as `footnote_demo_0039_442f9098e17a`. A new migration or a change to the demo's seed builds a new one, the next time a fresh demo is needed. The demo's "today" is the day its template was built.
 - **The ports** are 3000 for the service and 5173 for the web app when they are free, else ports of this clone's own. They are kept in `.footnote/dev/dev.json`, so the address agents use stays the same. `--service-port <port>` and `--web-port <port>` keep others. A port another program holds is named, never taken.
-- **The settings** are its own. It does not read `.env.local`, and nothing in your shell points the service at another database, model provider or sign-in. Models are scripted, so nothing leaves this computer.
+- **The settings** are its own. Nothing in your shell or `.env.local` points the service at another database, model provider or sign-in. Models are scripted, so nothing leaves this computer, unless you ask for real ones with `--live`.
 - **Its logs** are in `.footnote/dev`: `service.log` and `web.log`, made new at each run.
+
+### Real models: `--live`
+
+```sh
+npm run footnote -- dev --live
+```
+
+With `--live`, Ask uses real models in place of the scripted ones, so questions and answers go to the model provider: Anthropic, unless `FOOTNOTE_MODEL` names another (see [Choose a model provider](../model-providers.md)). The ready line says where they go, and the real question checks that the provider takes the key.
+
+- **The key** comes from your shell or `.env.local`: `ANTHROPIC_API_KEY` by default, or the variable of the provider `FOOTNOTE_MODEL` names. Those, the provider's address and `FOOTNOTE_MODEL` are passed to the service; nothing else from your shell is.
+- **A missing key** is asked for at the terminal. What you type or paste is not shown, not even as stars, and is never printed or logged.
+- **Keeping it** is a second question. Answer `yes` and it is kept in `model-keys.env` in your own settings folder, which only you can read, for every clone. Delete the file to forget it. Anything else uses it for this run only. A key in your shell or `.env.local` wins over a kept one.
+  - The folder is `~/Library/Application Support/footnote` on a Mac, `~/.config/footnote` on Linux, or `FOOTNOTE_CONFIG_DIR`.
+- **Without a terminal** it does not ask: it stops before starting anything, and names the variable to set.
 
 ### It touches only what it started
 
@@ -302,6 +321,30 @@ npm run footnote -- reset            # replace the demo database with a fresh co
 | `reset`         | You answer no, or `footnote dev` is running                               | No terminal, and no `--yes` |
 
 `dev` ends with `0` after Ctrl+C or `footnote down`.
+
+`dev --live` ends with `1` before anything starts when the key is missing and there is no terminal, or you give none.
+
+## `footnote connect claude`
+
+Adds the address agents connect to of this clone's `footnote dev` to Claude Code, after a yes:
+
+```sh
+npm run footnote -- connect claude
+```
+
+```text
+This adds the agents' doorway of this checkout to Claude Code, for /Users/you/work:
+  claude mcp add --transport http footnote http://localhost:3000/mcp
+Type yes to go on: yes
+Claude Code connects to http://localhost:3000/mcp from /Users/you/work. The first time it uses footnote, it asks you to sign in (/mcp in Claude Code).
+```
+
+- **The address** is the service port this clone keeps, so run `footnote dev` once first. It stays the same between runs.
+- **Where** is the folder you ran the command from: Claude Code keeps a server it adds for that folder. To have it everywhere, run the line it shows with `--scope user` yourself.
+- **No key** is added. Claude Code signs in through the address the first time it uses it, as any agent does ([Connect an agent](../help/connect-an-agent.md)).
+- **Without Claude Code** it prints the line to run once it is installed. If Claude Code has a server named `footnote` already, `claude mcp remove footnote` removes it first.
+- `--yes` skips the question, for a script. Without a terminal and without `--yes` it changes nothing (exit status `2`).
+  - It ends with `1` when you answer no, Claude Code is not installed, or `claude mcp add` fails.
 
 ## `footnote db` and `footnote doctor`
 
