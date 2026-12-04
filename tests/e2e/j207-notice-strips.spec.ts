@@ -87,7 +87,9 @@ test('a closed count stays closed whatever the filter, and a new one still bring
   await expect(page.getByPlaceholder('Search definitions')).toBeVisible()
   await expect(count).toHaveCount(0)
 
-  // One more with no context than when it was closed: it comes back, filtered or not.
+  // One more with no context than when it was closed: it comes back.
+  await go(page, '/definitions')
+  await expect(page.getByPlaceholder('Search definitions')).toBeVisible()
   await page.evaluate(() => {
     const key = Object.keys(localStorage).find((k) => k.includes('notice:definitions-no-context'))!
     const kept = JSON.parse(localStorage.getItem(key)!) as string[]
