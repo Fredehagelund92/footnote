@@ -97,8 +97,9 @@ test('an owner scopes an item to one campaign, searched on the server', async ({
     page.getByRole('main').getByText('Its last campaign was Norway Spring Sale 2026 Email'),
   ).toBeVisible()
   await page.getByRole('button', { name: /^Details/ }).click()
-  await expect(page.getByTitle('Campaign: Norway Spring Sale 2026 Email')).toBeVisible()
-  await expect(page.getByTitle('Market: Norway', { exact: true })).toBeVisible()
+  const uses = page.getByRole('listitem').filter({ hasText: 'Agents use it for' })
+  await expect(uses.getByRole('button', { name: 'Norway Spring Sale 2026 Email' })).toBeVisible()
+  await expect(uses.getByRole('button', { name: 'Norway', exact: true })).toBeVisible()
 
   // Opened again, it keeps them, and what was just chosen comes first in the picker.
   await page.getByRole('button', { name: 'Edit', exact: true }).click()

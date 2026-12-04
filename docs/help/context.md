@@ -77,7 +77,9 @@ Press **Filter**, or F, above the list and type a few letters of what you want: 
 - Press "is" on a chip to leave those items out instead.
 - Press a chip's name to change its values, or its cross to take it off. **Clear all** takes every chip off.
 
-Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip: point at it and its icon turns into a funnel, with "Filter by Norway" beside it. While its filter is on it looks pressed, and pressing it again takes the filter off. Tab reaches it too, and the row's More menu has "Filter by" for each name in the row. On Definitions, the count of context about a metric opens this list with that metric chosen.
+Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip: point at it and its icon turns into a funnel, with "Filter by Norway" beside it.
+
+While its filter is on it looks pressed, and pressing it again takes the filter off. Tab reaches it too, and the row's More menu has "Filter by" for each name in the row. On Definitions, the count of context about a metric opens this list with that metric chosen.
 
 ## A name's card
 

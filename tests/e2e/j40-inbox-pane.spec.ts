@@ -291,7 +291,7 @@ test('the primary shows its key, and the keyboard reaches the folds before the d
   // From Next, Tab goes through the folds, then the secondary decision, then the primary.
   await p.getByRole('button', { name: 'Next' }).focus()
   const order: string[] = []
-  for (let i = 0; i < 12 && !order.includes('Check the first version'); i++) {
+  for (let i = 0; i < 30 && !order.includes('Check the first version'); i++) {
     await page.keyboard.press('Tab')
     const name = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null

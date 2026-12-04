@@ -460,7 +460,7 @@ for (const { name, width, height } of widths) {
         expect((await violations(page)).filter((v) => v !== first)).toEqual([])
         await page.keyboard.press('Escape')
         await expect(page.getByRole('combobox')).toHaveCount(0)
-        await page.getByRole('button', { name: /^Filter/ }).click()
+        await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
         await page.getByRole('option', { name: /^Metric/ }).click()
         const values = await list('Search the values of Metric')
         expect((await violations(page)).filter((v) => v !== values)).toEqual([])

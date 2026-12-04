@@ -8,7 +8,9 @@ reviewed: 2026-12-04
 
 2026-12-04
 
-Point at a metric, a dimension, a value, a domain or a person, or Tab to it, and a small card says what it is, what it means, and how many context items apply to it, with Show in Context. A click opens it: a metric or a dimension in the side panel, with Back to where you were; a value at its row on its dimension's definition, lit. On a phone a tap shows the card first. In the Context list a name filters instead: it turns into a funnel when you point at it, looks pressed while its filter is on, and is in the row's More menu. See [Context](context.md#a-names-card).
+Point at a metric, a dimension, a value, a domain or a person, or Tab to it, and a small card says what it is, what it means, and how many context items apply to it, with Show in Context. A click opens it: a metric or a dimension in the side panel, with Back to where you were; a value at its row on its dimension's definition, lit.
+
+On a phone a tap shows the card first. In the Context list a name filters instead: it turns into a funnel when you point at it, looks pressed while its filter is on, and is in the row's More menu. See [Context](context.md#a-names-card).
 
 ## Filter Context by a metric or a market
 

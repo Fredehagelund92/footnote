@@ -279,7 +279,7 @@ test('the list folds synonyms into their row; Terms counts only real terms', asy
     'matches: Turnover',
   )
   await page.getByPlaceholder('Search definitions').fill('')
-  await page.getByRole('button', { name: /^Filter/ }).click()
+  await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
   await page.getByRole('menuitemcheckbox', { name: /Show synonyms as rows/ }).click()
   await page.keyboard.press('Escape')
   // The list draws only the rows in view: find the synonym's own row by its word.

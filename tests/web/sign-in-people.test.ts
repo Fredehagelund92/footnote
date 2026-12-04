@@ -23,7 +23,10 @@ const bindings = vi.hoisted(() => ({
   setUpWorkspace: vi.fn(),
 }))
 vi.mock('@/api', () => ({ api: bindings }))
-vi.mock('@/lib/router', () => ({ useRoute: () => ({ query: new URLSearchParams() }) }))
+vi.mock('@/lib/router', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  useRoute: () => ({ query: new URLSearchParams() }),
+}))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

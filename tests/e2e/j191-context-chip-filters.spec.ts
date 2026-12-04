@@ -127,7 +127,7 @@ test.describe('on a phone', () => {
   test('Filter is a sheet, and its chips wrap without a sideways scroll', async ({ page }) => {
     await go(page, '/context?d.market=norway,sweden')
     await expect(chip(page, /^Market is any of Norway, Sweden\./)).toBeVisible()
-    await page.getByRole('button', { name: /^Filter/ }).click()
+    await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
     const sheet = page.getByRole('dialog', { name: 'Filter' })
     await expect(sheet).toBeVisible()
     await sheet.getByRole('option', { name: /^Kind/ }).click()
