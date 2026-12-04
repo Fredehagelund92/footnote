@@ -213,6 +213,19 @@ export async function checkDraft(
         'warning',
       )
   }
+  // A driver's two metrics (FR-150): each a live metric, as a scope's metric is.
+  for (const key of draft.moves ? [draft.moves.from, draft.moves.to] : []) {
+    const term = known.get(key)
+    if (!term || !['metric', 'metric_group'].includes(term.kind))
+      add('unknown_metric', 'moves', `We don't know the metric ${key}. Choose one from the list.`)
+    else if (sourceMissing(term))
+      add(
+        'source_missing',
+        'moves',
+        `The definition of ${term.name} is missing from its source.`,
+        'warning',
+      )
+  }
   for (const ref of draft.references ?? []) {
     const definition = defs.get(ref)
     if (!definition) add('unknown_definition', 'references', `We don't know the definition ${ref}.`)
@@ -279,9 +292,10 @@ export async function checkDraft(
       const target = mention.target
       if (target === `item:${itemId}`) add('self_mention', field, "An item can't mention itself.")
       else if (target.startsWith('item:')) {
+        // A driver is mentioned only by another driver: agents get no driver (FR-150).
         const rows = await tx.query(
-          'select 1 from item_version_service s join item_versions v on v.id=s.version_id where s.item_id=$1 and s.editions @> (select seq from live_edition) and cl_audience_allows(v.audience_groups)',
-          [target.slice(5)],
+          "select 1 from item_version_service s join item_versions v on v.id=s.version_id where s.item_id=$1 and s.editions @> (select seq from live_edition) and cl_audience_allows(v.audience_groups) and (v.kind <> 'driver' or $2)",
+          [target.slice(5), draft.kind === 'driver'],
         )
         if (!rows.length)
           await missing(field, target, "An item you mention isn't accepted, or you can't see it.")
@@ -317,17 +331,32 @@ export async function checkDraft(
       }
     }
   }
+  // A driver stays a driver, and nothing else becomes one (FR-150).
+  if (itemId && draft.kind) {
+    const [item] = await tx.query<{ kind: string }>('select kind::text from items where id=$1', [
+      itemId,
+    ])
+    if (item && (item.kind === 'driver') !== (draft.kind === 'driver'))
+      add('driver_kind', 'kind', 'A driver stays a driver, and nothing else becomes one.')
+  }
+  // A driver replaces or disagrees with a driver only, and any other item with no driver (FR-150).
   for (const target of [...(draft.replaces ?? []), ...(draft.conflicts ?? [])]) {
     if (
       target === itemId ||
       !(
         await tx.query(
-          'select 1 from item_version_service s join item_versions v on v.id=s.version_id where s.item_id=$1 and s.editions @> (select seq from live_edition) and cl_audience_allows(v.audience_groups)',
-          [target],
+          "select 1 from item_version_service s join item_versions v on v.id=s.version_id where s.item_id=$1 and s.editions @> (select seq from live_edition) and cl_audience_allows(v.audience_groups) and (v.kind = 'driver') = $2",
+          [target, draft.kind === 'driver'],
         )
       ).length
     )
-      add('item_reference', 'replaces', 'Name another published context item.')
+      add(
+        'item_reference',
+        'replaces',
+        draft.kind === 'driver'
+          ? 'Name another published driver.'
+          : 'Name another published context item.',
+      )
   }
   if (
     draft.ownerId &&

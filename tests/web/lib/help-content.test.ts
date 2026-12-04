@@ -33,7 +33,7 @@ describe('the shared help lists', () => {
       expect(d.split(' ').length, w).toBeLessThanOrEqual(36)
       expect(d, w).not.toMatch(new RegExp(`\\b${PRODUCT}\\b`))
     }
-    // The context item word names today's four kinds.
+    // The context item word names today's five kinds.
     const item = WORDS.find(([w]) => w === 'Context item')![1].toLowerCase()
     for (const k of Object.values(kindLabel)) expect(item).toContain(k.toLowerCase())
   })

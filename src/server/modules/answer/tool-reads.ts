@@ -206,12 +206,27 @@ export function toolReadsIn(
       name,
       once(() => turn(read)),
     )
-  const index = serial('index', () => services.library.getIndex())
+  // Ask's model is told no driver until a test shows it gives better answers (FR-150): every read
+  // here leaves out drivers, suggestions of one, and what names one.
+  const drivers = serial('drivers', async () => {
+    const [row] = await tx.query<{ items: string[]; proposals: string[] }>(
+      `select coalesce((select array_agg(id) from items where kind = 'driver'), '{}') as items,
+              coalesce((select array_agg(id::text) from proposals
+                         where draft->>'kind' = 'driver' or cl_is_driver(item_id)), '{}') as proposals`,
+    )
+    return { items: new Set(row?.items ?? []), proposals: new Set(row?.proposals ?? []) }
+  })
+  const index = serial('index', async () => {
+    const all = await services.library.getIndex()
+    return { ...all, items: all.items.filter((i) => i.kind !== 'driver') }
+  })
   const moment = momentOf(clock)
   return {
     bundle: serial('bundle', () => liveBundle(tx, cache)),
     index,
-    readable: serial('readable', () => services.library.getReadable()),
+    readable: serial('readable', async () =>
+      (await services.library.getReadable()).filter((i) => i.kind !== 'driver'),
+    ),
     // The records wait for the index first, then take their turn: never a read inside a read.
     records: keep('records', async () => {
       const listed = await index()
@@ -222,7 +237,7 @@ export function toolReadsIn(
       for (const state of PENDING_STATES)
         for (let offset = 0; rows.length < PENDING_READ; offset += 100) {
           const page = await services.proposals.list({ state, limit: 100, offset })
-          rows.push(...page.rows.filter((p) => p.subject === 'item'))
+          rows.push(...page.rows.filter((p) => p.subject === 'item' && p.draft.kind !== 'driver'))
           if (offset + page.rows.length >= page.total || !page.rows.length) break
         }
       return rows.slice(0, PENDING_READ)
@@ -231,10 +246,28 @@ export function toolReadsIn(
     people: serial('people', () => services.people()),
     catalogue: serial('catalogue', () => services.catalogue.list()),
     glossary: serial('glossary', () => services.terms.list()),
-    itemHistory: (id) => turn(async () => (await services.context.page(id))?.history ?? null),
+    itemHistory: async (id) =>
+      (await drivers()).items.has(id)
+        ? null
+        : turn(async () => (await services.context.page(id))?.history ?? null),
     termHistory: (id) => turn(() => services.terms.history(id)),
-    conflicts: serial('conflicts', () => services.conflicts.list({ whose: 'all' })),
-    inbox: serial('inbox', () => services.cards.feed('needs')),
+    // These wait for the drivers first, then take their turn: never a read inside a read.
+    conflicts: keep('conflicts', async () => {
+      const { items } = await drivers()
+      const list = await turn(() => services.conflicts.list({ whose: 'all' }))
+      return {
+        ...list,
+        rows: list.rows.filter((row) => !items.has(row.holder.id) && !items.has(row.other.id)),
+      }
+    }),
+    inbox: keep('inbox', async () => {
+      const { items, proposals } = await drivers()
+      const feed = await turn(() => services.cards.feed('needs'))
+      const names = (card: Feed['cards'][number]) =>
+        ('itemId' in card && card.itemId !== null && items.has(card.itemId)) ||
+        ('proposalId' in card && proposals.has(card.proposalId))
+      return { ...feed, cards: feed.cards.filter((card) => !names(card)) }
+    }),
     owns: serial('owns', async () => (await readerScope(tx)).areas),
     asked: serial('asked', () => askedFor(tx, clock, cache)),
     calendar,

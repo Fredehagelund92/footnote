@@ -11,7 +11,7 @@ import {
   familyMeaningChoices,
   familyMeaningSources,
 } from '../domain/family-meaning-line.ts'
-import type { ItemKind } from '../domain/item.ts'
+import type { ContextKind } from '../domain/item.ts'
 import { calendarDateSchema } from '../domain/validity.ts'
 
 /**
@@ -59,7 +59,7 @@ const kindCounts = z.object({
   event: z.number(),
   guide: z.number(),
   issue: z.number(),
-} satisfies Record<ItemKind, unknown>)
+} satisfies Record<ContextKind, unknown>)
 
 /** What the library holds about a term: the same items and statuses the library shows. */
 export const catalogueShelfSchema = z.object({

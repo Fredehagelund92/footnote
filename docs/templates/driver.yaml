@@ -1,0 +1,45 @@
+# Driver template: what moves a metric, as its owner's dated claim (FR-150). Copy this file,
+# replace the worked example with your own, then
+#
+#   npm run footnote -- import my-drivers.yaml --as <your email>           # dry run: checks only
+#   npm run footnote -- import my-drivers.yaml --apply --as <your email>   # a proposal, sent for review
+#
+# A driver says which metric moves another and which way: never a figure or a strength. No agent
+# and no model gets one until a test shows answers get better with them. Replace the keys with your
+# own vocabulary's (Definitions, or `npm run footnote -- schema`).
+#
+# What makes a driver right:
+#   kind           driver.
+#   moves          from: the metric that moves; to: the metric it moves. Each metric: or group:,
+#                  and two different ones. way: same (higher, higher), opposite (higher, lower) or
+#                  either. part: true when from is part of how to is calculated.
+#   title          leave it out: it is the sentence the fields make, "Higher Sessions, higher
+#                  Orders", and a typed title is replaced by it.
+#   summary        why its owner believes it, in one or two plain sentences.
+#   scope          only where it holds: dimensionValues and dimensions, never metrics. Leave both
+#                  empty for every market.
+#   validity       leave it out for Always, which a driver starts as. Narrow it when it holds from
+#                  a date, or ended on one.
+#   reviewDate     its check date. A driver always has one, even with an end date: 90 days after
+#                  it is written when left out.
+#   evidence       at least one source: a link and a sentence from it, or who says so.
+#   areaId         the domain of the metric it moves: its owner answers for it.
+#
+# A driver about the same two metrics as a published one, with dates and place that overlap, waits
+# until its owner says whether it replaces that one, disagrees with it, or both hold.
+
+items:
+  # An invented example about the demo's Sales domain.
+  - kind: driver
+    areaId: area_sales
+    moves: { from: metric:units_sold, to: metric:orders, way: same, part: false }
+    summary: When more units sell in a basket, people come back to order again within the month.
+    scope:
+      metrics: []
+      dimensions: []
+      dimensionValues:
+        - { dimension: dim:market, value: val:market/norway }
+    evidence:
+      - url: https://wiki.example/sales/repeat-orders
+        quote: Repeat orders rose in the four weeks after each bundle offer.
+        date: '2026-12-04'

@@ -3,7 +3,7 @@ import { standingSplits } from '../../db/family-splits.ts'
 import type pg from 'pg'
 import { settingSchemas } from '../../../contract/admin.ts'
 import { termDomain } from '../../../domain/catalogue.ts'
-import type { CheckFlag, ClaimLevel, ItemKind, RiskLevel } from '../../../domain/item.ts'
+import type { CheckFlag, ClaimLevel, ContextKind, RiskLevel } from '../../../domain/item.ts'
 import type { AcceptedAs } from '../../../domain/served-review.ts'
 import { servedWords, type WrittenTerm } from '../../../domain/served-terms.ts'
 import type { Term } from '../../../domain/vocabulary.ts'
@@ -23,7 +23,8 @@ type ItemRow = {
   item_id: string
   version_no: number
   area_id: string
-  kind: ItemKind
+  /** serving_items leaves out every driver (FR-150). */
+  kind: ContextKind
   title: string
   summary: string
   body: string | null

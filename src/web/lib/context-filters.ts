@@ -23,7 +23,7 @@ import {
   type FilterKey,
   type Filters,
 } from '@/lib/obs-views'
-import { kindLabel, type Fact, type Kind, type Status } from '@/model/items'
+import { kindLabel, writtenKinds, type Fact, type Kind, type Status } from '@/model/items'
 import { CONTEXT_FIELD_KEYS } from '@/lib/obs-chips'
 import type { ViewSpec } from '@/lib/list-view'
 
@@ -69,7 +69,7 @@ const STATUS_WORDS: Record<StatusKey, string> = {
   due: 'Needs a recheck',
   archived: 'Archived',
 }
-const KINDS = Object.keys(kindLabel) as Kind[]
+const KINDS = writtenKinds
 
 /** The vocabulary's names and keys, both ways. */
 export type Lexicon = {

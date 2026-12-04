@@ -33,6 +33,7 @@ export const bulkRowSkipCodes = [
   'published',
   'same_domain',
   'same_kind',
+  'driver_kind',
   'not_owner_there',
   'already_owner',
   'only_owner',
@@ -159,6 +160,9 @@ function whyNot(
     case 'kind': {
       if (row.status === 'archived')
         return ['archived', 'archived', 'It is archived, so it keeps its kind.']
+      // A driver says which metric moves which (FR-150): no other kind says that.
+      if (row.kind === 'driver' || input.kind === 'driver')
+        return ['driver_kind', 'a driver', 'A driver stays a driver, and nothing else becomes one.']
       if (input.kind === row.kind) {
         const name = kindName(row.kind)
         return ['same_kind', `already ${name}`, `Its kind is ${name} already.`]

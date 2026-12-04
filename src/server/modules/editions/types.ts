@@ -1,4 +1,4 @@
-import type { ClaimLevel, ItemKind } from '../../../domain/item.ts'
+import type { ClaimLevel, ContextKind } from '../../../domain/item.ts'
 import type { EditionBundle, ResolverItem } from '../../../domain/resolver.ts'
 import type { LinkTerm, RawLink, RetiredItem } from '../../../domain/links.ts'
 import type { ServedReview } from '../../../domain/served-review.ts'
@@ -6,7 +6,8 @@ import type { WrittenTerm } from '../../../domain/served-terms.ts'
 import type { Calendar } from '../../../domain/dates.ts'
 
 export type ServingItem = ResolverItem & {
-  kind: ItemKind
+  /** What agents get holds no driver (FR-150). */
+  kind: ContextKind
   title: string
   claim: ClaimLevel
   /** The team that owns the item's domain. Served context names the owner as a role, never a person (FR-326). */

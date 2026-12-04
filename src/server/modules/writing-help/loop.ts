@@ -116,7 +116,9 @@ const askInput = z.strictObject({
     .describe('Up to two short answers the person can tap, such as "Yes, add it".'),
 })
 
+// A driver is written on a metric's page, never in writing help (FR-150).
 const kindNames = Object.entries(kinds)
+  .filter(([kind]) => kind !== 'driver')
   .map(([kind, words]) => `${kind} is ${words.label}`)
   .join(', ')
 
@@ -426,13 +428,18 @@ export async function* writingHelpTurn(
       blocking: blockingOf(record),
     }
   }
-  /** The draft as it is now, read as the person; null once it is no draft of theirs any more. */
+  /**
+   * The draft as it is now, read as the person; null once it is no draft of theirs any more. A
+   * driver is never a model's to read (FR-150).
+   */
   const draftNow = () =>
     inTx(async (tx) => {
       const record = await createProposalsService(tx, deps.clock, deps.person)
         .read(draftId)
         .catch(() => null)
-      return record?.proposerId === deps.person && record.state === 'draft'
+      return record?.proposerId === deps.person &&
+        record.state === 'draft' &&
+        record.draft.kind !== 'driver'
         ? shown(tx, record)
         : null
     })

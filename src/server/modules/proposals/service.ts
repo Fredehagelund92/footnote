@@ -8,7 +8,13 @@ import type {
   ProposalListResult,
 } from '../../../contract/proposals.ts'
 import { type Draft, formatOutcome, textFindings } from '../../../domain/draft.ts'
-import { defaultRiskFor, type ItemKind } from '../../../domain/item.ts'
+import { driverTitle } from '../../../domain/drivers.ts'
+import {
+  defaultRiskFor,
+  DRIVER_ALWAYS_START,
+  DRIVER_CHECK_DAYS,
+  type ItemKind,
+} from '../../../domain/item.ts'
 import { parseMentions } from '../../../domain/mentions.ts'
 import { stampsAfter, type DraftWriter } from '../../../domain/draft-stamps.ts'
 import {
@@ -290,11 +296,13 @@ function proposalsService(
   /**
    * The definitions behind the scope's terms in the live vocabulary. A dimension in several views
    * brings only its members in the views of the scope's metrics, or all of them when the scope
-   * names no metric (CON-209), so a change elsewhere does not flag the item.
+   * names no metric (CON-209), so a change elsewhere does not flag the item. A driver's two metrics
+   * count as its scope's metrics here (FR-150), so a change to either flags it.
    */
-  async function scopeDefinitions(scope: Draft['scope']) {
+  async function scopeDefinitions(scope: Draft['scope'], moves?: Draft['moves']) {
+    const metricKeys = [...(scope?.metrics ?? []), ...(moves ? [moves.from, moves.to] : [])]
     const terms = [
-      ...(scope?.metrics ?? []),
+      ...metricKeys,
       ...(scope?.dimensions ?? []),
       ...(scope?.dimensionValues.map((v) => v.dimension) ?? []),
     ]
@@ -303,7 +311,7 @@ function proposalsService(
         where key=any($1::text[])`,
       [terms],
     )
-    const metrics = new Set(scope?.metrics ?? [])
+    const metrics = new Set(metricKeys)
     const metricRefs = rows.filter((row) => metrics.has(row.key)).flatMap((row) => row.refs)
     const refs = [...new Set(rows.flatMap((row) => relevantRefs(row.refs, metricRefs)))]
     return tx.query<{ ref: string; change_mark: string }>(
@@ -311,11 +319,25 @@ function proposalsService(
       [refs],
     )
   }
-  /** `before` is the scope the draft had, whose definitions leave with the terms taken out of it. */
+  /**
+   * A driver's title, the sentence its fields make (FR-150), by the live names of its two metrics;
+   * none while either name is unknown, which the checks then refuse.
+   */
+  async function titleOfDriver(moves: NonNullable<Draft['moves']>) {
+    const rows = await tx.query<{ key: string; name: string }>(
+      `select key,name from serving_vocabulary((select seq from live_edition)) where key=any($1::text[])`,
+      [[moves.from, moves.to]],
+    )
+    const name = (key: string) => rows.find((row) => row.key === key)?.name
+    const from = name(moves.from)
+    const to = name(moves.to)
+    return from && to ? driverTitle(from, to, moves.way) : undefined
+  }
+  /** `before` is the draft it was, whose definitions leave with the terms taken out of it. */
   async function defaults(
     input: Draft,
     areaFallback?: string,
-    before?: Draft['scope'],
+    before?: Pick<Draft, 'scope' | 'moves'>,
   ): Promise<Draft> {
     input = { ...input }
     for (const field of ['summary', 'body'] as const) {
@@ -328,13 +350,15 @@ function proposalsService(
         input[field] = parsed.text
       }
     }
-    const definitionRows = await scopeDefinitions(input.scope)
+    const definitionRows = await scopeDefinitions(input.scope, input.moves)
     // A reference the scope brought in goes when its term is taken out of the scope; one given
     // on its own stays.
     const kept = new Set(definitionRows.map((d) => d.ref))
     const dropped = new Set(
       before
-        ? (await scopeDefinitions(before)).flatMap((d) => (kept.has(d.ref) ? [] : [d.ref]))
+        ? (await scopeDefinitions(before.scope, before.moves)).flatMap((d) =>
+            kept.has(d.ref) ? [] : [d.ref],
+          )
         : [],
     )
     const references = [
@@ -354,7 +378,10 @@ function proposalsService(
       const rows = await tx.query<{ area_id: string }>(
         `select distinct area_id from serving_vocabulary((select seq from live_edition))
         where area_id is not null and (key=any($1::text[]) or definition_refs && $2::text[])`,
-        [input.scope?.metrics ?? [], input.references ?? []],
+        [
+          [...(input.scope?.metrics ?? []), ...(input.moves ? [input.moves.to] : [])],
+          input.references ?? [],
+        ],
       )
       if (rows.length === 1) area = rows[0]!.area_id
     }
@@ -370,6 +397,7 @@ function proposalsService(
       [area],
     )
     const issue = input.kind === 'issue'
+    const driver = input.kind === 'driver'
     const draft: Draft = {
       kind: 'note',
       summary: '',
@@ -383,6 +411,8 @@ function proposalsService(
       conflicts: [],
       // An issue with an end date stops by itself; an open one gets its own default below.
       reviewDate: issue ? null : shiftDate(clock.today(), 90),
+      // A driver starts as Always: a belief written today is meant for last March too (FR-150).
+      ...(driver ? { validity: { start: DRIVER_ALWAYS_START, end: null } } : {}),
       ...(assigned ? { ownerId: assigned.person_id } : {}),
       ...input,
       title: input.title ?? [...(input.summary ?? '')].slice(0, 200).join(''),
@@ -394,6 +424,10 @@ function proposalsService(
     // none, so taking its end date away gives it the default a new draft has.
     if (!issue && draft.validity?.end === null && !draft.reviewDate)
       draft.reviewDate = shiftDate(clock.today(), 90)
+    // A driver always has a check date, even with an end date (FR-127, FR-150), and its title is
+    // the sentence its fields make, never typed.
+    if (driver && !draft.reviewDate) draft.reviewDate = shiftDate(clock.today(), DRIVER_CHECK_DAYS)
+    if (driver && draft.moves) draft.title = (await titleOfDriver(draft.moves)) ?? draft.title
     // FR-135: an issue with no end date is asked "Is this still going on?" a set number of days
     // after it starts, unless the author gave a review date. An issue written after it started
     // counts from today, so it is not past its review date the day it is published.
@@ -424,7 +458,8 @@ function proposalsService(
       'changeMarks',coalesce((select jsonb_object_agg(definition_ref,change_mark) from item_version_refs where version_id=v.id),'{}'),
       'claimLevel',v.claim,'riskLevel',v.risk,'audience',jsonb_build_object('kind','everyone'),
       'notToConclude',v.not_to_conclude,'replaces','[]'::jsonb,'conflicts',coalesce((select jsonb_agg(other_item_id order by other_item_id) from item_version_conflicts where version_id=v.id),'[]')) ||
-      jsonb_strip_nulls(jsonb_build_object('ownerId',v.owner_id,'body',v.body,'summaryMarkup',v.summary_markup,'bodyMarkup',v.body_markup,'claimAuthority',v.claim_authority,'claimQuote',v.claim_quote)) as draft
+      jsonb_strip_nulls(jsonb_build_object('ownerId',v.owner_id,'body',v.body,'summaryMarkup',v.summary_markup,'bodyMarkup',v.body_markup,'claimAuthority',v.claim_authority,'claimQuote',v.claim_quote,
+        'moves',case when v.moves_from is not null then jsonb_build_object('from',v.moves_from,'to',v.moves_to,'way',v.moves_way,'part',v.moves_part) end)) as draft
       from item_version_service s join item_versions v on v.id=s.version_id
       where s.item_id=$1 and s.editions @> (select seq from live_edition) and cl_audience_allows(v.audience_groups)`,
       [id],
@@ -460,7 +495,7 @@ function proposalsService(
       itemId = prior.action === 'change' ? (prior.itemId ?? undefined) : undefined
       source = prior.draft
     }
-    const draft = await defaults({ ...source, ...input.draft }, undefined, source.scope)
+    const draft = await defaults({ ...source, ...input.draft }, undefined, source)
     const checks = await checkDraft(
       tx,
       draft,
@@ -480,7 +515,7 @@ function proposalsService(
      */
     async completed(draft: Draft, itemId?: string): Promise<Draft> {
       const source = itemId ? await seedItem(itemId) : {}
-      return defaults({ ...source, ...draft }, undefined, source.scope)
+      return defaults({ ...source, ...draft }, undefined, source)
     },
     /** One proposal as the API returns it to the reader. */
     async read(id: string) {
@@ -633,7 +668,12 @@ function proposalsService(
         throw new ORPCError('CONFLICT', {
           message: 'You can only edit a draft, or a suggestion sent back for changes.',
         })
-      const draft = await defaults(input, p.areaId, p.draft.scope)
+      // No field of the editor says what a driver says yet (FR-150): a save without it keeps it.
+      const kept =
+        input.moves === undefined && p.draft.moves && (input.kind ?? p.draft.kind) === 'driver'
+          ? { ...input, moves: p.draft.moves }
+          : input
+      const draft = await defaults(kept, p.areaId, p.draft)
       rejectSensitive(draft)
       const reason = reasonInput === undefined ? p.reason : changeReason(reasonInput, p.action)
       const newValues = newValuesInput ?? p.newValues

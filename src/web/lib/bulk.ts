@@ -2,7 +2,7 @@ import type { Definition } from '@/lib/definitions'
 import { sourceProblem } from '@/lib/editor-problems'
 import { plainText } from '@/lib/mentions'
 import { holdLine, readinessOf, SUMMARY_LIMIT, type Readiness } from '@/model/editor-readiness'
-import { kindLabel, type DomainId, type Fact, type Kind } from '@/model/items'
+import { kindLabel, type DomainId, type Fact, type WrittenKind } from '@/model/items'
 import { ownersOf, type Domains } from '@/model/people'
 
 // What a change to many rows does, row by row, before anything happens: which rows it acts on, and
@@ -42,7 +42,12 @@ export function planFacts(
   facts: Fact[],
   me: Me,
   domains: Domains,
-  opts: { viewed?: Record<string, boolean>; domain?: DomainId; kind?: Kind; person?: Me } = {},
+  opts: {
+    viewed?: Record<string, boolean>
+    domain?: DomainId
+    kind?: WrittenKind
+    person?: Me
+  } = {},
 ): Plan<Fact> {
   const act: Fact[] = []
   const skipped: Skip[] = []
@@ -80,7 +85,7 @@ function whyNot(
   action: FactAction,
   f: Fact,
   domains: Domains,
-  opts: { viewed?: Record<string, boolean>; domain?: DomainId; kind?: Kind; person?: Me },
+  opts: { viewed?: Record<string, boolean>; domain?: DomainId; kind?: WrittenKind; person?: Me },
 ) {
   switch (action) {
     case 'archive':
@@ -104,6 +109,11 @@ function whyNot(
         }
       return
     case 'kind':
+      if (f.kind === 'driver')
+        return {
+          why: 'a driver',
+          reason: 'A driver stays a driver, and nothing else becomes one.',
+        }
       if (opts.kind && f.kind === opts.kind)
         return {
           why: `already ${kindLabel[opts.kind]}`,

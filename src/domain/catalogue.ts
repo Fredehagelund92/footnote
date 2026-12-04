@@ -4,7 +4,7 @@
  * a window, not a store: the definition stays in the source tool (CON-207). Pure: the service and
  * the mock binding compute the same answer from the same rules.
  */
-import { itemKinds, type ContextItem, type ItemKind } from './item.ts'
+import { contextKinds, type ContextItem, type ContextKind } from './item.ts'
 import { itemDisplayStatus, itemTrust } from './status.ts'
 
 export const catalogueTermKinds = ['metric', 'dimension'] as const
@@ -128,7 +128,7 @@ export function scopeNames(key: string): (item: Pick<ContextItem, 'scope'>) => b
 export type Shelf = {
   /** Accepted items whose scope names the term. Retired items are history, not on the shelf. */
   items: number
-  byKind: Record<ItemKind, number>
+  byKind: Record<ContextKind, number>
   /** Re-check due, source changed or source missing (`needsALook`). */
   needsALook: number
   /** Issues about the term that still apply. */
@@ -147,14 +147,18 @@ export function shelfOf(
 ): Shelf {
   const shelf: Shelf = {
     items: 0,
-    byKind: Object.fromEntries(itemKinds.map((kind) => [kind, 0])) as Record<ItemKind, number>,
+    byKind: Object.fromEntries(contextKinds.map((kind) => [kind, 0])) as Record<
+      ContextKind,
+      number
+    >,
     needsALook: 0,
     activeIssues: 0,
     ended: 0,
     lastUpdated: null,
   }
   for (const item of items) {
-    if (item.status !== 'accepted' || !names(item)) continue
+    // A driver names its metrics in what it moves, never in its scope: no term's shelf holds it.
+    if (item.kind === 'driver' || item.status !== 'accepted' || !names(item)) continue
     const status = itemDisplayStatus(item, today)
     shelf.items += 1
     shelf.byKind[item.kind] += 1

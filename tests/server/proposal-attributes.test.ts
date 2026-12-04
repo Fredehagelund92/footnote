@@ -3,7 +3,7 @@ import * as z from 'zod'
 import { deriveAgentDraft, type DerivationContext } from '../../src/domain/agent-draft.ts'
 import { questionFields } from '../../src/domain/agent-questions.ts'
 import { draftSchema } from '../../src/domain/draft.ts'
-import { itemKinds } from '../../src/domain/item.ts'
+import { contextKinds, itemKinds } from '../../src/domain/item.ts'
 import { itemVersionSchema } from '../../src/domain/item-version.ts'
 import {
   agentTreatmentSentence,
@@ -122,8 +122,9 @@ describe('the form, the schemas and the tool share one set of limits', () => {
     expect(draftSchema.safeParse({ title: at(limits.title) }).success).toBe(true)
     expect(draftSchema.safeParse({ title: over(limits.title) }).success).toBe(false)
   })
-  it('with one vocabulary of kinds', () => {
-    expect(writeDraftInput.shape.kind.unwrap().options).toEqual([...itemKinds])
+  it('with one vocabulary of kinds, every kind but a driver, which no agent writes (FR-150)', () => {
+    expect(writeDraftInput.shape.kind.unwrap().options).toEqual([...contextKinds])
+    expect([...itemKinds]).toEqual([...contextKinds, 'driver'])
   })
 })
 
@@ -158,7 +159,9 @@ describe('the agent tool takes and returns the classified attributes only', () =
     const description = tools.write_draft.description
     expect(description).toContain(agentTreatmentSentence())
     for (const name of attributeNames) {
-      if (['proposerId', 'createdVia', 'summaryMarkup', 'bodyMarkup'].includes(name)) continue
+      // A driver is no agent's to write (FR-150): the tool never names what moves a metric.
+      if (['proposerId', 'createdVia', 'summaryMarkup', 'bodyMarkup', 'moves'].includes(name))
+        continue
       expect(description, `The description of write_draft does not name "${name}".`).toContain(
         spec(name).words,
       )

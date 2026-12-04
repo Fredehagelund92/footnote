@@ -204,7 +204,7 @@ Ask answers the question asked, or says it did not (FR-720). It never replaces a
 
 ## 7. The kinds
 
-A context item has one of four kinds. A kind shows as an icon only (neutral colour, a label in its tooltip and in Details).
+A context item has one of five kinds. A kind shows as an icon only (neutral colour, a label in its tooltip and in Details).
 
 | Kind        | Icon      | Stored as | What it is                                                        |
 | ----------- | --------- | --------- | ----------------------------------------------------------------- |
@@ -212,8 +212,11 @@ A context item has one of four kinds. A kind shows as an icon only (neutral colo
 | **Warning** | Triangle  | `issue`   | A limit or problem agents should know, like late or missing data. |
 | **Rule**    | Ruler     | `note`    | A fixed way to read the numbers, like a house rule.               |
 | **Guide**   | Route     | `guide`   | What to check before you explain a change.                        |
+| **Driver**  | Trend     | `driver`  | What moves a metric, as its owner says, with a source.            |
 
 The stored values are the earlier names. Screens, help and agents use the labels.
+
+A driver (FR-150) says which metric moves another and which way, as its owner's claim: "Higher Sessions, higher Orders". Its title is that sentence, never typed. It starts as Always and always has a check date. It comes in through an item file or the API for now: the editor, Change kind and the Context list's filters offer the other four. No agent and no model gets a driver until a test shows answers get better with them.
 
 ## 8. Statuses and freshness
 
@@ -359,7 +362,7 @@ One name for each thing, in every screen, help page, agent reply and demo text. 
 | On screen               | Means                                                                                                                                                                                                                  | Code and specification       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | **Context**             | The area of the app and the whole body of what agents read.                                                                                                                                                            | the library                  |
-| **Context item**        | One entry: an event, a warning, a rule or a guide, with a source and a check date.                                                                                                                                     | item, fact                   |
+| **Context item**        | One entry: an event, a warning, a rule, a guide or a driver, with a source and a check date.                                                                                                                           | item, fact                   |
 | **Definition**          | A metric, a dimension or a term, and what it means here. Metrics and dimensions are read-only copies from the definitions source.                                                                                      | catalogue entry              |
 | **Term**                | A word with its own meaning, written here (Peak season).                                                                                                                                                               | person-written definition    |
 | **Synonym**             | A word that means the same as a metric or a dimension (GMV for Gross sales), shown under Also called. Agents read it as that definition. One word has one meaning in the workspace.                                    | alias                        |

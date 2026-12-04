@@ -10,12 +10,51 @@ import * as z from 'zod/mini'
 import { limits } from './proposal-rules.ts'
 
 /**
- * The four kinds of item (requirements, section 2.1 "Kind"). An `event` is a standing fact: it
- * starts on a date and usually has no end. An `issue` is temporary: while it lasts it is a live
- * warning, and once it ends it is history, delivered only for questions about its own period.
+ * The kinds of item (requirements, section 2.1 "Kind"). An `event` is a standing fact: it starts
+ * on a date and usually has no end. An `issue` is temporary: while it lasts it is a live warning,
+ * and once it ends it is history, delivered only for questions about its own period. A `driver`
+ * says what moves a metric, as its owner's dated claim (FR-150): it is never matched as context,
+ * and no agent is told one until a test shows it gives better answers.
  */
-export const itemKinds = ['note', 'event', 'guide', 'issue'] as const
+export const itemKinds = ['note', 'event', 'guide', 'issue', 'driver'] as const
 export type ItemKind = (typeof itemKinds)[number]
+/** The kinds an agent gets and a question matches: every kind but a driver (FR-150). */
+export const contextKinds = [
+  'note',
+  'event',
+  'guide',
+  'issue',
+] as const satisfies readonly ItemKind[]
+export type ContextKind = (typeof contextKinds)[number]
+export const isContextKind = (kind: ItemKind): kind is ContextKind => kind !== 'driver'
+
+/**
+ * Which way a driver moves its metric (FR-150): `same`, higher and higher; `opposite`, higher
+ * and lower; `either`, it moves it either way.
+ */
+export const driverWays = ['same', 'opposite', 'either'] as const
+export type DriverWay = (typeof driverWays)[number]
+
+/**
+ * What a driver says (FR-150): the metric that moves (`from`) and the metric it moves (`to`), by
+ * vocabulary key, which way, and whether it is part of how `to` is calculated. Neither is a
+ * figure or a strength: a driver says which way, never how much.
+ */
+export const movesSchema = z.strictObject({
+  from: z.string().check(z.regex(/^(metric|group):[a-z0-9_]+$/)),
+  to: z.string().check(z.regex(/^(metric|group):[a-z0-9_]+$/)),
+  way: z.enum(driverWays),
+  part: z.boolean(),
+})
+export type Moves = z.infer<typeof movesSchema>
+
+/**
+ * The first day a driver may hold from: a driver starts as Always, since a belief written today is
+ * meant for last March too (FR-150). Its writer narrows it when it holds from a date.
+ */
+export const DRIVER_ALWAYS_START = '1900-01-01'
+/** A driver's check date, in days after it is written: it cannot be switched off (FR-127). */
+export const DRIVER_CHECK_DAYS = 90
 
 /**
  * What an owner is asked when an item's review date passes (FR-127, FR-135). An issue with no
@@ -193,7 +232,7 @@ export const itemSchema = z.object({
   references: z.array(z.string()),
   scope: scopeSchema,
   validity: validitySchema,
-  /** Required when the item has no end date (FR-127). */
+  /** Required when the item has no end date, and always for a driver (FR-127). */
   reviewDate: z.nullable(isoDate),
   /** What the owner is asked when the review date passes (`reviewQuestion`). */
   reviewQuestion: z.enum(reviewQuestions),
@@ -209,6 +248,8 @@ export const itemSchema = z.object({
   notToConclude: z.string(),
   audience: audienceSchema,
   ownerId: z.string(),
+  /** What a driver says (FR-150); only a driver has it. */
+  moves: z.optional(movesSchema),
   /** Short codes computed from definitions. A changed definition changes the code (section 2.1 "Change mark"). */
   changeMarks: z.record(z.string(), z.string()),
   createdVia: z.enum(creationChannels),

@@ -1,5 +1,5 @@
 import * as z from 'zod/mini'
-import { itemSchema, creationChannels } from './item.ts'
+import { itemSchema, creationChannels, movesSchema } from './item.ts'
 import { dateWindowSchema, calendarDateSchema } from './validity.ts'
 import { mentionSchema, mentionsInFields, parseMentions } from './mentions.ts'
 import { contentDigest } from './canonical.ts'
@@ -70,16 +70,40 @@ export const itemVersionSchema = z
     notToConclude: text(limits.notToConclude),
     replaces: z.array(z.string().check(z.regex(/^itm_[a-z0-9]{8,16}$/))),
     conflicts: z.array(z.string().check(z.regex(/^itm_[a-z0-9]{8,16}$/))),
+    /**
+     * What a driver says (FR-150): its two metrics live here, never in its scope, so a question
+     * never matches a driver as context. Its scope holds only the place it holds in.
+     */
+    moves: z.optional(movesSchema),
   })
   .check(
     z.refine(
       (value) =>
+        value.kind === 'driver' ||
         value.scope.metrics.length +
           value.scope.dimensions.length +
           value.scope.dimensionValues.length >
-        0,
+          0,
       'An item needs scope; mentions do not count',
     ),
+    z.refine((value) => (value.kind === 'driver') === (value.moves !== undefined), {
+      message: 'A driver says which metric moves which, and only a driver does',
+      path: ['moves'],
+    }),
+    z.refine((value) => value.moves === undefined || value.moves.from !== value.moves.to, {
+      message: 'A driver names two different metrics',
+      path: ['moves'],
+    }),
+    z.refine((value) => value.kind !== 'driver' || value.scope.metrics.length === 0, {
+      message: 'A driver names its metrics in what it moves, not in where it applies',
+      path: ['scope'],
+    }),
+    // A driver is a claim that does not end by itself: it always has a check date, even with an
+    // end date, and it cannot be switched off (FR-127, FR-150).
+    z.refine((value) => value.kind !== 'driver' || value.reviewDate !== null, {
+      message: 'A driver always has a check date',
+      path: ['reviewDate'],
+    }),
     z.refine(
       (value) =>
         !value.scope.dimensionValues.some((row) => value.scope.dimensions.includes(row.dimension)),

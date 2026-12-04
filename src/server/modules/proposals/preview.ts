@@ -78,7 +78,8 @@ export async function draftBundle(
 /**
  * The bundle an agent would be served if this version were accepted: the version replaces the
  * item's live version, and the items it replaces are retired and name it (FR-219). The values its
- * writer added (`added`, values without figures) are published with it, in its domain.
+ * writer added (`added`, values without figures) are published with it, in its domain. A driver
+ * is never served (FR-150): with one, agents get what they get now, and the values it adds.
  */
 export function candidateBundle(
   bundle: ServingBundle,
@@ -86,6 +87,18 @@ export function candidateBundle(
   added: NewValues = [],
 ): ServingBundle {
   const { id, version: v } = candidate
+  const values: ServingTerm[] = added.map((value) => ({
+    key: value.key,
+    kind: 'dimension_value',
+    name: value.name,
+    aliases: otherNames(value.name, value.aliases ?? []),
+    parentKey: dimensionOfValue(value.key),
+    areaId: v.areaId,
+    definitionRefs: [],
+    definitions: [],
+  }))
+  const terms = values.length ? { terms: [...bundle.terms, ...values] } : {}
+  if (v.kind === 'driver') return { ...bundle, ...terms }
   const item: ServingItem = {
     id,
     version: candidate.versionNo,
@@ -164,19 +177,9 @@ export function candidateBundle(
       label: null,
     })),
   )
-  const values: ServingTerm[] = added.map((value) => ({
-    key: value.key,
-    kind: 'dimension_value',
-    name: value.name,
-    aliases: otherNames(value.name, value.aliases ?? []),
-    parentKey: dimensionOfValue(value.key),
-    areaId: v.areaId,
-    definitionRefs: [],
-    definitions: [],
-  }))
   return {
     ...bundle,
-    ...(values.length ? { terms: [...bundle.terms, ...values] } : {}),
+    ...terms,
     refMarks: { ...bundle.refMarks, [id]: v.changeMarks },
     retired: [
       ...bundle.retired,

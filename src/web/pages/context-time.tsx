@@ -72,7 +72,7 @@ import {
   PeekMeaning,
   PeekTitle,
 } from '@/components/footnote/peek'
-import { kindLabel, type Fact, type Kind } from '@/model/items'
+import { kindLabel, writtenKinds, type Fact, type Kind } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { useDomainList, useDomains, useFacts } from '@/lib/workspace'
 import type { Domain } from '@/model/people'
@@ -195,7 +195,7 @@ const FIELDS: { key: Exclude<FieldKey, `dim:${string}`>; label: string; group: b
   { key: 'kind', label: 'Kind', group: true },
   { key: 'metric', label: 'Metric', group: true },
 ]
-const KINDS = Object.keys(kindLabel) as Kind[]
+const KINDS = writtenKinds
 
 const count = (n: number) => n.toLocaleString('en-GB')
 const utc = { utc: true }
@@ -359,7 +359,7 @@ export function ContextTime({ facts, ready }: { facts: readonly Fact[]; ready: b
       groupBy === 'domain'
         ? domainList.map((d) => d.id)
         : groupBy === 'kind'
-          ? (KINDS as string[])
+          ? Object.keys(kindLabel)
           : null
     return groupsOf(shown, groupBy, order ? (v) => order.indexOf(v) : undefined, shownAsked)
   }, [shown, groupBy, domainList, shownAsked])
@@ -1518,7 +1518,7 @@ function FilterFields({
       key === 'state'
         ? (TIME_STATES as string[])
         : key === 'kind'
-          ? (KINDS as string[])
+          ? [...KINDS]
           : key === 'domain'
             ? [...domainOrder]
             : [...known].sort((a, b) => (a === NONE ? -1 : b === NONE ? 1 : a.localeCompare(b)))

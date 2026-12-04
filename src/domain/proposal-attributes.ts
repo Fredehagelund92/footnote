@@ -396,6 +396,18 @@ export const proposalAttributes = {
       marks: ['not_inferred'],
     },
   },
+  moves: {
+    words: 'what moves it',
+    required: false,
+    form: {
+      none: "A driver's two metrics and which way (FR-150): written in an item file or the API until a metric's page writes them.",
+    },
+    agent: {
+      treatment: 'never_inferred',
+      why: 'No agent writes a driver until a test shows it gives better answers (FR-150).',
+      marks: [],
+    },
+  },
 } as const satisfies Record<string, AttributeSpec>
 
 export type ProposalAttribute = keyof typeof proposalAttributes
@@ -438,6 +450,7 @@ export function agentTreatmentSentence(): string {
     `You may suggest the ${words('prefilled')}. ` +
     `The ${words('derived', ['proposerId', 'createdVia'])} are worked out for you, ` +
     `the ${words('defaulted')} take their defaults, ` +
-    `and the ${words('never_inferred', ['summaryMarkup', 'bodyMarkup'])} are never filled from what you pass.`
+    // A driver is no agent's to write (FR-150): the tool never names what moves a metric.
+    `and the ${words('never_inferred', ['summaryMarkup', 'bodyMarkup', 'moves'])} are never filled from what you pass.`
   )
 }

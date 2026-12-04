@@ -15,8 +15,9 @@ export async function insertVersion(
     `insert into item_versions
     (item_id,version_no,supersedes_version_id,area_id,title,summary,body,summary_markup,body_markup,
      risk,claim,claim_authority,claim_quote,owner_id,proposer_id,created_via,valid_from,valid_until,
-     review_date,not_to_conclude,content_digest,core_digest,is_recheck,edited_by,kind)
-    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,decode($21,'hex'),decode($22,'hex'),$23,$24,$25) returning id`,
+     review_date,not_to_conclude,content_digest,core_digest,is_recheck,edited_by,kind,
+     moves_from,moves_to,moves_way,moves_part)
+    values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,decode($21,'hex'),decode($22,'hex'),$23,$24,$25,$26,$27,$28,$29) returning id`,
     [
       itemId,
       number!.n,
@@ -43,6 +44,10 @@ export async function insertVersion(
       options.recheck ?? false,
       options.editedBy ?? null,
       version.kind,
+      version.moves?.from ?? null,
+      version.moves?.to ?? null,
+      version.moves?.way ?? null,
+      version.moves?.part ?? null,
     ],
   )
   const id = row!.id
@@ -133,7 +138,9 @@ export function readVersions(tx: Queryable, ids: readonly string[]): Promise<Sto
       'replaces',coalesce((select jsonb_agg(replaced_item_id order by replaced_item_id) from item_version_replaces where version_id=v.id),'[]'),
       'conflicts',coalesce((select jsonb_agg(other_item_id order by other_item_id) from item_version_conflicts where version_id=v.id),'[]')) ||
       jsonb_strip_nulls(jsonb_build_object('body',v.body,'summaryMarkup',v.summary_markup,'bodyMarkup',v.body_markup,
-        'claimAuthority',v.claim_authority,'claimQuote',v.claim_quote)) as version
+        'claimAuthority',v.claim_authority,'claimQuote',v.claim_quote,
+        'moves',case when v.moves_from is not null then jsonb_build_object('from',v.moves_from,'to',v.moves_to,
+          'way',v.moves_way,'part',v.moves_part) end)) as version
     from item_versions v where v.id=any($1::uuid[]) order by v.item_id,v.version_no`,
     [ids],
   )

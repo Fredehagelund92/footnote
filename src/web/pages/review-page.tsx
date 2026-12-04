@@ -1059,7 +1059,8 @@ function TryItPanel({ r }: { r: Review }) {
           ]}
         />
       </div>
-      <p className="text-sm text-muted-foreground">“{r.tryIt.question}”</p>
+      {/* A driver has no question of its own: agents don't get it (FR-150). */}
+      {r.tryIt.question && <p className="text-sm text-muted-foreground">“{r.tryIt.question}”</p>}
       <div className="flex flex-col gap-2 rounded-frame border bg-muted/30 p-3">
         <StateLine state={a.state} draft={version === 'draft'} sentence>
           {version === 'draft' && a.state === 'grounded' ? DRAFT_LABEL : undefined}

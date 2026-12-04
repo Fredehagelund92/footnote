@@ -67,6 +67,7 @@ function Row({
   item,
   first,
   live,
+  served,
   opens,
   onOpen,
 }: {
@@ -76,6 +77,8 @@ function Row({
   /** The item's first version. */
   first: boolean
   live: boolean
+  /** Agents get the live version; a driver's they don't (FR-150). */
+  served: boolean
   /** The version the row opens, and its number: itself, or the one a check confirmed. */
   opens?: { v: Version; n: number }
   onOpen: (row: HTMLButtonElement) => void
@@ -115,7 +118,7 @@ function Row({
                 {note && live && ' '}
                 {live && (
                   <Badge variant="secondary" className="bg-good/8 align-middle text-good">
-                    What agents get now
+                    {served ? 'What agents get now' : 'Published now'}
                   </Badge>
                 )}
               </span>
@@ -175,9 +178,12 @@ export function VersionHistory({
   onRestore,
   onUndo,
   label,
+  served = true,
 }: {
   versions: Version[]
   itemId?: string
+  /** Whether agents get its live version: a driver's they don't yet (FR-150). */
+  served?: boolean
   canRestore: boolean
   onRestore?: (version: Version) => Promise<unknown>
   /** Takes back a publish made under an owner's policy, by its token (FR-421, FR-227). */
@@ -280,6 +286,7 @@ export function VersionHistory({
                         item={item}
                         first={v === firstVersion}
                         live={v.v === live?.v}
+                        served={served}
                         {...(opens ? { opens: { v: opens, n: numbers.get(opens)! } } : {})}
                         onOpen={(row) => openRow(v, row)}
                       />
@@ -317,6 +324,7 @@ export function VersionHistory({
             start={opened.at}
             returnTo={pressed}
             canRestore={canRestore}
+            served={served}
             {...(onRestore ? { onRestore } : {})}
             {...(onUndo ? { onUndo } : {})}
           />
@@ -332,7 +340,7 @@ export function VersionHistory({
                   {viewing.v === live?.v && (
                     <span className="font-normal text-muted-foreground">
                       {' '}
-                      (what agents get now)
+                      {served ? '(what agents get now)' : '(published now)'}
                     </span>
                   )}
                 </SheetTitle>

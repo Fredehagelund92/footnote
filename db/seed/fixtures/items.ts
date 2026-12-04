@@ -464,7 +464,7 @@ const answerTemplates: readonly Template[] = [
 ]
 
 /** How a generated item is written: a kind's templates, or a guide to a good answer. */
-type Writing = Exclude<ItemKind, 'issue'> | 'answer'
+type Writing = Exclude<ItemKind, 'issue' | 'driver'> | 'answer'
 const templatesOf: Record<Writing, readonly Template[]> = {
   event: eventTemplates,
   note: noteTemplates,

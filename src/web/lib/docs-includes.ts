@@ -2,7 +2,7 @@ import type { DocInclude } from '@domain/docs'
 import { AGENT_TOOLS, CHECKS, PROMPT, writePrompt } from '@/lib/agents'
 import { ANSWER_LINES, WORDS } from '@/lib/help-content'
 import { setupSteps } from '@/lib/setup'
-import { kindHint, kindLabel, type Kind } from '@/model/items'
+import { kindHint, kindLabel, writtenKinds } from '@/model/items'
 
 // The app's own lists as a docs page shows them where it names them (an include, docs/help/README.md).
 // The Docs area draws each list from its source; the page's file holds the same list as Markdown,
@@ -25,9 +25,7 @@ export function includeMarkdown(name: DocInclude, arg: string): string | null {
     case 'checks':
       return CHECKS.map((c) => `- ${c}`).join('\n')
     case 'kinds':
-      return (Object.keys(kindLabel) as Kind[])
-        .map((k) => `- **${kindLabel[k]}**: ${kindHint[k]}`)
-        .join('\n')
+      return writtenKinds.map((k) => `- **${kindLabel[k]}**: ${kindHint[k]}`).join('\n')
     case 'word':
       return wordOf(arg) ?? null
     case 'answer-lines':

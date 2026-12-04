@@ -7,7 +7,8 @@
 # another service with --url. An import never publishes anything: each item becomes a suggestion
 # that the domain's owner publishes in Footnote. The web app's editor and an agent's write_draft and
 # send_draft make the same suggestions. A law or a regulation has a template of its own:
-# docs/templates/regulatory-event.yaml. To turn lessons or instructions you already have into this
+# docs/templates/regulatory-event.yaml, and so has a driver, what moves a metric:
+# docs/templates/driver.yaml. To turn lessons or instructions you already have into this
 # format, see convert-lessons.md.
 #
 # The examples are about the demo data (`npm run seed`, or `docker compose up`): orders and

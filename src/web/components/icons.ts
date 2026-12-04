@@ -189,6 +189,7 @@ export {
   ThumbsUpIcon,
   TimerIcon,
   Trash2Icon,
+  TrendingUpDownIcon,
   TriangleAlertIcon,
   TypeIcon,
   Underline,

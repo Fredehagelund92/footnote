@@ -113,7 +113,16 @@ describe('the other changes', () => {
     expect(planFacts('domain', [f], jon, domains, { domain: 'sales' }).skipped[0]!.why).toBe(
       'already in Sales',
     )
-    expect(planFacts('kind', [f], jon, domains, { kind: f.kind }).act).toEqual([])
+    const kind = f.kind
+    if (kind === 'driver') throw new Error('The demo has no driver')
+    expect(planFacts('kind', [f], jon, domains, { kind }).act).toEqual([])
+  })
+
+  it('keeps a driver a driver', () => {
+    const driver = { ...salesLive[0]!, kind: 'driver' as const }
+    const plan = planFacts('kind', [driver], jon, domains, { kind: 'note' })
+    expect(plan.act).toEqual([])
+    expect(plan.skipped[0]!.why).toBe('a driver')
   })
 
   it('gives an item owners only who can change it', () => {

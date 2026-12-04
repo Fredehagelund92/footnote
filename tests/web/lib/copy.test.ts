@@ -137,8 +137,14 @@ describe('the words people read', () => {
     ).toEqual([])
   })
 
-  it('name the four kinds in plain, common words, from one map', () => {
-    expect(kindLabel).toEqual({ event: 'Event', issue: 'Warning', note: 'Rule', guide: 'Guide' })
+  it('name the five kinds in plain, common words, from one map', () => {
+    expect(kindLabel).toEqual({
+      event: 'Event',
+      issue: 'Warning',
+      note: 'Rule',
+      guide: 'Guide',
+      driver: 'Driver',
+    })
     // Short lines for readers who aren't native English speakers: no hint over fourteen words.
     for (const hint of Object.values(kindHint))
       expect(hint.split(' ').length, hint).toBeLessThanOrEqual(14)
