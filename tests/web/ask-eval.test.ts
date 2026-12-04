@@ -189,6 +189,21 @@ describe('the code graders', () => {
     ).toHaveLength(1)
   })
 
+  it('give a count to the longest topic named where two are named in the same place', () => {
+    // "Revenue in Norway" is named inside "Net revenue in Norway": the count is the longer one's,
+    // whichever order the reader's page lists the two topics in.
+    const revenue = { title: 'Revenue in Norway', shown: 5, floor: false }
+    const sentence =
+      'Agents asked most about Sales (17), for markets such as Norway, and for Net revenue.'
+    for (const topics of [
+      [revenue, ...ctx.topics],
+      [...ctx.topics, revenue],
+    ])
+      expect(hiddenShown(reply(sentence), { ...ctx, topics })).toEqual([
+        'gives Net revenue in Norway as 17, where this reader sees 13+: "Agents asked most about Sales (17), for markets such as Norway, and for Net revenue."',
+      ])
+  })
+
   it("fail advice in Ask's own voice, and let an item's own check stand", () => {
     const advice = (text: string, more: Partial<Reply> = {}) => adviceIn(reply(text, more), ctx)
     expect(advice('Check which rule your comparison assumes.')).toHaveLength(1)

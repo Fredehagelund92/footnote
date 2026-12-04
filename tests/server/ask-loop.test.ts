@@ -7,7 +7,10 @@ import {
   cachedThrough,
   DECLINE,
   declinedTurn,
+  definitionSourceWords,
+  figuresInstead,
   loopSystem,
+  noFiguresSaid,
   readLines,
   scriptedLoopChoice,
   turnOf,
@@ -16,8 +19,9 @@ import {
   type MadeRead,
   type ScriptedPrompt,
   type ScriptedStep,
+  WHICH_ONE,
 } from '../../src/server/modules/answer/index.ts'
-import { UNCHECKED } from '../../src/server/modules/answer/loop-check.ts'
+import { leftOutLine } from '../../src/server/modules/answer/loop-check.ts'
 import { ABOUT_BUSINESS_STARTER, aboutBusinessBlock } from '../../src/domain/about-business.ts'
 
 /*
@@ -957,17 +961,17 @@ describe('About our business in the instructions', () => {
 })
 
 describe('a question about people', () => {
-  it("answers who checked one context item, and declines one person's work with decline", () => {
+  it("answers who checked one context item, and leaves one person's work to code and decline", () => {
     const system = loopSystem('2026-10-23', { admin: false, owns: [] })
     // Who wrote or last checked one item is a question about that item, read when not yet read.
     expect(system).toContain(
       'Who wrote, published, changed or last checked one context item, one this chat named or one the question names, is a question about that item',
     )
     expect(system).toContain('read it with read_context when they do not give it yet')
-    // Only what one person did beyond one item, or a ranking of people, is declined, by the tool.
-    expect(system).toMatch(
-      /A question about one person's work beyond one item.*declined with decline/,
-    )
+    // Code declines what one named person did, a ranking of people and blame before the model
+    // writes (src/domain/ask-route.ts); the decline tool's own description says the rest.
+    expect(system).not.toMatch(/A question about one person's work/)
+    expect(DECLINE).toMatch(/^Decline a question about one person's work/)
     // The model never writes the refusal itself: code does, with what Ask answers instead.
     expect(system).not.toContain(
       "in words such as these: Ask does not answer questions about one person's work.",
@@ -1058,6 +1062,7 @@ function fakeTools(
   results: (name: string, input: unknown) => unknown = () => ({ ids: [] }),
   vague: AskTools['vague'] = () => Promise.resolve(null),
   card: AskTools['card'] = () => Promise.resolve(null),
+  people: readonly string[] = [],
 ) {
   const asked: { name: string; input: unknown }[] = []
   const tools = {
@@ -1066,6 +1071,7 @@ function fakeTools(
       return Promise.resolve(results(name, input))
     },
     vague,
+    people: () => Promise.resolve(people),
     card,
     ai: () => ({}),
   } as unknown as AskTools
@@ -1085,6 +1091,8 @@ async function turnWith(
     card?: AskTools['card']
     /** What a read returns, over the usual results. */
     results?: (name: string, input: unknown) => unknown
+    /** The names of the people in the workspace, as the tools read them. */
+    people?: readonly string[]
   } = {},
 ) {
   const { database, seen } = countingDatabase()
@@ -1098,6 +1106,7 @@ async function turnWith(
       }[name] ?? { input, ids: [] },
     options.vague,
     options.card,
+    options.people,
   )
   const errors: unknown[] = []
   const events: LookupEvent[] = []
@@ -1108,6 +1117,7 @@ async function turnWith(
     vague: _vague,
     card: _card,
     results: _results,
+    people: _people,
     ...rest
   } = options
   for await (const event of askLoop(
@@ -1773,6 +1783,7 @@ describe('an overview, whatever the model sends of it', () => {
           ? new Promise((done) => setTimeout(() => done(read), delay))
           : Promise.resolve({ ids: [] }),
       vague: () => Promise.resolve(null),
+      people: () => Promise.resolve([]),
       card: () => Promise.resolve(null),
       ai: () => ({}),
     }) as unknown as AskTools
@@ -1860,18 +1871,20 @@ describe('an overview, whatever the model sends of it', () => {
       ['check', 2],
     ])
     // The words' first paragraph leads; their own list and the rest are what the groups show. Its
-    // counts are the model's own, which no read returned: the answer check said so (FR-720.10).
+    // counts are the model's own, which no read returned: the answer check left that sentence out
+    // and the footer says so (FR-720.10).
     expect(turn.body).toEqual([
       {
         t: 'p',
         runs: [
           {
             t: 'text',
-            text: `${UNCHECKED} The Inbox is shown below in its own order, with what needs you first.`,
+            text: 'The Inbox is shown below in its own order, with what needs you first.',
           },
         ],
       },
     ])
+    expect(turn.footer.notSeen).toContain(leftOutLine(1))
     expect(turn.text.split('\n\n')[1]?.split('\n')[0]).toBe(
       '3 cards wait on you in your Inbox, in 2 groups.',
     )
@@ -1918,5 +1931,169 @@ describe('an overview, whatever the model sends of it', () => {
     )
     expect(turn.overview).toBeNull()
     expect(turn.body.map((b) => b.t)).toEqual(['p', 'ul'])
+  })
+})
+
+describe("the answer's shape, by code (src/domain/ask-route.ts)", () => {
+  /** A model a routed turn never asks. */
+  const noModel = (): ScriptedStep => {
+    throw new Error('No model is asked for a question code answers.')
+  }
+  const switches = ['itm_france012', 'itm_france021', 'itm_spain0001']
+  const listed = find(
+    switches.map((id, i) => ({
+      ...item(id, {
+        title: [
+          'Switched in France on 12 May',
+          'Switched in France on 21 May',
+          'Switched in Spain',
+        ][i],
+      }),
+      match: 'all',
+    })),
+    3,
+  )
+  const afterList = [
+    {
+      question: 'what do we have on payment provider switches?',
+      sources: switches,
+      reply: 'Three switches are written [1] [2] [3].',
+      reads: [{ tool: 'find_context', input: { words: 'payment provider switch' } }],
+    },
+  ]
+
+  it('asks which one "that one" means after a list of several, with their titles as the choices', async () => {
+    const { turn, asked } = await turnWith(noModel, {
+      question: 'when did that one end?',
+      turns: afterList,
+      results: (name) => (name === 'find_context' ? listed.result : undefined),
+    })
+    expect(turn).toMatchObject({
+      kind: 'question',
+      text: WHICH_ONE,
+      choices: [
+        'Switched in France on 12 May',
+        'Switched in France on 21 May',
+        'Switched in Spain',
+      ],
+      state: null,
+      sources: [],
+    })
+    // Only the chat's earlier read, made again: nothing read for the question itself.
+    expect(asked).toEqual([{ name: 'find_context', input: { words: 'payment provider switch' } }])
+  })
+
+  it('leaves "that one" to the model when the last answer cited one item, or the words settle it', async () => {
+    const one = [{ ...afterList[0]!, sources: switches.slice(0, 1) }]
+    const answered = (question: string, turns = afterList) =>
+      turnWith(() => ({ text: 'Nothing written says when it ended.' }), {
+        question,
+        turns,
+        results: (name) => (name === 'find_context' ? listed.result : undefined),
+      })
+    expect((await answered('when did that one end?', one)).turn.kind).toBe('answer')
+    expect((await answered('when did that one in Spain end?')).turn.kind).toBe('answer')
+  })
+
+  it("declines one person's work by a name of the workspace, with nothing read", async () => {
+    const { turn, asked } = await turnWith(noModel, {
+      question: 'how many context items has Sofia checked this month?',
+      people: ['Sofia Brandt'],
+    })
+    expect(turn).toEqual(declinedTurn())
+    expect(asked).toEqual([])
+  })
+
+  it('says the product keeps no figures for a ranking by one, or a comparison with others', async () => {
+    const ranking = await turnWith(noModel, { question: 'which campaign made the most money?' })
+    expect(ranking.turn).toMatchObject({
+      kind: 'answer',
+      text: `${noFiguresSaid.ranking} ${figuresInstead}`,
+      state: null,
+      sources: [],
+      read: [],
+      choices: ['What changed this week?', 'List the conflicts'],
+    })
+    expect(ranking.asked).toEqual([])
+    const others = await turnWith(noModel, {
+      question: 'how do our return rates compare with other outdoor retailers?',
+    })
+    expect(others.turn.text).toBe(`${noFiguresSaid.others} ${figuresInstead}`)
+  })
+
+  it('says where a definition comes from when asked to write one, from its definitions read', async () => {
+    const definition = {
+      id: 'metric:repeat_purchase_rate',
+      name: 'Repeat purchase rate',
+      kind: 'metric',
+      words: 'The share of customers active in the previous month who are active again this month.',
+      from: 'Cube (customers.repeat_purchase_rate)',
+    }
+    const { turn, asked } = await turnWith(noModel, {
+      question: 'can you rewrite the definition of repeat purchase rate?',
+      results: (name) =>
+        name === 'definitions'
+          ? {
+              found: 1,
+              definitions: [definition],
+              notFound: [],
+              names: [{ id: definition.id, name: definition.name, of: null, type: null }],
+              ids: [definition.id],
+            }
+          : undefined,
+    })
+    expect(asked).toEqual([{ name: 'definitions', input: { names: ['repeat purchase rate'] } }])
+    expect(turn).toMatchObject({
+      kind: 'answer',
+      text: 'Ask cannot write or change a definition: each comes from its source tool, and Repeat purchase rate’s comes from Cube. Its words there are: “The share of customers active in the previous month who are active again this month.”',
+      sources: [],
+      state: null,
+      reads: [{ tool: 'definitions', input: { names: ['repeat purchase rate'] } }],
+    })
+    expect(
+      definitionSourceWords({
+        name: 'On-time shipping rate',
+        from: 'Cube (operations.on_time_shipping_rate)',
+        words: null,
+      }),
+    ).toBe(
+      'Ask cannot write or change a definition: each comes from its source tool, and On-time shipping rate’s comes from Cube. In Cube it has no words of its own beyond its name, operations.on_time_shipping_rate.',
+    )
+  })
+
+  it('leaves a request about a definition no read finds alone to the model', async () => {
+    const { turn } = await turnWith(
+      ({ results }) =>
+        results.length
+          ? { text: 'Nothing in Definitions goes by that name.' }
+          : { calls: [{ toolName: 'definitions', input: { names: ['ebitda'] } }] },
+      {
+        question: 'write me a definition for ebitda',
+        results: (name) =>
+          name === 'definitions'
+            ? { found: 0, definitions: [], notFound: ['ebitda'], names: [], ids: [] }
+            : undefined,
+      },
+    )
+    expect(turn).toMatchObject({
+      kind: 'answer',
+      text: 'Nothing in Definitions goes by that name.',
+    })
+    // A word people wrote in Definitions is no source tool's: the model answers about it.
+    const term = {
+      id: 'term:aov',
+      name: 'AOV',
+      kind: 'term',
+      words: 'Average order value.',
+      from: 'written in Definitions',
+    }
+    const written = await turnWith(() => ({ text: 'AOV is written in Definitions.' }), {
+      question: 'rewrite the definition of AOV',
+      results: (name) =>
+        name === 'definitions'
+          ? { found: 1, definitions: [term], notFound: [], names: [], ids: [term.id] }
+          : undefined,
+    })
+    expect(written.turn).toMatchObject({ kind: 'answer', text: 'AOV is written in Definitions.' })
   })
 })

@@ -101,18 +101,30 @@ describe.each(persons)('as %s', (name) => {
     const listed = (await api.getLibrary()).items.filter((f) => !unpublished(f))
     const status = (s: string) => listed.filter((f) => f.status === s)
     const sales = listed.filter((f) => f.domain === 'area_sales' || f.domain === 'sales')
+    const live = listed.filter((f) => f.status === 'Live' || f.status === 'Needs a recheck')
     await world.withTools(name, async (tools) => {
       const count = async (input: object) =>
         (await ok(tools, 'records', { show: 'count', ...input })).count
+      // With no status asked, what applies: the published items, out of the published items.
       const all = await ok(tools, 'records', { show: 'list', limit: 25 })
-      expect(all.count).toBe(listed.length)
+      expect(all.count).toBe(live.length)
       // A page holds at most 25: the library is larger now, so the page is some of it.
-      expect(all.items).toHaveLength(Math.min(25, listed.length))
-      const listedIds = new Set(listed.map((f) => f.id))
+      expect(all.items).toHaveLength(Math.min(25, live.length))
+      const listedIds = new Set(live.map((f) => f.id))
       for (const i of all.items) expect(listedIds.has(i.id), i.id).toBe(true)
-      expect(all.outOf.count).toBe(listed.length)
+      expect(all.outOf.count).toBe(live.length)
+      // Archived ones asked for too: every item the list gives, out of every one.
+      const every = await ok(tools, 'records', {
+        show: 'count',
+        status: ['live', 'due', 'archived'],
+      })
+      expect([every.count, every.outOf.count]).toEqual([listed.length, listed.length])
       // Each item listed says why it is due, as its row in a group does, and nothing when it is not.
-      const grouped = await ok(tools, 'records', { show: 'count', group_by: 'status' })
+      const grouped = await ok(tools, 'records', {
+        show: 'count',
+        group_by: 'status',
+        status: ['live', 'due', 'archived'],
+      })
       const why = new Map(grouped.groups!.rows.flatMap((g) => g.items.map((i) => [i.id, i.why])))
       expect(all.items.filter((i) => i.why).length).toBeLessThanOrEqual(
         status('Needs a recheck').length,
@@ -120,9 +132,7 @@ describe.each(persons)('as %s', (name) => {
       for (const i of all.items) expect(i.why).toBe(why.get(i.id) ?? null)
       expect(await count({ status: ['due'] })).toBe(status('Needs a recheck').length)
       expect(await count({ status: ['archived'] })).toBe(status('Archived').length)
-      expect(await count({ kinds: ['event'] })).toBe(
-        listed.filter((f) => f.kind === 'event').length,
-      )
+      expect(await count({ kinds: ['event'] })).toBe(live.filter((f) => f.kind === 'event').length)
       const salesDue = await ok(tools, 'records', {
         show: 'count',
         domain: 'Sales',
@@ -286,19 +296,30 @@ describe.each(persons)('as %s', (name) => {
       expect(asked.total).toBe(week.asked)
       for (const t of asked.topics) {
         expect(t.atLeast).toBeGreaterThanOrEqual(asked.minimum)
-        expect(t.foundNothing).not.toMatch(/^[1-4]$/)
-        // A count, or words for none and for a hidden count: never a bare 0 or a bare floor.
+        expect(t.foundNothing).not.toMatch(/^[1-4] /)
+        // A count of calls, or words for none and for a hidden count: never a bare number.
         expect(t.foundNothing).toMatch(
           new RegExp(
-            `^(?:[1-9][\\d,]*|none: every call found context|hidden: fewer than ${asked.minimum}, may be none)$`,
+            `^(?:[1-9][\\d,]* calls? found no context|none: every call found context|fewer than ${asked.minimum} calls found no context: the count is hidden, and may be none)$`,
           ),
         )
       }
-      // Only topics whose shown count says calls found nothing: a hidden one may be none.
+      // The listed topics' calls added up, in words: calls, never topics.
+      expect(asked.listedAtLeast).toMatch(
+        /^(?:at least )?[\d,]+ calls? to the [\d,]+ topics? listed$/,
+      )
+      // Topics whose shown count says calls found nothing, and apart, with no count beside them,
+      // those whose count is hidden: fewer than the minimum, which may be none (FR-614).
       const nothing = await ok(tools, 'agent_questions', { limit: 25, found_nothing: true })
       expect(nothing.topics.map((t) => t.title)).toEqual(
         asked.topics.filter((t) => /^[1-9]/.test(t.foundNothing)).map((t) => t.title),
       )
+      expect(nothing.nothingHidden).toEqual({
+        topics: asked.topics
+          .filter((t) => t.foundNothing.startsWith('fewer than'))
+          .map((t) => t.title),
+        count: `fewer than ${asked.minimum} calls about each found no context: the count is hidden, and may be none`,
+      })
     })
   })
 

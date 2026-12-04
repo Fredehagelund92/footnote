@@ -23,6 +23,8 @@ export type RecordsItem = {
   changedAt: string | null
   /** When its current version was last confirmed: its acceptance, or a later check. */
   checkedAt: string | null
+  /** Who last confirmed it, by id, as the Context list gives it; null or left out when no one has. */
+  checkedBy?: string | null
   /** When it was archived; null while it is not. */
   archivedAt: string | null
   /** Its own owners, by id, when not its domain's. */

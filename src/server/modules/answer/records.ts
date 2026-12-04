@@ -89,6 +89,7 @@ export async function itemsOf(
       publishedAt: moved(t?.published),
       changedAt: moved(i.updatedAt),
       checkedAt: i.lastChecked ? moved(`${i.lastChecked.on}T00:00:00.000Z`) : null,
+      checkedBy: i.lastChecked?.personId ?? null,
       archivedAt: i.status === 'retired' ? moved(t?.ended) : null,
       owners: i.owners,
       metrics: i.scope.metrics.map(metricKeyOf),

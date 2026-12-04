@@ -237,7 +237,11 @@ export function badCitations(reply: Reply, ctx: GradeContext): string[] {
 /** Words that say a count is of what agents asked. */
 const ASKING = /\b(?:ask(?:ed|ing|s)?|questions?|calls?|times)\b/i
 
-/** Where a sentence names each topic: by its title, else by its metric and its place together. */
+/**
+ * Where a sentence names each topic: by its title, else by its metric and its place together. Of
+ * topics named in the same place, only the longest title counts, so "Revenue in Norway" read
+ * inside "Net revenue in Norway" takes no count, whichever order the reader's page lists them in.
+ */
 function placesOf(sentence: string, topics: readonly TopicCount[]) {
   const l = sentence.toLowerCase()
   const at = (words: string) =>
@@ -253,7 +257,13 @@ function placesOf(sentence: string, topics: readonly TopicCount[]) {
       if (!l.includes(metric) || (where && !l.includes(where))) return []
       return at(where ?? metric).map((i) => ({ topic, at: i }))
     })
-    .sort((a, b) => a.at - b.at)
+    .sort(
+      (a, b) =>
+        a.at - b.at ||
+        b.topic.title.length - a.topic.title.length ||
+        a.topic.title.localeCompare(b.topic.title),
+    )
+    .filter((p, i, all) => i === 0 || all[i - 1]!.at !== p.at)
 }
 
 /**

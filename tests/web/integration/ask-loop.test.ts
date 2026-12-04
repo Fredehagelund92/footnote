@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { chatTurnOf, type Answer } from '@/model/ask'
-import { UNCHECKED } from '../../../src/server/modules/answer/loop-check.ts'
 import {
   scriptedLoopChoice,
   scriptedLoopModel,
   type ScriptedPrompt,
   type ScriptedStep,
 } from '../../../src/server/modules/answer/index.ts'
+import { leftOutLine } from '../../../src/server/modules/answer/loop-check.ts'
 import { tableContents, transaction } from '../../integration/support.ts'
 import { askWorld } from './ask-world.ts'
 
@@ -20,6 +20,8 @@ import { askWorld } from './ask-world.ts'
 
 const ML = 'Maria Lindqvist'
 const AUDIENCE_ITEM = 'itm_norwaystop'
+/** The fixed sentence of a turn whose words all failed the answer check (FR-720.10). */
+const CHECK_STOP = /^Ask's answer did not match what it read, so /
 
 /** The model of the next turn: the scripted reader, unless a test scripts one. */
 let decide: ((prompt: ScriptedPrompt) => ScriptedStep) | null = null
@@ -98,7 +100,8 @@ describe("Ask's loop", () => {
       expect(again.sources).not.toContain(AUDIENCE_ITEM)
       // Nowhere in the turn, the check's own record of what failed included.
       expect(JSON.stringify(again)).not.toContain(AUDIENCE_ITEM)
-      expect(again.text).toBe(UNCHECKED)
+      // No sentence passed the answer check: the turn says so over the plain read (FR-720.10).
+      expect(again.text).toMatch(CHECK_STOP)
       expect(JSON.stringify(again)).not.toContain(title)
     } finally {
       decide = null
@@ -121,7 +124,7 @@ describe("Ask's loop", () => {
     let seen = ''
     decide = ({ prompt }) => {
       seen ||= JSON.stringify(prompt)
-      return { text: 'As before [itm_giftcardonly].' }
+      return { text: 'Nothing more is written. As before [itm_giftcardonly].' }
     }
     try {
       const a = await api.ask({
@@ -140,8 +143,10 @@ describe("Ask's loop", () => {
       expect(seen).toContain('Here is what is written.')
       expect(seen).not.toContain('card and cash only')
       expect(a.sources).toEqual([])
-      // The cited item is no read of this chat: the sentence fails twice and is replaced.
-      expect(a.text).toBe(UNCHECKED)
+      // The cited item is no read of this chat: the sentence fails twice and is left out, and the
+      // footer says so.
+      expect(a.text).toBe('Nothing more is written.')
+      expect(a.footer?.notSeen).toContain(leftOutLine(1))
     } finally {
       decide = null
     }
