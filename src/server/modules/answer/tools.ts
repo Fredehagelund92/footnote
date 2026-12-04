@@ -2658,7 +2658,9 @@ function listedWords(rows: readonly { count: number | null; atLeast: number }[])
 }
 
 /**
- * The listed topics added up by domain, the most calls first, then by name. Each sum is of counts
+ * The listed topics added up by domain, the most calls first, then by name. Listed means on the
+ * page, at or above the minimum, whatever the limit, as listedAtLeast counts; with found_nothing,
+ * the topics it lists and those it names as hiding their count. Each sum is of counts
  * the topics already show, a floor where one of them is one, so it tells nothing a hidden count
  * would (FR-614): what found nothing adds only the shown counts, and names how many topics hide
  * theirs, never as a count of calls.
@@ -2773,7 +2775,7 @@ async function agentQuestions(view: View, reads: ToolReads, input: z.output<type
           },
         }
       : {}),
-    ...(input.group_by ? { domains: askedByDomain(view, matching, minimum) } : {}),
+    ...(input.group_by ? { domains: askedByDomain(view, [...rows, ...hidden], minimum) } : {}),
     notListed:
       (about.length || area) && !rows.length && !hidden.length
         ? [[...(input.about ?? []), ...(area ? [area.name] : [])].join(' in ')]

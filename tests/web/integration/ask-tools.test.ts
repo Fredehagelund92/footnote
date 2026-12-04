@@ -373,6 +373,22 @@ describe.each(persons)('as %s', (name) => {
         // No count under the minimum is given as a number (FR-614).
         expect(stringsOf(d).join(' ')).not.toMatch(/\b[1-4] calls?\b/)
       }
+      const groupedNothing = await ok(tools, 'agent_questions', {
+        group_by: 'domain',
+        found_nothing: true,
+        limit: 25,
+      })
+      const nothingRead = await ok(tools, 'agent_questions', { found_nothing: true, limit: 25 })
+      const domainOf = new Map(asked.topics.map((t) => [t.title, t.domain]))
+      const read = [
+        ...nothingRead.topics.map((t) => t.domain),
+        ...nothingRead.nothingHidden!.topics.map((title) => domainOf.get(title)),
+      ]
+      expect(Object.fromEntries(groupedNothing.domains!.map((d) => [d.domain, d.topics]))).toEqual(
+        Object.fromEntries(
+          [...new Set(read)].map((domain) => [domain, read.filter((d) => d === domain).length]),
+        ),
+      )
       // The most calls first.
       const sums = grouped.domains!.map((d) =>
         sum(asked.topics.filter((t) => t.domain === d.domain)),
