@@ -555,7 +555,7 @@ function ContextList() {
         false,
       )
       bar.say(`Removed the filter ${sentenceOf({ key, values: [value] }, wordsOf)}`)
-      move(press, () => changeQuery(chipsTo(next, query, CONTEXT_FIELD_KEYS)))
+      move(press, () => changeQuery(chipsTo(next, query, CONTEXT_VIEW.fields)))
       return
     }
     const values =
