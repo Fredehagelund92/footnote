@@ -1524,7 +1524,7 @@ async function catalogued(
   turns: readonly ChatTurnInput[],
   earlier: readonly { read: LoopRead; result: unknown }[],
   reads: ReturnType<typeof serialReads>,
-  deps: Pick<LoopDeps, 'asker' | 'domains' | 'onPlan'>,
+  deps: Pick<LoopDeps, 'asker' | 'domains' | 'onPlan' | 'signal'>,
   signal: AbortSignal,
 ): Promise<{ turn: LoopTurn; made: MadeRead[] } | null> {
   const last = turns.at(-1)
@@ -1541,7 +1541,7 @@ async function catalogued(
   )
   /** The loop answers: the log is told the kind proposed and why. */
   const loopAnswers = (kind: AskKind | null, fallback: Fallback) => {
-    if (!signal.aborted) deps.onPlan?.({ kind, entry: null, fallback })
+    if (!deps.signal?.aborted) deps.onPlan?.({ kind, entry: null, fallback })
     return null
   }
   if (!plan) return loopAnswers(null, 'planner')
@@ -1567,7 +1567,7 @@ async function catalogued(
     last && !last.asked ? last.sources : [],
   )
   if (!words) return loopAnswers(plan.kind, 'reads')
-  if (!signal.aborted) deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
+  if (!deps.signal?.aborted) deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
   return { turn: turnOf(words, made, again, question), made }
 }
 

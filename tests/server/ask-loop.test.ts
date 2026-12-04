@@ -2218,6 +2218,43 @@ describe('the answer catalogue (src/domain/ask-catalogue.ts)', () => {
     ])
   })
 
+  it('tells onPlan nothing when the person stops the turn while it plans', async () => {
+    const planned: Planned[] = []
+    const stop = new AbortController()
+    const scripted = scriptedLoopChoice('test', () => ({ text: 'Nothing written covers it.' }))
+    const slowPlanner = new MockLanguageModelV4({
+      doStream: (options) =>
+        isPlanCall(options)
+          ? new Promise((_, reject) => {
+              options.abortSignal?.addEventListener('abort', () => reject(new Error('Stopped.')))
+              setTimeout(() => stop.abort(), 5)
+            })
+          : (scripted.model as MockLanguageModelV4).doStream(options),
+    })
+    await turnWith(() => ({ text: 'unused' }), {
+      question: 'is anything out of date?',
+      model: { ...scripted, model: slowPlanner },
+      signal: stop.signal,
+      onPlan: (p) => planned.push(p),
+    })
+    expect(planned).toEqual([])
+  })
+
+  it('tells onPlan nothing when the person stops the turn after the plan, before its words', async () => {
+    const planned: Planned[] = []
+    const stop = new AbortController()
+    await turnWith(() => ({ text: 'unused' }), {
+      question: 'is anything out of date?',
+      signal: stop.signal,
+      results: (name) => {
+        if (name === 'records') stop.abort()
+        return undefined
+      },
+      onPlan: (p) => planned.push(p),
+    })
+    expect(planned).toEqual([])
+  })
+
   it('answers a comparison with a floor from the chat’s reads, reading nothing more', async () => {
     const floor = {
       week: '2-8 Mar 2026',
