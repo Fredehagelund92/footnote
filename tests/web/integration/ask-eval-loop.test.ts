@@ -160,6 +160,13 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   is", which it reads as a hole; F25 asks back as I ("I will name it"); H06 names Net revenue in
   Norway, whose count of calls that found nothing is hidden, among what agents keep failing to
   find.
+  On 4 December 2026 main's replay missed 19 steps from noon on the clock of the machine it ran
+  on, and 18 before. The demo week added its Google Drive source with the database's default six
+  hours before a source counts as not read, where the manifest and the app give two days, so the
+  alert job, run as the week is seeded, found the 06:00 read too old and raised "Google Drive
+  could not be read". The extra alert reached the Inbox read of "what have I got on today?", and
+  the step after it was no longer the one recorded. The demo week now adds the source with the
+  manifest's two days; no step was recorded again, and 18 steps go unrecorded at any hour.
 */
 
 askEvalSuite({

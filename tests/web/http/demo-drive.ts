@@ -1,5 +1,7 @@
 import pg from 'pg'
 import { reviews } from '@/api/mock/data/review'
+import { manifest } from '../../../src/connectors/google-drive/manifest.ts'
+import { durationSeconds } from '../../../src/domain/connector-manifest.ts'
 import { systemClock } from '../../../src/server/clock.ts'
 import { calendarDateTypes, databaseFromPool } from '../../../src/server/db/database.ts'
 import { localRoles } from '../../../src/server/db/roles.ts'
@@ -89,15 +91,19 @@ export async function seedDriveRead(
     types: calendarDateTypes,
   })
   try {
+    // Stale after the manifest's two days, as adding the source in the app sets it: the
+    // database's default six hours would raise "could not be read" from noon on every day the
+    // demo is made, six hours after the read.
     await admin.query(
       `insert into connectors
-         (id, kind, type, name, config, interface_version, origin, scopes, secret_ref)
+         (id, kind, type, name, config, interface_version, origin, scopes, secret_ref, stale_after)
        values ('google-drive', 'context_source', 'google-drive', 'Google Drive', $1, 3, 'workspace',
-               $2, $3)`,
+               $2, $3, make_interval(secs => $4))`,
       [
         JSON.stringify({ apiAddress: drive.address, signInAddress: drive.signInAddress }),
         JSON.stringify([folder]),
         SECRET_REF,
+        durationSeconds(manifest.staleAfter),
       ],
     )
     const registry = new ConnectorRegistry([], { secrets })
