@@ -33,9 +33,9 @@ export async function sourceVocabulary(tx: Queryable, everyone = false) {
                               then jsonb_build_object('description',d.family_description)
                               else '{}'::jsonb end
             end as declared,
-            case when d.built_from_refs is not null
-                 then jsonb_build_object('refs',d.built_from_refs,'columns',d.built_from_columns)
-            end as "builtFrom"
+            case when d.calc_refs is not null
+                 then jsonb_build_object('refs',d.calc_refs,'columns',d.calc_columns)
+            end as calc
        from definitions d left join connectors c on c.id=d.connector_id
        -- The group is the name up to its last dot (groupOf); the server's own source reads by
        -- the groups chosen for it once they are chosen in the app.

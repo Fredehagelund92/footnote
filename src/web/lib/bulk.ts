@@ -191,7 +191,8 @@ export function draftReadiness(f: Fact, domains: Domains): Readiness {
     !domains[f.domain] && 'a domain',
     !f.title.trim() && 'a title',
     !`${f.summary}${f.body ?? ''}`.trim() && 'what agents should know',
-    !f.where.length && 'where it applies',
+    // A driver names its two metrics, never a scope: none is every market (FR-150).
+    f.kind !== 'driver' && !f.where.length && 'where it applies',
     ...missingSource(f),
   ].filter(Boolean) as string[]
   return readinessOf({

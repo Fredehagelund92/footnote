@@ -287,62 +287,6 @@ export const catalogueSchema = z.object({
   today: calendarDateSchema,
 })
 
-/** How a definition relates to another, or to a column, as its source's structure says (D3). */
-export const definitionRelationKinds = [
-  'converted_from',
-  'converted_to',
-  'built_from',
-  'used_by',
-] as const
-
-/**
- * What a metric is built from and what is built from it (FR-143): the source's structure, kept by
- * name only (CON-207). Refs, column names and a kind: never an expression, an operator or a query.
- */
-export const definitionRelationSchema = z.object({
-  kind: z.enum(definitionRelationKinds),
-  /** The definition at the other end, by ref; null for a column. */
-  ref: z.nullable(z.string()),
-  /**
-   * A column's name in the source (`exchange_rate_usd`), or the definition's: the live term's
-   * name when one names it, else its name in the source.
-   */
-  name: z.string(),
-  /** The live term that names the definition, whose page it opens; null for a column, or none. */
-  key: z.nullable(z.string()),
-  /** The definition is no longer in the source; false for a column. */
-  missing: z.boolean(),
-  /** A conversion's column, the one the converted metric reads beyond the other (D2); else null. */
-  by: z.nullable(z.string()),
-})
-
-export const definitionRelationsInputSchema = z.strictObject({
-  key: z.string().check(z.regex(/^metric:[a-z0-9_]+$/)),
-})
-
-export const definitionRelationsSchema = z.object({
-  /** Converted from and to first, then built from in the source's order, then used by, by name. */
-  relations: z.array(definitionRelationSchema),
-})
-
-/** A metric in what another is built from: refs and names, never a calculation (FR-143). */
-export const builtFromMetricSchema = z.object({
-  ref: z.string(),
-  /** The live term's name when one names it, else its name in the source. */
-  name: z.string(),
-  /** The live term that names it, whose page it opens; null when none does. */
-  key: z.nullable(z.string()),
-  /** No longer in the source: what it was built from is not read. */
-  missing: z.boolean(),
-  /** The metrics it is built from, by ref, in the source's order. */
-  from: z.array(z.string()),
-})
-
-export const definitionBuiltFromSchema = z.object({
-  /** The metric first, then each metric below it once, in the order they are first reached. */
-  metrics: z.array(builtFromMetricSchema),
-})
-
 const familyKey = z.string().check(z.regex(/^group:[a-z0-9_]+$/))
 
 /**
@@ -416,9 +360,6 @@ export type CatalogueSplit = z.infer<typeof catalogueSplitSchema>
 export type CatalogueApart = z.infer<typeof catalogueApartSchema>
 export type FamilyChange = z.infer<typeof familyChangeSchema>
 export type CatalogueValue = z.infer<typeof catalogueValueSchema>
-export type DefinitionRelation = z.infer<typeof definitionRelationSchema>
-export type DefinitionRelations = z.infer<typeof definitionRelationsSchema>
-export type DefinitionBuiltFrom = z.infer<typeof definitionBuiltFromSchema>
 export type FamilyMeaningData = z.infer<typeof familyMeaningSchema>
 export type FamilyMeaningInput = z.infer<typeof familyMeaningInputSchema>
 export type FamilyMeaningVersion = z.infer<typeof familyMeaningVersionSchema>

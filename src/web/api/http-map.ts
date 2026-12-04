@@ -83,7 +83,12 @@ export function ownersOf(
  * The library index as context items. The index carries no text, source or quote: an item's page
  * reads those. Its owners show only when they are not its domain's.
  */
-export function factsOf(rows: readonly LibraryItem[], names: Names): Fact[] {
+export function factsOf(
+  rows: readonly LibraryItem[],
+  names: Names,
+  /** A metric's name by its key, as the vocabulary has it: a driver names its two metrics by key. */
+  nameOf: (key: string) => string = (key) => key.slice(key.indexOf(':') + 1),
+): Fact[] {
   return rows.map((row) => {
     const valid = validityOf(row)
     const owners = ownersOf(row, names)
@@ -107,6 +112,18 @@ export function factsOf(rows: readonly LibraryItem[], names: Names): Fact[] {
       ...(owners ? { owners } : {}),
       // The item it is in a conflict with, either way round (FR-220): a quick view says so at once.
       ...(row.conflicts[0] ? { disagreesWith: row.conflicts[0] } : {}),
+      // What a driver says, by the names people read (FR-150).
+      ...(row.moves
+        ? {
+            moves: {
+              from: nameOf(row.moves.from),
+              to: nameOf(row.moves.to),
+              way: row.moves.way,
+              part: row.moves.part,
+            },
+            ...(row.reviewDate ? { checkBy: row.reviewDate } : {}),
+          }
+        : {}),
     }
   })
 }

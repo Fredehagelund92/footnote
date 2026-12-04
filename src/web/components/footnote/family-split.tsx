@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { andList, eachOf, splitLabel } from '@domain/family-split'
 import { useWrite } from '@/api/queries'
-import { FamilyRelations } from '@/components/footnote/definition-relations'
+import { FamilyRelations } from '@/components/footnote/family-relations'
 import { CopyIcon, ExternalLinkIcon, LockIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {

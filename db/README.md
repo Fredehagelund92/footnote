@@ -111,6 +111,8 @@ driver without a review date, even with an end date. No agent is given one: `ser
 `serving_links`, `serving_reviews` and `serving_metadata` leave out every driver and every link,
 conflict, replacement and archived row that names one (`cl_is_driver`). `serving_drivers` lists
 the published drivers of an edition for the clash rule (FR-225), to the API role only.
+`v_item_index` (0043) carries a driver's `moves` in its entry, so a metric's page draws what moves
+it from the library index the web app already reads.
 
 ## Gaps, counts and privacy
 

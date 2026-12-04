@@ -209,9 +209,6 @@ import {
 } from './sources.ts'
 import {
   catalogueSchema,
-  definitionRelationsInputSchema,
-  definitionRelationsSchema,
-  definitionBuiltFromSchema,
   familyChangeSchema,
   familyJoinedSchema,
   familyKeyInputSchema,
@@ -410,9 +407,6 @@ export type {
   CatalogueTerm,
   CatalogueValue,
   CatalogueVariant,
-  DefinitionRelation,
-  DefinitionRelations,
-  DefinitionBuiltFrom,
   FamilyChange,
   FamilyJoined,
   FamilyMeaningData,
@@ -1318,28 +1312,6 @@ export const contract = {
       .errors(notFound)
       .input(definitionRelatedInputSchema)
       .output(relatedSchema),
-    relations: read
-      .route({
-        method: 'GET',
-        path: '/definitions/relations',
-        tags: ['library'],
-        summary:
-          "What a metric is built from and what is built from it, from its source's structure: refs and column names, never a calculation (FR-143)",
-      })
-      .errors(notFound)
-      .input(definitionRelationsInputSchema)
-      .output(definitionRelationsSchema),
-    builtFrom: read
-      .route({
-        method: 'GET',
-        path: '/definitions/built-from',
-        tags: ['library'],
-        summary:
-          "What a metric is built from at every depth, from its source's structure: refs and names, never a calculation (FR-143)",
-      })
-      .errors(notFound)
-      .input(definitionRelationsInputSchema)
-      .output(definitionBuiltFromSchema),
     setFamilyMeaning: read
       .meta({ scope: 'propose' })
       .route({

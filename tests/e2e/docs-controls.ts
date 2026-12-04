@@ -433,6 +433,21 @@ export const docControls: DocControl[] = [
     at: '/definitions/Season',
     drawn: 'button',
   },
+  { phrase: 'What moves it', page: 'definitions', at: '/definitions/Orders', drawn: 'text' },
+  {
+    phrase: 'Part of how it is calculated',
+    page: 'definitions',
+    at: '/definitions/Orders',
+    drawn: 'text',
+    open: 'Add what moves Orders',
+  },
+  {
+    phrase: 'Save draft',
+    page: 'definitions',
+    at: '/definitions/Orders',
+    drawn: 'button',
+    open: 'Add what moves Orders',
+  },
   {
     phrase: 'Try it with a question',
     page: 'definitions',

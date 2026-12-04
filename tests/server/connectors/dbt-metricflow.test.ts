@@ -329,8 +329,8 @@ describe('the two specs', () => {
     // These two carry their SQL in another place in the two projects: a real change.
     const apart = ['dbt:customers.status', 'dbt:orders.channel']
     expect(await moved(legacyManifest, latestManifest)).toEqual(apart)
-    // A legacy metric on a measure is built from the measure's columns; in the latest spec, from
-    // the metric that took the measure's place. One calculation, said by the names each file has.
+    // A legacy metric on a measure reads the measure's columns; in the latest spec, the metric
+    // that took the measure's place. One calculation, said by the names each file has.
     const onMeasures = [
       'dbt:_shared.ordering_rate',
       'dbt:orders.revenue_to_date',
@@ -339,7 +339,7 @@ describe('the two specs', () => {
     const words = (d: (typeof legacy.definitions)[number]) => ({
       ...d,
       changeMark: '',
-      ...(onMeasures.includes(d.ref) ? { builtFrom: null } : {}),
+      ...(onMeasures.includes(d.ref) ? { calc: null } : {}),
     })
     expect(latest.definitions.map(words)).toEqual(legacy.definitions.map(words))
     expect(latest.warnings).toEqual(legacy.warnings)
@@ -384,15 +384,15 @@ describe('a conversion on the legacy spec', () => {
   })
 })
 
-describe('what a metric is built from (FR-143)', () => {
-  const builtFrom = async (file: unknown) =>
+describe('the names a metric’s calculation reads (CON-207), for the family finder', () => {
+  const calc = async (file: unknown) =>
     Object.fromEntries(
-      (await mapped(file)).definitions.flatMap((d) => (d.builtFrom ? [[d.ref, d.builtFrom]] : [])),
+      (await mapped(file)).definitions.flatMap((d) => (d.calc ? [[d.ref, d.calc]] : [])),
     )
 
   it('names a ratio’s two inputs and a derived metric’s, by ref, and no dimension', async () => {
     for (const file of [legacyManifest, latestManifest]) {
-      const read = await builtFrom(file)
+      const read = await calc(file)
       expect(read['dbt:orders.average_order_value']).toEqual({
         refs: ['dbt:orders.revenue', 'dbt:orders.orders'],
         columns: [],
@@ -411,16 +411,16 @@ describe('what a metric is built from (FR-143)', () => {
   })
 
   it('names the columns of a simple metric’s calculation, and on the legacy spec its measure’s', async () => {
-    expect((await builtFrom(latestManifest))['dbt:orders.revenue']).toEqual({
+    expect((await calc(latestManifest))['dbt:orders.revenue']).toEqual({
       refs: [],
       columns: ['amount'],
     })
     // The legacy spec's metric names a measure: the measure is no definition, its columns are.
-    expect((await builtFrom(legacyManifest))['dbt:orders.weekly_ordering_customers']).toEqual({
+    expect((await calc(legacyManifest))['dbt:orders.weekly_ordering_customers']).toEqual({
       refs: [],
       columns: ['customer_id'],
     })
-    expect((await builtFrom(latestManifest))['dbt:orders.weekly_ordering_customers']).toEqual({
+    expect((await calc(latestManifest))['dbt:orders.weekly_ordering_customers']).toEqual({
       refs: ['dbt:orders.ordering_customers'],
       columns: [],
     })
@@ -433,16 +433,16 @@ describe('what a metric is built from (FR-143)', () => {
     const read = await mapped(file)
     const sketch = read.definitions.find((d) => d.ref === 'dbt:orders.average_order_value')
     expect(sketch).toBeDefined()
-    expect(sketch?.builtFrom).toBeUndefined()
+    expect(sketch?.calc).toBeUndefined()
     // `ordering_customers` is hidden in dbt: what is built on it still names it.
-    expect((await builtFrom(latestManifest))['dbt:_shared.ordering_rate']?.refs).toContain(
+    expect((await calc(latestManifest))['dbt:_shared.ordering_rate']?.refs).toContain(
       'dbt:orders.ordering_customers',
     )
   })
 
   it('never holds an expression, an operator or a literal', async () => {
     for (const file of [legacyManifest, latestManifest])
-      for (const { refs, columns } of Object.values(await builtFrom(file))) {
+      for (const { refs, columns } of Object.values(await calc(file))) {
         for (const column of columns) expect(column).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/)
         for (const ref of refs) expect(ref).toMatch(/^dbt:[a-z_][a-z0-9_]*\.[a-z][a-z0-9_]*$/)
       }

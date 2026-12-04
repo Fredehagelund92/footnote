@@ -12,7 +12,7 @@ import {
   variantWords,
   type VariantMember,
 } from '../../../src/domain/metric-families.ts'
-import { conversionsOf } from '../../../src/domain/definition-relations.ts'
+import { conversionsOf } from '../../../src/domain/conversions.ts'
 import { searchScope } from '../../../src/domain/scope-search.ts'
 import { asSuggested } from '../../../src/domain/suggested-names.ts'
 import { nameRefusal, sourceNames, type WordHolders } from '../../../src/domain/source-names.ts'
@@ -551,10 +551,10 @@ const line = (name: string, value: string, extra: Partial<CandidateMember> = {})
 /** A metric in EUR and the one in USD its source works out from it with the row's rate. */
 const twins = (stem: string, label: string, rate = 'exchange_rate_usd') => [
   metric(`${stem}_eur`, `${label} (EUR)`, {
-    builtFrom: { refs: [], columns: [`${stem}_eur`] },
+    calc: { refs: [], columns: [`${stem}_eur`] },
   }),
   metric(`${stem}_usd`, `${label} (USD)`, {
-    builtFrom: { refs: [], columns: [`${stem}_eur`, rate] },
+    calc: { refs: [], columns: [`${stem}_eur`, rate] },
   }),
 ]
 
@@ -704,7 +704,7 @@ describe('a family one rate works out', () => {
     const three = (stem: string, label: string) => [
       ...twins(stem, label),
       metric(`${stem}_gbp`, `${label} (GBP)`, {
-        builtFrom: { refs: [], columns: [`${stem}_eur`, 'exchange_rate_gbp'] },
+        calc: { refs: [], columns: [`${stem}_eur`, 'exchange_rate_gbp'] },
       }),
     ]
     const families = familiesOf(
@@ -721,10 +721,10 @@ describe('a family one rate works out', () => {
       ...twins('commission', 'Commission'),
       ...twins('payout', 'Payout'),
       metric('forecast_commission_eur', 'Forecast commission (EUR)', {
-        builtFrom: { refs: [], columns: ['commission_eur', 'is_forecast'] },
+        calc: { refs: [], columns: ['commission_eur', 'is_forecast'] },
       }),
       metric('commission_retail_eur', 'Commission retail (EUR)', {
-        builtFrom: { refs: [], columns: ['commission_eur', 'retail_share'] },
+        calc: { refs: [], columns: ['commission_eur', 'retail_share'] },
       }),
     ]
     const families = familiesOf(asVariants(members))
@@ -817,13 +817,13 @@ describe('a declared family with no name to key it by', () => {
 
 describe('a metric named with an everyday word that is also a currency code', () => {
   const sessions = (word: string, columns: string[]) =>
-    metric(`sessions_${word}`, `Sessions ${word}`, { builtFrom: { refs: [], columns } })
+    metric(`sessions_${word}`, `Sessions ${word}`, { calc: { refs: [], columns } })
 
   it('is converted from nothing', () => {
     const all = sessions('all', ['visits'])
     const top = sessions('top', ['visits', 'page'])
     expect(
-      conversionsOf([all, top].map((m) => ({ ref: m.ref, name: m.name, builtFrom: m.builtFrom! }))),
+      conversionsOf([all, top].map((m) => ({ ref: m.ref, name: m.name, calc: m.calc! }))),
     ).toEqual([])
   })
 
@@ -831,9 +831,9 @@ describe('a metric named with an everyday word that is also a currency code', ()
     const eur = sessions('eur', ['visits'])
     const cad = sessions('cad', ['visits', 'rate'])
     expect(
-      conversionsOf(
-        [eur, cad].map((m) => ({ ref: m.ref, name: m.name, builtFrom: m.builtFrom! })),
-      ).map((c) => c.currencies),
+      conversionsOf([eur, cad].map((m) => ({ ref: m.ref, name: m.name, calc: m.calc! }))).map(
+        (c) => c.currencies,
+      ),
     ).toEqual([['EUR', 'CAD']])
   })
 })

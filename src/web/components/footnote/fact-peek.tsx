@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/button'
 import { ownersOf } from '@/model/people'
 import { reportLine } from '@/model/review'
 import { DetailsBody, detailsSummary } from '@/components/footnote/details-body'
+import { DriverPeek } from '@/components/footnote/driver-peek'
 import { countComments } from '@/components/templates/comment-box/utils'
 import { askInDock, closeDock, openDock } from '@/lib/dock'
 import { useComments } from '@/lib/comments'
@@ -127,6 +128,15 @@ export function FactPeek({ id }: { id: string }) {
           This context item isn't in Context any more. Close the panel and search for it by name.
         </DockMissing>
       </DockFrame>
+    )
+  // A driver says which metric moves which (FR-150): its own panel, with its fields.
+  if (fact.kind === 'driver' && fact.moves)
+    return (
+      <DriverPeek
+        key={fact.id}
+        fact={{ ...fact, moves: fact.moves }}
+        session={read?.item.session ?? listed?.session}
+      />
     )
   const owner = me.owns.includes(fact.domain) || me.admin
   const owners = ownersOf(fact, domains)

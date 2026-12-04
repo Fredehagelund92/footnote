@@ -10,7 +10,7 @@
   2. Found from the calculation: the metrics of one view whose source says they calculate the same
      thing apart from the literals their filters compare (a definition's `variant`), at least three
      told apart by the same columns.
-  3. Found from a rate: a metric converted from another (definition-relations.ts) by a column that
+  3. Found from a rate: a metric converted from another (conversions.ts) by a column that
      converts other metrics of the source too, a rate, with that one, by Currency. Two are a
      family. Its own kind (D6), as a pair converted from one another is no calculation's variant.
   4. Suggested from names: the metrics of one view whose names are one name in other currencies,
@@ -23,7 +23,7 @@ import { CURRENCIES } from './currencies.ts'
 import type { DeclaredFamily, VariantValue } from './definition-helpers.ts'
 import type { FamilyFound } from './family-found.ts'
 import { workedOut } from './family-meaning.ts'
-import { conversionsOf, type BuiltFrom, type Conversion } from './definition-relations.ts'
+import { conversionsOf, type CalcNames, type Conversion } from './conversions.ts'
 import { keyPart } from './term-candidates.ts'
 import { normalizeName } from './vocabulary.ts'
 import { viewOf } from './source-views.ts'
@@ -72,8 +72,11 @@ export type VariantMember = {
   variant: MemberVariant | null
   /** The family its source declares it is a variant of; absent or null when it declares none. */
   declared?: DeclaredFamily | null
-  /** What it is built from, as its source names it; absent or null when the source does not say. */
-  builtFrom?: BuiltFrom | null
+  /**
+   * The names its calculation reads, as its source names them, what a family is found "from a rate"
+   * by; absent or null when the source does not say.
+   */
+  calc?: CalcNames | null
 }
 
 /** One column or dimension a family's variants are told apart by. */
@@ -323,12 +326,11 @@ function convertedFamilies(
   const free = new Set(members.map((member) => member.ref))
   const bySource = new Map<string, VariantMember[]>()
   for (const member of everyone)
-    if (member.builtFrom)
-      bySource.set(member.source, [...(bySource.get(member.source) ?? []), member])
+    if (member.calc) bySource.set(member.source, [...(bySource.get(member.source) ?? []), member])
   const families: Family[] = []
   for (const [source, own] of bySource) {
     const all = conversionsOf(
-      own.map((member) => ({ ref: member.ref, name: member.name, builtFrom: member.builtFrom! })),
+      own.map((member) => ({ ref: member.ref, name: member.name, calc: member.calc! })),
     )
     const uses = new Map<string, number>()
     for (const conversion of all) uses.set(conversion.by, (uses.get(conversion.by) ?? 0) + 1)

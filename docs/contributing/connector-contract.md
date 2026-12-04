@@ -169,17 +169,17 @@ A **definition** has:
   (`family_one_member`, `family_two_views`, `family_two_kinds`, `family_axes_differ`,
   `family_same_values`) and read as no family. Members that give the family different words are
   warned (`family_words_differ`); the family holds, without them.
-- `builtFrom`, optional, metrics only: what it is built from, by name (FR-143, CON-207). `refs` are
-  the definitions it takes as inputs (a ratio's numerator and denominator, a derived metric's
-  inputs), by ref, whether or not each is a definition of its own; `columns` are the columns of its
-  view its own calculation reads, each one identifier (`^[A-Za-z_][A-Za-z0-9_]{0,99}$`), at most 50
-  of each. Names only: no expression, operator or literal crosses. `columnsOf(expression)` in
+- `calc`, optional, metrics only: the names its calculation reads (CON-207). `refs` are the
+  definitions it takes as inputs (a ratio's numerator and denominator, a derived metric's inputs),
+  by ref, whether or not each is a definition of its own; `columns` are the columns of its view its
+  own calculation reads, each one identifier (`^[A-Za-z_][A-Za-z0-9_]{0,99}$`), at most 50 of each.
+  Names only: no expression, operator or literal crosses. `columnsOf(expression)` in
   `src/domain/definition-helpers.ts` reads a SQL calculation's columns. Leave it out for a type the
   connector does not know, rather than say it wrong. The core keeps it read only, replaces it at
-  each read and works out from it alone what a metric is used by, and what it is converted from:
-  a metric of the same view that reads another's inputs and one column more, whose name differs
-  from the other's by one currency (`src/domain/definition-relations.ts`). Metrics a column
-  converts that converts other pairs too, a rate, are a family by Currency. It never flags an item.
+  each read and reads it only to find families (FR-142): a metric converted from another is one of
+  the same view that reads the other's inputs and one column more, whose name differs from the
+  other's by one currency (`src/domain/conversions.ts`). Metrics a column converts that converts
+  other pairs too, a rate, are a family by Currency. It is never shown, and never flags an item.
 - `visibleGroups`, always null until access-policy groups are read (CON-508).
 
 A member's **view** is its name up to the last dot (`orders` of `orders.returns`);

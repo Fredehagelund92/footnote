@@ -2,11 +2,7 @@ import * as z from 'zod'
 import type { SettingKey } from '../../../contract/admin.ts'
 import { sourceWarningCodes, type SourceServerSettingKey } from '../../../contract/operations.ts'
 import type { SourceErrorClass } from '../../../domain/connector-runtime.ts'
-import {
-  BUILT_FROM_MAX,
-  columnNamePattern,
-  FAMILY_NAME_MAX,
-} from '../../../domain/definition-helpers.ts'
+import { CALC_MAX, columnNamePattern, FAMILY_NAME_MAX } from '../../../domain/definition-helpers.ts'
 
 /** What tells a variant of a family apart: each column or dimension, with its value and ref. */
 const variantBy = z
@@ -103,15 +99,15 @@ export const definitionSchema = z.object({
     .nullable()
     .optional(),
   /**
-   * What a metric is built from, as its source names it (CON-207): the definitions it takes as
-   * inputs, by ref, and the columns of its view its own calculation reads, by name. Names only,
-   * never the calculation; kept read only and replaced at each read. Null or absent when the
-   * source does not say.
+   * The names a metric's calculation reads, as its source names them (CON-207): the definitions it
+   * takes as inputs, by ref, and the columns of its view its own calculation reads, by name. Names
+   * only, never the calculation; kept read only and replaced at each read, and only read to find
+   * families "from a rate" (FR-142). Null or absent when the source does not say.
    */
-  builtFrom: z
+  calc: z
     .object({
-      refs: z.array(z.string().regex(/^[a-z][a-z0-9_]*:[A-Za-z0-9_.:/-]+$/)).max(BUILT_FROM_MAX),
-      columns: z.array(z.string().regex(columnNamePattern)).max(BUILT_FROM_MAX),
+      refs: z.array(z.string().regex(/^[a-z][a-z0-9_]*:[A-Za-z0-9_.:/-]+$/)).max(CALC_MAX),
+      columns: z.array(z.string().regex(columnNamePattern)).max(CALC_MAX),
     })
     .nullable()
     .optional(),

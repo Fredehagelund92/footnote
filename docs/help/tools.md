@@ -4,7 +4,7 @@ line: The seven tools an agent can call, what each takes and gives back, and how
 group: Agents
 order: 3
 minutes: 16
-reviewed: 2026-11-29
+reviewed: 2026-12-04
 ---
 
 The seven tools an agent can call: first the short list, then what each one takes and gives back, for anyone building on them.
@@ -185,8 +185,7 @@ When `id` is no context item's id, `read_context` reads it as a definition: its 
 - Its words whole, and where they come from: the source's own words, a family's meaning, or what a person wrote for a term. Only the first 500 characters of a source's words are kept, and `shortened` says when the source wrote more.
 - Its kind, domain and other names, and its owner as a role and a team, never a person.
 - The source tool, the definition's own name there, and the day it was last read.
-- For a family, its metrics and the values that tell them apart, how it was found, what it means and where that comes from, and its usual metric.
-- What it is built from and converted from, by name, never the calculation.
+- For a family, its metrics and the values that tell them apart, how it was found, what it means and where that comes from, its usual metric, and which metric is converted from which, by name, never the calculation.
 - How many published context items about it the agent may read, with their titles, 20 to a page.
 
 Read from a version an agent is held to, a family comes back with only its metrics as that version has them: its words and values come from the live definitions, and the reply says so.

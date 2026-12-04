@@ -173,7 +173,7 @@ function summary(
         }),
         variant: definition.variant ?? null,
         declared: definition.family ?? null,
-        builtFrom: definition.builtFrom ?? null,
+        calc: definition.calc ?? null,
       })),
     ),
   )

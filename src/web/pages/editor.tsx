@@ -778,7 +778,8 @@ function Editor({
     !domains[form.domain] && 'a domain',
     !form.title && 'a title',
     !form.body.trim() && 'what agents should know',
-    !form.where.length && 'where it applies',
+    // A driver names its two metrics, never a scope (FR-150).
+    form.kind !== 'driver' && !form.where.length && 'where it applies',
     asksWhen && 'when it happened',
     ...sourceMissing,
   ].filter(Boolean) as string[]
@@ -987,7 +988,7 @@ function Editor({
     if (!domains[form.domain]) focusField('domain')
     else if (!form.title) titleRef.current?.focus()
     else if (!form.body.trim()) editor?.commands.focus('end')
-    else if (!form.where.length) focusField('where')
+    else if (form.kind !== 'driver' && !form.where.length) focusField('where')
     else if (asksWhen) focusField('when')
     else if (sourceMissing.length || linkProblem) setSourceOpen(true)
     else if (unanswered)

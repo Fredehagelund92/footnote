@@ -32,6 +32,7 @@ export const indexedItemSchema = z.pick(itemSchema, {
   ownerId: true,
   proposerId: true,
   updatedAt: true,
+  moves: true,
 })
 
 /**
