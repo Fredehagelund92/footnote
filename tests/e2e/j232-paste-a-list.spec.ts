@@ -163,8 +163,8 @@ test('a line being fixed stays with the fixes when its name is cleared, and take
   await expect(fixes).toContainText('Write its name, or skip it.')
 
   await name.fill('Partner')
-  await expect(name).toHaveValue('Partner')
-  await expect(values.getByRole('group', { name: 'Lines you changed' })).toContainText(
-    'Ready to go in.',
-  )
+  // With nothing left to change, the group is named for what it holds, and the input stays put.
+  const changed = values.getByRole('group', { name: 'Lines you changed' })
+  await expect(changed.getByRole('textbox', { name: 'Name on line 2' })).toHaveValue('Partner')
+  await expect(changed).toContainText('Ready to go in.')
 })
