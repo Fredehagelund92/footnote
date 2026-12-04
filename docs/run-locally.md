@@ -96,7 +96,9 @@ The service takes changes only from the web app's own address, so also set `FOOT
 npm run footnote -- dev
 ```
 
-It starts each part once the one before answers, asks the real question below, and says `Footnote is ready` only once the answer is Checked. Then it opens the web app in your browser, and the demo signs you in as Ravi Kapoor, its admin. A browser already signed in as someone else stays as that person. Ctrl+C stops what it started. `--live` uses real models, asking for the provider's key when it is not set, and `footnote connect claude` adds it to Claude Code. The first run downloads PostgreSQL and builds the demo, which takes one to a few minutes; later runs take seconds. [The footnote command](reference/cli.md#footnote-dev) also shows its status and logs, stops it, and resets the demo.
+It starts each part once the one before answers, asks the real question below, and says `Footnote is ready` only once the answer is Checked. Then it opens the web app in your browser, and the demo signs you in as Ravi Kapoor, its admin. A browser already signed in as someone else stays as that person. Ctrl+C stops what it started.
+
+`--live` uses real models, asking for the provider's key when it is not set, and `footnote connect claude` adds it to Claude Code. The first run downloads PostgreSQL and builds the demo, which takes one to a few minutes; later runs take seconds. [The footnote command](reference/cli.md#footnote-dev) also shows its status and logs, stops it, and resets the demo.
 
 ## Check that it is ready
 

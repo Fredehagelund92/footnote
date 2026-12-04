@@ -93,7 +93,9 @@ npm run footnote -- check                                                       
 
 `docker compose up` runs it for you, in its `ready` service, and prints the same lines.
 
-A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker. Ask answers with the install's models: the scripted ones call nothing outside, and with real models a key the provider refuses fails the Question step, with Ask's own reason. It stores no question and prints no token or secret. Its one write is the setup's "Ask was used" mark.
+A step that fails says what it got, the check stops there, and the exit status is 1. It needs the demo and its people picker.
+
+Ask answers with the install's models: the scripted ones call nothing outside, and with real models a key the provider refuses fails the Question step, with Ask's own reason. It stores no question and prints no token or secret. Its one write is the setup's "Ask was used" mark.
 
 | Option      | Default                                       | What it is                                                                                   |
 | ----------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -284,7 +286,8 @@ With `--live`, Ask uses real models in place of the scripted ones, so questions 
 
 - **The key** comes from your shell or `.env.local`: `ANTHROPIC_API_KEY` by default, or the variable of the provider `FOOTNOTE_MODEL` names. Those, the provider's address and `FOOTNOTE_MODEL` are passed to the service; nothing else from your shell is.
 - **A missing key** is asked for at the terminal. What you type or paste is not shown, not even as stars, and is never printed or logged.
-- **Keeping it** is a second question. Answer `yes` and it is kept in `model-keys.env` in your own settings folder (`~/Library/Application Support/footnote` on a Mac, `~/.config/footnote` on Linux, or `FOOTNOTE_CONFIG_DIR`), which only you can read, for every clone. Delete the file to forget it. Anything else uses it for this run only. A key in your shell or `.env.local` wins over a kept one.
+- **Keeping it** is a second question. Answer `yes` and it is kept in `model-keys.env` in your own settings folder, which only you can read, for every clone. Delete the file to forget it. Anything else uses it for this run only. A key in your shell or `.env.local` wins over a kept one.
+  - The folder is `~/Library/Application Support/footnote` on a Mac, `~/.config/footnote` on Linux, or `FOOTNOTE_CONFIG_DIR`.
 - **Without a terminal** it does not ask: it stops before starting anything, and names the variable to set.
 
 ### It touches only what it started
@@ -317,7 +320,9 @@ npm run footnote -- reset            # replace the demo database with a fresh co
 | `down --delete` | You answer no                                                             | No terminal, and no `--yes` |
 | `reset`         | You answer no, or `footnote dev` is running                               | No terminal, and no `--yes` |
 
-`dev` ends with `0` after Ctrl+C or `footnote down`. `dev --live` ends with `1` before anything starts when the key is missing and there is no terminal, or you give none.
+`dev` ends with `0` after Ctrl+C or `footnote down`.
+
+`dev --live` ends with `1` before anything starts when the key is missing and there is no terminal, or you give none.
 
 ## `footnote connect claude`
 
@@ -338,7 +343,8 @@ Claude Code connects to http://localhost:3000/mcp from /Users/you/work. The firs
 - **Where** is the folder you ran the command from: Claude Code keeps a server it adds for that folder. To have it everywhere, run the line it shows with `--scope user` yourself.
 - **No key** is added. Claude Code signs in through the address the first time it uses it, as any agent does ([Connect an agent](../help/connect-an-agent.md)).
 - **Without Claude Code** it prints the line to run once it is installed. If Claude Code has a server named `footnote` already, `claude mcp remove footnote` removes it first.
-- `--yes` skips the question, for a script. Without a terminal and without `--yes` it changes nothing (exit status `2`). It ends with `1` when you answer no, Claude Code is not installed, or `claude mcp add` fails.
+- `--yes` skips the question, for a script. Without a terminal and without `--yes` it changes nothing (exit status `2`).
+  - It ends with `1` when you answer no, Claude Code is not installed, or `claude mcp add` fails.
 
 ## `footnote db` and `footnote doctor`
 

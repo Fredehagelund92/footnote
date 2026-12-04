@@ -902,7 +902,7 @@ async function connectCommand(
     },
     values.yes,
   )
-  if (result.reason === 'no-terminal')
+  if (!result.connected && result.reason === 'no-terminal')
     throw new UsageError(
       `connect claude runs claude mcp add --transport http footnote ${address}: run it at a terminal to say yes, or pass --yes`,
     )

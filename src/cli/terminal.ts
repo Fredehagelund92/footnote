@@ -6,7 +6,11 @@
 import { spawn } from 'node:child_process'
 
 /** A terminal's input as the hidden question reads it: raw mode, and its keys as text. */
-export type KeyInput = Pick<NodeJS.ReadStream, 'on' | 'off' | 'resume' | 'pause'> & {
+export type KeyInput = {
+  on(event: 'data', listener: (chunk: string | Buffer) => void): unknown
+  off(event: 'data', listener: (chunk: string | Buffer) => void): unknown
+  resume(): unknown
+  pause(): unknown
   setRawMode(mode: boolean): unknown
   setEncoding(encoding: BufferEncoding): unknown
 }
