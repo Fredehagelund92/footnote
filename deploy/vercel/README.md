@@ -74,6 +74,8 @@ Every push to `main` builds the demo, so it follows the repository. The ignored 
 
 One push is skipped: a commit that changes `db/migrations` compared with the commit deployed now. The container runs no migrations when it starts, so that build would break the live demo until the database catches up. [Migrate the database](#the-database-on-neon), then redeploy by hand (**Redeploy** in the project's **Deployments**, or `vercel deploy --prod` from that commit), which builds. Where git cannot tell, the demo builds.
 
+The skip lasts. The comparison is with the commit deployed now, and a skipped push deploys nothing, so every later push to `main` still differs from it by that migration and is skipped too, even one with no migration of its own. This is intended: the demo stays on its last build, which matches its database, until someone resumes it. To resume, migrate the demo database, then redeploy by hand. The redeploy rule always builds, and the pushes after it build again. The build log says this when it skips.
+
 A tag starts no build on Vercel, so after a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which builds `main`. It is a redeploy request: harmless when the push already built, and it skips the same migration case.
 
 To connect it, once, a maintainer creates a deploy hook for `main` in the project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK`. Without the hook the job says so in the run, and every push to `main` builds anyway.

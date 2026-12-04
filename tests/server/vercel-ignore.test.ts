@@ -18,6 +18,11 @@ describe('the demo on Vercel', () => {
     expect(appShouldBuild({ ...push, migrates: true })).toBe(false)
   })
 
+  it('keeps skipping later pushes while the deployed commit is unchanged', () => {
+    // After a skipped migration push the deployed commit stays `a`, so the next push still differs by it.
+    expect(appShouldBuild({ ...push, current: 'c', migrates: true })).toBe(false)
+  })
+
   it('builds nothing for a pull request or another branch, whatever it brings', () => {
     expect(appShouldBuild({ ...push, production: false })).toBe(false)
     expect(appShouldBuild({ ...push, production: false, previous: undefined })).toBe(false)
@@ -69,6 +74,7 @@ describe('the ignored build step', () => {
     commit('base', 'db/migrations/0001_first.sql')
     commit('code', 'src/app.ts')
     commit('migration', 'db/migrations/0002_second.sql')
+    commit('later', 'src/later.ts')
   })
 
   afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -107,8 +113,16 @@ describe('the ignored build step', () => {
   it('skips a production push that changes db/migrations, until it is redeployed by hand', () => {
     const push = production('code', 'migration')
     expect(push.status).toBe(0)
-    expect(push.stdout).toContain('changes db/migrations')
+    expect(push.stdout).toContain('db/migrations differs from')
     expect(production('migration', 'migration').status).toBe(1)
+  })
+
+  it('skips a later push with no migration of its own while the deployed commit is unchanged', () => {
+    const later = production('code', 'later')
+    expect(later.status).toBe(0)
+    expect(later.stdout).toContain('migrate the demo database, then redeploy by hand')
+    // Once the owner redeploys the skipped commit, the pushes after it build again.
+    expect(production('migration', 'later').status).toBe(1)
   })
 
   it('builds a production push when git cannot read the deployed commit', () => {
