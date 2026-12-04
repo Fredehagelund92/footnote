@@ -4,7 +4,7 @@ import {
   type DemoCase,
   type GateCase,
 } from '../../../src/server/modules/answer/index.ts'
-import type { EvalCase, Pattern, TurnExpect } from './types.ts'
+import type { CaseText, Pattern, TurnExpect } from './types.ts'
 
 /*
   The burned cases of gates 1 to 3 and their cold panels as development conversations: what each
@@ -177,7 +177,7 @@ const expectOf = (e: {
 const ML = 'Maria Lindqvist'
 
 /** Gates 2 and 3 and their panels, as the person each names asked them. */
-export const demoConversations = (cases: readonly DemoCase[] = demoCases): EvalCase[] =>
+export const demoConversations = (cases: readonly DemoCase[] = demoCases): CaseText[] =>
   cases.map((c) => ({
     id: c.id,
     class: c.class,
@@ -233,7 +233,7 @@ const RESTATED = new Map<string, readonly Pattern[]>([
  * for the few above, so they run there too; a case asked in a world of its own, with a plan of its
  * own or with sources the browser never sends is left out, since the demo week cannot ask it.
  */
-export const gateOneConversations = (cases: readonly GateCase[] = gateCases): EvalCase[] => {
+export const gateOneConversations = (cases: readonly GateCase[] = gateCases): CaseText[] => {
   const byId = new Map(cases.map((c) => [c.id, c]))
   const before = (c: GateCase): string[] => {
     if (!c.after) return []

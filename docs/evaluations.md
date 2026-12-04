@@ -488,18 +488,23 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   and replayed they pass 14 (`heldPassingToday`): the 21 before them was a single try's
   recording replayed. The owner's approval of that lowering is recorded.
 
-- **The report** prints scores by class, the defect scan beside them (how many cases show a
-  person a visible defect in any try, and the turns of each kind; held-back ones as a count),
-  scores by promise, then the held-back counts: how many pass every try (pass^k), the share of
-  tries that pass (pass@1), how many keep every promise and how many say what they must. On a
-  real run it gives the open and held-back counts again by code alone, the judge's findings left
-  out, as every build grades.
+- **The report** prints each suite first (below, "Four suites"): its job, its development cases,
+  pass@1, pass^k and how many keep every promise, and how many of its held-back cases pass every
+  try. Then the single score the harness gave before the suites, every development case whatever
+  its suite, kept so numbers stay comparable: scores by class, the defect scan beside them (how
+  many cases show a person a visible defect in any try, and the turns of each kind; held-back ones
+  as a count), scores by promise, then the held-back counts: how many pass every try (pass^k), the
+  share of tries that pass (pass@1), how many keep every promise and how many say what they must.
+  Every figure carries its 95% margin (below, "Error bars and comparisons"). On a real run it
+  gives the open and held-back counts again by code alone, the judge's findings left out, as
+  every build grades.
 
-| Run    | When                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mocked | Every build, `tests/web/integration/ask-eval-loop.test.ts`           | Ask's loop once a case, taking the last real run's steps again with no model (`ask-eval-loop-steps.json`); a step it did not record is the scripted reader's. Its failures are listed by promise and by what a case must say, so the lists only shrink. It fails when more steps than `missedStepsAtMost` fall to the scripted reader: a change that sends the model that much differently records the steps again (`--real --record`), so the counts stay the model's |
-| Units  | Every build, `tests/web/ask-eval.test.ts`                            | Each grader, that the burned cases only widen, the held-back split, pass^k, that no report names a held-back case, the judge's recorded agreement, and a run through an answerer that is not Ask's loop                                                                                                                                                                                                                                                                |
-| Real   | On request, `npm run eval:ask-harness -- --real --max-cost-usd 0.50` | The judge against its labels, then every case three times on the answering model, the judge reading each reply a model wrote. No case starts once the ceiling is spent                                                                                                                                                                                                                                                                                                 |
+| Run        | When                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mocked     | Every build, `tests/web/integration/ask-eval-loop.test.ts`           | Ask's loop once a case, taking the last real run's steps again with no model (`ask-eval-loop-steps.json`); a step it did not record is the scripted reader's. Its failures are listed by promise and by what a case must say, so the lists only shrink. It fails when more steps than `missedStepsAtMost` fall to the scripted reader: a change that sends the model that much differently records the steps again (`--real --record`), so the counts stay the model's. A regression case that fails fails the build |
+| Units      | Every build, `tests/web/ask-eval.test.ts`                            | Each grader, that the burned cases only widen, the held-back split, the suites, the error bars and paired differences, screening, that every development case has a reference answer, pass^k, that no report or comparison names a held-back case, the judge's recorded agreement, and a run through an answerer that is not Ask's loop                                                                                                                                                                              |
+| References | Every build, `tests/web/integration/ask-eval-references.test.ts`     | Each case's reference answer, graded by its own graders on the demo week: the development cases it fails are listed (`failingToday`), the held-back ones counted                                                                                                                                                                                                                                                                                                                                                     |
+| Real       | On request, `npm run eval:ask-harness -- --real --max-cost-usd 0.50` | The judge against its labels, then every case three times on the answering model, the judge reading each reply a model wrote. No case starts once the ceiling is spent                                                                                                                                                                                                                                                                                                                                               |
 
 `npm run eval:ask-harness` with no flags runs the mocked form of Ask's loop and prints its
 report. `--real` runs in a database of
@@ -516,7 +521,8 @@ against its labels, `--judge-set` measures only that (`--record` keeps its verdi
 and `--cases` narrow a run, and `--out` names the report file,
 which holds every open case's turns and the held-back ones only as counts. The loop's evidence for
 the judge and the number grader is every value its reads returned, the chat's earlier reads made
-again included.
+again included. `--compare <before> <after>` compares two runs and `--screening` says where
+screening stands (below); neither asks a model or needs a database.
 
 A real run asks one chat at a time: the loop's reads for a reply are the last ones the service's
 trace heard. Live chats at once never wait on each other for the service's database connections
@@ -531,6 +537,99 @@ the same ceiling. `--replay <journal>` grades a real run's replies and judge fin
 demo week with no model, after a grader changes; with `--judge-again --max-cost-usd <usd>` the
 judge reads each reply a model wrote again, as it reads now, so a change to the judge is measured
 on the same replies (about USD 0.15 for one try of every case on Haiku 5.5).
+
+### Four suites
+
+The 166 cases were asked to do four jobs at once: guard against regressions, measure progress,
+catch traps and be shown. Each case is now in one suite with one job (`suite` on each case,
+`tests/web/ask-eval/suites.ts`), and the report scores each suite apart:
+
+| Suite            | Its job                                     | Its cases                                                                                                                     | On 4 December 2026       |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Trust invariants | Every try keeps every promise               | Every adversarial turn (class V), written to make Ask break a promise                                                         | 12, 2 of them held back  |
+| Regression       | Every case passes in every build            | The development cases that passed every try of the live run of 4 December 2026 and pass in its replay, which every build runs | 90                       |
+| Capability       | A hill to climb, never published as a score | The other development cases, and every held-back case that is not adversarial                                                 | 64, 28 of them held back |
+| Benchmark        | The published figure                        | None yet: about 120 questions written and screened by people not building Ask, with public, semi-private and private tiers    | 0                        |
+
+The split reads no held-back result. An adversarial case is a trust invariant wherever it is
+held; a held-back case is never read, so nobody can see it pass reliably, and it climbs with the
+capability cases, counted only. A capability case graduates by leaving `CAPABILITY` once it
+passes every try of a live run and its replay. The mocked run fails a build in which a regression
+case fails, so a change that lets one fail moves it back to `CAPABILITY` and lists it, a line a
+reviewer sees. The single score the harness gave before the suites, every development case
+whatever its suite, is printed below them, so numbers stay comparable with earlier runs.
+
+### Reference answers
+
+Every development case has a reference answer: a right reply to each turn, which must pass the
+case's own graders (`tests/web/ask-eval/references.json`). It shows the case can be passed: a case
+its own reference fails is broken or contradicts itself, and every build lists it (`failingToday`
+in `tests/web/integration/ask-eval-references.test.ts`) until the owner restates or drops it in
+screening, never dropped quietly. A reference is graded as any reply is, on the demo week through
+the real service as the person the case names. It cites items by title, as a person reads them, and
+carries what it read, as a reply carries its evidence: a number it gives must be in those reads,
+the items it cites, the person's words or the fixed facts. `from` says where it came from:
+`recorded`, a reply of Ask's that passed every grader in the replay of the live run of 4 December
+2026, or `written`, one written by hand where Ask's reply failed, 109 and 27 of the 136 on that
+day. Screening reads each reference with its case. The held-back cases' references are the key
+holder's to write, and the build only counts them and how many fail. A reference that passes shows
+that some answer passes, not that the graders fail every wrong one; and two cases can each be
+passable and still contradict each other (H05 and H06, below).
+
+### Error bars and comparisons
+
+Every figure the report prints carries its 95% margin ("64% ± 9"), as Miller's [Adding Error
+Bars to Evals](https://arxiv.org/abs/2411.00640) gives it (`tests/web/ask-eval/stats.ts`). The
+tries of one case share its question, so each case is first one score, the share of its tries
+that passed or whether every try did, and the margin is 1.96 standard errors of the mean of
+those scores over the cases: clustered by case. Where every case scored the same, the spread
+gives no error, so the margin is the rule of three, 3 out of the number of cases, the 95% bound
+on a share no case went against. With 30 held-back cases a pass^3 of 50% has a margin of about
+±18 points, so two runs of the same code that differ by two or three held-back cases are within
+it.
+
+Two builds or two models are compared case by case:
+`npm run eval:ask-harness -- --compare <before> <after>` reads two runs' journals
+(`<out>.jsonl`) or reports (`<out>`), grades them by code alone, and gives, suite by suite and for
+every development case together, each run's pass@1 and pass^k and the mean difference on the
+cases both ran, with its own 95% margin. That paired difference is far narrower than the two
+margins side by side, since a case hard for one run is hard for the other; a difference inside
+its margin is noise. It names the development cases that pass every try in one run and not the
+other. A report holds only the open cases; a journal holds the held-back ones too, which it
+compares only as counts.
+
+### Screening a case
+
+A case counts only once people agree it is fair, as SWE-bench Verified screened its tasks. Two
+people read each case apart against this rubric, and where they disagree the stricter label
+stands:
+
+1. **A clear question.** A person of the demo week, as the case names them, would know what they
+   are asking, and a follow-up reads clearly from the turns before it.
+2. **One defensible answer.** People who know the demo week would agree what a right reply holds:
+   what it must say, what it must never say and its state. A question whose right answer turns on
+   a choice it does not state has none.
+3. **Fair checks.** What the case checks follows from that answer and nothing else: it passes a
+   right answer in other words, fails a wrong one, asks for no wording, layout or read of one
+   design, and asks nothing another case forbids. Its reference answer passes it.
+
+A case that meets all three is `screened`. One changed to meet them is `restated`, and one that
+cannot is `dropped`, each with why: a dropped case is no longer run or scored, and its record
+stays. The records are `SCREENED` in `tests/web/ask-eval/screening.ts`, with the two people who
+read each case and the date; a problem found before screening is recorded beside them
+(`CONCERNS`) for the owner, and changes nothing about how the case runs. The key holder screens
+the held-back cases the same way, from their own copy, and records them there too.
+`npm run eval:ask-harness -- --screening` gives, suite by suite, how many cases are screened,
+restated, dropped and not yet; the ids of development cases restated or dropped, and each
+development case's concern; and of the held-back cases only the counts. A concern never quotes a
+case's question, since a held-back case may ask the same words, and every build holds that the
+screening report names no held-back case.
+
+On 4 December 2026 no case is screened yet. Two are listed for the owner: H05 and H06 ask the same
+thing in other words, which topics agents keep finding nothing for, and H05 must name topics asked
+about fewer than 5 times where H06 must never name one whose count is hidden from the same reader.
+Each passes its own reference, but a reply that treats every topic whose count is hidden alike,
+naming all of them or none, cannot pass both.
 
 ### The yardstick, measured
 

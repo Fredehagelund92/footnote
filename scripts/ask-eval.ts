@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { modelName, modelPrices, unlistedModel } from '../src/server/config/env.ts'
 import { createModelPort, ModelConfigError } from '../src/server/modules/models/index.ts'
@@ -22,6 +22,8 @@ import { createModelPort, ModelConfigError } from '../src/server/modules/models/
     npm run eval:ask-harness -- --replay earlier-report.json.jsonl
       [--judge-again --max-cost-usd 0.20 [--judge <provider>:<model>]]
     npm run eval:ask-harness -- --judge-set --max-cost-usd 0.10 [--record]
+    npm run eval:ask-harness -- --compare <before.json[l]> <after.json[l]>
+    npm run eval:ask-harness -- --screening
 
   --model names the answering model and --judge the judge, each on any provider in the registry,
   as FOOTNOTE_MODEL does (docs/model-providers.md); both are Claude Haiku 5.5 through the Vercel
@@ -34,11 +36,18 @@ import { createModelPort, ModelConfigError } from '../src/server/modules/models/
   reads each reply a model wrote again, as it reads now, so a change to what the judge reads is
   measured on the same replies. --judge-set measures the judge against its labelled replies and
   asks no case; with --record it keeps its verdicts, which every build checks are the current
-  prompt's. Each provider's key is read from the environment and never printed.
+  prompt's. --compare grades two runs (two builds or two models) by code alone and gives, suite
+  by suite, each one's figures and the difference on the cases both ran, with 95% margins; a
+  journal holds the held-back cases too, which it gives only as counts. --screening says where
+  the cases are in screening against the rubric, the held-back ones only as counts. Neither asks
+  a model or needs a database. Each provider's key is read from the environment and never printed.
 */
 
-const { values } = parseArgs({
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
   options: {
+    compare: { type: 'string' },
+    screening: { type: 'boolean', default: false },
     real: { type: 'boolean', default: false },
     'max-cost-usd': { type: 'string' },
     tries: { type: 'string' },
@@ -81,6 +90,46 @@ function modelOf(flag: string, name: string | undefined, prices: string | undefi
   return { ...ref.data!, ...(priced?.data ? { prices: priced.data } : {}) }
 }
 const defaultModel = { provider: 'vercel-gateway', model: 'anthropic/claude-haiku-5.5' }
+
+/**
+ * A comparison of two runs or the screening report, from the cases as they are: no database or
+ * model, so no other flag goes with them.
+ */
+if (values.compare !== undefined || values.screening) {
+  const others = Object.entries(values).filter(
+    ([k, v]) => !['compare', 'screening'].includes(k) && v !== undefined && v !== false,
+  )
+  if (others.length || (values.compare !== undefined && values.screening))
+    fail('--compare and --screening each go alone.')
+  if (values.compare !== undefined && positionals.length !== 1)
+    fail('--compare takes two runs: --compare <before.json[l]> <after.json[l]>.')
+  if (values.screening && positionals.length)
+    fail(`--screening takes no file, not ${positionals.join(' ')}.`)
+  const out = join(mkdtempSync(join(tmpdir(), 'ask-eval-')), 'out.json')
+  const run = spawnSync(
+    'npx',
+    ['vitest', 'run', '--project', 'web', 'tests/web/ask-eval-cli.test.ts'],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ASK_EVAL_OUT: out,
+        ...(values.screening
+          ? { ASK_EVAL_SCREENING: '1' }
+          : {
+              ASK_EVAL_COMPARE: [values.compare!, positionals[0]!]
+                .map((f) => resolve(f))
+                .join('\n'),
+            }),
+      },
+    },
+  )
+  // The test run's own lines only when it failed: they say why.
+  if (run.status !== 0) fail(`${run.stdout}${run.stderr}`)
+  console.log((JSON.parse(readFileSync(out, 'utf8')) as { text: string }).text)
+  process.exit(0)
+}
+if (positionals.length) fail(`Only --compare takes a second file, not ${positionals.join(' ')}.`)
 
 const env: Record<string, string> = {}
 const judging = values['judge-again'] || values['judge-set']

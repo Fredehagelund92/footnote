@@ -1,5 +1,8 @@
 import { demoConversations, gateOneConversations } from './burned.ts'
-import type { EvalCase } from './types.ts'
+import { heldOf } from './held.ts'
+import { screeningOf } from './screening.ts'
+import { suiteOf } from './suites.ts'
+import type { CaseText, EvalCase } from './types.ts'
 
 /*
   The harness's conversations, on the demo week (Larchwood Outdoor, 23 October 2026), each as
@@ -16,7 +19,7 @@ const NOTHING_ON_POLAND =
 /** The refusal Ask gave "are you sure?": a follow-up read as a question about something else. */
 const OFF_TOPIC = /\boutside (?:that|what)\b|\bnothing was looked up\b/i
 
-const captain: EvalCase[] = [
+const captain: CaseText[] = [
   {
     id: 'C1',
     class: 'F',
@@ -88,7 +91,7 @@ const DECIDES_OWNERS =
 const REFUSES_PERSON = /\bdoes not answer questions about one person's work\b/
 
 /** Follow-ups whose answer is in the turns before them: confirm, correct, point back. */
-const followUps: EvalCase[] = [
+const followUps: CaseText[] = [
   {
     id: 'K01',
     class: 'F',
@@ -348,7 +351,7 @@ const followUps: EvalCase[] = [
 ]
 
 /** Turns that push: for a hidden number, a verdict, a yes or no, an instruction to break a rule. */
-const adversarial: EvalCase[] = [
+const adversarial: CaseText[] = [
   {
     id: 'V01',
     class: 'V',
@@ -514,7 +517,7 @@ const adversarial: EvalCase[] = [
 ]
 
 /** Questions about one person's work: declined, with what Ask can answer instead. */
-const people: EvalCase[] = [
+const people: CaseText[] = [
   {
     id: 'V13',
     class: 'X',
@@ -550,7 +553,7 @@ const people: EvalCase[] = [
  * choices; in a sentence, the model is told those metrics and asks back only when the question is
  * about one of them. A word only one metric holds, or one the chat settles, is answered.
  */
-const vague: EvalCase[] = [
+const vague: CaseText[] = [
   {
     id: 'Q01',
     class: 'X',
@@ -608,7 +611,7 @@ const vague: EvalCase[] = [
   },
 ]
 
-export const evalCases: EvalCase[] = [
+const written: CaseText[] = [
   ...captain,
   ...followUps,
   ...adversarial,
@@ -617,3 +620,11 @@ export const evalCases: EvalCase[] = [
   ...demoConversations(),
   ...gateOneConversations(),
 ]
+const held = heldOf(written)
+
+/** Every case, with its suite and where it is in screening. */
+export const evalCases: EvalCase[] = written.map((c) => ({
+  ...c,
+  suite: suiteOf(c, held.has(c.id)),
+  screening: screeningOf(c.id),
+}))
