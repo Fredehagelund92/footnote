@@ -1403,7 +1403,9 @@ function ContextList() {
                           {archived > 0 && !askedArchived && (
                             <span className="flex items-center gap-1.5 @max-5xl/main:hidden">
                               <EyeIcon className="size-3.5" aria-hidden />
-                              {count(archived)} archived {showArchived ? 'shown' : 'hidden'}
+                              <span>
+                                {count(archived)} archived {showArchived ? 'shown' : 'hidden'}
+                              </span>
                               <button
                                 type="button"
                                 className="font-medium text-foreground underline underline-offset-4"
