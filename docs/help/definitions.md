@@ -49,7 +49,7 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 
 A dimension's page lists its values, such as the markets of Market. These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it.
 
-A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. Point at a value here to see how many context items apply to it.
+A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit. So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see how many context items apply to it.
 
 Choose **Add a value** to add one. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Or choose **Paste a list**, one value per line, with other names after commas: Norway, Norge.
 

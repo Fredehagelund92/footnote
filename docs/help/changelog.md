@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-04
 ---
 
+## Search finds values
+
+2026-12-04
+
+Press Cmd K, or Ctrl K, and type two letters or more of a value: "norw" lists Norway under Values, with the dimension it is a value of, such as Market. Enter or a click opens it the way a click on the value does anywhere else: its dimension's page at the value, lit. See [Definitions](definitions.md#values-of-a-dimension).
+
+Search also no longer finds Integrations from letters scattered over the names of the tools. A tool's name, such as dbt, still does.
+
 ## A name shows its card, and opens where you are
 
 2026-12-04

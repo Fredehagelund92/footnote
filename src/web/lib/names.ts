@@ -63,3 +63,31 @@ export function openerOf(ref: NameRef, me: Pick<Person, 'admin' | 'owns'>): (() 
       return me.admin ? () => navigate('/settings/people', { person: ref.name }) : null
   }
 }
+
+/** How many values the palette lists for some words. */
+const VALUES_SHOWN = 5
+
+/**
+ * The values the words find, for the palette: those whose name has the words, in any dimension, the
+ * name itself first, then those that start with them and those with a word that does. Two
+ * letters at least, as the Filter's list asks; a dimension can hold thousands, so only the first
+ * few come back.
+ */
+export function valuesFound(vocabulary: Vocabulary, words: string) {
+  const q = words.trim().toLowerCase()
+  if (q.length < 2) return []
+  const found: { rank: number; name: string; of: string }[] = []
+  for (const d of vocabulary.dimensions)
+    for (const name of d.valueNames) {
+      const at = name.toLowerCase().indexOf(q)
+      if (at < 0) continue
+      const rank =
+        name.length === q.length ? 0 : at === 0 ? 1 : /[\s\-_/(]/.test(name[at - 1] ?? '') ? 2 : 3
+      found.push({ rank, name, of: d.name })
+    }
+  // A stable sort: within a rank the vocabulary's own order stands.
+  return found
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, VALUES_SHOWN)
+    .map(({ name, of }) => ({ name, of }))
+}

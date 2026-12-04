@@ -17,6 +17,7 @@ import {
   PlugIcon,
   SettingsIcon,
   SunIcon,
+  TagIcon,
   UserIcon,
 } from '@/components/icons'
 import { openDock } from '@/lib/dock'
@@ -33,10 +34,11 @@ import {
 } from '@/components/ui/command'
 import { Kbd } from '@/components/ui/kbd'
 import type { Kind } from '@/model/items'
-import { searchQuery, useAskExamples } from '@/api/queries'
+import { searchQuery, useAskExamples, useVocabulary } from '@/api/queries'
 import { onOpen, open as openOverlay } from '@/lib/events'
 import { goKey, listenForGoTo, placeHref } from '@/lib/go-to'
 import type { GoPlace } from '@/lib/keys'
+import { openerOf, valuesFound } from '@/lib/names'
 import { navigate } from '@/lib/router'
 import { kindName, variantPart } from '@/lib/definitions'
 import { useDomains, useMe } from '@/lib/workspace'
@@ -92,6 +94,8 @@ const DEFINITION = 'found definition'
 const NONE = 'nothing selected'
 /** Marks an example answer: it sorts last and never takes the selection on its own. */
 const EXAMPLE = 'example answer'
+/** Marks a row whose words are a long list of names, matched whole: letters scattered over them are no match. */
+const WHOLE = 'matched whole'
 /** The tools the app has a logo for, by their connector's id in words, so a search for one finds Integrations. */
 const toolWords = Object.keys(logos).join(' ').replaceAll('-', ' ')
 
@@ -101,6 +105,8 @@ const toolWords = Object.keys(logos).join(' ').replaceAll('-', ' ')
  */
 const paletteFilter = (value: string, search: string, keywords?: string[]) => {
   if (keywords?.includes(FOUND)) return keywords.includes(DEFINITION) ? 0.011 : 0.01
+  if (keywords?.includes(WHOLE) && !value.toLowerCase().includes(search.trim().toLowerCase()))
+    return 0
   const score = defaultFilter(value, search, keywords)
   return keywords?.includes(EXAMPLE) && search ? Math.min(score, 0.005) : score
 }
@@ -123,6 +129,9 @@ export function CommandPalette() {
   // so the list doesn't jump as people type.
   const found = useQuery({ ...searchQuery(q), placeholderData: keepPreviousData }).data
   const hits = q.trim() ? found : undefined
+  // A value has no page to search: the words are matched here, in the vocabulary the shell holds.
+  const vocabulary = useVocabulary()
+  const values = valuesFound(vocabulary, q)
   // The row Enter takes. cmdk picks the first row when the words change, but keeps the row it had
   // when the service's rows arrive, so it is set again whenever the results change, after cmdk
   // has sorted them.
@@ -139,6 +148,7 @@ export function CommandPalette() {
         hits.people.map((p) => p.name),
       ].join('|')
     : ''
+  const valueRows = values.map((v) => `${v.of}/${v.name}`).join('|')
   const me = useMe()
   const { theme, setTheme } = useTheme()
 
@@ -178,7 +188,7 @@ export function CommandPalette() {
       if (!moved.current || !shown) setSelected(firstRow(list.current))
     })
     return () => cancelAnimationFrame(frame)
-  }, [open, q, results])
+  }, [open, q, results, valueRows])
   const [wasOpen, setWasOpen] = React.useState(open)
   if (wasOpen !== open) {
     setWasOpen(open)
@@ -217,6 +227,7 @@ export function CommandPalette() {
               <>
                 <CommandItem
                   value={`Settings Integrations ${toolWords}`}
+                  keywords={[WHOLE]}
                   onSelect={run(() => navigate('/settings/integrations'))}
                 >
                   <PlugIcon />
@@ -302,6 +313,25 @@ export function CommandPalette() {
                       : d.variants
                         ? `Family · ${d.variants.count.toLocaleString('en-GB')} ${d.variants.count === 1 ? 'variant' : 'variants'}`
                         : kindName(d)}
+                  </CommandShortcut>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {values.length > 0 && (
+            <CommandGroup className="border-t" heading="Values">
+              {values.map((v) => (
+                <CommandItem
+                  key={`${v.of}/${v.name}`}
+                  value={`value ${v.of} ${v.name}`}
+                  keywords={[FOUND]}
+                  // The way a click on the value opens it: its dimension at its row, lit.
+                  onSelect={run(() => openerOf({ kind: 'value', name: v.name, of: v.of }, me)?.())}
+                >
+                  <TagIcon />
+                  <span className="min-w-0 flex-1 truncate">{v.name}</span>
+                  <CommandShortcut className="tracking-normal max-sm:hidden">
+                    Value of {v.of}
                   </CommandShortcut>
                 </CommandItem>
               ))}
