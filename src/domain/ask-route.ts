@@ -141,11 +141,12 @@ const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * Rule `one_persons_work`: what one named person wrote, checked or did beyond one item, a ranking
  * of people, or blame, is declined (FR-719.6), with nothing read for it: the model, told so among
  * two dozen rules, read the records instead and answered a nearby question ("Ask cannot link
- * Sofia to a checker"). A name is a person's when it is one of the workspace's people, in any
- * case, tied to the work by the words around it ("has sofia checked", "Tomas Eriksen wrote",
- * "Jon's items", "checked by Noor"). A name counts only as written with a capital, and a first or
- * last name that is also an everyday word counts only as part of the whole name ("Will changes
- * to the rule apply?" names nobody; "Mark the item as checked" names nobody). Who owns something, and who wrote or last checked one item
+ * Sofia to a checker"). A name is a person's when it is one of the workspace's people, written
+ * with a capital, and tied to the work by the words around it ("Has Sofia checked", "Tomas
+ * Eriksen wrote", "Jon's items", "checked by Noor"). A name in lower case counts as nobody, and a
+ * first or last name that is also an everyday word counts only as part of the whole name ("Will
+ * changes to the rule apply?" names nobody; "Mark the item as checked" names nobody). Who owns
+ * something, and who wrote or last checked one item
  * ("did Sofia check the Norway rule?"), are answered, as are questions that name nobody.
  */
 export function onePersonsWork(question: string, people: readonly string[]): boolean {
