@@ -335,6 +335,7 @@ export function factOfPage(page: ServiceItemPage, names: Names, words: Words): F
     when: whenLabel(valid),
     status: statusOf({ status: item.status, trust: page.trust }),
     ...dueWords({ check: page.check, reviewDate: item.reviewDate }),
+    ...(item.reviewDate ? { reviewDate: item.reviewDate } : {}),
     checkedBy: page.lastChecked ? names.person(page.lastChecked.personId) : '',
     checkedOn: page.lastChecked ? dateLabel(page.lastChecked.on) : '',
     ...sourceOf(evidence),

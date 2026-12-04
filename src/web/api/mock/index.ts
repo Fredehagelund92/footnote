@@ -130,6 +130,18 @@ import type { Fact } from '@/model/items'
 import { maySettle } from '@domain/conflicts'
 import { limits } from '@domain/proposal-rules'
 import { TODAY } from '@/model/history'
+import { labelDay } from '@/model/validity'
+
+/**
+ * A published item's check date, as the service gives one with no last day: 90 days after it was
+ * last checked (FR-127). An issue's, a draft's and one with a last day are not made up here.
+ */
+function checkDateOf(item: Fact): Pick<Fact, 'reviewDate'> {
+  const checked = labelDay(item.checkedOn)
+  if (item.reviewDate || !checked || item.valid.until || item.kind === 'issue') return {}
+  if (item.status === 'Draft' || item.status === 'Waiting') return {}
+  return { reviewDate: shiftDate(checked, 90) }
+}
 
 /**
  * The mock binding: `FootnoteApi` over the demo world, in memory. Every answer is a copy, as if it came
@@ -906,7 +918,7 @@ export function createMockApi() {
         const session =
           item.status === 'Draft' && item.by === me() ? { session: sessionOf(item.id) } : {}
         return {
-          item: { ...withScope(item), ...session },
+          item: { ...withScope(item), ...session, ...checkDateOf(item) },
           // A draft was never published, so it has no versions yet, as the service has it.
           history: item.status === 'Draft' ? [] : historyOf(item, state.log),
           ...(conflict

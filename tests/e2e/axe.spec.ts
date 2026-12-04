@@ -272,6 +272,26 @@ for (const { name, width, height } of widths) {
         expect(await violations(page)).toEqual([])
       })
 
+      // Before agents read it beside a new item, opened from the editor's foot with a check
+      // pressed and its words lit in the text; none of it wider than the screen.
+      test('Before agents read it, with a check pressed', async ({ page }) => {
+        await page.goto(withTheme('/context/new?metric=Orders', theme))
+        if (width >= 1100)
+          await page
+            .getByRole('region', { name: 'Writing help' })
+            .getByRole('button', { name: 'Close the panel' })
+            .click()
+        await page.getByRole('textbox', { name: 'What agents should know' }).click()
+        await page.keyboard.insertText(
+          'Orders is the value of orders customers completed and paid for, in euros. It went up recently in Spain. For now, refunds are late.',
+        )
+        await page.getByRole('button', { name: /^Before agents read it: \d+ to look at$/ }).click()
+        await page.getByRole('button', { name: /Names Spain, but Applies to/ }).click()
+        await expect(page.locator('[data-lit]')).toHaveText(['Spain'])
+        expect(await violations(page)).toEqual([])
+        expect(await fitsTheScreen(page)).toBe(true)
+      })
+
       // A context item's Details, open: the lines, the source block, Related and the toolbar.
       test('the Details of a context item, open', async ({ page }) => {
         await page.goto(withTheme('/context?dock=context.itm_0tmqp7o1', theme))
