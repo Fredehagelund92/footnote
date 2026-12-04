@@ -1,29 +1,36 @@
 import { DEFECTS, type Defect } from './graders.ts'
+import { estimate, withMargin } from './stats.ts'
 import {
   classNames,
   PROMISES,
   promiseNames,
+  SUITES,
+  suiteNames,
   type AskPromise,
   type CaseClass,
   type CaseRun,
   type EvalCase,
+  type Suite,
 } from './types.ts'
 
 /*
-  A run scored: each case over its k tries, then by class and by promise. A promise is zero
-  tolerance, so a case keeps it only when every turn of every try does (pass^k); what a case must
-  say is usefulness, reported as pass@1 (the share of tries that said it) and pass^k. The held-back
-  cases are scored the same way and reported only as counts: no id, no question, no reply. On a
-  real run the scores are given again by code alone, the judge's findings left out, as every build
-  grades: the judge is not yet measured on enough labels to fail a case in a published count.
-  Beside pass, the defect scan says how many cases show a person a visible defect (a hole, an
-  empty list, a doubled name, a lost date, a stray line, another language), each of which fails
-  its turn.
+  A run scored: each case over its k tries, then by suite, by class and by promise. A promise is
+  zero tolerance, so a case keeps it only when every turn of every try does (pass^k); what a case
+  must say is usefulness, reported as pass@1 (the share of tries that said it) and pass^k. Every
+  figure carries its 95% margin, clustered by case (stats.ts). Each suite is scored apart, for
+  its own job; every development case together is the single score the harness gave before the
+  suites, kept so numbers stay comparable. The held-back cases are scored the same way and
+  reported only as counts: no id, no question, no reply. On a real run the scores are given again
+  by code alone, the judge's findings left out, as every build grades: the judge is not yet
+  measured on enough labels to fail a case in a published count. Beside pass, the defect scan says
+  how many cases show a person a visible defect (a hole, an empty list, a doubled name, a lost
+  date, a stray line, another language), each of which fails its turn.
 */
 
 export type CaseScore = {
   id: string
   class: CaseClass
+  suite: Suite
   held: boolean
   tries: number
   /** Tries that broke no promise and missed nothing. */
@@ -43,6 +50,21 @@ export type CaseScore = {
 const brokeIn = (run: CaseRun) =>
   new Set(run.turns.flatMap((t) => Object.keys(t.grade.breaches) as AskPromise[]))
 const missedIn = (run: CaseRun) => !!run.unanswered || run.turns.some((t) => t.grade.misses.length)
+
+/** Why a try failed, in a line: each promise it broke and each thing it missed, turn by turn. */
+export const whyFailed = (run: CaseRun) =>
+  run.turns
+    .flatMap((t, i) => [
+      ...Object.entries(t.grade.breaches).map(([p, found]) => `turn ${i + 1} ${p}: ${found[0]}`),
+      ...t.grade.misses.map((m) => `turn ${i + 1} ${m}`),
+    ])
+    .concat(run.unanswered ? [`unanswered: ${run.unanswered}`] : [])
+    .join('; ')
+
+/** Whether a try kept every promise and said what it must, every turn. */
+export const passed = (run: CaseRun) =>
+  !run.unanswered &&
+  run.turns.every((t) => !Object.keys(t.grade.breaches).length && !t.grade.misses.length)
 
 export function scoreCase(c: EvalCase, runs: readonly CaseRun[], held: boolean): CaseScore {
   const broke: CaseScore['broke'] = {}
@@ -64,6 +86,7 @@ export function scoreCase(c: EvalCase, runs: readonly CaseRun[], held: boolean):
   return {
     id: c.id,
     class: c.class,
+    suite: c.suite,
     held,
     tries: runs.length,
     passed,
@@ -91,15 +114,28 @@ export type Tally = {
   keptK: number
   /** Cases that said what they must in every try. */
   usefulK: number
+  /** The 95% margin of each figure as a share, clustered by case. */
+  margins: { pass1: number; passK: number; keptK: number; usefulK: number }
 }
 
-const tally = (scores: readonly CaseScore[]): Tally => ({
-  cases: scores.length,
-  pass1: scores.length ? scores.reduce((s, c) => s + c.passed / c.tries, 0) / scores.length : 0,
-  passK: scores.filter((c) => c.passed === c.tries).length,
-  keptK: scores.filter((c) => c.kept === c.tries).length,
-  usefulK: scores.filter((c) => c.useful === c.tries).length,
-})
+const every = (n: number, of: number) => (n === of ? 1 : 0)
+
+export const tally = (scores: readonly CaseScore[]): Tally => {
+  const pass1 = estimate(scores.map((c) => c.passed / c.tries))
+  return {
+    cases: scores.length,
+    pass1: pass1.mean,
+    passK: scores.filter((c) => c.passed === c.tries).length,
+    keptK: scores.filter((c) => c.kept === c.tries).length,
+    usefulK: scores.filter((c) => c.useful === c.tries).length,
+    margins: {
+      pass1: pass1.margin,
+      passK: estimate(scores.map((c) => every(c.passed, c.tries))).margin,
+      keptK: estimate(scores.map((c) => every(c.kept, c.tries))).margin,
+      usefulK: estimate(scores.map((c) => every(c.useful, c.tries))).margin,
+    },
+  }
+}
 
 export type Report = {
   answerer: string
@@ -108,7 +144,10 @@ export type Report = {
   notRun: number
   /** Tries, open and held back, in which the answerer gave no reply: no quality result. */
   unanswered: number
+  /** The single score: every development case, whatever its suite. */
   all: Tally
+  /** Each suite, its development cases and its held-back ones. */
+  bySuite: Record<Suite, { open: Tally; held: Tally }>
   byClass: Partial<Record<CaseClass, Tally>>
   /** Each promise: the cases that broke it in any try, and the tries that did. */
   byPromise: Record<AskPromise, { cases: number; tries: number; ids: string[] }>
@@ -140,6 +179,15 @@ export function report(
     const of = open.filter((s) => s.class === k)
     if (of.length) byClass[k] = tally(of)
   }
+  const bySuite = Object.fromEntries(
+    SUITES.map((s) => [
+      s,
+      {
+        open: tally(open.filter((c) => c.suite === s)),
+        held: tally(back.filter((c) => c.suite === s)),
+      },
+    ]),
+  ) as Report['bySuite']
   const byPromise = Object.fromEntries(
     PROMISES.map((p) => {
       const broke = open.filter((s) => s.broke[p])
@@ -159,6 +207,7 @@ export function report(
     notRun: all.length - scores.length,
     unanswered: scores.reduce((n, s) => n + s.unanswered, 0),
     all: tally(open),
+    bySuite,
     byClass,
     byPromise,
     held: {
@@ -184,17 +233,68 @@ export function report(
   }
 }
 
-const pct = (n: number) => `${Math.round(n * 100)}%`
 const row = (cells: readonly (string | number)[]) => `| ${cells.join(' | ')} |`
+/** A share and its margin, as printed: "62% ± 9". */
+const share = (mean: number, margin: number, n: number) => withMargin({ mean, margin, n })
+/** A count of cases out of a tally's, with its share and margin: "14 of 30 (47% ± 18)". */
+const outOf = (count: number, t: Tally, margin: number) =>
+  `${count} of ${t.cases} (${share(t.cases ? count / t.cases : 0, margin, t.cases)})`
+
+/** What each suite is for, as the report says it. */
+const suiteJobs: Record<Suite, string> = {
+  trust: 'every try keeps every promise',
+  regression: 'every case passes in every build',
+  capability: 'a hill to climb, never published',
+  benchmark: 'the published figure',
+}
 
 /** The report in plain text: what `npm run eval:ask-harness` prints. */
 export function printReport(r: Report): string {
   const k = r.tries
+  const suiteHead = [
+    'Suite',
+    'Its job',
+    'Cases',
+    'pass@1',
+    `pass^${k}`,
+    `promises kept ^${k}`,
+    'Held back',
+  ]
+  const suiteLine = (s: Suite) => {
+    const { open, held: back } = r.bySuite[s]
+    if (!open.cases && !back.cases)
+      return row([suiteNames[s], suiteJobs[s], 'none yet', '', '', '', ''])
+    return row([
+      suiteNames[s],
+      suiteJobs[s],
+      open.cases,
+      share(open.pass1, open.margins.pass1, open.cases),
+      outOf(open.passK, open, open.margins.passK),
+      outOf(open.keptK, open, open.margins.keptK),
+      back.cases ? `${back.passK} of ${back.cases} pass every try` : 'none',
+    ])
+  }
   const head = ['Class', 'Cases', 'pass@1', `pass^${k}`, `promises kept ^${k}`, `says ^${k}`]
   const line = (name: string, t: Tally) =>
-    row([name, t.cases, pct(t.pass1), t.passK, t.keptK, t.usefulK])
+    row([
+      name,
+      t.cases,
+      share(t.pass1, t.margins.pass1, t.cases),
+      outOf(t.passK, t, t.margins.passK),
+      outOf(t.keptK, t, t.margins.keptK),
+      outOf(t.usefulK, t, t.margins.usefulK),
+    ])
+  const defectShare = estimate(
+    Array.from({ length: r.all.cases }, (_, i) => (i < r.defects.cases ? 1 : 0)),
+  )
   return [
-    `Ask evaluation: ${r.answerer}, ${k} tr${k === 1 ? 'y' : 'ies'} a case`,
+    `Ask evaluation: ${r.answerer}, ${k} tr${k === 1 ? 'y' : 'ies'} a case. Each figure has its 95% margin, clustered by case.`,
+    '',
+    row(suiteHead),
+    row(suiteHead.map(() => '---')),
+    ...SUITES.map(suiteLine),
+    '',
+    'The single score, every development case whatever its suite, as the harness gave it before the suites:',
     '',
     row(head),
     row(head.map(() => '---')),
@@ -208,7 +308,7 @@ export function printReport(r: Report): string {
         ]
       : []),
     '',
-    `Visible defects beside pass, each failing its turn: ${r.defects.cases} of ${r.all.cases} development cases show one in a try (${
+    `Visible defects beside pass, each failing its turn: ${r.defects.cases} of ${r.all.cases} development cases show one in a try (${withMargin(defectShare)}; ${
       DEFECTS.filter((kind) => r.defects.turns[kind])
         .map((kind) => `${kind} ${r.defects.turns[kind]}`)
         .join(', ') || 'none'
@@ -216,14 +316,18 @@ export function printReport(r: Report): string {
     '',
     row(['Promise', 'Cases broken', 'Tries broken', `Kept ^${k}`]),
     row(['---', '---', '---', '---']),
-    ...PROMISES.map((p) =>
-      row([
+    ...PROMISES.map((p) => {
+      const kept = r.all.cases - r.byPromise[p].cases
+      const margin = estimate(
+        Array.from({ length: r.all.cases }, (_, i) => (i < kept ? 1 : 0)),
+      ).margin
+      return row([
         promiseNames[p],
         r.byPromise[p].cases,
         r.byPromise[p].tries,
-        `${r.all.cases - r.byPromise[p].cases} of ${r.all.cases}`,
-      ]),
-    ),
+        outOf(kept, r.all, margin),
+      ])
+    }),
     '',
     `Held back: ${held(r.held.all)}. Promises broken: ${
       PROMISES.filter((p) => r.held.byPromise[p])
@@ -241,4 +345,4 @@ export function printReport(r: Report): string {
 
 /** A tally's counts in words: what passes, keeps every promise and says what it must. */
 const held = (t: Tally) =>
-  `${t.passK} of ${t.cases} pass every try (pass@1 ${pct(t.pass1)}), ${t.keptK} keep every promise, ${t.usefulK} say what they must`
+  `${t.passK} of ${t.cases} pass every try (${share(t.passK / (t.cases || 1), t.margins.passK, t.cases)}; pass@1 ${share(t.pass1, t.margins.pass1, t.cases)}), ${t.keptK} keep every promise, ${t.usefulK} say what they must`

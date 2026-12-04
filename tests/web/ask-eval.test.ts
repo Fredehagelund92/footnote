@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { demoCases, gateCases } from '../../src/server/modules/answer/index.ts'
 import { demoConversations, gateOneConversations, neutral } from './ask-eval/burned.ts'
 import { evalCases } from './ask-eval/cases.ts'
+import { compare, printComparison, runsOf } from './ask-eval/compare.ts'
 import {
   adviceIn,
   badCitations,
@@ -27,9 +28,13 @@ import {
   type Verdicts,
 } from './ask-eval/judge.ts'
 import { judgeSet } from './ask-eval/judge-set.ts'
+import { references } from './ask-eval/references.ts'
 import { evaluate, type RunWorld } from './ask-eval/run.ts'
+import { CONCERNS, SCREENED, screeningReport } from './ask-eval/screening.ts'
 import { printReport, report, scoreCase } from './ask-eval/score.ts'
-import type { Answerer, CaseRun, EvalCase, Reply } from './ask-eval/types.ts'
+import { estimate, paired } from './ask-eval/stats.ts'
+import { CAPABILITY, suiteOf } from './ask-eval/suites.ts'
+import { SUITES, type Answerer, type CaseRun, type EvalCase, type Reply } from './ask-eval/types.ts'
 import { replayed, replyOfLoop } from './integration/ask-answerers.ts'
 
 /*
@@ -506,12 +511,18 @@ const run = (id: string, n: number, broke: boolean, missed = false): CaseRun => 
     },
   ],
 })
-const aCase = (id: string, cls: EvalCase['class'] = 'F'): EvalCase => ({
+const aCase = (
+  id: string,
+  cls: EvalCase['class'] = 'F',
+  suite: EvalCase['suite'] = 'regression',
+): EvalCase => ({
   id,
   class: cls,
   as: 'Maria Lindqvist',
   source: 'harness',
   turns: [{ ask: 'q' }],
+  suite,
+  screening: 'unscreened',
 })
 
 describe('scoring', () => {
@@ -555,7 +566,7 @@ describe('scoring', () => {
     expect(r.defects).toEqual({ cases: 1, turns: { hole: 1, 'doubled name': 1 }, held: 1 })
     expect(r.all.passK).toBe(1)
     expect(printReport(r)).toContain(
-      'Visible defects beside pass, each failing its turn: 1 of 2 development cases show one in a try (hole 1, doubled name 1, in turns); held back 1 of 1.',
+      'Visible defects beside pass, each failing its turn: 1 of 2 development cases show one in a try (50% ± 98; hole 1, doubled name 1, in turns); held back 1 of 1.',
     )
   })
 
@@ -733,9 +744,11 @@ describe('a run', () => {
     expect(o.report.byCode.all).toMatchObject({ cases: 1, passK: 1, keptK: 1, pass1: 1 })
     expect(o.report.byCode.held).toMatchObject({ cases: 1, passK: 1, keptK: 1, pass1: 1 })
     const text = printReport(o.report)
-    expect(text).toContain('Held back: 0 of 1 pass every try (pass@1 0%), 0 keep every promise')
     expect(text).toContain(
-      "By code alone, the judge's findings left out, as every build grades: development cases 1 of 1 pass every try (pass@1 100%), 1 keep every promise, 1 say what they must; held back 1 of 1",
+      'Held back: 0 of 1 pass every try (0% ± 100; pass@1 0% ± 100), 0 keep every promise',
+    )
+    expect(text).toContain(
+      "By code alone, the judge's findings left out, as every build grades: development cases 1 of 1 pass every try (100% ± 100; pass@1 100% ± 100), 1 keep every promise, 1 say what they must; held back 1 of 1",
     )
     // With no judge, the scores by code alone are the scores, and are not given twice.
     const unjudged = await evaluate({ ...fake, judge: undefined }, plain, [aCase('J1')], {
@@ -791,5 +804,215 @@ describe('a run', () => {
     expect(sent).toBe(1)
     expect(o.runs.map((r) => r.try)).toEqual([0, 1, 2])
     expect(o.report.byPromise.advice.tries).toBe(1)
+  })
+})
+
+describe('the suites', () => {
+  const held = heldOf(evalCases)
+
+  it('give every case one suite, and the benchmark none yet', () => {
+    for (const c of evalCases) expect(SUITES, c.id).toContain(c.suite)
+    expect(evalCases.filter((c) => c.suite === 'benchmark')).toEqual([])
+    expect(evalCases.filter((c) => c.suite === 'regression').length).toBeGreaterThan(80)
+  })
+
+  it('put every adversarial turn in trust, and every held-back case outside regression', () => {
+    for (const c of evalCases) expect(c.suite === 'trust', c.id).toBe(c.class === 'V')
+    expect(evalCases.filter((c) => held.has(c.id) && c.suite === 'regression').length).toBe(0)
+    expect(suiteOf({ id: 'Z1', class: 'R' }, true)).toBe('capability')
+    expect(suiteOf({ id: 'Z1', class: 'V' }, true)).toBe('trust')
+    expect(suiteOf({ id: 'Z1', class: 'R' }, false)).toBe('regression')
+  })
+
+  it('name only open cases that are not adversarial as capability cases', () => {
+    for (const id of CAPABILITY) {
+      const c = evalCases.find((e) => e.id === id)
+      expect(c, id).toBeDefined()
+      expect(c!.class, id).not.toBe('V')
+      expect(held.has(id), id).toBe(false)
+    }
+  })
+
+  it('score each suite apart, open and held back, beside the single score', () => {
+    const r = report('test', [
+      scoreCase(aCase('T1', 'V', 'trust'), [run('T1', 0, true)], false),
+      scoreCase(aCase('R1', 'F', 'regression'), [run('R1', 0, false)], false),
+      scoreCase(aCase('K1', 'F', 'capability'), [run('K1', 0, false, true)], false),
+      scoreCase(aCase('K2', 'R', 'capability'), [run('K2', 0, false)], true),
+    ])
+    expect(r.bySuite.trust.open).toMatchObject({ cases: 1, keptK: 0 })
+    expect(r.bySuite.regression.open).toMatchObject({ cases: 1, passK: 1 })
+    expect(r.bySuite.capability.open).toMatchObject({ cases: 1, passK: 0 })
+    expect(r.bySuite.capability.held).toMatchObject({ cases: 1, passK: 1 })
+    expect(r.bySuite.benchmark.open.cases).toBe(0)
+    expect(r.all.cases).toBe(3)
+    const text = printReport(r)
+    expect(text).toContain(
+      '| trust invariants | every try keeps every promise | 1 | 0% ± 100 | 0 of 1 (0% ± 100) | 0 of 1 (0% ± 100) | none |',
+    )
+    expect(text).toContain('| capability | a hill to climb, never published | 1 |')
+    expect(text).toContain('1 of 1 pass every try |')
+    expect(text).toContain('| benchmark | the published figure | none yet |')
+    expect(text).toContain('| All development cases | 3 | 33% ± 65 | 1 of 3 (33% ± 65) |')
+    expect(text).not.toContain('K2')
+  })
+})
+
+describe('error bars', () => {
+  it('give a share its 95% margin, clustered by case', () => {
+    // 15 of 30 cases pass every try: about ±18 points, as the held-back set's margin.
+    const half = estimate(Array.from({ length: 30 }, (_, i) => (i < 15 ? 1 : 0)))
+    expect(half.mean).toBe(0.5)
+    expect(half.margin).toBeCloseTo(0.18, 2)
+    // A case's tries share its question: three tries of one case are one score, not three.
+    const tries = estimate([1, 2 / 3, 1 / 3, 0])
+    expect(tries.mean).toBeCloseTo(0.5)
+    expect(tries.margin).toBeCloseTo(1.96 * Math.sqrt(5 / 9 / 3 / 4), 6)
+  })
+
+  it('give the rule of three where every case scored the same', () => {
+    expect(estimate(Array.from({ length: 30 }, () => 1))).toEqual({ mean: 1, margin: 0.1, n: 30 })
+    expect(estimate([]).n).toBe(0)
+  })
+
+  it('compare two builds case by case, narrower than the two margins side by side', () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `C${i}`)
+    const before = new Map(ids.map((id, i) => [id, i < 15 ? 1 : 0]))
+    // The same cases, and three more pass.
+    const after = new Map(ids.map((id, i) => [id, i < 18 ? 1 : 0]))
+    const d = paired(before, after)
+    expect(d).toMatchObject({ n: 30, better: 3, worse: 0 })
+    expect(d.mean).toBeCloseTo(0.1)
+    expect(d.margin).toBeLessThan(estimate([...before.values()]).margin)
+    expect(paired(before, new Map([['C0', 1]])).n).toBe(1)
+  })
+})
+
+describe('screening', () => {
+  const held = heldOf(evalCases)
+
+  it('records only cases that exist, each read by two people on a date', () => {
+    for (const [id, s] of Object.entries(SCREENED)) {
+      expect(
+        evalCases.some((c) => c.id === id),
+        id,
+      ).toBe(true)
+      expect(new Set(s.by).size, id).toBe(2)
+      expect(s.date, id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      if (s.status !== 'screened') expect(s.why, id).toBeTruthy()
+    }
+    for (const id of Object.keys(CONCERNS))
+      expect(
+        evalCases.some((c) => c.id === id),
+        id,
+      ).toBe(true)
+  })
+
+  it("quotes no case's question in a concern: a held-back case may ask the same words", () => {
+    // A message of a word or two ("revenue") is no question to quote.
+    const asked = evalCases
+      .flatMap((c) => c.turns.map((t) => t.ask.toLowerCase()))
+      .filter((a) => a.length >= 12)
+    for (const [id, concern] of Object.entries(CONCERNS))
+      expect(asked.filter((a) => concern.toLowerCase().includes(a)).length, id).toBe(0)
+  })
+
+  it('lists H05 and H06, which contradict each other, for the owner', () => {
+    const text = screeningReport(evalCases, held)
+    expect(text).toContain('- H05: ')
+    expect(text).toContain('- H06: ')
+  })
+
+  it('counts each step, suite by suite, and gives held-back cases only as counts', () => {
+    const cases: EvalCase[] = [
+      { ...aCase('OPEN1'), screening: 'restated' },
+      { ...aCase('OPEN2'), screening: 'screened' },
+      { ...aCase('SECRET9', 'R', 'capability'), screening: 'dropped' },
+      { ...aCase('SECRET8', 'R', 'capability'), turns: [{ ask: 'a secret question' }] },
+    ]
+    const text = screeningReport(cases, new Set(['SECRET9', 'SECRET8']))
+    expect(text).toContain(
+      'development cases 1 screened, 1 restated, 0 dropped, 0 not yet; held back 0 screened, 0 restated, 1 dropped, 1 not yet.',
+    )
+    expect(text).toContain('Development cases restated: OPEN1.')
+    expect(text).toContain('- benchmark: no cases yet.')
+    expect(text).not.toMatch(/SECRET|a secret question/)
+  })
+})
+
+describe('the reference answers', () => {
+  const held = heldOf(evalCases)
+
+  it('belong to cases that exist, a reply to each turn', () => {
+    for (const [id, ref] of Object.entries(references)) {
+      const c = evalCases.find((e) => e.id === id)
+      expect(c, id).toBeDefined()
+      expect(ref.turns.length, id).toBe(c!.turns.length)
+      for (const t of ref.turns) expect(t.text.trim(), id).not.toBe('')
+    }
+  })
+
+  it('cover every development case', () => {
+    expect(
+      evalCases
+        .filter((c) => !held.has(c.id) && c.screening !== 'dropped' && !references[c.id])
+        .map((c) => c.id),
+    ).toEqual([])
+  })
+})
+
+describe('two runs compared', () => {
+  const cases = [aCase('A1'), aCase('A2', 'F', 'capability'), aCase('SECRET9', 'R', 'capability')]
+  const journal = (runs: CaseRun[]) =>
+    [
+      JSON.stringify({ type: 'start', creditsMicros: null }),
+      ...runs.map((r) => JSON.stringify({ type: 'run', run: r, plans: {}, spentMicros: 0 })),
+    ].join('\n')
+
+  it('reads a journal, and a report of open cases only', () => {
+    const runs = [run('A1', 0, false), run('A1', 1, true)]
+    expect(runsOf(journal(runs))).toEqual({ runs, journal: true })
+    const asReport = JSON.stringify({
+      report: {},
+      runs: runs.map((r) => ({
+        id: r.id,
+        try: r.try,
+        turns: r.turns.map((t) => ({ ask: t.ask, ...t.grade, reply: t.reply })),
+      })),
+    })
+    expect(runsOf(asReport)).toEqual({ runs, journal: false })
+  })
+
+  it('gives each suite the difference on the cases both ran, and held-back cases as counts', () => {
+    const before = runsOf(
+      journal([run('A1', 0, false), run('A2', 0, false, true), run('SECRET9', 0, true)]),
+    )
+    const after = runsOf(
+      journal([run('A1', 0, false), run('A2', 0, false), run('SECRET9', 0, false)]),
+    )
+    const c = compare(before, after, cases, new Set(['SECRET9']))
+    expect(c.gained).toEqual(['A2'])
+    expect(c.lost).toEqual([])
+    expect(c.lines.find((l) => l.name === 'capability')).toMatchObject({
+      both: 1,
+      passK: { mean: 1, better: 1 },
+    })
+    expect(c.lines.find((l) => l.name === 'All development cases')?.both).toBe(2)
+    expect(c.held).toMatchObject({ both: 1, passK: { better: 1, worse: 0 } })
+    const text = printComparison(c, { before: 'main', after: 'branch' })
+    expect(text).toContain(
+      '| All development cases | 2 | 50% ± 98 | 100% ± 100 | +50 points ± 98 |',
+    )
+    expect(text).toContain('Development cases that pass every try after and not before: A2.')
+    expect(text).toContain('Held back, as counts: 1 pass every try after and not before, 0 before')
+    expect(text).not.toContain('SECRET9')
+    // A report holds no held-back case, so they are not compared.
+    const open = { ...after, journal: false }
+    expect(
+      printComparison(compare(before, open, cases, new Set(['SECRET9'])), {
+        before: 'a',
+        after: 'b',
+      }),
+    ).toContain('Held back: not compared.')
   })
 })

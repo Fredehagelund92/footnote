@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { demoCases } from '../../../src/server/modules/answer/index.ts'
-import type { EvalCase } from './types.ts'
+import type { CaseText } from './types.ts'
 
 /*
   The held-back split: development cases a fixed hash chose, so nobody chose them. They run with
@@ -35,7 +35,7 @@ const inFirstQuarter = (id: string) =>
   parseInt(createHash('sha256').update(`ask-eval-held-1:${id}`).digest('hex').slice(0, 2), 16) < 64
 
 /** Which of these cases are held back. */
-export function heldOf(cases: readonly EvalCase[]): Set<string> {
+export function heldOf(cases: readonly CaseText[]): Set<string> {
   return new Set(
     cases
       .filter((c) =>

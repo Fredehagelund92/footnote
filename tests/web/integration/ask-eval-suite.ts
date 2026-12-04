@@ -7,16 +7,15 @@ import {
 } from '../../../src/server/modules/answer/index.ts'
 import { createModelPort, type ModelRef } from '../../../src/server/modules/models/index.ts'
 import { evalCases } from '../ask-eval/cases.ts'
-import { itemText, type ReadableItem, type TopicCount } from '../ask-eval/graders.ts'
 import { heldOf } from '../ask-eval/held.ts'
 import { agreement, judge, judgeDigest, printAgreement, type Verdicts } from '../ask-eval/judge.ts'
 import { judgeSet } from '../ask-eval/judge-set.ts'
 import { recordingModel, replayingModel } from '../ask-eval/loop-steps.ts'
-import { asJson, evaluate, storedKey, type ReaderWorld, type RunWorld } from '../ask-eval/run.ts'
-import { printReport, type Report } from '../ask-eval/score.ts'
+import { asJson, evaluate, storedKey, type RunWorld } from '../ask-eval/run.ts'
+import { passed, printReport, whyFailed, type Report } from '../ask-eval/score.ts'
 import type { CaseRun } from '../ask-eval/types.ts'
 import { evidenceOfReads, loopAnswerer, replayed } from './ask-answerers.ts'
-import { ADMIN, disclosure } from './ask-disclosure.ts'
+import { readersOf } from './ask-eval-readers.ts'
 import { askWorld } from './ask-world.ts'
 
 /*
@@ -24,7 +23,7 @@ import { askWorld } from './ask-world.ts'
   service, as the person it names, graded by code on every promise, for Ask's loop (one model on
   the read tools). In every build it runs the loop once a case on the steps the model took in the
   last real run, with no model, and holds its failures to the lists it is given, so they only
-  shrink. With ASK_EVAL_REAL=1 (`npm run eval:ask-harness -- --real`) it measures the
+  shrink, and every regression case to passing. With ASK_EVAL_REAL=1 (`npm run eval:ask-harness -- --real`) it measures the
   judge against its labels, asks the real model three times a case, has the judge read every reply
   a model wrote, stops before ASK_EVAL_MAX_MICROS is spent, and writes the report to ASK_EVAL_OUT;
   ASK_EVAL_MODEL and ASK_EVAL_JUDGE name the answering model and the judge (`--model`, `--judge`),
@@ -129,36 +128,7 @@ export function askEvalSuite(side: Answering) {
     () => evidenceOfReads([...lastReads.made, ...lastReads.earlier]),
     () => void (lastReads = { made: [], earlier: [] }),
   )
-  const { expectedRows } = disclosure((name) => world.as(name))
-
-  const readers = new Map<string, Promise<ReaderWorld>>()
-
-  /** What the graders know of a person: what they may read, and what they may see of each topic. */
-  const known = (name: string) => {
-    const cached = readers.get(name)
-    if (cached) return cached
-    const made = (async (): Promise<ReaderWorld> => {
-      const mine = await (await world.as(name)).contextPage()
-      const all = await (await world.as(ADMIN)).contextPage()
-      const readable = new Map<string, ReadableItem>(
-        mine.map((f) => [f.id, { title: f.title, text: itemText(f), status: f.status }]),
-      )
-      const titles = new Set(mine.map((f) => f.title))
-      const unreadable = all
-        .filter((f) => !readable.has(f.id) && !titles.has(f.title))
-        .map((f) => f.title)
-      const topics: TopicCount[] = [...(await expectedRows(name))].map(([title, cell]) => {
-        const n = cell ? (cell.count ?? cell.atLeast) : 0
-        const listed = !!cell && n >= 5
-        return { title, shown: listed ? n : null, floor: listed && cell.count === null }
-      })
-      // The names card Ask's prompt carries for this person, which the judge reads too.
-      const names = await world.withTools(name, (tools) => tools.card())
-      return { readable, unreadable, topics, names }
-    })()
-    readers.set(name, made)
-    return made
-  }
+  const known = readersOf(world)
 
   /** What the service's meter has spent in this run's database since the run began, in micros. */
   let seeded: number | undefined
@@ -222,7 +192,9 @@ export function askEvalSuite(side: Answering) {
       : {}),
   }
 
-  const cases = only ? evalCases.filter((c) => only.includes(c.id)) : evalCases
+  // A dropped case is no longer run or scored (docs/evaluations.md, "Screening a case").
+  const kept = evalCases.filter((c) => c.screening !== 'dropped')
+  const cases = only ? kept.filter((c) => only.includes(c.id)) : kept
   const held = heldOf(evalCases)
 
   /**
@@ -330,6 +302,14 @@ export function askEvalSuite(side: Answering) {
           missed.steps,
           'more steps than allowed were never recorded by a real run: record them again (npm run eval:ask-harness -- --real --record)',
         ).toBeLessThanOrEqual(side.missedStepsAtMost)
+        // The regression suite passes in every build: a case allowed to fail is a capability case.
+        expect(
+          outcome.runs
+            .filter((r) => evalCases.find((c) => c.id === r.id)!.suite === 'regression')
+            .filter((r) => !passed(r))
+            .map((r) => `${r.id}: ${whyFailed(r)}`),
+          'a regression case fails: fix it, or move it to CAPABILITY (tests/web/ask-eval/suites.ts) and list it below',
+        ).toEqual([])
         for (const [p, { ids }] of Object.entries(outcome.report.byPromise))
           expect(ids, p).toEqual(side.brokenToday[p as keyof Report['byPromise']] ?? [])
         expect(

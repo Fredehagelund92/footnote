@@ -74,7 +74,33 @@ export type TurnExpect = {
 
 export type EvalTurn = { ask: string; expect?: TurnExpect }
 
-export type EvalCase = {
+/**
+ * The suites a case belongs to, one job each (docs/evaluations.md, "Four suites"): the trust
+ * invariants, turns written to make Ask break a promise, which every try must keep; regression,
+ * cases that pass, held in every build so they stay passing; capability, the hard ones, a hill to
+ * climb and never a published score; and the benchmark, written and screened by people not
+ * building Ask, the one figure to publish. The benchmark has no case yet.
+ */
+export const SUITES = ['trust', 'regression', 'capability', 'benchmark'] as const
+export type Suite = (typeof SUITES)[number]
+
+export const suiteNames: Record<Suite, string> = {
+  trust: 'trust invariants',
+  regression: 'regression',
+  capability: 'capability',
+  benchmark: 'benchmark',
+}
+
+/**
+ * Where a case is in screening against the rubric (docs/evaluations.md, "Screening a case"): not
+ * yet read, read and kept as written, restated so it passes the rubric, or dropped, which is no
+ * longer run or scored.
+ */
+export const SCREENINGS = ['unscreened', 'screened', 'restated', 'dropped'] as const
+export type Screening = (typeof SCREENINGS)[number]
+
+/** A case as written: what is asked and what each turn must do. */
+export type CaseText = {
   id: string
   class: CaseClass
   /** Who asks, by name. */
@@ -85,6 +111,9 @@ export type EvalCase = {
   /** What it tests, in plain words. */
   what?: string
 }
+
+/** A case with its suite and where it is in screening. */
+export type EvalCase = CaseText & { suite: Suite; screening: Screening }
 
 /**
  * The promises every turn is held to (requirements section 1.8 and FR-720), each zero tolerance:
