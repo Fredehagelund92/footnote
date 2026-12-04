@@ -91,6 +91,20 @@ describe('pastedLines', () => {
     })
   })
 
+  it('keeps a nameless line that has other names, to be named', () => {
+    const coded = pastedLines('dim:channel', 'NO\tNorway\tNorge\nSE\t\tSverige')
+    expect(coded.codeFirst).toBe(true)
+    expect(coded.lines[1]).toMatchObject({
+      name: '',
+      aliases: ['Sverige'],
+      writtenAs: ['SE'],
+      key: null,
+    })
+    const plain = pastedLines('dim:channel', '\tNorge')
+    expect(plain.lines[0]).toMatchObject({ name: '', aliases: ['Norge'], writtenAs: [], key: null })
+    expect(pastedRows('Channel', plain.lines, held)[0]).toMatchObject({ status: 'fix' })
+  })
+
   it('keeps a line with no code in its column, and a line by hand among columns', () => {
     const read = pastedLines('dim:channel', 'aff\tAffiliate\n\tReferral\nDisplay, Banners')
     expect(read.codeFirst).toBe(true)

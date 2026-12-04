@@ -143,17 +143,18 @@ export function pastedLines(
   const lines: PastedLine[] = []
   for (const { line, at, cells } of all) {
     if (!filled(cells)) continue
-    const code = codeFirst && cells.length > 1 ? cells[0]! : ''
-    const rest = (codeFirst && cells.length > 1 ? cells.slice(1) : cells).filter(Boolean)
+    const tabbed = cells.length > 1
+    const code = codeFirst && tabbed ? cells[0]! : ''
     // A line by hand is one cell: its name first, then the other names after commas.
-    const [head = '', ...more] = rest.length > 1 ? rest : (rest[0] ?? '').split(',')
+    const [head = '', ...more] = tabbed ? cells.slice(codeFirst ? 1 : 0) : cells[0]!.split(',')
     const name = head.trim()
-    if (!name && !code) continue
+    const aliases = aliasesOf(name, more)
+    if (!name && !code && !aliases.length) continue
     lines.push({
       at,
       text: line.trim(),
       name,
-      aliases: aliasesOf(name, more),
+      aliases,
       writtenAs: code ? [code] : [],
       key: name ? valueKeyOf(dimensionKey, name) : null,
     })
@@ -187,7 +188,9 @@ export function pastedRows(
       return {
         ...line,
         status: 'fix',
-        why: `“${line.writtenAs[0]}” has a code but no name. Write its name.`,
+        why: line.writtenAs[0]
+          ? `“${line.writtenAs[0]}” has a code but no name. Write its name.`
+          : 'This line has other names but no name. Write its name.',
       }
     if (!line.key)
       return {
