@@ -337,9 +337,12 @@ function Composer({
   // A touch screen gets no automatic focus: the keyboard would cover the draft before anyone asked.
   const [touch] = React.useState(() => window.matchMedia('(pointer: coarse)').matches)
   // Nor does it take the keyboard from a field of the draft: the dock opens a moment after Write
-  // the draft, and by then the person may be writing in the title.
+  // the draft, and by then the person may be writing in the title. Nor from an open menu: the
+  // focus takes a frame to reach its list, so its button, still open, may hold it.
   React.useEffect(() => {
-    if (!touch && !isTyping(document.activeElement)) box.current?.focus()
+    const held = document.activeElement
+    const menu = held instanceof Element && held.matches('[aria-expanded="true"]')
+    if (!touch && !menu && !isTyping(held)) box.current?.focus()
   }, [touch, box])
   const send = () => {
     if (busy || !text.trim()) return
