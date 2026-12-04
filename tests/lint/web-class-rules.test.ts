@@ -178,8 +178,12 @@ describe('the small system holds in every string of src/web', () => {
     rules.some((rule) => new RegExp(rule.pattern).test(word)) ||
     (arbitrary.test(word) && /(?:^|:)!?(?:text|rounded(?:-[a-z]+)?)-\[/.test(word))
 
-  /** Every word of every string and template in a file. */
-  function words(file: string): string[] {
+  const files = (readdirSync(web, { recursive: true }) as string[]).filter(
+    (file) => /\.tsx?$/.test(file) && !file.endsWith('cn-tables.gen.ts'),
+  )
+
+  /** Every string and template part in a file. */
+  function strings(file: string): string[] {
     const source = ts.createSourceFile(
       file,
       readFileSync(join(web, file), 'utf8'),
@@ -187,24 +191,49 @@ describe('the small system holds in every string of src/web', () => {
     )
     const found: string[] = []
     const visit = (node: ts.Node) => {
-      if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node))
-        found.push(...node.text.split(/\s+/))
+      if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) found.push(node.text)
       ts.forEachChild(node, visit)
     }
     visit(source)
     return found
   }
 
+  /** Every word of every string and template in a file. */
+  const words = (file: string) => strings(file).flatMap((text) => text.split(/\s+/))
+
   it('has no size, grey of text, corner or soft fill off the lists', () => {
-    const files = (readdirSync(web, { recursive: true }) as string[]).filter(
-      (file) => /\.tsx?$/.test(file) && !file.endsWith('cn-tables.gen.ts'),
-    )
     const off = files.flatMap((file) =>
       words(file)
         .filter((word) => word !== 'rounded')
         .filter(offList)
         .map((word) => `${file}: ${word}`),
     )
+    expect(off).toEqual([])
+  })
+
+  /**
+   * A row that fills on hover keeps 8 px between its fill and its words, avatar or icon at the
+   * sides, as the shared menu, select, command and sidebar rows do: a hand-written row at 4 or
+   * 6 px reads as its face touching the grey. Buttons, chips and icon buttons are not rows.
+   */
+  it('gives every hover row 8 px at the sides', () => {
+    const fill =
+      /(?:^|\s)(?:[\w-]+:)*(?:hover|focus|data-highlighted|data-selected|data-active):bg-(?!transparent)/
+    const tight = /(?:^|\s)-?(?:px|pl)-(?:0\.5|1|1\.5)(?:\s|$)/
+    const exempt = /(?:^|\s)size-\d|place-items-center|justify-center|rounded-full|border(?:\s|$)/
+    const buttons = [
+      'pages/docs.tsx: flex items-center gap-1.5 rounded-md px-1.5 py-0.5', // Copy, in a code block's caption
+      'components/obs/facet-rail.tsx: h-6 min-w-0 gap-1 border-transparent', // a value
+      'components/obs/facet-rail.tsx: relative ml-auto flex h-6', // a value's count
+      'components/obs/filter-bar.tsx: flex h-full min-w-0', // a part of a filter chip
+    ]
+    const off = files
+      .flatMap((file) =>
+        strings(file)
+          .filter((text) => fill.test(text) && tight.test(text) && !exempt.test(text))
+          .map((text) => `${file}: ${text}`),
+      )
+      .filter((row) => !buttons.some((button) => row.startsWith(button)))
     expect(off).toEqual([])
   })
 })
