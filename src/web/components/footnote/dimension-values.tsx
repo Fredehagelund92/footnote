@@ -659,12 +659,13 @@ function lineWith(
   const next = { ...row, ...change }
   if (!columns) return [next.name, ...next.aliases].join(', ')
   // A line with no code keeps its empty first cell, so its name is still read as the name.
+  const others = next.aliases.join(', ')
   const cells = [
     ...(codeFirst ? [next.writtenAs[0] ?? ''] : []),
     next.name,
-    next.aliases.join(', '),
+    ...(others ? [others] : []),
   ]
-  return cells.join('\t').replace(/\t+$/, '')
+  return cells.join('\t')
 }
 
 /**
