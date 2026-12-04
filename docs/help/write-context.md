@@ -1,9 +1,9 @@
 ---
 title: Write context
-line: How to add a context item, what to put in it, trying it, drafts, and waiting for review.
+line: How to add a context item, what to put in it, its writing checks, trying it, drafts, and waiting for review.
 group: Context
 order: 2
-minutes: 6
+minutes: 8
 reviewed: 2026-12-04
 open:
   label: Write context
@@ -56,6 +56,22 @@ A small form takes the value's name. When another value of the dimension has the
 Under Also called, add the other words people say for it, such as Partners for Affiliate: type each one and press Enter or a comma, and it becomes a chip. It is optional. A word another value of the dimension has, or another value your item adds, is said at the field, and the value can't be added until you take it out.
 
 The form also says who publishes the value. It goes with your item, so whoever publishes the item publishes the value with it, with its other names: you, in a domain you own, or else the owner the item goes to, by name. Add the code in your data on the dimension's page: see [Definitions](definitions.md#code-in-your-data).
+
+## Before agents read it
+
+As you write, the editor reads your words and says what agents may read differently from how you meant them. The foot of the editor says how many are worth a look, such as 3 to look at: choose it to open **Before agents read it**, beside the text on a computer and under it on a phone. **Show what agents get**, in the editor's More menu, opens it too.
+
+Each check is a rule that reads the words, as a spell checker does, with no AI model:
+
+- Reads like a definition: the first sentence repeats what a metric it applies to already means in [Definitions](definitions.md). Agents get that meaning anyway, so say what is true beyond it: a change, a quirk or a rule.
+- Has no date: a word such as recently, lately or last month, when neither the text nor When gives a date. Agents can't tell which days it means.
+- Names a value Applies to doesn't: the text names a value, such as Spain, that is not in Applies to, so agents asking about Spain don't get it. Add Spain to Applies to adds it in one press.
+- No date to check it again: words such as for now or until further notice, when When gives no last day. Agents keep getting it until someone checks it. Give When its last day if you know it; if not, the check says when its owner is asked.
+- First sentence fits what agents read first: the first sentence is 280 characters or fewer.
+
+Choose a check to light the words it means in your text, and choose it again to turn the light off. Set When, under a check about time, goes to When.
+
+The checks advise and never stop you from publishing. They read your words, not the world, so they can't tell you an item is true.
 
 ## Try it before you publish
 

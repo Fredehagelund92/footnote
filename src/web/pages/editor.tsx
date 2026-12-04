@@ -66,6 +66,15 @@ import {
 import { useAutosave, type SaveState } from '@/lib/autosave'
 import { problemsOf, sourceProblem, type EditorField } from '@/lib/editor-problems'
 import { causeIn } from '@/lib/cause-words'
+import {
+  namedValues,
+  writingChecks,
+  toLookAt,
+  type CheckId,
+  type Meaning,
+} from '@/lib/writing-checks'
+import { firstLit, setLights, WritingLights } from '@/lib/writing-lights'
+import { ChecksCount, WritingChecks } from '@/components/footnote/writing-checks'
 import '@/components/editor/style.css'
 import { docExtensions } from '@/lib/doc-extensions'
 import { noteEmoji } from '@/lib/emoji-note'
@@ -640,9 +649,11 @@ function Editor({
   const editor = useEditor({
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
-    extensions: docExtensions(
-      'Two or three plain sentences. The first one is what agents read first.',
-    ),
+    extensions: [
+      ...docExtensions('Two or three plain sentences. The first one is what agents read first.'),
+      // What a writing check means, lit when the person presses the check.
+      WritingLights,
+    ],
     content: form.body,
     contentType: 'markdown',
     editorProps: { attributes: { 'aria-label': 'What agents should know' } },
@@ -790,6 +801,62 @@ function Editor({
   )
   // A cause the text gives, which agents pass on as the writer's words.
   const cause = causeIn(`${form.title}\n${text}`)
+  // Writing checks (FR-151): how the text reads to agents, by rule, against the meanings of what it
+  // applies to and the values the workspace knows. They advise; Publish never waits on them.
+  const values = React.useMemo(() => namedValues(vocabulary, glossary.all), [vocabulary, glossary])
+  const checks = React.useMemo(() => {
+    const meanings = form.where.flatMap((t): Meaning[] => {
+      if (t.kind === 'value') return []
+      const d = glossary.find(t.name)
+      const meant = d && glossary.meaningOf(d)
+      const meaning =
+        meant?.definition || vocabulary.metrics.find((m) => m.name === t.name)?.definition || ''
+      return meaning
+        ? [{ name: t.name, meaning, ...(meant?.synced && meant.tool ? { tool: meant.tool } : {}) }]
+        : []
+    })
+    return writingChecks({
+      text,
+      where: form.where,
+      valid: validOfWhen({ mode: form.when, from: form.from, until: form.until }),
+      kind: form.kind,
+      // A published item has its check date already; a change keeps it.
+      ...(original?.reviewDate && !unpublished(original)
+        ? { reviewDate: original.reviewDate }
+        : {}),
+      meanings,
+      values,
+      today: today(),
+    })
+    // The form's parts the checks read, not the form: a title typed reads nothing again.
+  }, [
+    text,
+    form.where,
+    form.when,
+    form.from,
+    form.until,
+    form.kind,
+    original,
+    glossary,
+    vocabulary,
+    values,
+  ])
+  // The check whose words are lit in the text, and whether to bring them into view once lit.
+  const [lit, setLit] = React.useState<CheckId | null>(null)
+  const bringLit = React.useRef(false)
+  // By its words, so checks read again to the same words light nothing anew.
+  const lights = lit ? JSON.stringify(checks.find((c) => c.id === lit)?.lights ?? null) : 'null'
+  React.useEffect(() => {
+    if (!editor) return
+    setLights(editor, JSON.parse(lights) as Parameters<typeof setLights>[1])
+    if (!bringLit.current) return
+    bringLit.current = false
+    firstLit(editor)?.scrollIntoView({ block: 'center' })
+  }, [editor, lights])
+  const light = (id: CheckId | null) => {
+    bringLit.current = !!id
+    setLit(id)
+  }
   // Long enough to clamp: about six lines of the preview's width.
   const long = text.split('\n').filter(Boolean).length + Math.floor(text.length / 45) > 6
 
@@ -929,6 +996,25 @@ function Editor({
         ?.querySelector<HTMLElement>(`[data-relation="${unanswered.itemId}"] [aria-haspopup=menu]`)
         ?.focus()
   }
+
+  // The writing checks from the editor's foot: the panel opens on them, the first one in focus.
+  const openChecks = () => {
+    setSideChoice(true)
+    requestAnimationFrame(() => {
+      const group = document.getElementById(`${ids}-checks`)
+      group?.scrollIntoView({ block: 'nearest' })
+      group?.querySelector<HTMLElement>('[data-check] button')?.focus({ preventScroll: true })
+    })
+  }
+  // A value the text names, added to Applies to from its check, by its key where the vocabulary has one.
+  const addValues = (names: string[]) =>
+    set('where', [
+      ...form.where,
+      ...names.flatMap((name): ScopeTerm[] => {
+        const v = values.find((x) => x.name === name)
+        return v ? [{ key: v.key ?? '', kind: 'value', name, dimension: v.dimension }] : []
+      }),
+    ])
 
   // Sending, then done; or failed with Retry, the text untouched. Offline, nothing is sent.
   // A draft is published by its button, whoever wrote it: it is not Live yet, so nothing is saved.
@@ -1440,6 +1526,21 @@ function Editor({
           )}
         </PanelGroup>
       )}
+      <div id={`${ids}-checks`}>
+        <PanelGroup
+          title="Before agents read it"
+          count={toLookAt(checks) || undefined}
+          description="Read from your words by rule, not from the world, so they can't tell you it is true. None of them holds back Publish."
+        >
+          <WritingChecks
+            checks={checks}
+            lit={lit}
+            onLight={light}
+            onAdd={addValues}
+            onWhen={() => focusField('when')}
+          />
+        </PanelGroup>
+      </div>
       <PanelGroup
         title="Preview"
         description={
@@ -1733,50 +1834,57 @@ function Editor({
       footer={
         <DocFooter
           status={
-            sendState === 'failed' && !retryable ? (
-              <span className="flex items-center gap-2 text-destructive">
-                <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
-                Not {verb === 'Send' ? 'sent' : verb === 'Save' ? 'saved' : 'published'}
-              </span>
-            ) : sendState === 'failed' ? (
-              <span role="alert" className="flex items-center gap-2 text-destructive">
-                <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
-                <span>
-                  Couldn't {verb.toLowerCase()}
-                  <span className="max-sm:hidden">. Your text is kept</span>.
+            <>
+              <ChecksCount checks={checks} onOpen={openChecks} />
+              {sendState === 'failed' && !retryable ? (
+                <span className="flex items-center gap-2 text-destructive">
+                  <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
+                  Not {verb === 'Send' ? 'sent' : verb === 'Save' ? 'saved' : 'published'}
                 </span>
-                <Button variant="outline" className="text-foreground" onClick={() => send(publish)}>
-                  <RefreshCwIcon data-icon="inline-start" />
-                  Retry
-                </Button>
-              </span>
-            ) : readiness.state === 'ready' ? (
-              <>
-                <CircleCheckIcon className="size-3.5" aria-hidden />
-                Ready
-              </>
-            ) : readiness.state === 'bad-link' ? (
-              <>
-                <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate" title="Not ready: fix the link in Source">
-                  Not ready<span className="hidden sm:inline">: fix the link in Source</span>
+              ) : sendState === 'failed' ? (
+                <span role="alert" className="flex items-center gap-2 text-destructive">
+                  <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
+                  <span>
+                    Couldn't {verb.toLowerCase()}
+                    <span className="max-sm:hidden">. Your text is kept</span>.
+                  </span>
+                  <Button
+                    variant="outline"
+                    className="text-foreground"
+                    onClick={() => send(publish)}
+                  >
+                    <RefreshCwIcon data-icon="inline-start" />
+                    Retry
+                  </Button>
                 </span>
-              </>
-            ) : readiness.state === 'unchanged' ? (
-              <>
-                <CircleDashedIcon className="size-3.5" aria-hidden />
-                No changes yet
-              </>
-            ) : (
-              <>
-                <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden />
-                {/* One line in the bar: where the words are cut, they are whole on hover. */}
-                <span className="truncate" title={`Not ready${notReadyWhy(readiness)}`}>
-                  Not ready
-                  <span className="hidden sm:inline">{notReadyWhy(readiness)}</span>
-                </span>
-              </>
-            )
+              ) : readiness.state === 'ready' ? (
+                <>
+                  <CircleCheckIcon className="size-3.5" aria-hidden />
+                  Ready
+                </>
+              ) : readiness.state === 'bad-link' ? (
+                <>
+                  <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate" title="Not ready: fix the link in Source">
+                    Not ready<span className="hidden sm:inline">: fix the link in Source</span>
+                  </span>
+                </>
+              ) : readiness.state === 'unchanged' ? (
+                <>
+                  <CircleDashedIcon className="size-3.5" aria-hidden />
+                  No changes yet
+                </>
+              ) : (
+                <>
+                  <CircleDashedIcon className="size-3.5 shrink-0" aria-hidden />
+                  {/* One line in the bar: where the words are cut, they are whole on hover. */}
+                  <span className="truncate" title={`Not ready${notReadyWhy(readiness)}`}>
+                    Not ready
+                    <span className="hidden sm:inline">{notReadyWhy(readiness)}</span>
+                  </span>
+                </>
+              )}
+            </>
           }
         >
           <span

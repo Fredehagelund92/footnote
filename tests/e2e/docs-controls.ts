@@ -241,6 +241,20 @@ export const docControls: DocControl[] = [
   { phrase: 'General', page: 'general', at: '/settings/agents', drawn: 'link' },
   { phrase: 'Save as draft', page: 'write-context', at: '/context/new', drawn: 'button' },
   { phrase: 'Try it', page: 'write-context', at: '/context/new', drawn: 'button' },
+  // Before agents read it, in the side panel an edit with overlaps opens by itself.
+  {
+    phrase: 'Before agents read it',
+    page: 'write-context',
+    at: '/context/itm_norway_stop/edit',
+    drawn: 'text',
+  },
+  {
+    phrase: 'Show what agents get',
+    page: 'write-context',
+    at: '/context/new',
+    drawn: 'menuitem',
+    open: 'More',
+  },
   // Try it beside a draft for a topic with nothing written: its two answers and its question box.
   {
     phrase: 'Agents get today',

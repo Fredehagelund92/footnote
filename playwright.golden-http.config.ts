@@ -39,6 +39,8 @@ export default defineConfig({
     /\/visual-review-preview\.spec\.ts$/,
     // And Try it's beside the editor.
     /\/visual-try-it\.spec\.ts$/,
+    // And Before agents read it's, on the mock's Orders and Spain.
+    /\/visual-writing-checks\.spec\.ts$/,
     /\/visual-review-comparison\.spec\.ts$/,
     // And adding a dimension's value: the mock's Channel and its values.
     /\/visual-dimension-values\.spec\.ts$/,

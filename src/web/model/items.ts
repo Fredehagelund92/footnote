@@ -109,6 +109,11 @@ export type Fact = {
   said?: string
   dontConclude: string
   outOfDate?: string
+  /**
+   * A published item's check date (ISO): the day its owner is asked whether it still holds. The
+   * editor's writing checks say it; the editor never sets it (FR-127).
+   */
+  reviewDate?: string
   disagreesWith?: string
   /** The older context item this one replaced: it stays, archived, and links say so. */
   replaces?: string
