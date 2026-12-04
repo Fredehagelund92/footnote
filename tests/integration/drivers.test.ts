@@ -214,6 +214,13 @@ describe('a published driver', () => {
     const p = await suggest(driver())
     const sheet = await ok<ReviewSheet>('GET', `/review/${p.id}/sheet`, 'owner')
     expect(sheet.clashes).toEqual([])
+    // Its review names its two metrics, which way and how its owner knows (D3).
+    expect(sheet.fields.after?.moves).toEqual({
+      from: 'Sessions',
+      to: 'Orders',
+      way: 'same',
+      how: 'believed',
+    })
     await ok('POST', `/review/${p.id}/publish`, 'owner', { id: p.id, revision: p.revision })
     first = p.itemId!
     const library = await ok<LibraryIndex>('GET', '/library', 'owner')
@@ -221,7 +228,12 @@ describe('a published driver', () => {
       kind: 'driver',
       status: 'accepted',
       title: 'Higher Sessions, higher Orders',
+      // Context's Drivers view reads what it moves by name, as its chips are (D3).
+      moves: { from: 'Sessions', to: 'Orders', way: 'same', how: 'believed' },
+      chips: ['Norway'],
     })
+    // No other item says what moves a metric.
+    expect(library.items.filter((i) => i.moves).map((i) => i.id)).toEqual([first])
     const page = await ok<{ item: { moves: unknown } }>('GET', `/items/${first}/page`, 'author')
     expect(page.item.moves).toEqual({
       from: 'metric:sessions',
@@ -229,6 +241,17 @@ describe('a published driver', () => {
       way: 'same',
       part: false,
     })
+  })
+
+  it('is checked again with the others picked on Drivers, once opened (FR-139)', async () => {
+    const check = () =>
+      ok<{ done: string[] }>('POST', '/items/bulk', 'owner', {
+        action: 'check',
+        rows: [first],
+      })
+    expect((await check()).done).toEqual([])
+    await ok('POST', `/items/${first}/read`, 'owner', {})
+    expect((await check()).done).toEqual([first])
   })
 
   it('is never what agents get', async () => {
@@ -269,6 +292,16 @@ describe('a published driver', () => {
     })
     expect(held.status).toBe(422)
     expect(held.body.message).toContain('Higher Sessions, higher Orders')
+    // Its Ready line speaks of drivers, and of both holding unless the owner says otherwise.
+    expect(sheet.readiness.text).toBe(
+      'A published driver says something about the same two metrics, where and when this one holds. Unless you choose, both hold.',
+    )
+    expect(sheet.fields.after?.moves).toEqual({
+      from: 'Orders',
+      to: 'Sessions',
+      way: 'opposite',
+      how: 'believed',
+    })
     await ok('POST', `/review/${p.id}/publish`, 'owner', {
       id: p.id,
       revision: p.revision,

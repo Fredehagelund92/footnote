@@ -119,8 +119,22 @@ export function createLibraryService(database: Queryable, clock: Clock): Library
            join listed l on l.id = x.id
           where exists (select 1 from v_item_list r
                          where r.id = x.other and cl_audience_allows(r.audience_groups))
-          group by x.id)
-       select coalesce(jsonb_agg(l.entry || jsonb_build_object(
+          group by x.id),
+       -- What a driver says (FR-150), its two metrics by name as its chips are; read for drivers only.
+       moves as (
+         select l.version_id, jsonb_build_object('moves', jsonb_build_object(
+                  'from', coalesce(nf.name, substr(v.moves_from, strpos(v.moves_from, ':') + 1)),
+                  'to', coalesce(nt.name, substr(v.moves_to, strpos(v.moves_to, ':') + 1)),
+                  'way', v.moves_way,
+                  'how', case when v.moves_part then 'part'
+                              when v.claim = 'effect_stated' then 'shown'
+                              else 'believed' end)) as said
+           from listed l
+           join item_versions v on v.id = l.version_id and v.moves_from is not null
+           left join names nf on nf.key = v.moves_from
+           left join names nt on nt.key = v.moves_to
+          where l.entry->>'kind' = 'driver')
+       select coalesce(jsonb_agg(l.entry || coalesce(mv.said, '{}') || jsonb_build_object(
                 'lastChecked', case when c.version_id is null then null else jsonb_build_object(
                   'on', to_char(c.day, 'YYYY-MM-DD'), 'personId', c.decided_by::text) end,
                 'trust', case when l.entry->>'status' = 'retired' then 'ended'
@@ -145,6 +159,7 @@ export function createLibraryService(database: Queryable, clock: Clock): Library
          left join chips ch on ch.version_id = l.version_id
          left join vals vs on vs.version_id = l.version_id
          left join partners pt on pt.id = l.id
+         left join moves mv on mv.version_id = l.version_id
          left join (select item_id, jsonb_agg(person_id::text order by person_id) as ids
                       from item_owners group by item_id) o on o.item_id = l.id`,
       [today, id],

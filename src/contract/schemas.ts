@@ -4,7 +4,8 @@
  * document and the runtime validation come from the same definition.
  */
 import * as z from 'zod/mini'
-import { itemKinds, itemSchema, itemStatuses } from '../domain/item.ts'
+import { driverHows } from '../domain/drivers.ts'
+import { driverWays, itemKinds, itemSchema, itemStatuses } from '../domain/item.ts'
 import { mentionTargetSchema } from '../domain/mentions.ts'
 import { itemChecks, itemTrusts } from '../domain/status.ts'
 
@@ -33,6 +34,19 @@ export const indexedItemSchema = z.pick(itemSchema, {
   proposerId: true,
   updatedAt: true,
 })
+
+/**
+ * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
+ * by name, which way, and how its owner knows (part of the calculation, shown by its source, or
+ * believed).
+ */
+export const namedMovesSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  way: z.enum(driverWays),
+  how: z.enum(driverHows),
+})
+export type NamedMoves = z.infer<typeof namedMovesSchema>
 
 /**
  * One row of the library index: the item's fields and what the list's columns read from them. Its
@@ -68,6 +82,11 @@ export const libraryItemSchema = z.extend(z.omit(indexedItemSchema, { scope: tru
    * by id: a list or a quick view says so at once, before the item's own page is read.
    */
   conflicts: z.array(z.string()),
+  /**
+   * What a driver says, its two metrics named as its chips are (the key's id when the vocabulary
+   * has no name). Only a driver has it.
+   */
+  moves: z.optional(namedMovesSchema),
 })
 
 /** Every item the person may read, as one light index. Clients sort and filter it themselves. */

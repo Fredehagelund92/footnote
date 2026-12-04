@@ -273,3 +273,40 @@ describe('groupByMetric', () => {
     ])
   })
 })
+
+describe('a driver in the filters (FR-150)', () => {
+  // Its two metrics are never its scope: it holds in Norway, and moves Orders.
+  const driver = fact('drv', ['Norway'], [['Market', 'Norway']], {
+    kind: 'driver',
+    moves: { from: 'Gross sales', to: 'Orders', way: 'same', how: 'believed' },
+  })
+  const all = filterRowsOf([...facts, driver], lexicon)
+  const shown = (chips: Filters) =>
+    all.filter((r) => passes(r, narrow(chips))).map((r) => r.fact.id)
+
+  it('is found by either of its two metrics and by its place', () => {
+    expect(shown([{ key: 'metric', values: ['Orders'] }])).toContain('drv')
+    expect(shown([{ key: 'metric', values: ['Gross sales'] }])).toContain('drv')
+    expect(shown([{ key: 'metric', values: ['Returns'] }])).not.toContain('drv')
+    expect(shown([{ key: 'dim:market', values: ['val:market/norway'] }])).toContain('drv')
+  })
+
+  it('is a kind the Kind filter offers and the address keeps', () => {
+    expect(facetOf(all, narrow([]), 'kind', []).map((v) => [v.value, v.topics])).toEqual([
+      ['event', 4],
+      ['issue', 1],
+      ['note', 0],
+      ['guide', 0],
+      ['driver', 1],
+    ])
+    expect(shown([{ key: 'kind', values: ['driver'] }])).toEqual(['drv'])
+    expect(chipsFrom(new URLSearchParams('kind=driver'), CONTEXT_FIELD_KEYS)).toEqual([
+      { key: 'kind', values: ['driver'] },
+    ])
+  })
+
+  it('sits under both its metrics when grouped by metric, the one it moves first', () => {
+    const metrics = new Set(['Orders', 'Returns', 'Gross sales'])
+    expect(groupByMetric([driver], metrics).map((g) => g.key)).toEqual(['Gross sales', 'Orders'])
+  })
+})

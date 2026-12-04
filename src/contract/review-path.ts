@@ -16,6 +16,7 @@ import { itemKinds } from '../domain/item.ts'
 import { clashRelations, readinessStates } from '../domain/readiness.ts'
 import { notToldSchema, reachSchema } from './answer.ts'
 import { REVIEW_SHEETS_MAX } from './limits.ts'
+import { namedMovesSchema } from './schemas.ts'
 import { commentInputBodySchema } from './comments.ts'
 import { editionSchema, reviewProposalSchema } from './review.ts'
 import { savedDraftSchema } from './saved-questions.ts'
@@ -206,6 +207,8 @@ export const reviewFieldsSchema = z.object({
   /** Each source: its link, or null for one with no link, whose quote says who or what says so. */
   sources: z.array(z.object({ url: z.nullable(z.string()), quote: z.nullable(z.string()) })),
   notToConclude: z.string(),
+  /** What a driver says, its two metrics by name (FR-150); only a driver has it. */
+  moves: z.optional(namedMovesSchema),
 })
 export type ReviewFields = z.infer<typeof reviewFieldsSchema>
 

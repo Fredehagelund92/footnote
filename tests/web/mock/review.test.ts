@@ -77,6 +77,27 @@ describe('the Ready line', () => {
     )
   })
 
+  it('speaks of drivers when a suggested driver clashes with a published one (FR-225, FR-150)', () => {
+    const base = r('sug-sofia-clash')
+    const moves = {
+      from: 'Marketing spend',
+      to: 'Sessions',
+      way: 'either',
+      how: 'believed',
+    } as const
+    const driver = { ...base, fields: { before: null, after: { ...base.fields.after!, moves } } }
+    const [card, credit] = driver.clash!.items.map((c) => c.factId)
+    expect(careLine(driver)).toBe('About the same two metrics as 2 published drivers')
+    expect(careLine(base)).toBe('About the same thing as 2 published items')
+    expect(clashOutcome(driver, { [card!]: 'unrelated' })).toBeNull()
+    const all = Object.fromEntries(driver.clash!.items.map((c) => [c.factId, 'unrelated' as const]))
+    expect(clashOutcome(driver, { ...all, [card!]: 'disagree', [credit!]: 'replaces' })).toBe(
+      'When you publish, 1 published driver is archived and 1 stays. Where you said they disagree, each is marked as disagreeing with the other.',
+    )
+    // No agent gets a driver yet: publishing one tells no agent anything.
+    expect(publishedWords(driver, all)).toBe("Agents don't get drivers yet.")
+  })
+
   it('what may be done follows the same domain rules, with the owner’s answers so far', () => {
     const clash = r('sug-sofia-clash')
     const ids = clash.clash!.items.map((c) => c.factId)

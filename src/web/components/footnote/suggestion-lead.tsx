@@ -27,6 +27,7 @@ import { kindIcons } from '@/components/footnote/kind-icons'
 import { Mark } from '@/components/footnote/mark'
 import { StateLine } from '@/components/footnote/state-line'
 import { WhereChip } from '@/components/footnote/tag-chip'
+import { DriverLines } from '@/components/footnote/driver-lines'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
 import { kindOfLabel } from '@/model/items'
@@ -38,6 +39,7 @@ import {
   claimsToCheck,
   clashWords,
   countWord,
+  isDriverReview,
   marks,
   moreItemsWords,
   type FieldSide,
@@ -119,12 +121,15 @@ function Why({ r }: { r: Review }) {
 
 /* ---------- the item, as agents will read it ---------- */
 
-/** What the item's frame says it is, over its text. */
+/** What the item's frame says it is, over its text. No agent gets a driver yet (FR-150). */
 function itemHeading(r: Review) {
-  if (r.mode === 'retire') return 'The item agents would stop getting'
+  const driver = isDriverReview(r)
+  if (r.mode === 'retire')
+    return driver ? 'The driver to archive' : 'The item agents would stop getting'
   if (r.drafted) return 'A draft, nobody has checked it'
-  if (r.mode === 'edit') return 'As agents will read it, with the changes marked'
-  return 'As agents will read it'
+  const reader = driver ? 'As people will read it in Context' : 'As agents will read it'
+  if (r.mode === 'edit') return `${reader}, with the changes marked`
+  return reader
 }
 
 /** The fields the item's frame shows as lines: what it applies to, when, what not to conclude, the source. */
@@ -208,6 +213,8 @@ function ItemAsRead({ r }: { r: Review }) {
             </>
           )}
         </div>
+        {/* A driver says what it moves, which way and how its owner knows (FR-150). */}
+        {side.moves && <DriverLines moves={side.moves} />}
         {shown.length > 0 && (
           <ul className="flex flex-col gap-2.5 text-sm">
             {shown.map((row) => (
@@ -462,6 +469,15 @@ const relationOptions: { value: Relation; label: string }[] = [
   { value: 'disagree', label: 'They disagree: agents give both sides' },
   { value: 'unrelated', label: 'They are about different things' },
 ]
+/**
+ * The same answers for a driver, which clashes only with a published driver about the same two
+ * metrics (FR-225): no agent gets either yet, and unrelated means both hold.
+ */
+const driverRelationOptions: { value: Relation; label: string }[] = [
+  { value: 'replaces', label: 'It replaces the old one' },
+  { value: 'disagree', label: 'They disagree: each is marked so' },
+  { value: 'unrelated', label: 'Both hold' },
+]
 
 const plain = (text: string) =>
   marks(text)
@@ -476,13 +492,14 @@ function Overlap({ r }: { r: Review }) {
   const [answers, answer] = useClashAnswers(r)
   const c = r.clash!
   const suggested = (r.fields.after ?? r.fields.before)!
+  const driver = isDriverReview(r)
   return (
     <div className="flex flex-col gap-4">
       {/* The row's words, marked once here too: each item it names follows, with its question. */}
       <p className="flex items-start gap-2 text-sm">
         <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-caution" />
         <Mark role="needs" icon={false}>
-          {clashWords(c.items.length)}
+          {clashWords(c.items.length, driver)}
         </Mark>
       </p>
       {c.items.map((item) => (
@@ -507,6 +524,7 @@ function Overlap({ r }: { r: Review }) {
           </div>
           <RelateQuestion
             title={item.title}
+            options={driver ? driverRelationOptions : relationOptions}
             value={answers[item.factId] ?? 'unrelated'}
             onChange={(v) => answer(item.factId, v)}
           />
@@ -518,10 +536,12 @@ function Overlap({ r }: { r: Review }) {
 
 function RelateQuestion({
   title,
+  options,
   value,
   onChange,
 }: {
   title: string
+  options: readonly { value: Relation; label: string }[]
   value: Relation
   onChange: (v: Relation) => void
 }) {
@@ -537,7 +557,7 @@ function RelateQuestion({
         onValueChange={(v) => onChange(v as Relation)}
         className="gap-2.5"
       >
-        {relationOptions.map((o) => (
+        {options.map((o) => (
           // Under a finger the whole row is the answer, as tall as a fingertip needs.
           <Label
             key={o.value}

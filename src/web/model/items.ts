@@ -1,5 +1,6 @@
 import type { TermDomainSource } from '@domain/catalogue'
 import type { CheckFlag, ItemKind, ItemStatus } from '@domain/item'
+import type { NamedMoves } from '@contract/schemas'
 import { kinds } from '@domain/words'
 import type { DraftSession } from './draft-session'
 import { whenLabel, type Validity } from './validity'
@@ -11,11 +12,17 @@ import { whenLabel, type Validity } from './validity'
 /** A domain's id: `sales`, `customer_value`. Domains are created and deleted, so any string. */
 export type DomainId = string
 
+/**
+ * What a driver says, by name: "Higher `from`, higher `to`" for the way `same`. Its title is that
+ * sentence (driverTitle).
+ */
+export type DriverMoves = NamedMoves
+
 /** The five kinds of context item. */
 export type Kind = ItemKind
 /**
- * The kinds the editor, Change kind and the Context list's filters offer. A driver is written on
- * a metric's page, as which metric moves which (FR-150), and never becomes another kind.
+ * The kinds the editor and Change kind offer. A driver is written as which metric moves which
+ * (FR-150), and never becomes another kind.
  */
 export const writtenKinds = ['event', 'issue', 'note', 'guide'] as const satisfies readonly Kind[]
 export type WrittenKind = (typeof writtenKinds)[number]
@@ -38,6 +45,9 @@ export const kindLabel: Record<Kind, string> = {
   guide: kinds.guide.label,
   driver: kinds.driver.label,
 }
+
+/** Every kind, as Context's Kind filter offers them: the four the editor writes, then a driver. */
+export const allKinds = Object.keys(kindLabel) as Kind[]
 
 /** A kind by the label people read, as a review's fields give it; none for a label it doesn't know. */
 export const kindOfLabel = (label: string) =>
@@ -119,6 +129,11 @@ export type Fact = {
   replaces?: string
   /** Published from a suggestion a sync created: the document it came from. */
   origin?: { tool: string; connector: string; folder: string; doc: string; read: string }
+  /**
+   * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
+   * by name, which way, and how its owner knows. Only a driver has it.
+   */
+  moves?: DriverMoves
   /** Who answers for it, when not its domain's owners: set in the editor or in bulk. */
   owners?: string[]
   /** Who started a draft, or sent a suggestion that waits for review. */
@@ -157,9 +172,9 @@ export const toServerStatus = (
 export const unpublished = (f: Pick<Fact, 'status'>) =>
   f.status === 'Draft' || f.status === 'Waiting'
 
-/** What agents get: a published item that isn't archived. */
-export const servedToAgents = (f: Pick<Fact, 'status'>) =>
-  f.status === 'Live' || f.status === 'Needs a recheck'
+/** What agents get: a published item that isn't archived, and never a driver (FR-150). */
+export const servedToAgents = (f: Pick<Fact, 'status'> & Partial<Pick<Fact, 'kind'>>) =>
+  f.kind !== 'driver' && (f.status === 'Live' || f.status === 'Needs a recheck')
 
 /** A context item as stored: its labels are derived when it loads. */
 export type StoredFact = Omit<Fact, 'when'>

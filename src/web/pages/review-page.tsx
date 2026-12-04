@@ -101,6 +101,7 @@ import { SavedLine } from '@/components/obs/saved-line'
 import {
   careLine,
   clashWords,
+  isDriverReview,
   marks,
   moreItemsWords,
   readiness,
@@ -125,7 +126,7 @@ import {
   needsCare,
   publishedWords,
   readTime,
-  relationText,
+  relationTextOf,
 } from '@/model/review-page'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { backToList, navigate, pathNow, plainClick } from '@/lib/router'
@@ -133,6 +134,7 @@ import { useDomains, useFacts } from '@/lib/workspace'
 import { useInboxRows } from '@/lib/inbox-rows'
 import { useMe } from '@/lib/workspace'
 import { NewValues, Summary } from '@/pages/review'
+import { DriverLines } from '@/components/footnote/driver-lines'
 import { TruncatedText } from '@/components/footnote/truncated'
 import { useToastFloor } from '@/lib/toast-floor'
 import { plainText } from '@/lib/mentions'
@@ -670,7 +672,10 @@ function SourceReview({ r, me, owners }: { r: Review; me: string; owners: string
     <section aria-label="The source" ref={ref} className="flex flex-col gap-6 py-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <p className="text-xs text-pretty text-muted-foreground">
-          What agents will read, exactly.
+          {/* No agent gets a driver yet (FR-150): people read it, in Context. */}
+          {isDriverReview(r)
+            ? 'What people will read, exactly.'
+            : 'What agents will read, exactly.'}
           <span className="pointer-coarse:hidden">
             {' '}
             N and P step through the changes, the arrows through the {lines ? 'lines' : 'passages'},
@@ -681,7 +686,13 @@ function SourceReview({ r, me, owners }: { r: Review; me: string; owners: string
       </div>
       <CompareBar
         mode={r.mode}
-        now={r.mode === 'new' ? 'nothing is published yet' : 'published, what agents get'}
+        now={
+          r.mode === 'new'
+            ? 'nothing is published yet'
+            : isDriverReview(r)
+              ? 'published'
+              : 'published, what agents get'
+        }
         suggested={suggestedBy(r)}
         by={
           r.agent ? (
@@ -767,6 +778,7 @@ function TheChange({
   const item = itemOfReview(r, cards)
   const fact = facts.find((f) => f.id === item)
   const gate = !!r.claims
+  const moves = (r.fields.after ?? r.fields.before)?.moves
   return (
     <div className="flex flex-col">
       {r.retire?.withdrawn && (
@@ -821,6 +833,12 @@ function TheChange({
       {r.instructionLike && <InstructionWarning found={r.instructionLike} />}
       {r.synced && <SyncedFrom r={r} />}
       {r.claims && <ClaimCheck claims={r.claims} from={r.from} drafted={!!r.drafted} />}
+      {/* A driver says what it moves, which way and how its owner knows (FR-150). */}
+      {moves && (
+        <div className="mb-6 border-b pb-6">
+          <DriverLines moves={moves} />
+        </div>
+      )}
       <div className={cn((gate || r.retire) && 'mt-6 border-t pt-4')}>
         {view === 'source' ? <SourceReview r={r} me={me} owners={owners} /> : <Preview r={r} />}
       </div>
@@ -862,13 +880,22 @@ function SyncedFrom({ r }: { r: Review }) {
   )
 }
 
-// Unrelated first, as in the editor: most overlaps keep it.
+// Unrelated first, as in the editor: most overlaps keep it. For a driver it is Both hold (FR-225).
 const relationLabels = { unrelated: 'Unrelated', disagree: 'Disagrees', replaces: 'Replaces it' }
-const relations = (['unrelated', 'disagree', 'replaces'] as const).map((value) => ({
-  value,
-  label: relationLabels[value],
-  hint: relationText[value].hint,
-}))
+const driverRelationLabels = {
+  unrelated: 'Both hold',
+  disagree: 'They disagree',
+  replaces: 'Replaces it',
+}
+const relationsOf = (r: Review) => {
+  const driver = isDriverReview(r)
+  const text = relationTextOf(r)
+  return (['unrelated', 'disagree', 'replaces'] as const).map((value) => ({
+    value,
+    label: (driver ? driverRelationLabels : relationLabels)[value],
+    hint: text[value].hint,
+  }))
+}
 /** The owner's answer for each live item the suggestion overlaps, by its id, and how to give one. */
 const RelationContext = React.createContext<
   [Record<string, Relation>, (factId: string, r: Relation) => void]
@@ -898,17 +925,21 @@ function Clash({ r }: { r: Review }) {
     .sort((x, y) => y.shared - x.shared)
   const clashing = new Set(c.items.map((i) => i.factId))
   const more = (r.tryIt.after.items ?? []).filter((i) => !clashing.has(i.id) && i.id !== r.itemId)
+  const driver = isDriverReview(r)
+  const relations = relationsOf(r)
+  const text = relationTextOf(r)
+  const start = driver ? 'Both hold' : 'Unrelated'
   return (
     <section className="flex flex-col gap-4 py-2">
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-caution" />
         <Mark role="needs" icon={false} className="text-sm">
-          {clashWords(items.length)}
+          {clashWords(items.length, driver)}
         </Mark>
         <span className="text-sm text-muted-foreground">
           {items.length > 1
-            ? 'Each starts as Unrelated; change the ones that relate.'
-            : 'Starts as Unrelated; change it if they relate.'}
+            ? `Each starts as ${start}; change the ones that relate.`
+            : `Starts as ${start}; change it if they relate.`}
         </span>
       </header>
       {items.map(({ item, pair }, i) => {
@@ -934,7 +965,7 @@ function Clash({ r }: { r: Review }) {
                       relation === 'replaces' && 'text-caution',
                     )}
                   >
-                    {relation ? relationText[relation].hint : 'Pick how they relate.'}
+                    {relation ? text[relation].hint : 'Pick how they relate.'}
                   </p>
                 )}
               </div>
@@ -1006,7 +1037,13 @@ function ClashPair({
         wide ? 'grid-cols-2' : 'grid-cols-1',
       )}
     >
-      {side('This suggestion', r.mode === 'new' ? 'New context' : r.title, pair[0], r.from)}
+      {/* A driver's title is what it says: the sentence its fields make (FR-150). */}
+      {side(
+        'This suggestion',
+        r.mode === 'new' && !isDriverReview(r) ? 'New context' : r.title,
+        pair[0],
+        r.from,
+      )}
       {side(
         'Live now',
         title,
@@ -1036,6 +1073,21 @@ function ClashPair({
 
 /** Try it: Footnote's answer from the context, with the draft or as published. */
 function TryItPanel({ r }: { r: Review }) {
+  // No agent gets a driver yet (FR-150): what they say stays as it is, whatever is decided.
+  if (isDriverReview(r))
+    return (
+      <section className="flex flex-col gap-3 border-b p-4">
+        <h3 className="text-sm font-medium">What agents will say</h3>
+        <p className="text-sm text-muted-foreground">
+          The same as now. Agents don't get drivers yet; people read this one in Context.
+        </p>
+      </section>
+    )
+  return <TryItAnswers r={r} />
+}
+
+/** Try it's answers, before and with the change. */
+function TryItAnswers({ r }: { r: Review }) {
   const { cards } = useInbox()
   const [version, setVersion] = React.useState<'draft' | 'published'>('draft')
   // Links the suggestion adds or removes: whether an answer would follow them.

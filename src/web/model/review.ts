@@ -1,6 +1,6 @@
 import type { NotTold } from '@contract/answer'
 import type { AnswerState } from './ask'
-import type { Kind } from './items'
+import type { DriverMoves, Kind } from './items'
 import type { Validity } from './validity'
 import type { SavedResult } from './saved-questions'
 
@@ -197,6 +197,8 @@ export type FieldSide = {
   /** A source with no link has a null `url`, and its quote is the line that says who or what says so. */
   sources: { url: string | null; quote?: string }[]
   dontConclude: string
+  /** What a driver says, its two metrics by name (FR-150); only a driver has it. */
+  moves?: DriverMoves
 }
 
 export type Review = {
@@ -311,9 +313,18 @@ export type Relation = 'replaces' | 'disagree' | 'unrelated'
 export const claimsToCheck = (r: Pick<Review, 'claims'>) =>
   r.claims?.toCheck ?? r.claims?.rows.filter((x) => x.same !== 'same').length ?? 0
 
-/** The overlap with live context as a sentence: "About the same thing as 2 published items". */
-export const clashWords = (n: number) =>
-  `About the same thing as ${n === 1 ? '1 published item' : `${n} published items`}`
+/** A suggested driver, whose fields say what it moves (FR-150). */
+export const isDriverReview = (r: Pick<Review, 'fields'>) =>
+  !!(r.fields.after ?? r.fields.before)?.moves
+
+/**
+ * The overlap with live context as a sentence: "About the same thing as 2 published items". A
+ * driver clashes only with a published driver about the same two metrics (FR-225).
+ */
+export const clashWords = (n: number, driver = false) =>
+  driver
+    ? `About the same two metrics as ${n === 1 ? '1 published driver' : `${n} published drivers`}`
+    : `About the same thing as ${n === 1 ? '1 published item' : `${n} published items`}`
 
 /**
  * The other items agents get beside it, which are not about the same thing: "2 more items apply
@@ -333,7 +344,7 @@ export const topicOf = (question: string) =>
 export function careLine(r: Review) {
   const n = claimsToCheck(r)
   if (n) return `${n} ${n === 1 ? 'detail' : 'details'} to compare with the source`
-  if (r.clash) return clashWords(r.clash.items.length)
+  if (r.clash) return clashWords(r.clash.items.length, isDriverReview(r))
   if (r.retire?.withdrawn) return `Withdrawn by ${r.retire.withdrawn.by}`
   return undefined
 }

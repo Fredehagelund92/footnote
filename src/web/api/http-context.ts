@@ -21,6 +21,7 @@ import type { MarkedField } from '@domain/provenance'
 import type { Scope, Vocabulary as ServiceVocabulary } from '@domain/item'
 import { defaultNotToConclude, ownCaveat } from '@domain/proposal-rules'
 import { parseMentions, serializeMentions, type MentionPart } from '@domain/mentions'
+import { driverHow } from '@domain/drivers'
 import { anyDate, shiftDate } from '@domain/validity'
 import { metricKeyOf } from '@domain/vocabulary'
 import type { Link, LinkEnd, Rel } from '@/lib/links'
@@ -344,8 +345,26 @@ export function factOfPage(page: ServiceItemPage, names: Names, words: Words): F
     ...(owners ? { owners } : {}),
     // The item it is in a conflict with, either way round (FR-220): its page and peek say so.
     ...(page.conflicts[0] ? { disagreesWith: page.conflicts[0] } : {}),
+    ...movesOf(item.moves, item.claimLevel, words),
   }
 }
+
+/** What a driver says, its two metrics by name (FR-150); nothing for any other item. */
+const movesOf = (
+  moves: Draft['moves'],
+  claim: Draft['claimLevel'],
+  words: Words,
+): Pick<Fact, 'moves'> =>
+  moves
+    ? {
+        moves: {
+          from: words.nameOf(moves.from),
+          to: words.nameOf(moves.to),
+          way: moves.way,
+          how: driverHow(moves.part, claim ?? 'fact_only'),
+        },
+      }
+    : {}
 
 /** A draft that was never published, as the Context list and its page read it. */
 export function factOfDraft(
@@ -379,6 +398,7 @@ export function factOfDraft(
     checkedOn: '',
     ...sourceOf(evidence),
     dontConclude: ownCaveat(draft.notToConclude) ?? '',
+    ...movesOf(draft.moves, draft.claimLevel, words),
   }
 }
 

@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-04
 ---
 
+## Drivers in Context
+
+2026-12-04
+
+Drivers, above the Context list beside All and Conflicts, shows every driver under the metric it moves: which way, why, where it holds, how its owner knows, and its status. A driver whose own metric has drivers opens a step deeper. Kind in Filter has Driver, and Confirm again leads the bar there. See [Context](context.md#drivers).
+
+A suggested driver's review names its two metrics and how its owner knows. When a published driver says something about the same two metrics, it asks whether the new one replaces it, they disagree, or both hold.
+
 ## A dimension's values in a table
 
 2026-12-04

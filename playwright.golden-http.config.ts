@@ -72,6 +72,9 @@ export default defineConfig({
     // J87 reads what the mock's demo metrics are built from; the demo source on the service says
     // nothing of it, and a dbt read's is tests/integration/definition-relations.test.ts.
     /\/j87-built-from\.spec\.ts$/,
+    // J231 reads the mock's drivers (?demo=drivers); the service lists, reviews and checks drivers
+    // in tests/integration/drivers.test.ts.
+    /\/j231-context-drivers\.spec\.ts$/,
     // J128 draws the mock's demo metrics' tree, which the demo source on the service has none of;
     // the service's read is in tests/integration/definition-relations.test.ts.
     /\/j128-built-from-tree\.spec\.ts$/,

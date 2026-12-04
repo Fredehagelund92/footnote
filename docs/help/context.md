@@ -3,7 +3,7 @@ title: Context
 line: What a context item is, its four kinds, an example part by part, and the pages on writing one.
 group: Context
 order: 1
-minutes: 6
+minutes: 7
 reviewed: 2026-12-04
 open:
   label: Open Context
@@ -43,7 +43,9 @@ A new context item starts as an Event. Pick another kind under Kind when it is o
 
 A fifth kind, the Driver, says what moves a metric, as its owner says, with a source: "Higher Sessions, higher Orders".
 
-It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. For now a driver comes in through an item file, and Context lists it with its kind. Agents don't get drivers yet.
+It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. For now a driver comes in through an item file. Agents don't get drivers yet.
+
+Context lists drivers with the rest, and Drivers above the list shows them on their own: see [Drivers](#drivers).
 
 ## An example
 
@@ -84,6 +86,14 @@ Press **Filter**, or F, above the list and type a few letters of what you want: 
 Two shortcuts set a chip for you. A metric or a value in a row's Applies to adds itself as a chip: point at it and its icon turns into a funnel, with "Filter by Norway" beside it.
 
 While its filter is on it looks pressed, and pressing it again takes the filter off. Tab reaches it too, and the row's More menu has "Filter by" for each name in the row. On Definitions, the count of context about a metric opens this list with that metric chosen.
+
+## Drivers
+
+Press Drivers above the list, beside All and Conflicts, to see every driver under the metric it moves. Each row says which way, the metric that moves and why, where it holds, how its owner knows, and its status. How its owner knows is Part of the calculation, Shown by its source, or Believed.
+
+A driver whose own metric has drivers opens with the arrow before its name, a step deeper each time. Filter and search work as on All, and Kind in Filter has Driver on All too.
+
+Each driver comes up for a check every 90 days. Open the ones that are due, tick them, and press Confirm again on the bar: each counts as checked today, by you. It takes only the ones you opened.
 
 ## A name's card
 

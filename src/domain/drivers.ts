@@ -3,8 +3,19 @@
   it is the sentence its fields make. And a new driver clashes with a published one about the same
   two metrics whose dates and place overlap, until the owner says how the two relate (FR-225).
 */
-import type { DriverWay, Moves } from './item.ts'
+import type { ClaimLevel, DriverWay, Moves } from './item.ts'
 import { overlaps, type DateWindow } from './validity.ts'
+
+/**
+ * How its owner knows a driver holds: it is part of how the metric it moves is calculated, its
+ * source shows it (the claim level an owner sets with a named authority, FR-324), or it is believed.
+ */
+export const driverHows = ['part', 'shown', 'believed'] as const
+export type DriverHow = (typeof driverHows)[number]
+
+/** A driver's how-we-know, from what it moves and its claim level: part of the calculation first. */
+export const driverHow = (part: boolean, claim: ClaimLevel): DriverHow =>
+  part ? 'part' : claim === 'effect_stated' ? 'shown' : 'believed'
 
 /**
  * The sentence a driver's fields make, which is its title: "Higher On-time shipping rate, higher
