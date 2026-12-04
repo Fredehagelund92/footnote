@@ -1,4 +1,5 @@
-import { chmod, writeFile } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { rename, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -52,10 +53,15 @@ export async function agentSettings(
 ): Promise<{ open: boolean; settings: Record<string, string> }> {
   const key = environment.FOOTNOTE_OAUTH_SIGNING_KEY
   if (!key) return { open: false, settings: { FOOTNOTE_LOGIN_SERVER: 'off' } }
-  const file = join(tmpdir(), 'footnote-oauth-key.pem')
-  await writeFile(file, key, { mode: 0o600 })
-  // An instance that starts again finds its own file, which keeps the mode it was made with.
-  await chmod(file, 0o600)
+  // Named by the key, written whole and then renamed into place: instances that start together
+  // never read a half-written file, and a different key never lands on this one's file.
+  const file = join(
+    tmpdir(),
+    `footnote-oauth-key-${createHash('sha256').update(key).digest('hex').slice(0, 16)}.pem`,
+  )
+  const draft = `${file}.${randomUUID()}`
+  await writeFile(draft, key, { mode: 0o600 })
+  await rename(draft, file)
   return { open: true, settings: { FOOTNOTE_OAUTH_SIGNING_KEY_FILE: file } }
 }
 
