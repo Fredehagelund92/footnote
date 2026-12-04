@@ -48215,7 +48215,8 @@
                           "note",
                           "event",
                           "guide",
-                          "issue"
+                          "issue",
+                          "driver"
                         ],
                         "type": "string"
                       },
@@ -48411,6 +48412,37 @@
                           "pattern": "^itm_[a-z0-9]{8,16}$"
                         }
                       },
+                      "moves": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "string",
+                            "pattern": "^(metric|group):[a-z0-9_]+$"
+                          },
+                          "to": {
+                            "type": "string",
+                            "pattern": "^(metric|group):[a-z0-9_]+$"
+                          },
+                          "way": {
+                            "enum": [
+                              "same",
+                              "opposite",
+                              "either"
+                            ],
+                            "type": "string"
+                          },
+                          "part": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "way",
+                          "part"
+                        ],
+                        "additionalProperties": false
+                      },
                       "summary": {
                         "type": "string",
                         "maxLength": 20000
@@ -48516,7 +48548,8 @@
                                   "note",
                                   "event",
                                   "guide",
-                                  "issue"
+                                  "issue",
+                                  "driver"
                                 ],
                                 "type": "string"
                               },
@@ -48675,7 +48708,8 @@
                                   "note",
                                   "event",
                                   "guide",
-                                  "issue"
+                                  "issue",
+                                  "driver"
                                 ],
                                 "type": "string"
                               },
@@ -49413,7 +49447,8 @@
                                         "note",
                                         "event",
                                         "guide",
-                                        "issue"
+                                        "issue",
+                                        "driver"
                                       ],
                                       "type": "string"
                                     },
@@ -49608,6 +49643,37 @@
                                         "type": "string",
                                         "pattern": "^itm_[a-z0-9]{8,16}$"
                                       }
+                                    },
+                                    "moves": {
+                                      "type": "object",
+                                      "properties": {
+                                        "from": {
+                                          "type": "string",
+                                          "pattern": "^(metric|group):[a-z0-9_]+$"
+                                        },
+                                        "to": {
+                                          "type": "string",
+                                          "pattern": "^(metric|group):[a-z0-9_]+$"
+                                        },
+                                        "way": {
+                                          "enum": [
+                                            "same",
+                                            "opposite",
+                                            "either"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "part": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "from",
+                                        "to",
+                                        "way",
+                                        "part"
+                                      ],
+                                      "additionalProperties": false
                                     },
                                     "summary": {
                                       "type": "string",

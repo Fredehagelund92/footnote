@@ -515,7 +515,7 @@ function proposalsService(
      */
     async completed(draft: Draft, itemId?: string): Promise<Draft> {
       const source = itemId ? await seedItem(itemId) : {}
-      return defaults({ ...source, ...draft }, undefined, source.scope)
+      return defaults({ ...source, ...draft }, undefined, source)
     },
     /** One proposal as the API returns it to the reader. */
     async read(id: string) {
