@@ -68,13 +68,15 @@ The build also checks the page's inline script against the `Content-Security-Pol
 
 To see what Vercel would build without deploying, run `vercel build` in a copy of the repository that is linked to a project.
 
-### Only a release builds
+### What builds
 
-The demo builds only for a release. The ignored build step in `vercel.json` skips every push and every pull request. Production builds a commit only when its version has its release tag and the deployment it replaces runs an older one. A redeploy of the commit already deployed builds, and so does production's first deployment.
+Every push to `main` builds the demo, so it follows the repository. The ignored build step in `vercel.json` skips every pull request and every other branch. A redeploy of the commit already deployed builds, and so does production's first deployment.
 
-A tag starts no build on Vercel, so after a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which builds `main` with the new version.
+One push is skipped: a commit that changes `db/migrations` compared with the commit deployed now. The container runs no migrations when it starts, so that build would break the live demo until the database catches up. [Migrate the database](#the-database-on-neon), then redeploy by hand (**Redeploy** in the project's **Deployments**, or `vercel deploy --prod` from that commit), which builds. Where git cannot tell, the demo builds.
 
-To connect it, once, a maintainer creates a deploy hook for `main` in the project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK`. Without the hook the job says so in the run, and the next push to `main` builds the release.
+A tag starts no build on Vercel, so after a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which builds `main`. It is a redeploy request: harmless when the push already built, and it skips the same migration case.
+
+To connect it, once, a maintainer creates a deploy hook for `main` in the project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK`. Without the hook the job says so in the run, and every push to `main` builds anyway.
 
 ## The database on Neon
 
@@ -144,7 +146,7 @@ Set these as the project's environment variables in Vercel. A key or password go
 
 The function sets `FOOTNOTE_TRUSTED_PROXIES=vercel` unless you do, and keeps its own files in `/tmp`.
 
-A pull request gets no preview ([Only a release builds](#only-a-release-builds)). A preview you deploy yourself needs its own `FOOTNOTE_WEB_ORIGINS`, because a change from any other address is refused.
+A pull request gets no preview ([What builds](#what-builds)). A preview you deploy yourself needs its own `FOOTNOTE_WEB_ORIGINS`, because a change from any other address is refused.
 
 ## Callers' addresses and request limits
 
@@ -197,7 +199,7 @@ To see Ask's words arrive a sentence at a time, sign in as a person and ask a qu
 - The function is `api/footnote.js`, which loads `dist/vercel/footnote.mjs`, built from `src/server/vercel.ts` by `scripts/vercel-build.ts`. It is the same service as `src/server/main.ts`, built by the same `createService` (`src/server/service.ts`).
 - It has no outbox listener: after each change through the API it relays the outbox once, and Vercel keeps the instance up until that is done (`waitUntil`). Running a job now is refused, as the runner is not running.
 - The build always builds the web app as a production build, whatever `NODE_ENV` the project sets. The bundle is about 8 MB, carries the version and the picker's people (`FOOTNOTE_DEV_PEOPLE_FILE`, at build time), and keeps Vercel from tracing every package into the function.
-- The ignored build step, `scripts/vercel-ignore.ts`, runs before the install with nothing but Node and git, so its rule is apart in `scripts/vercel-release.ts`. It reads the version the replaced deployment runs from `VERCEL_GIT_PREVIOUS_SHA`'s `package.json`, fetching that one commit when Vercel's shallow clone lacks it, and the release tag with `git ls-remote`.
+- The ignored build step, `scripts/vercel-ignore.ts`, runs before the install with nothing but Node and git, so its rule is apart in `scripts/vercel-release.ts`. It compares `db/migrations` between `VERCEL_GIT_PREVIOUS_SHA`, the commit deployed now, and `VERCEL_GIT_COMMIT_SHA` with `git diff`, fetching the first commit when Vercel's shallow clone lacks it.
 - `vercel.json` carries the web image's security headers (`docker/security-headers.conf`; a test keeps the two the same). Vercel adds HSTS itself.
 - `take` makes the roles when they are missing, and relays the demo's outbox so the inbox items are in the file. `restore` refuses a schema other than `public`, or a table, sequence, function or type in `public`, not counting what an extension made. Migrations take a session lock, which is why they need the direct address.
 - The function opens no serving pool today, as it serves no MCP server. The default for `DATABASE_URL_SERVE` is `DATABASE_URL` with the user changed and the password dropped. Every statement runs inside a transaction, and every setting is local to its transaction, which the pooler supports. The pool is handed to Vercel with `attachDatabasePool`.

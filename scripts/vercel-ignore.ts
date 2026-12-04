@@ -1,12 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { repository } from '../site/lib/repository.ts'
 import { appShouldBuild } from './vercel-release.ts'
 
 /*
   Vercel's ignored build step for the demo (vercel.json): exit 1 to build, 0 to skip. It runs
-  before the install, so it uses nothing but Node and git. Only a release builds
-  (scripts/vercel-release.ts); release.yml asks for that build once the release exists.
+  before the install, so it uses nothing but Node and git. Production builds every push except one
+  that brings a migration (scripts/vercel-release.ts).
 */
 
 const env = process.env
@@ -18,29 +17,21 @@ const repo =
     : `${repository}.git`
 const root = new URL('../', import.meta.url)
 
-const versionOf = (packageJson: string) => (JSON.parse(packageJson) as { version: string }).version
-const version = versionOf(readFileSync(new URL('package.json', root), 'utf8'))
 const git = (...args: string[]) =>
   execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 
-/** Whether the release tag of this version exists, or undefined when that cannot be read. */
-function released(): boolean | undefined {
-  try {
-    return git('ls-remote', '--tags', repo, `refs/tags/v${version}`).trim() !== ''
-  } catch {
-    return undefined
-  }
-}
-
-/** The version the deployment being replaced runs, fetched when the shallow clone lacks it. */
-function previousVersion(): string | undefined {
-  if (!previous) return undefined
+/**
+ * Whether db/migrations changed between the commit deployed now and this one, or undefined when
+ * that cannot be read. Vercel's shallow clone may lack the commit deployed now: fetch that one.
+ */
+function migrates(from: string, to: string): boolean | undefined {
+  const changed = () => git('diff', '--name-only', from, to, '--', 'db/migrations').trim() !== ''
   try {
     try {
-      return versionOf(git('show', `${previous}:package.json`))
+      return changed()
     } catch {
-      git('fetch', '--depth=1', '--no-tags', repo, previous)
-      return versionOf(git('show', `${previous}:package.json`))
+      git('fetch', '--depth=1', '--no-tags', repo, from)
+      return changed()
     }
   } catch {
     return undefined
@@ -48,19 +39,18 @@ function previousVersion(): string | undefined {
 }
 
 const production = env.VERCEL_ENV === 'production'
-const asked = production && previous && current && previous !== current
-const isReleased = asked ? released() : undefined
+const compared = production && previous && current && previous !== current
 const build = appShouldBuild({
   production,
   previous,
   current,
-  version,
-  released: isReleased,
-  previousVersion: asked && isReleased ? previousVersion() : undefined,
+  migrates: compared ? migrates(previous, current) : undefined,
 })
 console.log(
   build
-    ? `The app builds ${version}: its first deployment, a redeploy or a new release.`
-    : `The app builds only for a release, and ${current ?? 'this commit'} brings none: no build.`,
+    ? `The app builds ${current ?? 'this commit'}: its first deployment, a redeploy or a production push.`
+    : production
+      ? `${current} changes db/migrations: no build. Migrate the database, then redeploy by hand.`
+      : 'Only production builds the app: no build.',
 )
 process.exit(build ? 1 : 0)

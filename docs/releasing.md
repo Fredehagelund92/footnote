@@ -72,7 +72,7 @@ so in its notes.
        build succeeded. If it failed, the run shows the failed site job and a warning that the
        tarball was not attached; the release and images are intact;
    11. it asks Vercel to build the site again, so the release's docs appear ([The site](#the-site));
-   12. it asks Vercel to build the demo, which builds only for a release
+   12. it asks Vercel to redeploy the demo, which every push to `main` builds anyway
        ([The maintainers' demo](#the-maintainers-demo)).
 
 The workflows use only the workflow's own token, with the least each job needs. The only secrets
@@ -134,9 +134,9 @@ To connect the project, once, a maintainer:
 
 ## The maintainers' demo
 
-The maintainers' hosted demo ([its notes](../deploy/vercel/README.md)) is a second Vercel project, built from the repository's root by `vercel.json`. Unlike the site, it builds only for a release: every push and pull request is skipped (`scripts/vercel-ignore.ts`). After a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which builds `main`, now at the release's version. Without the hook it says so in the run, and the next push to `main` builds the release.
+The maintainers' hosted demo ([its notes](../deploy/vercel/README.md)) is a second Vercel project, built from the repository's root by `vercel.json`. Every push to `main` builds it, and a pull request builds nothing (`scripts/vercel-ignore.ts`). The one push that is skipped changes `db/migrations`: the demo runs no migrations when it starts, so the owner migrates the database first and then redeploys by hand, which builds. After a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which redeploys `main`. Without the hook it says so in the run, and every push to `main` builds the demo anyway.
 
-To connect it, once, a maintainer creates a deploy hook for `main` in the demo project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK` ([Only a release builds](../deploy/vercel/README.md#only-a-release-builds)).
+To connect it, once, a maintainer creates a deploy hook for `main` in the demo project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK` ([What builds](../deploy/vercel/README.md#what-builds)).
 
 ## Set up once
 

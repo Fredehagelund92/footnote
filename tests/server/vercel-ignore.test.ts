@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -7,42 +7,33 @@ import { appShouldBuild } from '../../scripts/vercel-release.ts'
 
 /** When the demo on Vercel builds (vercel.json, scripts/vercel-ignore.ts, deploy/vercel/README.md). */
 
-const release = {
-  production: true,
-  previous: 'a',
-  current: 'b',
-  version: '0.3.0',
-  released: true,
-  previousVersion: '0.2.0',
-}
+const push = { production: true, previous: 'a', current: 'b', migrates: false }
 
 describe('the demo on Vercel', () => {
-  it('builds production for a release the deployment it replaces does not run', () => {
-    expect(appShouldBuild(release)).toBe(true)
+  it('builds every production push that brings no migration', () => {
+    expect(appShouldBuild(push)).toBe(true)
   })
 
-  it('builds nothing on production for a push that brings no release', () => {
-    expect(appShouldBuild({ ...release, previousVersion: '0.3.0' })).toBe(false)
-    // The release pull request merged, and the version is not tagged yet.
-    expect(appShouldBuild({ ...release, released: false, previousVersion: undefined })).toBe(false)
+  it('builds nothing on production for a push that changes db/migrations', () => {
+    expect(appShouldBuild({ ...push, migrates: true })).toBe(false)
   })
 
   it('builds nothing for a pull request or another branch, whatever it brings', () => {
-    expect(appShouldBuild({ ...release, production: false })).toBe(false)
-    expect(appShouldBuild({ ...release, production: false, previous: undefined })).toBe(false)
+    expect(appShouldBuild({ ...push, production: false })).toBe(false)
+    expect(appShouldBuild({ ...push, production: false, previous: undefined })).toBe(false)
+    expect(appShouldBuild({ ...push, production: false, migrates: undefined })).toBe(false)
   })
 
   it("builds a redeploy of the commit already deployed, and production's first deployment", () => {
-    expect(appShouldBuild({ ...release, production: false, previous: 'b' })).toBe(true)
-    expect(appShouldBuild({ ...release, previous: 'b', previousVersion: '0.3.0' })).toBe(true)
-    expect(appShouldBuild({ ...release, previous: undefined, released: undefined })).toBe(true)
+    expect(appShouldBuild({ ...push, production: false, previous: 'b' })).toBe(true)
+    // The owner migrated, then redeploys the commit the skipped push brought.
+    expect(appShouldBuild({ ...push, previous: 'b', migrates: true })).toBe(true)
+    expect(appShouldBuild({ ...push, previous: undefined, migrates: undefined })).toBe(true)
+    expect(appShouldBuild({ ...push, current: undefined, migrates: undefined })).toBe(true)
   })
 
   it('builds production when git cannot tell', () => {
-    expect(appShouldBuild({ ...release, released: undefined, previousVersion: undefined })).toBe(
-      true,
-    )
-    expect(appShouldBuild({ ...release, previousVersion: undefined })).toBe(true)
+    expect(appShouldBuild({ ...push, migrates: undefined })).toBe(true)
   })
 })
 
@@ -53,13 +44,31 @@ describe('the demo on Vercel', () => {
 describe('the ignored build step', () => {
   let scratch: string
   const files = ['scripts/vercel-ignore.ts', 'scripts/vercel-release.ts', 'site/lib/repository.ts']
+  const commits: Record<string, string> = {}
 
   beforeAll(() => {
     scratch = mkdtempSync(join(tmpdir(), 'vercel-ignore-'))
-    for (const file of [...files, 'package.json']) {
+    for (const file of files) {
       mkdirSync(join(scratch, file, '..'), { recursive: true })
       cpSync(join(import.meta.dirname, '../..', file), join(scratch, file))
     }
+    // A history: a base, a push with no migration, and a push that adds one.
+    const git = (...args: string[]) =>
+      spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd: scratch,
+        encoding: 'utf8',
+      }).stdout.trim()
+    const commit = (name: string, file: string) => {
+      mkdirSync(join(scratch, file, '..'), { recursive: true })
+      writeFileSync(join(scratch, file), name)
+      git('add', '-A')
+      git('commit', '-m', name)
+      commits[name] = git('rev-parse', 'HEAD')
+    }
+    git('init', '-q')
+    commit('base', 'db/migrations/0001_first.sql')
+    commit('code', 'src/app.ts')
+    commit('migration', 'db/migrations/0002_second.sql')
   })
 
   afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -81,6 +90,39 @@ describe('the ignored build step', () => {
   it('skips a pull request', () => {
     const preview = run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_SHA: 'abc123' })
     expect(preview.status).toBe(0)
-    expect(preview.stdout).toContain('builds only for a release')
+    expect(preview.stdout).toContain('Only production builds')
+  })
+
+  const production = (previous: string, current: string) =>
+    run({
+      VERCEL_ENV: 'production',
+      VERCEL_GIT_PREVIOUS_SHA: commits[previous],
+      VERCEL_GIT_COMMIT_SHA: commits[current],
+    })
+
+  it('builds a production push that changes no migration', () => {
+    expect(production('base', 'code').status).toBe(1)
+  })
+
+  it('skips a production push that changes db/migrations, until it is redeployed by hand', () => {
+    const push = production('code', 'migration')
+    expect(push.status).toBe(0)
+    expect(push.stdout).toContain('changes db/migrations')
+    expect(production('migration', 'migration').status).toBe(1)
+  })
+
+  it('builds a production push when git cannot read the deployed commit', () => {
+    const lost = run({
+      VERCEL_ENV: 'production',
+      VERCEL_GIT_PREVIOUS_SHA: '0'.repeat(40),
+      VERCEL_GIT_COMMIT_SHA: commits.migration,
+      VERCEL_GIT_REPO_OWNER: 'nobody',
+      VERCEL_GIT_REPO_SLUG: 'nothing',
+      // The fetch for the lost commit goes nowhere, not to GitHub.
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: 'url.file:///nonexistent/.insteadOf',
+      GIT_CONFIG_VALUE_0: 'https://github.com/',
+    })
+    expect(lost.status).toBe(1)
   })
 })
