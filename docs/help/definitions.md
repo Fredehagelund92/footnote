@@ -51,7 +51,9 @@ A metric's page, and its view in the side panel, show **What moves it**: the dri
 
 Each row shows which way with two arrows, the metric, why people believe it, where it holds when that is one market, how much is published about that metric, and whether the driver is published. A click opens the driver beside the page.
 
-To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is. Press Enter, or **Save draft**: it is kept as your draft, and its panel opens. Add a link to the source and a sentence copied from it. Then publish it if you own the metric's domain, or send it to the owner. Undo in the message takes it back.
+To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is.
+
+Press Enter, or **Save draft**: it is kept as your draft, and its panel opens. Add a link to the source and a sentence copied from it. Then publish it if you own the metric's domain, or send it to the owner. Undo in the message takes it back.
 
 A driver starts as always holding and everywhere, with a check date in 90 days. Agents don't get drivers yet.
 
