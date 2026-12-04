@@ -31,8 +31,6 @@ describe('the demo on Vercel', () => {
 
   it("builds a redeploy of the commit already deployed, and production's first deployment", () => {
     expect(appShouldBuild({ ...push, production: false, previous: 'b' })).toBe(true)
-    // The owner migrated, then redeploys the commit the skipped push brought.
-    expect(appShouldBuild({ ...push, previous: 'b', migrates: true })).toBe(true)
     expect(appShouldBuild({ ...push, previous: undefined, migrates: undefined })).toBe(true)
     expect(appShouldBuild({ ...push, current: undefined, migrates: undefined })).toBe(true)
   })
@@ -116,18 +114,25 @@ describe('the ignored build step', () => {
     expect(production('base', 'code').status).toBe(1)
   })
 
-  it('skips a production push that changes db/migrations, until it is redeployed by hand', () => {
+  it('skips a production push that changes db/migrations, and a dashboard redeploy of it', () => {
     const push = production('code', 'migration')
     expect(push.status).toBe(0)
     expect(push.stdout).toContain('db/migrations differs from')
-    expect(production('migration', 'migration').status).toBe(1)
+    // The dashboard's Redeploy of the skipped commit: the last built commit is still `code`.
+    expect(production('code', 'migration').status).toBe(0)
+  })
+
+  it('builds a production deploy from the CLI, which carries no git commits', () => {
+    const cli = run({ VERCEL_ENV: 'production' })
+    expect(cli.status).toBe(1)
+    expect(cli.stdout).toContain('The app builds')
   })
 
   it('skips a later push with no migration of its own while the deployed commit is unchanged', () => {
     const later = production('code', 'later')
     expect(later.status).toBe(0)
-    expect(later.stdout).toContain('migrate the demo database, then redeploy by hand')
-    // Once the owner redeploys the skipped commit, the pushes after it build again.
+    expect(later.stdout).toContain('migrate the demo database, then deploy from the CLI')
+    // Once the skipped commit is deployed, the pushes after it build again.
     expect(production('migration', 'later').status).toBe(1)
   })
 

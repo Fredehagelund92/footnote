@@ -9,8 +9,9 @@
  * commit already deployed builds, and so does production's first deployment. Past that, production
  * builds every push and a pull request or another branch builds nothing. One push on production
  * waits: the demo runs no migrations when it starts, so a commit that changes db/migrations
- * compared with the one deployed now would break the live demo until the owner migrates, and
- * redeploys by hand, which builds. Whatever git cannot tell builds.
+ * compared with the one deployed now would break the live demo until the owner migrates and deploys
+ * from the CLI, which carries no commits and so builds. A dashboard redeploy of the skipped commit
+ * is compared with the same deployed commit and skipped again. Whatever git cannot tell builds.
  */
 export function appShouldBuild({
   production,

@@ -385,7 +385,7 @@ jobs:
     # Vercel builds the demo for every push to main (vercel.json, scripts/vercel-ignore.ts) except one
     # that changes db/migrations, and a tag starts no build there. So once the release exists this
     # asks Vercel to redeploy main. That is harmless: a redeploy of the commit already deployed
-    # builds it again, and a newer main that changes db/migrations is skipped as any push is. The
+    # builds it again, and a newer main that changes db/migrations is skipped as any push is, redeploy or not. The
     # hook is a secret a maintainer adds once (deploy/vercel/README.md, "What builds"); without it
     # every push to main builds anyway.
     name: App on Vercel

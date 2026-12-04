@@ -50,7 +50,7 @@ console.log(
   build
     ? `The app builds ${current ?? 'this commit'}: its first deployment, a redeploy or a production push.`
     : production
-      ? `No build for ${current}: db/migrations differs from ${previous}, the commit deployed now, and the demo runs no migrations when it starts. Every push stays skipped until the deployed commit changes: migrate the demo database, then redeploy by hand (Redeploy in the project's Deployments), which always builds.`
+      ? `No build for ${current}: db/migrations differs from ${previous}, the commit deployed now, and the demo runs no migrations when it starts. Every push stays skipped until the deployed commit changes: migrate the demo database, then deploy from the CLI (vercel deploy --prod, deploy/vercel-container/README.md steps 3 and 4), which carries no git commits and builds. Redeploy in the Vercel dashboard is skipped again.`
       : 'Only production builds the app: no build.',
 )
 process.exit(build ? 1 : 0)
