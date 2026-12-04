@@ -3,7 +3,7 @@ title: Inbox
 line: The cards that wait for an owner, what each one asks of you, and the pages on each.
 group: Inbox
 order: 1
-minutes: 2
+minutes: 3
 reviewed: 2026-12-04
 open:
   label: Open the Inbox
