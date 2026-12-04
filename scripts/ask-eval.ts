@@ -103,6 +103,8 @@ if (values.compare !== undefined || values.screening) {
     fail('--compare and --screening each go alone.')
   if (values.compare !== undefined && positionals.length !== 1)
     fail('--compare takes two runs: --compare <before.json[l]> <after.json[l]>.')
+  if (values.screening && positionals.length)
+    fail(`--screening takes no file, not ${positionals.join(' ')}.`)
   const out = join(mkdtempSync(join(tmpdir(), 'ask-eval-')), 'out.json')
   const run = spawnSync(
     'npx',
