@@ -125,7 +125,9 @@ test('the Inbox puts its switch under the introduction, not beside it in 180 px'
   expect(box.width).toBeGreaterThanOrEqual(280)
   const below = await page.evaluate(() => {
     const intro = document.querySelector('[data-slot="card-description"]')!.getBoundingClientRect()
-    const tabs = document.querySelector('[data-slot="card-action"]')!.getBoundingClientRect()
+    const tabs = document
+      .querySelector('[role="radiogroup"][aria-label="Show"]')!
+      .getBoundingClientRect()
     return tabs.top >= intro.bottom
   })
   expect(below).toBe(true)

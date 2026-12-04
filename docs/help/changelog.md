@@ -16,7 +16,9 @@ On a phone a tap shows the card first. In the Context list a name filters instea
 
 2026-12-04
 
-The Inbox has Filter and Display beside Needs me and All. Press Filter, or F, and narrow the list by domain, kind, or how long a card has waited. Display groups the list by kind, domain or how long, orders it oldest or newest first, and shows each card on one line or two. A line under a filtered list says how many cards need you outside the filters. See [Inbox](inbox.md#filter-and-arrange-the-inbox).
+The Inbox has Filter and Display beside Needs me and All. Press Filter, or F, and narrow the list by domain, kind, or how long a card has waited.
+
+Display groups the list by kind, domain or how long, orders it oldest or newest first, and shows each card on one line or two. A line under a filtered list says how many cards need you outside the filters. See [Inbox](inbox.md#filter-and-arrange-the-inbox).
 
 The notes at the top of Definitions close too. Connect your AI stays closed once you close it, and "have no context yet" comes back when another definition has none.
 

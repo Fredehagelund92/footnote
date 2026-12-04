@@ -70,7 +70,7 @@ test('Display groups by domain, oldest first, one line each, and Show as it come
   await page.keyboard.press('Escape')
 
   // A header for each domain, A to Z, and each row says how long it has waited.
-  const heads = page.locator('li > button[aria-expanded]')
+  const heads = page.locator('ul:has([data-row-open]) > li > button[aria-expanded]')
   const names = (await heads.allInnerTexts()).map((t) => t.replace(/\s*\d+.*$/s, '').trim())
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
   await expect(rows(page).first()).toContainText(/Today|\d+ days?|\d+ weeks/)
@@ -97,5 +97,5 @@ test('on a phone Filter and Display are sheets over the list', async ({ page }) 
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
   // With no grouping the list has no headers.
-  await expect(page.locator('li > button[aria-expanded]')).toHaveCount(0)
+  await expect(page.locator('ul:has([data-row-open]) > li > button[aria-expanded]')).toHaveCount(0)
 })
