@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { go, signInAs } from './go.ts'
 
 // Screenshot baselines of adding a dimension's value (the dimension values scout, slices 1 and 2),
 // at 1440 and 390 wide, light and dark: Applies to inside Channel with the row that adds “Paid”,
@@ -7,7 +8,9 @@ import { expect, test, type Page } from '@playwright/test'
 // word Email has, and the value form on Channel's page with an other name and the code in your
 // data open, and with the code left empty, which says the snake_case one is read already; and
 // (slice 3) Market's values table, the add row with a word Email has, a pasted list with lines to
-// fix and its new rows, and columns pasted from a spreadsheet. Each platform keeps its own baselines (Playwright's default
+// fix and its new rows, and columns pasted from a spreadsheet; and (slice 4) as an admin, Email
+// edited in its row, with another value's name said at the word, and Organic about to be merged
+// into Email. Each platform keeps its own baselines (Playwright's default
 // path ends in the platform's name); where a platform has none yet the check says so and skips,
 // and `npx playwright test tests/e2e/visual-dimension-values.spec.ts --update-snapshots` writes
 // them, for review by eye in a pull request.
@@ -122,6 +125,69 @@ const shots: Record<string, (page: Page, theme: string, wide: boolean) => Promis
     return values.locator('form')
   },
 }
+
+/** Channel's values as Ravi, an admin, sees them: signed in on a desktop, then at `width`. */
+async function channelAsAdmin(page: Page, viewport: { width: number; height: number }) {
+  await page.setViewportSize(widths[0].viewport)
+  await page.goto('/inbox')
+  await signInAs(page, 'Ravi Kapoor')
+  await page.setViewportSize(viewport)
+  await go(page, '/definitions/Channel')
+  return page.getByRole('table', { name: 'Values of Channel' })
+}
+
+const adminShots: Record<
+  string,
+  (page: Page, viewport: { width: number; height: number }) => Promise<unknown>
+> = {
+  'edit-row': async (page, viewport) => {
+    const table = await channelAsAdmin(page, viewport)
+    await table.getByRole('button', { name: 'Edit or merge Email' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    const form = table.getByRole('form', { name: 'Edit Email' })
+    const also = form.getByRole('textbox', { name: 'Also called optional' })
+    await also.fill('Newsletter,')
+    await also.fill('organic')
+    await expect(form.getByText('Channel has Organic already.')).toBeVisible()
+    await form.getByRole('button', { name: 'Your data stores a code for it' }).click()
+    await form.getByRole('textbox', { name: 'Code in your data' }).fill('mail')
+    await page.mouse.move(0, 0)
+    return table
+  },
+  'merge-row': async (page, viewport) => {
+    const table = await channelAsAdmin(page, viewport)
+    await table.getByRole('button', { name: 'Edit or merge Organic' }).click()
+    await page.getByRole('menuitem', { name: 'Merge into…' }).click()
+    await table.getByRole('combobox', { name: 'Find the value to merge Organic into' }).fill('em')
+    await page.keyboard.press('Enter')
+    await expect(table.getByRole('button', { name: 'Merge into Email' })).toBeEnabled()
+    // The pointer leaves the menu's place, so nothing under it shows as hovered.
+    await page.mouse.move(0, 0)
+    return table
+  },
+}
+
+for (const { name: width, viewport } of widths)
+  for (const theme of ['light', 'dark'] as const)
+    test.describe(`${width}, ${theme}, as an admin`, () => {
+      test.use({ colorScheme: theme })
+      for (const [id, open] of Object.entries(adminShots))
+        test(id, async ({ page }, info) => {
+          const shot = `${id}-${width}-${theme}.png`
+          const update = info.config.updateSnapshots
+          test.skip(
+            !existsSync(info.snapshotPath(shot)) && update !== 'all' && update !== 'changed',
+            `No baseline of ${shot} for ${process.platform} yet: write one with --update-snapshots`,
+          )
+          const part = (await open(page, viewport)) as ReturnType<Page['locator']>
+          await page.evaluate(() => document.fonts.ready)
+          await expect(part).toHaveScreenshot(shot, {
+            animations: 'disabled',
+            caret: 'hide',
+            maxDiffPixelRatio: 0.01,
+          })
+        })
+    })
 
 for (const { name: width, viewport } of widths)
   for (const theme of ['light', 'dark'] as const)

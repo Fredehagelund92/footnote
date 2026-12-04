@@ -25,6 +25,8 @@ export type EditionChange = {
   retire?: readonly string[]
   /** Families of metrics split back into their variants, by key (FR-142). */
   closeFamilies?: readonly string[]
+  /** Values merged into another, by key (FR-136): every item that named them serves a new version. */
+  closeValues?: readonly string[]
 }
 
 export const editionFields = `e.seq::float8 as seq,e.label,e.reason::text as reason,e.actor_id::text as "actorId",e.note,
@@ -134,6 +136,11 @@ export async function publishEdition(
     await tx.query(
       'select edition_close_family($1,k) from unnest($2::text[]) with ordinality as x(k,n)',
       [seq, change.closeFamilies],
+    )
+  if (change.closeValues?.length)
+    await tx.query(
+      'select edition_close_value($1,k) from unnest($2::text[]) with ordinality as x(k,n)',
+      [seq, change.closeValues],
     )
   // Every edition carries the domains the definition source gives its terms now (CON-206).
   const [pinned] = await tx.query<{ changed: number }>(

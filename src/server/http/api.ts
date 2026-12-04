@@ -109,6 +109,7 @@ import {
 } from '../modules/answer/index.ts'
 import {
   createNamesService,
+  createValueChanges,
   createValuesService,
   createReviewPath,
   createReviewService,
@@ -294,6 +295,7 @@ export function requestServices(
     people: createPeopleService(tx),
     vocabulary: createVocabularyService(tx),
     values: createValuesService(tx),
+    valueChanges: createValueChanges(tx, clock),
     proposals,
     review,
     path: reviewPath,
@@ -1393,6 +1395,16 @@ export function createRouter({
       decideValues: authorized.vocabulary.decideValues.handler(({ context, input }) =>
         retryWrite(context.tx, idempotencyKey(context), 'vocabulary.decideValues', input, () =>
           context.values.decideHere(input),
+        ),
+      ),
+      changeValue: authorized.vocabulary.changeValue.handler(({ context, input }) =>
+        retryWrite(context.tx, idempotencyKey(context), 'vocabulary.changeValue', input, () =>
+          context.valueChanges.change(input),
+        ),
+      ),
+      mergeValues: authorized.vocabulary.mergeValues.handler(({ context, input }) =>
+        retryWrite(context.tx, idempotencyKey(context), 'vocabulary.mergeValues', input, () =>
+          context.valueChanges.merge(input),
         ),
       ),
     },

@@ -38,14 +38,19 @@ import { recordTermVersions, type TermVersion } from './term-versions.ts'
 */
 
 /** A live dimension, the domain its values take, and its definitions' types. */
-type Dimension = { key: string; name: string; areaId: string | null; types: (string | null)[] }
+export type Dimension = {
+  key: string
+  name: string
+  areaId: string | null
+  types: (string | null)[]
+}
 
 /** The proposal a waiting value is, as the Names card decides it. */
-type WaitingRow = WaitingValue & { versionId: string; revision: number }
+export type WaitingRow = WaitingValue & { versionId: string; revision: number }
 
 const REASON = 'Added values people wrote.'
 
-async function liveDimension(tx: Queryable, key: string): Promise<Dimension> {
+export async function liveDimension(tx: Queryable, key: string): Promise<Dimension> {
   // Its domain as the catalogue shows it: the vocabulary's, else the one its source gives.
   const [row] = await tx.query<Dimension>(
     `select t.key,v.name,
@@ -63,7 +68,7 @@ async function liveDimension(tx: Queryable, key: string): Promise<Dimension> {
 }
 
 /** The values a dimension has live, and the ones that wait for an owner, with their words. */
-async function heldValues(tx: Queryable, dimensionKey: string): Promise<HeldValue[]> {
+export async function heldValues(tx: Queryable, dimensionKey: string): Promise<HeldValue[]> {
   return tx.query<HeldValue>(
     `select s.term_key as key,v.name,array[v.name]||v.aliases as words,v.written_as as codes,false as waiting
        from vocab_term_service s join vocab_term_versions v on v.id=s.version_id
@@ -79,7 +84,7 @@ async function heldValues(tx: Queryable, dimensionKey: string): Promise<HeldValu
 }
 
 /** Whether the person publishes values in a domain at once, and in what capacity. */
-async function capacityIn(
+export async function capacityIn(
   tx: Queryable,
   areaId: string | null,
 ): Promise<TermVersion['capacity'] | null> {
@@ -88,6 +93,43 @@ async function capacityIn(
     [areaId],
   )
   return me?.owner ? 'owner' : me?.admin ? 'administrator' : null
+}
+
+/**
+ * A value as a person wrote it, trimmed and each word once, with the key its name makes; or why it
+ * can't be one: an address or a key where a name goes, or a name with no letter or digit.
+ */
+export function readWritten(
+  dimensionKey: string,
+  written: { name: string; aliases: readonly string[]; writtenAs: readonly string[] },
+  field: string,
+):
+  | { key: string; name: string; aliases: string[]; writtenAs: string[] }
+  | { findings: FormatFinding[] } {
+  const name = written.name.trim()
+  const key = valueKeyOf(dimensionKey, name)
+  const aliases = otherNames(name, written.aliases)
+  const writtenAs = [...new Set(written.writtenAs.map((w) => w.trim()).filter(Boolean))]
+  const sensitive = textFindings({ name, aliases, writtenAs }, field)
+  if (sensitive.length)
+    return {
+      findings: sensitive.map((f) => ({
+        ...f,
+        message: 'A value is a name: it may not hold an email address, a phone number or a key.',
+      })),
+    }
+  if (!key)
+    return {
+      findings: [
+        {
+          code: 'value_name',
+          field,
+          message: `“${name}” has no letter or digit to name a value with.`,
+          severity: 'error',
+        },
+      ],
+    }
+  return { key, name, aliases, writtenAs }
 }
 
 /** Nothing to record: no value was decided. */
@@ -136,30 +178,12 @@ export function createValuesService(tx: Queryable) {
     const values: (TermVersion & { key: string })[] = []
     input.values.forEach((written, index) => {
       const field = `values.${index}`
-      const name = written.name.trim()
-      const key = valueKeyOf(dimension.key, name)
-      const aliases = otherNames(name, written.aliases)
-      const writtenAs = [...new Set(written.writtenAs.map((w) => w.trim()).filter(Boolean))]
-      const sensitive = textFindings({ name, aliases, writtenAs }, field)
-      if (sensitive.length) {
-        findings.push(
-          ...sensitive.map((f) => ({
-            ...f,
-            message:
-              'A value is a name: it may not hold an email address, a phone number or a key.',
-          })),
-        )
+      const read = readWritten(dimension.key, written, field)
+      if ('findings' in read) {
+        findings.push(...read.findings)
         return
       }
-      if (!key) {
-        findings.push({
-          code: 'value_name',
-          field,
-          message: `“${name}” has no letter or digit to name a value with.`,
-          severity: 'error',
-        })
-        return
-      }
+      const { key, name, aliases, writtenAs } = read
       // A value earlier in the list counts as held: two may not share a word or a code.
       const listed = values.map((v) => ({
         key: v.key,
@@ -432,11 +456,21 @@ export function createValuesService(tx: Queryable) {
     return { versions: recorded.versions, decided: recorded.decided }
   }
 
-  return { add, waiting, waitingFor, decide, decideHere, withItem, keys, closeSettled }
+  return {
+    add,
+    waiting,
+    waitingRows,
+    waitingFor,
+    decide,
+    decideHere,
+    withItem,
+    keys,
+    closeSettled,
+  }
 }
 
 /** Each value's content digest by key, as its version stores it. */
-const digests = (values: readonly TermVersion[]) =>
+export const digests = (values: readonly TermVersion[]) =>
   Promise.all(
     values.map(
       async (value) => [value.key, await contentDigest(termDigestContent(value))] as const,

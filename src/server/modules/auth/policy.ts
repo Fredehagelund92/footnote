@@ -98,6 +98,9 @@ export const policies = {
   // publishes them or leaves them out on the dimension's page as on the Names card.
   'vocabulary.waitingValues': 'read',
   'vocabulary.decideValues': 'propose',
+  // Changing and merging a value: the service narrows both to an owner of its domain or an admin.
+  'vocabulary.changeValue': 'propose',
+  'vocabulary.mergeValues': 'propose',
   'library.index': 'read',
   'search.all': 'read',
   'catalogue.list': 'read',
