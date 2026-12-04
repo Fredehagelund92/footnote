@@ -14,7 +14,7 @@ const opened = async (page: Page) => {
   await page.getByRole('link', { name: 'Context' }).first().click()
   await page.getByRole('button', { name: 'Write context' }).first().click()
   await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
 }
 
 test.beforeEach(async ({ page }) => {
@@ -37,7 +37,7 @@ test("Write with Claude opens Claude's app with the prompt, and the editor names
 
     // Once the form says what it applies to and when, the prompt names it.
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Draft from text' }).click()
     await page
       .getByRole('textbox', { name: 'Draft from text' })
@@ -46,7 +46,7 @@ test("Write with Claude opens Claude's app with the prompt, and the editor names
       )
     await page.getByRole('button', { name: 'Fill it in' }).click()
     await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(/Norway/)
-    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: 'More', exact: true }).click()
     const item = page.getByRole('menuitem', { name: 'Write with Claude' })
     expect(promptOf(await item.getAttribute('href'))).toMatch(
       /^Write a context item with me about Orders in Norway, from 4 Aug 2026, still going on\. Ask me/,

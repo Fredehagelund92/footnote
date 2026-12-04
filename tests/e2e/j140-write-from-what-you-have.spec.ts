@@ -64,7 +64,7 @@ test('Draft from text fills the form by rule from what the person says', async (
   test.skip(mode === 'http', 'with no model, Draft from text is the dock: the next journey')
   await go(page, '/context/new')
   await expect(dock(page)).toBeVisible()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Draft from text' }).click()
   // One place to answer, the cursor already there.
   const box = fromText(page).getByRole('textbox', { name: 'Draft from text' })
@@ -96,7 +96,7 @@ test('Draft from text fills the form by rule from what the person says', async (
   )
 
   // Opened again, it keeps the words; Cancel leaves the form as it is.
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Draft from text' }).click()
   await expect(box).toHaveValue(/^Online sales to Norway stopped/)
   await fromText(page).getByRole('button', { name: 'Cancel' }).click()
@@ -112,7 +112,7 @@ test('With no model, Draft from text is the dock, and More hands the keyboard to
   const box = ruleDock.getByRole('textbox', { name: 'Paste or say what happened' })
   await expect(box).toBeFocused()
   await title(page).focus()
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Draft from text' }).click()
   await expect(fromText(page)).toHaveCount(0)
   await expect(box).toBeFocused()
