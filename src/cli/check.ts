@@ -2,9 +2,10 @@
  * `footnote check`: Footnote is ready only once a real question is answered, as the README's Try
  * it asks it. Through the address given, it signs in as Ravi Kapoor, asks "How did orders in Norway
  * change in October 2026?" and needs Checked with the customs rule first; then the agents' doorway
- * (/mcp) must ask an agent to sign in, naming the address agents are given. Ask's lookup reads the
- * live edition with no model and stores no question (FR-602); its one write is the setup's "Ask
- * was used" mark. Nothing printed carries a token, a cookie or a secret.
+ * (/mcp) must ask an agent to sign in, naming the address agents are given. Ask answers with the
+ * install's models: the scripted reader, or with real models the provider's, so a key the provider
+ * refuses fails the check. It stores no question (FR-602); its one write is the setup's "Ask was
+ * used" mark. Nothing printed carries a token, a cookie or a secret.
  */
 import { ORPCError } from '@orpc/client'
 import { signInMethodSchema } from '../contract/auth.ts'
@@ -14,6 +15,9 @@ import { createClient } from './client.ts'
 /** The README's question, and who asks it: the demo's admin. */
 export const readmeQuestion = 'How did orders in Norway change in October 2026?'
 export const demoPerson = { email: 'per_ravi@example.test', name: 'Ravi Kapoor' } as const
+
+/** The demo's item the README's question must cite first (db/seed/story.ts, norwayStop). */
+const customsRule = 'Online sales to Norway stopped on 4 August 2026'
 
 /** How long one step may wait for an answer: a source start's first question took 37 s. */
 const STEP_TIMEOUT_MS = 90_000
@@ -137,11 +141,18 @@ async function ask(client: ReturnType<typeof createClient>['client']): Promise<s
   for await (const event of await client.ask.lookup({ question: readmeQuestion }))
     if (event.type === 'turn') turn = event.turn
   if (!turn) throw new StepFailed(`${asked}: the answer ended with no turn`)
+  // A stopped turn's first sentence says why, as the page shows it: its model, its key, a limit.
+  if (turn.kind === 'stopped' || turn.stopped)
+    throw new StepFailed(`${asked}: ${turn.text.split(/(?<=\.)\s/)[0]}`)
   if (turn.kind !== 'answer') throw new StepFailed(`${asked}: Ask answered with a ${turn.kind}`)
   if (turn.state !== 'grounded')
     throw new StepFailed(`${asked}: the answer is ${label(turn.state)}, not Checked`)
+  // The customs rule first: the first item the answer cites is it. The words around it are the
+  // model's own, so a real model need not say "customs rule"; the scripted one does.
   const first = firstCited(turn.text)
-  if (!/customs rule/i.test(first))
+  const cited = Number(/\[(\d+)\]/.exec(first)?.[1])
+  const item = turn.items?.find((source) => source.n === cited)
+  if (item?.title !== customsRule && !/customs rule/i.test(first))
     throw new StepFailed(
       `${asked}: Checked, but the customs rule is not first. First: "${first.slice(0, 120)}"`,
     )

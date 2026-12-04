@@ -17,9 +17,10 @@ import { link, mkdir, open, rm, stat, writeFile } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { check, type CheckResult } from './check.ts'
+import { check, type CheckResult, demoPerson } from './check.ts'
 import { addresses, type Prepared, prepareDatabase, rolePasswords } from './dev-database.ts'
 import { cubeLine, nodeLine, packagesLine } from './doctor.ts'
+import type { Live } from './live.ts'
 import {
   type Build,
   type Cluster,
@@ -174,8 +175,15 @@ export type Wiring = {
   database: { api: string; serve: string }
 }
 
-/** The service's settings: the demo, scripted models, this checkout's ports and database. */
-export function serviceEnv(env: Record<string, string | undefined>, wiring: Wiring) {
+/**
+ * The service's settings: the demo, this checkout's ports and database, and scripted models, or
+ * with --live the real ones and their keys.
+ */
+export function serviceEnv(
+  env: Record<string, string | undefined>,
+  wiring: Wiring,
+  live: Live | null = null,
+) {
   const { home } = wiring.cluster
   return {
     ...passedOn(env),
@@ -191,6 +199,7 @@ export function serviceEnv(env: Record<string, string | undefined>, wiring: Wiri
     MCP_DEV_KEY_FILE: join(home, 'mcp-dev-key.pem'),
     FOOTNOTE_OAUTH_SIGNING_KEY_FILE: join(home, 'oauth-key.pem'),
     FOOTNOTE_SECRETS_DIR: join(home, 'secrets'),
+    ...live?.env,
   }
 }
 
@@ -391,12 +400,15 @@ export async function follow(
   logs: Partial<Record<Part | 'postgres', string>>,
   print: (line: string) => void,
   signal: AbortSignal,
-  options: { fromStart?: boolean } = {},
+  options: { fromStart?: boolean; from?: Partial<Record<Part | 'postgres', number>> } = {},
 ): Promise<void> {
   const labelled = labeller()
   const at = new Map<string, { offset: number; rest: string }>()
-  for (const [part, file] of Object.entries(logs))
-    at.set(part, { offset: options.fromStart ? 0 : await size(file), rest: '' })
+  for (const [part, file] of Object.entries(logs) as [Part | 'postgres', string][])
+    at.set(part, {
+      offset: options.fromStart ? 0 : (options.from?.[part] ?? (await size(file))),
+      rest: '',
+    })
   const read = async () => {
     for (const [part, file] of Object.entries(logs) as [Part | 'postgres', string][]) {
       const place = at.get(part)!
@@ -450,6 +462,10 @@ export type DevOptions = {
   /** Ends the run: Ctrl+C, or footnote down from another terminal. */
   signal: AbortSignal
   fetch?: typeof globalThis.fetch
+  /** Real models (--live), and where questions and answers go; null for the scripted ones. */
+  live?: Live | null
+  /** Opens an address in the person's browser; absent without a terminal, or with --no-open. */
+  open?(url: string): Promise<boolean>
 }
 
 type Step = { ok: boolean; name: string; said: string; ms?: number }
@@ -464,6 +480,10 @@ class GateFailed extends Error {}
 class Stopped extends Error {}
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
+
+/** Names in a line: "a", "a and b", "a, b and c". */
+const listed = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 async function where(checkout: string): Promise<string> {
   try {
@@ -679,7 +699,7 @@ export async function dev(options: DevOptions): Promise<number> {
     const web = `http://127.0.0.1:${ports.web}`
 
     let at = performance.now()
-    await launch('service', serviceEnv(options.env, wiring))
+    await launch('service', serviceEnv(options.env, wiring, options.live ?? null))
     let why = await step(
       waitUntil(
         () => answers(send, `${service}/health/ready`),
@@ -728,16 +748,40 @@ export async function dev(options: DevOptions): Promise<number> {
         fetch: send,
       }),
     )
-    for (const line of checkSteps(result)) gate(line)
+    // With real models the question goes to the provider: a key it refuses fails here, so a
+    // kept key's file is named.
+    const kept = options.live?.kept
+    for (const line of checkSteps(result)) {
+      if (!line.ok && kept && line.name === 'Real question') {
+        print(stepLine(line))
+        print(
+          `      footnote dev --live read ${listed(kept.variables)} from ${kept.file}: delete that file, or set the key in your shell or .env.local, to use another.`,
+        )
+        throw new GateFailed()
+      }
+      gate(line)
+    }
 
+    // What the parts say from here is printed: the browser's first requests included.
+    const from = { service: await size(files.logs.service), web: await size(files.logs.web) }
+    const address = `http://localhost:${ports.web}`
+    const ready = `${options.product} is ready in ${seconds(performance.now() - began)}`
     print('')
     print(
-      `${options.product} is ready in ${seconds(performance.now() - began)}: open http://localhost:${ports.web} and pick Ravi Kapoor.`,
+      (await options.open?.(address))
+        ? `${ready}. Opened ${address} as ${demoPerson.name}.`
+        : `${ready}: open ${address}, where the demo signs you in as ${demoPerson.name}.`,
     )
-    print(`Agents connect to http://localhost:${ports.service}/mcp.`)
-    print('Scripted models: nothing leaves this computer. Ctrl+C stops what this started.')
+    print(
+      `Agents connect to http://localhost:${ports.service}/mcp: footnote connect claude adds it to Claude Code.`,
+    )
+    print(
+      options.live
+        ? `Real models: questions and answers go to ${listed(options.live.to)}. Ctrl+C stops what this started.`
+        : 'Scripted models: nothing leaves this computer. Ctrl+C stops what this started.',
+    )
     print('')
-    await follow(files.logs, print, stopping)
+    await follow(files.logs, print, stopping, { from })
     if (ended.part) {
       print(`${ended.said}. The end of its log:`)
       await showLog(ended.part, files, print)
@@ -788,7 +832,7 @@ async function preflight(options: DevOptions): Promise<{ step: Step; ports: Port
       : {
           ok: true,
           name: 'Preflight',
-          said: `Node ${process.versions.node}, packages match the lockfile, definitions readable, ports ${ports.web} and ${ports.service} free, scripted models`,
+          said: `Node ${process.versions.node}, packages match the lockfile, definitions readable, ports ${ports.web} and ${ports.service} free, ${options.live ? `real models (${listed(options.live.to)})` : 'scripted models'}`,
         },
   }
 }
@@ -820,8 +864,7 @@ async function stopRun(
   } else if ((await inspect(cluster)).state === 'running')
     left = ' PostgreSQL ran before footnote dev, so it is left running: footnote db stop stops it.'
   if (!done.length) return `Nothing was started, so nothing was stopped.${left}`
-  const list = done.length === 1 ? done[0] : `${done.slice(0, -1).join(', ')} and ${done.at(-1)}`
-  return `Stopped ${list} in ${seconds(performance.now() - began)}. Your data is kept. Nothing else was touched.${left}`
+  return `Stopped ${listed(done)} in ${seconds(performance.now() - began)}. Your data is kept. Nothing else was touched.${left}`
 }
 
 // ---------------------------------------------------------------------------------------------
