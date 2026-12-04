@@ -1800,6 +1800,8 @@ export function createMockApi() {
     // to it applies to the other, by an admin in the demo.
     mergeValues: ({ value: goneKey, into: intoKey }) =>
       now(() => {
+        if (goneKey === intoKey)
+          throw new ApiError('invalid', 'Choose another value to merge it into.')
         const gone = valueTermOf(goneKey)
         const into = valueTermOf(intoKey)
         if (!gone || !into)
