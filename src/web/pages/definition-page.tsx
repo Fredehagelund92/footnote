@@ -3,8 +3,8 @@ import { TypeTile } from '@/components/footnote/definition'
 import { DefinitionDetails } from '@/components/footnote/definition-details'
 import { FamilyVariants } from '@/components/footnote/family-variants'
 import DimensionValues from '@/components/footnote/dimension-values'
-import { DefinitionRelations } from '@/components/footnote/definition-relations'
 import { FamilyBuilt } from '@/components/footnote/family-split'
+import { WhatMovesIt } from '@/components/footnote/driver-tree'
 import { Canvas, Paper } from '@/components/footnote/doc'
 import { SiteHeader } from '@/components/site-header'
 import { useSidebar } from '@/components/ui/sidebar'
@@ -121,9 +121,7 @@ export function DefinitionPage({ name }: { name: string }) {
               d={d}
               variants={d.family && <FamilyVariants key={d.name} family={d.family} />}
               built={d.family && <FamilyBuilt d={d} />}
-              relations={
-                !d.family && d.synced && d.type === 'metric' && <DefinitionRelations d={d} />
-              }
+              drivers={d.synced && d.type === 'metric' && !d.sameAs && <WhatMovesIt d={d} page />}
               values={d.type === 'dimension' && d.synced && !d.sameAs && <DimensionValues d={d} />}
             />
           </Loadable>

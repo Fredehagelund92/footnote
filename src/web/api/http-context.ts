@@ -18,10 +18,9 @@ import type { TermVersion } from '@contract/terms'
 import type { Draft } from '@domain/draft'
 import { answerText, savedWhy } from '@domain/saved-check'
 import type { MarkedField } from '@domain/provenance'
-import type { Scope, Vocabulary as ServiceVocabulary } from '@domain/item'
+import type { Moves, Scope, Vocabulary as ServiceVocabulary } from '@domain/item'
 import { defaultNotToConclude, ownCaveat } from '@domain/proposal-rules'
 import { parseMentions, serializeMentions, type MentionPart } from '@domain/mentions'
-import { driverHow } from '@domain/drivers'
 import { anyDate, shiftDate } from '@domain/validity'
 import { metricKeyOf } from '@domain/vocabulary'
 import type { Link, LinkEnd, Rel } from '@/lib/links'
@@ -29,7 +28,7 @@ import { mentionParts, mentionToken, parseMentionId } from '@/lib/mentions'
 import type { DraftSession, FieldBy, SessionField } from '@/model/draft-session'
 import type { DraftTry } from '@/model/draft-try'
 import type { Version, VersionKind } from '@/model/history'
-import type { Fact, LogEntry, ScopeTerm } from '@/model/items'
+import type { DriverMoves, Fact, LogEntry, ScopeTerm } from '@/model/items'
 import { dateLabel, whenLabel } from '@/model/validity'
 import type { ItemPage } from './client'
 import { dueWords, ownersOf, statusOf, validityOf, type Names } from './http-map'
@@ -98,6 +97,29 @@ export function wordsOf(
     termName: (id) => terms.find((t) => t.id === id)?.name,
     termId: (name) => terms.find((t) => same(t.name, name))?.id,
   }
+}
+
+/**
+ * What a driver says (FR-150) by the names people read, from its two metrics' keys; and back. A
+ * metric the vocabulary no longer names is read by its key's id.
+ */
+export const movesOf = (moves: Moves | undefined, words: Words): DriverMoves | undefined =>
+  moves && {
+    from: words.nameOf(moves.from),
+    to: words.nameOf(moves.to),
+    way: moves.way,
+    part: moves.part,
+  }
+
+/** A driver's two metrics by key, for the names the editor holds; none while either is unknown. */
+export function movesToService(moves: DriverMoves, words: Words): Moves | undefined {
+  const key = (name: string) => {
+    const found = words.keyOf(name)
+    return found?.kind === 'metric' ? found.key : undefined
+  }
+  const from = key(moves.from)
+  const to = key(moves.to)
+  return from && to ? { from, to, way: moves.way, part: moves.part } : undefined
 }
 
 /* ---------- mentions ---------- */
@@ -345,26 +367,14 @@ export function factOfPage(page: ServiceItemPage, names: Names, words: Words): F
     ...(owners ? { owners } : {}),
     // The item it is in a conflict with, either way round (FR-220): its page and peek say so.
     ...(page.conflicts[0] ? { disagreesWith: page.conflicts[0] } : {}),
-    ...movesOf(item.moves, item.claimLevel, words),
+    ...(item.moves
+      ? {
+          moves: movesOf(item.moves, words)!,
+          ...(item.reviewDate ? { checkBy: item.reviewDate } : {}),
+        }
+      : {}),
   }
 }
-
-/** What a driver says, its two metrics by name (FR-150); nothing for any other item. */
-const movesOf = (
-  moves: Draft['moves'],
-  claim: Draft['claimLevel'],
-  words: Words,
-): Pick<Fact, 'moves'> =>
-  moves
-    ? {
-        moves: {
-          from: words.nameOf(moves.from),
-          to: words.nameOf(moves.to),
-          way: moves.way,
-          how: driverHow(moves.part, claim ?? 'fact_only'),
-        },
-      }
-    : {}
 
 /** A draft that was never published, as the Context list and its page read it. */
 export function factOfDraft(
@@ -398,7 +408,12 @@ export function factOfDraft(
     checkedOn: '',
     ...sourceOf(evidence),
     dontConclude: ownCaveat(draft.notToConclude) ?? '',
-    ...movesOf(draft.moves, draft.claimLevel, words),
+    ...(draft.moves
+      ? {
+          moves: movesOf(draft.moves, words)!,
+          ...(draft.reviewDate ? { checkBy: draft.reviewDate } : {}),
+        }
+      : {}),
   }
 }
 
@@ -648,6 +663,12 @@ export function draftOf(fact: Fact, words: Words, today: string, before?: Fact):
   const draft: Draft = {}
   if (changed('domain')) draft.areaId = fact.domain
   if (changed('kind')) draft.kind = fact.kind
+  // A driver's two metrics by key (FR-150); its title is the sentence they make, which the
+  // service writes.
+  if (fact.moves && changed('moves')) {
+    const moves = movesToService(fact.moves, words)
+    if (moves) draft.moves = moves
+  }
   if (changed('title')) draft.title = fact.title
   if (changed('summary')) {
     const summary = textToService(fact.summary, words)

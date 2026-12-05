@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type {
   Catalogue,
   CatalogueTerm,
-  DefinitionRelations,
   FamilyChange,
   FamilyJoined,
   FamilyMeaningVersion,
@@ -34,7 +33,7 @@ import {
 import { loadLiveBundle } from '../../src/server/modules/editions/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { gitHost, type GitHost } from '../server/connectors/git-server.ts'
-import { partnerManifest } from '../server/connectors/partner-relations-fixture.ts'
+import { partnerManifest } from '../server/connectors/partner-conversions-fixture.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { accept, foundation, openEdition, people, publish, version } from './fixtures.ts'
 import { apiDatabase, askToolsAs, queueReads, testDatabase, transaction } from './support.ts'
@@ -394,14 +393,6 @@ describe('a family’s page', () => {
     expect(accrued.conversions).toEqual([
       { from: keyOf('EUR'), to: keyOf('USD'), by: 'exchange_rate_usd' },
     ])
-    const relations = await ok<DefinitionRelations>(
-      call('GET', `/definitions/relations?key=${keyOf('USD')}`, 'member'),
-    )
-    expect(relations.relations[0]).toMatchObject({
-      kind: 'converted_from',
-      key: keyOf('EUR'),
-      by: 'exchange_rate_usd',
-    })
   })
 })
 

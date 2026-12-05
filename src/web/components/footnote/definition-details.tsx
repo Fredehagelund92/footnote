@@ -41,11 +41,10 @@ import { foundSaid } from '@domain/family-found'
 
 // A definition's own page (design direction A, "the sentence, large"): what it means, as the
 // largest words on the page, with one quiet line under it on where the words come from and how
-// to change them; then Also called, its other names, in one line; a metric's Built from tree and
-// Used by, or a dimension's values; the context about it; and the rest as closed rows, each with
-// a line of what it holds: Variants, How it is built, Where it comes from and History. The page
-// and the quick view beside other pages (definition-panel.tsx) show it, so none of it is in the
-// first load.
+// to change them; then Also called, its other names, in one line; a metric's drivers, or a
+// dimension's values; the context about it; and the rest as closed rows, each with a line of what
+// it holds: Variants, How it is built, Where it comes from and History. The page and the quick
+// view beside other pages (definition-panel.tsx) show it, so none of it is in the first load.
 
 const n = (x: number) => x.toLocaleString('en-GB')
 
@@ -56,7 +55,7 @@ export function DefinitionDetails({
   d,
   variants,
   built,
-  relations,
+  drivers,
   values,
   panel = false,
   found,
@@ -66,8 +65,8 @@ export function DefinitionDetails({
   variants?: React.ReactNode
   /** How a family was found and how its variants are worked out, for its How it is built row. */
   built?: React.ReactNode
-  /** What a metric is built from and what is built from it, shown open under its names. */
-  relations?: React.ReactNode
+  /** What moves the metric, and what it moves (FR-150), shown open under its names. */
+  drivers?: React.ReactNode
   /** A dimension's values and the forms that add them, in place of the context about it. */
   values?: React.ReactNode
   /** In the quick view: Ask's Write what it means opens it writing, and Compare leads to the page. */
@@ -143,7 +142,7 @@ export function DefinitionDetails({
         </div>
       )}
       {!d.sameAs && <SynonymTags d={d} canEdit={canEdit} inline />}
-      {relations && <div className="border-t pt-6">{relations}</div>}
+      {drivers && <div className="border-t pt-6">{drivers}</div>}
       <div className="border-t pt-6">
         {subject.type !== 'dimension' ? <ContextAbout subject={subject} about={about} /> : values}
       </div>

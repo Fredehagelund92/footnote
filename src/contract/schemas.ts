@@ -33,6 +33,7 @@ export const indexedItemSchema = z.pick(itemSchema, {
   ownerId: true,
   proposerId: true,
   updatedAt: true,
+  moves: true,
 })
 
 /**
@@ -82,11 +83,6 @@ export const libraryItemSchema = z.extend(z.omit(indexedItemSchema, { scope: tru
    * by id: a list or a quick view says so at once, before the item's own page is read.
    */
   conflicts: z.array(z.string()),
-  /**
-   * What a driver says, its two metrics named as its chips are (the key's id when the vocabulary
-   * has no name). Only a driver has it.
-   */
-  moves: z.optional(namedMovesSchema),
 })
 
 /** Every item the person may read, as one light index. Clients sort and filter it themselves. */

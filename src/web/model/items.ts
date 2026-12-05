@@ -1,6 +1,5 @@
 import type { TermDomainSource } from '@domain/catalogue'
-import type { CheckFlag, ItemKind, ItemStatus } from '@domain/item'
-import type { NamedMoves } from '@contract/schemas'
+import type { CheckFlag, DriverWay, ItemKind, ItemStatus } from '@domain/item'
 import { kinds } from '@domain/words'
 import type { DraftSession } from './draft-session'
 import { whenLabel, type Validity } from './validity'
@@ -11,12 +10,6 @@ import { whenLabel, type Validity } from './validity'
 
 /** A domain's id: `sales`, `customer_value`. Domains are created and deleted, so any string. */
 export type DomainId = string
-
-/**
- * What a driver says, by name: "Higher `from`, higher `to`" for the way `same`. Its title is that
- * sentence (driverTitle).
- */
-export type DriverMoves = NamedMoves
 
 /** The five kinds of context item. */
 export type Kind = ItemKind
@@ -129,11 +122,6 @@ export type Fact = {
   replaces?: string
   /** Published from a suggestion a sync created: the document it came from. */
   origin?: { tool: string; connector: string; folder: string; doc: string; read: string }
-  /**
-   * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
-   * by name, which way, and how its owner knows. Only a driver has it.
-   */
-  moves?: DriverMoves
   /** Who answers for it, when not its domain's owners: set in the editor or in bulk. */
   owners?: string[]
   /** Who started a draft, or sent a suggestion that waits for review. */
@@ -155,7 +143,17 @@ export type Fact = {
    * or their agent. The editor saves it as they type and keeps up with their agent's changes.
    */
   session?: DraftSession
+  /** What a driver says (FR-150); only a driver has it. */
+  moves?: DriverMoves
+  /** A driver's check date (ISO), which it always has (FR-127). */
+  checkBy?: string
 }
+
+/**
+ * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
+ * by name, which way, and whether it is part of how the second is calculated.
+ */
+export type DriverMoves = { from: string; to: string; way: DriverWay; part: boolean }
 
 /** A status in the server's words: accepted or retired, with the flags that wait for a look. A draft, or a suggestion waiting for review, is no item yet. */
 export const toServerStatus = (

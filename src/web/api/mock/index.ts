@@ -92,7 +92,6 @@ import {
 import { reportedOn, type Answer, type AskInput } from '@/model/ask'
 import { failedAnswer } from '@/api/http-ask'
 import { createDefinitions, FAMILIES_DEFINITIONS } from './definitions'
-import { builtFromFor, relationsFor } from './data/relations'
 import { dimensionsOf, valuesOf } from './obs-filters'
 import { publishEffects, touchedBy } from './publish'
 import { SAVED_TREND } from './data/saved-questions'
@@ -1323,11 +1322,13 @@ export function createMockApi() {
         const failed = rows.length > 1 && scenario.failsOnce('bulk') ? rows.slice(-1) : []
         const done = rows.filter((id) => !failed.includes(id))
         const before = state
-        // A draft sent to its domain's owners leaves the list and waits for them, as from the editor.
+        // A draft sent to its domain's owners stops being a draft and waits for them, as from the
+        // editor: its writer still sees it, waiting for review, as the service lists it.
         const sent = suggest.filter((id) => done.includes(id))
         for (const id of sent) {
           const draft = factsOf(state).find((f) => f.id === id)
           if (!draft) continue
+          sentFacts.set(`sent_${id}`, draft)
           const to = workspace.domains().find((d) => d.id === draft.domain)?.owners[0] ?? ''
           dispatch({
             type: 'send',
@@ -1510,8 +1511,6 @@ export function createMockApi() {
         name,
         () => definitions.list().find((d) => d.name.toLowerCase() === name.toLowerCase()) ?? null,
       ),
-    getDefinitionRelations: ({ name }) => now(() => relationsFor(name, definitions.list())),
-    getBuiltFrom: ({ name }) => now(() => builtFromFor(name, definitions.list())),
     getDefinitionHistory: ({ name }) =>
       now(() => {
         const d = definitions.list().find((x) => x.name.toLowerCase() === name.toLowerCase())

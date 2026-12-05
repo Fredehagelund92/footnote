@@ -104,29 +104,9 @@ function edition(): ServingBundle {
   }
 }
 
-/** What Definitions shows of Orders: what it is built from, as its source's structure says. */
-const relation = (r: Partial<DefinitionRead['relations'][number]>) => ({
-  kind: 'built_from' as const,
-  ref: null,
-  name: '',
-  key: null,
-  missing: false,
-  by: null,
-  ...r,
-})
 const reads = fakeReads(undefined, {
   'metric:orders': {
     term: { definitions: [], definition: null, family: null } as unknown as DefinitionRead['term'],
-    relations: [
-      relation({
-        ref: 'cube:finance.market_share',
-        name: 'Market share',
-        key: 'metric:market_share',
-      }),
-      relation({ ref: 'cube:finance.refunds', name: 'Refunds', key: 'metric:refunds' }),
-      relation({ ref: 'cube:finance.unpublished', name: 'finance.unpublished' }),
-      relation({ name: 'amount_eur' }),
-    ],
   },
 })
 function call(input: Record<string, unknown>) {
@@ -245,14 +225,7 @@ it('reads what Definitions shows of a metric from the live catalogue, by its key
   expect(reads.asked).toEqual([])
 })
 
-it('names only what agents may read of what a metric is built from: never a paused or unpublished one', async () => {
-  const reply = await call({ id: 'Orders' })
-  expect((reply.definition as { relations: unknown }).relations).toEqual([
-    { kind: 'built_from', name: 'Market share', key: 'metric:market_share' },
-    { kind: 'built_from', name: 'amount_eur', key: null },
-  ])
-  expect(JSON.stringify(reply)).not.toMatch(/Refunds|unpublished/)
-  // A definition in a paused domain is not read at all.
+it('reads nothing of a definition in a paused domain', async () => {
   expect(await call({ id: 'Refunds' })).toMatchObject({ status: 'no_match' })
 })
 

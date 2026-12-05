@@ -4,24 +4,18 @@ import {
   parseSemanticManifest,
 } from '../../../src/connectors/dbt-metricflow/mapping.ts'
 import { arithmeticInputs, columnsOf } from '../../../src/domain/definition-helpers.ts'
-import {
-  conversionsOf,
-  relationsOf,
-  TREE_CAP,
-  treeOf,
-  type RelationMember,
-} from '../../../src/domain/definition-relations.ts'
+import { conversionsOf, type ConversionMember } from '../../../src/domain/conversions.ts'
 import {
   exampleShape,
   partnerManifest,
   stemsOf,
   summedOf,
-} from '../connectors/partner-relations-fixture.ts'
+} from '../connectors/partner-conversions-fixture.ts'
 
 /*
-  What a metric is built from, and what is built from it (FR-143): the columns a calculation
-  reads, and the relations worked out from the names a source sends, never from words. Every name
-  is invented.
+  A metric's calculation names (CON-207): the columns a calculation reads, and the conversions the
+  family finder works out from the names a source sends, never from words (FR-142). Every name is
+  invented.
 */
 
 describe('the columns a calculation reads', () => {
@@ -97,7 +91,7 @@ describe("what a Cube measure's own calculation reads (C2)", () => {
   })
 
   it('reads the names inside NULLIF, COALESCE, ROUND and CAST, nested as written', () => {
-    // A guarded ratio is built from both of its measures.
+    // A guarded ratio reads both of its measures.
     expect(arithmeticInputs('{net_revenue} / NULLIF({marketing_spend}, 0)')).toEqual({
       measures: ['net_revenue', 'marketing_spend'],
       columns: [],
@@ -162,11 +156,11 @@ describe("what a Cube measure's own calculation reads (C2)", () => {
 
 const member = (
   name: string,
-  builtFrom: { refs?: string[]; columns?: string[] } | null,
-): RelationMember => ({
+  calc: { refs?: string[]; columns?: string[] } | null,
+): ConversionMember => ({
   ref: `dbt:${name}`,
   name,
-  builtFrom: builtFrom && { refs: builtFrom.refs ?? [], columns: builtFrom.columns ?? [] },
+  calc: calc && { refs: calc.refs ?? [], columns: calc.columns ?? [] },
 })
 
 describe('a conversion', () => {
@@ -198,7 +192,7 @@ describe('a conversion', () => {
   })
 
   it('is none across views, and none when two metrics could each be the one it is converted from', () => {
-    const elsewhere = member('payouts.commission_usd', { columns: [...usd.builtFrom!.columns] })
+    const elsewhere = member('payouts.commission_usd', { columns: [...usd.calc!.columns] })
     expect(conversionsOf([eur, elsewhere])).toEqual([])
     const sek = member('partners.commission_sek', { columns: ['commission_eur'] })
     expect(conversionsOf([eur, sek, usd]).map((c) => c.to)).toEqual([])
@@ -212,7 +206,7 @@ describe('a conversion', () => {
     const members = read.definitions.map((d) => ({
       ref: d.ref,
       name: d.name,
-      builtFrom: d.builtFrom ?? null,
+      calc: d.calc ?? null,
     }))
     const found = conversionsOf(members)
     const twins = [...stemsOf(exampleShape), ...summedOf(exampleShape)]
@@ -236,211 +230,13 @@ describe('a view of thousands of metrics', () => {
       member(`orders.amount_${n}_usd`, { columns: [`amount_${n}_eur`, 'exchange_rate_usd'] }),
     ]).flat()
     const started = performance.now()
-    const own = members[1]!
-    const relations = relationsOf(own, members, () => undefined)
-    expect(conversionsOf(members)).toHaveLength(2_500)
+    const found = conversionsOf(members)
     // Each pair compared would be 25 million comparisons, seconds even on a quiet machine.
     expect(performance.now() - started).toBeLessThan(2_000)
-    expect(relations[0]).toMatchObject({ kind: 'converted_from', ref: 'dbt:orders.amount_0_eur' })
-  })
-})
-
-describe('the relations of a metric', () => {
-  const signups = member('partners.signups', { columns: ['signup_count'] })
-  const clicks = member('partners.clicks', { columns: ['click_count'] })
-  const rate = member('partners.signup_rate', {
-    refs: ['dbt:partners.signups', 'dbt:partners.clicks'],
-  })
-  const perSignup = member('_shared.revenue_per_signup', {
-    refs: ['dbt:orders.revenue', 'dbt:partners.signups'],
-  })
-  const seen = (ref: string) => ({
-    name: ref.split('.').at(-1)!,
-    key: `metric:${ref.split('.').at(-1)}`,
-    missing: false,
-  })
-
-  it('says a ratio is built from its two inputs, in its own order', () => {
-    expect(relationsOf(rate, [signups, clicks], seen)).toEqual([
-      {
-        kind: 'built_from',
-        ref: 'dbt:partners.signups',
-        name: 'signups',
-        key: 'metric:signups',
-        missing: false,
-        by: null,
-      },
-      {
-        kind: 'built_from',
-        ref: 'dbt:partners.clicks',
-        name: 'clicks',
-        key: 'metric:clicks',
-        missing: false,
-        by: null,
-      },
-    ])
-  })
-
-  it('says an input is used by what is built from it, by name, after its own columns', () => {
-    expect(relationsOf(signups, [rate, perSignup, clicks], seen)).toEqual([
-      { kind: 'built_from', ref: null, name: 'signup_count', key: null, missing: false, by: null },
-      {
-        kind: 'used_by',
-        ref: 'dbt:_shared.revenue_per_signup',
-        name: 'revenue_per_signup',
-        key: 'metric:revenue_per_signup',
-        missing: false,
-        by: null,
-      },
-      {
-        kind: 'used_by',
-        ref: 'dbt:partners.signup_rate',
-        name: 'signup_rate',
-        key: 'metric:signup_rate',
-        missing: false,
-        by: null,
-      },
-    ])
-  })
-
-  it('names an input no longer in the source as such, one never listed by its ref, and hides one the reader may not see', () => {
-    const gone = (ref: string) =>
-      ref === 'dbt:partners.signups'
-        ? { name: 'Signups', key: 'metric:signups', missing: true }
-        : ref === 'dbt:partners.clicks'
-          ? null
-          : undefined
-    expect(relationsOf(rate, [], gone)).toEqual([
-      {
-        kind: 'built_from',
-        ref: 'dbt:partners.signups',
-        name: 'Signups',
-        key: 'metric:signups',
-        missing: true,
-        by: null,
-      },
-    ])
-    expect(relationsOf(perSignup, [], () => undefined).map((r) => r.name)).toEqual([
-      'orders.revenue',
-      'partners.signups',
-    ])
-  })
-
-  it('puts a conversion first, both ways', () => {
-    const eur = member('partners.commission_eur', { columns: ['commission_eur'] })
-    const usd = member('partners.commission_usd', {
-      columns: ['commission_eur', 'exchange_rate_usd'],
+    expect(found).toHaveLength(2_500)
+    expect(found[0]).toMatchObject({
+      from: 'dbt:orders.amount_0_eur',
+      to: 'dbt:orders.amount_0_usd',
     })
-    expect(relationsOf(usd, [eur], seen)[0]).toEqual({
-      kind: 'converted_from',
-      ref: 'dbt:partners.commission_eur',
-      name: 'commission_eur',
-      key: 'metric:commission_eur',
-      missing: false,
-      by: 'exchange_rate_usd',
-    })
-    expect(relationsOf(eur, [usd], seen).map((r) => [r.kind, r.name])).toEqual([
-      ['converted_to', 'commission_usd'],
-      ['built_from', 'commission_eur'],
-    ])
-  })
-})
-
-describe('what a metric is built from, at every depth', () => {
-  const net = member('orders.net_revenue', {
-    refs: ['dbt:orders.gross_sales', 'dbt:orders.returns'],
-  })
-  const gross = member('orders.gross_sales', { columns: ['gross_amount'] })
-  const returns = member('orders.returns', { columns: ['refund_amount'] })
-  const spend = member('ads.spend', { columns: ['spend'] })
-  const roas = member('ads.roas', { refs: ['dbt:orders.net_revenue', 'dbt:ads.spend'] })
-  const seen = (ref: string) => ({
-    name: ref.split('.').at(-1)!,
-    key: `metric:${ref.split('.').at(-1)}`,
-    missing: false,
-  })
-  const said = (tree: ReturnType<typeof treeOf>) =>
-    tree.map((m) => [m.name, m.from.map((ref) => ref.split('.').at(-1))])
-
-  it('lists the metric, then each metric below it once, as first reached', () => {
-    expect(said(treeOf(roas, [net, gross, returns, spend], seen))).toEqual([
-      ['roas', ['net_revenue', 'spend']],
-      ['net_revenue', ['gross_sales', 'returns']],
-      ['spend', []],
-      ['gross_sales', []],
-      ['returns', []],
-    ])
-  })
-
-  it('lists a metric two others are built from once, and ends a loop', () => {
-    const margin = member('orders.margin', { refs: ['dbt:orders.net_revenue', 'dbt:ads.roas'] })
-    const loop = member('orders.gross_sales', { refs: ['dbt:orders.net_revenue'] })
-    expect(said(treeOf(margin, [net, loop, returns, roas, spend], seen))).toEqual([
-      ['margin', ['net_revenue', 'roas']],
-      ['net_revenue', ['gross_sales', 'returns']],
-      ['roas', ['net_revenue', 'spend']],
-      ['gross_sales', ['net_revenue']],
-      ['returns', []],
-      ['spend', []],
-    ])
-  })
-
-  it('leaves out a metric the reader may not see with all below it, and walks nothing below one gone', () => {
-    const hidden = (ref: string) =>
-      ref === 'dbt:orders.net_revenue'
-        ? null
-        : ref === 'dbt:ads.spend'
-          ? { name: 'Spend', key: 'metric:spend', missing: true }
-          : seen(ref)
-    const gone = member('ads.spend', { refs: ['dbt:ads.clicks'] })
-    expect(treeOf(roas, [net, gross, returns, gone], hidden)).toEqual([
-      {
-        ref: 'dbt:ads.roas',
-        name: 'roas',
-        key: 'metric:roas',
-        missing: false,
-        from: ['dbt:ads.spend'],
-      },
-      { ref: 'dbt:ads.spend', name: 'Spend', key: 'metric:spend', missing: true, from: [] },
-    ])
-  })
-
-  it('names an input the source never listed by its ref, with nothing below it', () => {
-    expect(treeOf(net, [], () => undefined)).toEqual([
-      {
-        ref: 'dbt:orders.net_revenue',
-        name: 'orders.net_revenue',
-        key: null,
-        missing: false,
-        from: ['dbt:orders.gross_sales', 'dbt:orders.returns'],
-      },
-      {
-        ref: 'dbt:orders.gross_sales',
-        name: 'orders.gross_sales',
-        key: null,
-        missing: false,
-        from: [],
-      },
-      { ref: 'dbt:orders.returns', name: 'orders.returns', key: null, missing: false, from: [] },
-    ])
-  })
-
-  it('reads 500 metrics below one at once, and stops at the cap with no line to a metric past it', () => {
-    const wide = (n: number) => {
-      const inputs = Array.from({ length: n }, (_, i) =>
-        member(`orders.part_${i}`, { refs: [`dbt:orders.leaf_${i}`] }),
-      )
-      const top = member('orders.total', { refs: inputs.map((m) => m.ref) })
-      return { top, inputs }
-    }
-    const small = wide(250)
-    const started = performance.now()
-    expect(treeOf(small.top, small.inputs, seen)).toHaveLength(501)
-    expect(performance.now() - started).toBeLessThan(500)
-    const large = wide(TREE_CAP)
-    const capped = treeOf(large.top, large.inputs, seen)
-    expect(capped).toHaveLength(TREE_CAP)
-    const listed = new Set(capped.map((m) => m.ref))
-    expect(capped.every((m) => m.from.every((ref) => listed.has(ref)))).toBe(true)
   })
 })

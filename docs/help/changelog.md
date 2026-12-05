@@ -4,13 +4,15 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-04
 ---
 
-## Drivers in Context
+## What moves a metric, on its page
 
 2026-12-04
 
-Drivers, above the Context list beside All and Conflicts, shows every driver under the metric it moves: which way, why, where it holds, how its owner knows, and its status. A driver whose own metric has drivers opens a step deeper. Kind in Filter has Driver, and Confirm again leads the bar there. See [Context](context.md#drivers).
+A metric's page, and its view in the side panel, show What moves it: the drivers people wrote about it, as a tree. Under each driver come the drivers of that metric, and after the tree comes what the metric itself moves. Each row says which way, why people believe it, where it holds, how much is published about that metric, and whether the driver is published.
 
-A suggested driver's review names its two metrics and how its owner knows. When a published driver says something about the same two metrics, it asks whether the new one replaces it, they disagree, or both hold.
+Press A on a metric's page, or click the last row, to add one: pick the metric that moves it, which way, and why in a sentence. Enter keeps it as your draft and opens its panel. Add the source there, then publish it if you own the domain, or send it to its owner. Undo takes it back. Agents don't get drivers yet. See [Definitions](definitions.md#what-moves-a-metric).
+
+The Built from tree, and the Built from, Used by, Converted from and Converted to rows on a metric's page, are gone: they told how a metric is worked out, not what moves it. A family's page still says how its variants are converted from one another.
 
 ## A dimension's values in a table
 
@@ -305,7 +307,7 @@ G then a letter goes to a place: I the Inbox, A Ask, C Context, D Definitions an
 
 2026-11-25
 
-A metric built from others shows them as a small tree, on its page and in the side panel, with the metrics they are built from in turn. Each line counts the published context about that metric, so you can see where something is written. See [Definitions](definitions.md#what-a-metric-is-built-from).
+A metric built from others shows them as a small tree, on its page and in the side panel, with the metrics they are built from in turn. Each line counts the published context about that metric, so you can see where something is written. It was replaced by [What moves a metric](definitions.md#what-moves-a-metric) on 4 December 2026.
 
 ## Lists keep their view, and Back goes back
 
@@ -403,7 +405,7 @@ A metric in USD worked out from its EUR twin is a family by Currency when its ra
 
 2026-11-21
 
-A metric's page now says what it is built from, read from your dbt project: a ratio's two metrics and a derived metric's inputs, each a link, and the columns its calculation reads. Each input says which metrics use it. See [Definitions](definitions.md#what-a-metric-is-built-from).
+A metric's page now says what it is built from, read from your dbt project: a ratio's two metrics and a derived metric's inputs, each a link, and the columns its calculation reads. Each input says which metrics use it. It was replaced by [What moves a metric](definitions.md#what-moves-a-metric) on 4 December 2026.
 
 ## Families of metrics
 

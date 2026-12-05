@@ -200,7 +200,7 @@ describe('what a converted pair would mean on the Names card', () => {
     synonyms: [],
     baseName: null,
     mergeDimensions: 'never',
-    builtFrom: {
+    calc: {
       refs: [],
       columns: code === 'EUR' ? ['accrued_share_eur'] : ['accrued_share_eur', 'exchange_rate_usd'],
     },

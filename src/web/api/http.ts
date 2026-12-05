@@ -184,8 +184,6 @@ export const wiredMethods = [
   'getDefinitions',
   'definitionsPage',
   'definitionPage',
-  'getDefinitionRelations',
-  'getBuiltFrom',
   'getDefinitionHistory',
   'setFamilyMeaning',
   'setFamilyUsual',
@@ -780,7 +778,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       index,
       names,
       items: [
-        ...factsOf(index.items, names),
+        ...factsOf(index.items, names, vocabulary.nameOf),
         ...drafts.map((d) => factOfDraft(d, names, vocabulary)),
         ...waiting.map((p) => factOfWaiting(p, names, vocabulary, calendar.shift)),
       ],
@@ -1745,31 +1743,6 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     definitionsPage: async () => (await readGlossary()).definitions,
     definitionPage: async ({ name }) =>
       (await readGlossary()).definitions.find((d) => same(d.name, name)) ?? null,
-    getDefinitionRelations: async ({ name }) => {
-      const key = (await readGlossary()).keyOf(name)
-      if (!key?.startsWith('metric:')) return []
-      const found = await orNull(() => read(() => client.definitions.relations({ key })))
-      return (found?.relations ?? []).map((relation) => ({
-        kind: relation.kind,
-        name: relation.name,
-        column: relation.ref === null,
-        linked: relation.key !== null,
-        missing: relation.missing,
-        by: relation.by,
-      }))
-    },
-    getBuiltFrom: async ({ name }) => {
-      const key = (await readGlossary()).keyOf(name)
-      if (!key?.startsWith('metric:')) return []
-      const found = await orNull(() => read(() => client.definitions.builtFrom({ key })))
-      return (found?.metrics ?? []).map((metric) => ({
-        ref: metric.ref,
-        name: metric.name,
-        linked: metric.key !== null,
-        missing: metric.missing,
-        from: metric.from,
-      }))
-    },
     getDefinitionHistory: async ({ name }) => {
       const glossary = await readGlossary()
       const term = glossary.terms.find((t) => same(t.name, name))

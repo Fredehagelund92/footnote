@@ -1,4 +1,4 @@
-import type { CatalogueTerm, DefinitionRelations } from '../../contract/catalogue.ts'
+import type { CatalogueTerm } from '../../contract/catalogue.ts'
 import type { Clock } from '../clock.ts'
 import type { Database, Queryable } from '../db/database.ts'
 import { createCatalogueService } from '../modules/catalogue/index.ts'
@@ -15,13 +15,12 @@ import { waitingMembers, type WaitingMember } from '../modules/review/index.ts'
 export type WaitingTerms = { members: WaitingMember[] }
 
 /**
- * A live metric or dimension as Definitions shows it (FR-136, FR-142, FR-143): its catalogue
- * entry, a family's for one of its metrics, and what the metric is built from. Null when the
- * catalogue lists neither, as for a definition the source limits to groups (CON-509).
+ * A live metric or dimension as Definitions shows it (FR-136, FR-142): its catalogue entry, or a
+ * family's for one of its metrics. Null when the catalogue lists neither, as for a definition the
+ * source limits to groups (CON-509).
  */
 export type DefinitionRead = {
   term: CatalogueTerm
-  relations: DefinitionRelations['relations']
 }
 
 export interface ServingReads {
@@ -39,14 +38,12 @@ function readsIn(tx: Queryable, clock: Clock): ServingReads {
     },
     async definition(key) {
       const catalogue = createCatalogueService(tx, clock)
-      // One after the other: a transaction runs one statement at a time.
       const { terms } = await catalogue.list()
       const term = terms.find(
         (t) => t.key === key || (t.family?.variants.some((v) => v.key === key) ?? false),
       )
       if (!term) return null
-      const built = key.startsWith('metric:') ? await catalogue.relations(key) : null
-      return { term, relations: built?.relations ?? [] }
+      return { term }
     },
   }
 }

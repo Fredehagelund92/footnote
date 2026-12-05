@@ -150,9 +150,9 @@ type Owner = (areaId: string | null | undefined) => {
 
 /**
  * One definition in full (FR-353): its words whole, as Footnote keeps them, where they come
- * from, who looks after it as a role and a team (FR-326), its other names, its family and what it
- * is built from as Definitions shows them (`read`, the live catalogue), and the page of the
- * published items about it it is given. Never a calculation, and never a person.
+ * from, who looks after it as a role and a team (FR-326), its other names, its family as
+ * Definitions shows it (`read`, the live catalogue), and the page of the published items about it
+ * it is given. Never a calculation, and never a person.
  */
 export function definitionEntry(
   bundle: ServingBundle,
@@ -209,15 +209,13 @@ export function definitionEntry(
     bundle.terms.find((t) => t.key === key)?.name ??
     key
   // The catalogue is what people see: only what agents may read of it goes on (FR-314), so a
-  // metric or a relation in a paused domain, or a definition no one published, is left out.
+  // metric in a paused domain, or a definition no one published, is left out.
   const shownKey = (key: string | null) => {
     const named = key === null ? undefined : bundle.terms.find((t) => t.key === key)
     return !!named && termShown(bundle, named)
   }
   const variants = family?.variants.filter((v) => shownKey(v.key)) ?? []
   const conversions = family?.conversions.filter((c) => shownKey(c.from) && shownKey(c.to)) ?? []
-  // A column is named by its source alone; a definition only when agents may read it.
-  const relations = (read?.relations ?? []).filter((r) => (r.ref === null ? true : shownKey(r.key)))
   const usual = variants.find((v) => v.key === family?.usual.member)
   // Without the live catalogue a family is read from the edition alone: its metrics, nothing more.
   const unread = term.kind === 'metric_group' && !family
@@ -310,17 +308,6 @@ export function definitionEntry(
         }
       : {}),
     ...(memberOf ? { member_of: memberOf } : {}),
-    ...(relations.length
-      ? {
-          relations: relations.map((r) => ({
-            kind: r.kind,
-            name: r.name,
-            key: r.key,
-            ...(r.missing ? { missing: true as const } : {}),
-            ...(r.by ? { by: r.by } : {}),
-          })),
-        }
-      : {}),
     context,
     url: names.url(term.name),
   }

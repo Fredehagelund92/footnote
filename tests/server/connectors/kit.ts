@@ -29,22 +29,19 @@ import { SourceReadError } from '../../../src/server/modules/connectors/types.ts
 */
 
 /**
- * A read with the names of the columns its metrics are built from left out, once each is checked
+ * A read with the names of the columns its metrics' calculations read left out, once each is checked
  * to be one identifier: that name is the only part of a calculation that may cross (CON-207), so
  * no other part of it may be found anywhere else in the read.
  */
 export function withoutColumnNames<
-  T extends { definitions: readonly { builtFrom?: { columns: readonly string[] } | null }[] },
+  T extends { definitions: readonly { calc?: { columns: readonly string[] } | null }[] },
 >(read: T): T {
   for (const definition of read.definitions)
-    for (const column of definition.builtFrom?.columns ?? [])
-      expect(column).toMatch(columnNamePattern)
+    for (const column of definition.calc?.columns ?? []) expect(column).toMatch(columnNamePattern)
   return {
     ...read,
     definitions: read.definitions.map((definition) =>
-      definition.builtFrom
-        ? { ...definition, builtFrom: { ...definition.builtFrom, columns: [] } }
-        : definition,
+      definition.calc ? { ...definition, calc: { ...definition.calc, columns: [] } } : definition,
     ),
   }
 }

@@ -64,10 +64,6 @@ export const queryKeys = {
   askedMarks: ['getAskedMarks'] as const,
   definitionPage: (name: string) => ['definitionPage', name.toLowerCase()] as const,
   definitionPages: ['definitionPage'] as const,
-  definitionRelations: (name: string) => ['getDefinitionRelations', name.toLowerCase()] as const,
-  definitionRelationLists: ['getDefinitionRelations'] as const,
-  builtFrom: (name: string) => ['getBuiltFrom', name.toLowerCase()] as const,
-  builtFromLists: ['getBuiltFrom'] as const,
   definitionHistory: (name: string) => ['getDefinitionHistory', name.toLowerCase()] as const,
   definitionHistories: ['getDefinitionHistory'] as const,
   inbox: ['getInbox'] as const,
@@ -252,18 +248,6 @@ export const definitionPageQuery = (name: string) =>
   queryOptions({
     queryKey: queryKeys.definitionPage(name),
     queryFn: () => api.definitionPage({ name }),
-  })
-
-export const definitionRelationsQuery = (name: string) =>
-  queryOptions({
-    queryKey: queryKeys.definitionRelations(name),
-    queryFn: () => api.getDefinitionRelations({ name }),
-  })
-
-export const builtFromQuery = (name: string) =>
-  queryOptions({
-    queryKey: queryKeys.builtFrom(name),
-    queryFn: () => api.getBuiltFrom({ name }),
   })
 
 export const definitionHistoryQuery = (name: string) =>
@@ -600,8 +584,6 @@ const definitions: QueryKey[] = [
   queryKeys.definitionsPage,
   queryKeys.keptApart,
   queryKeys.definitionPages,
-  queryKeys.definitionRelationLists,
-  queryKeys.builtFromLists,
   queryKeys.definitionHistories,
   queryKeys.relateds,
   // A synonym changes how a question is read.

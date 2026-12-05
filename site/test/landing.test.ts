@@ -89,18 +89,6 @@ describe('the definitions window', () => {
     }
   })
 
-  it("shows what the demo's Cube model says each is built from, and no tree it does not declare", () => {
-    for (const metric of metrics) {
-      const definition = demo(metric.key)
-      expect(definition, metric.key).toBeDefined()
-      expect(
-        definition!.builtFrom?.refs ?? [],
-        `${metric.key} is built from other metrics`,
-      ).toEqual([])
-      expect(metric.columns, metric.key).toEqual(definition!.builtFrom?.columns ?? [])
-    }
-  })
-
   it("gives each definition as the demo's Cube model words it", () => {
     for (const metric of metrics)
       expect(metric.definition, metric.key).toBe(demo(metric.key)!.descriptionCopy)

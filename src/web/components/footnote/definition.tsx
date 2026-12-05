@@ -1,36 +1,18 @@
 import * as React from 'react'
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  EqualIcon,
-  LockIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from '@/components/icons'
+import { EqualIcon, LockIcon, PlusIcon, TriangleAlertIcon } from '@/components/icons'
 import { termWord } from '@domain/terms'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { TypeGlyph, glyphs, kindOf } from '@/components/footnote/type-glyph'
 import { TagChip } from '@/components/footnote/tag-chip'
 import { Kbd } from '@/components/ui/kbd'
-import {
-  listIndex,
-  parseTags,
-  kindName,
-  type BuiltFromMetric,
-  type Conflict,
-  type Definition,
-  useGlossary,
-} from '@/lib/definitions'
-import { openDock, useDock } from '@/lib/dock'
-import { useFacts, useMe } from '@/lib/workspace'
-import { useQuery } from '@tanstack/react-query'
+import { parseTags, kindName, type Conflict, type Definition, useGlossary } from '@/lib/definitions'
+import { openDock } from '@/lib/dock'
+import { useMe } from '@/lib/workspace'
 import { toApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
-import { builtFromQuery, useWrite } from '@/api/queries'
+import { useWrite } from '@/api/queries'
 import { useUndo } from '@/lib/undo'
-import { useShowMore } from '@/hooks/use-show-more'
-import { ShowMoreButton } from '@/components/footnote/show-more'
 
 /** The type as a neutral tile: 24 in compact rows, 28 in comfortable rows, headers and on a phone. Labelled for screen readers. */
 export function TypeTile({
@@ -594,41 +576,3 @@ export function SynonymTags({
     </section>
   )
 }
-
-/**
- * What the tree of what a metric is built from (built-from-tree.tsx) takes from the first load,
- * handed to it rather than imported, so its own code loads apart without splitting the first load
- * into more files (as family-parts.ts does for a family's quick view). Here, since this module
- * already imports all of it: a module of its own split the first load into twice the files.
- */
-export const builtFromParts = {
-  /** What a metric is built from, once read; null while it is read, or when it is built from no metric. */
-  useBuiltFrom: (name: string) => {
-    const metrics = useQuery(builtFromQuery(name)).data
-    return metrics?.[0]?.from.length ? metrics : null
-  },
-  /** For each line: the definition it names, and how many published items about it the person may read. */
-  useLines: () => {
-    const glossary = useGlossary()
-    const facts = useFacts()
-    const index = React.useMemo(() => listIndex(glossary.all, facts), [glossary, facts])
-    return (m: BuiltFromMetric) => {
-      const d = m.linked ? glossary.find(m.name) : undefined
-      return { d, count: d ? index.contextAbout(d).length : 0 }
-    }
-  },
-  /** The definition the side panel shows, by name. */
-  usePeeked: () => {
-    const dock = useDock()
-    return dock?.kind === 'def' ? dock.id : undefined
-  },
-  openMetric: (name: string) => openDock('def', name),
-  useShowMore,
-  cn,
-  TypeTile,
-  ShowMoreButton,
-  ChevronDownIcon,
-  ChevronRightIcon,
-}
-
-export type BuiltFromParts = typeof builtFromParts

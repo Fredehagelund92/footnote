@@ -1,36 +1,28 @@
-import type { DriverWay } from '@domain/item'
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { wayWords } from '@/model/drivers'
+import type { DriverWay } from '@domain/item'
 
-// Which way a driver moves its metric (FR-150), as two small arrows: the first is the metric that
-// moves going up, the second what the metric it moves does then. Up and up is the same way, up
-// and down (in the caution colour) the opposite way, and an arrow both ways is either way. Drawn
-// as an SVG, so it adds nothing to the stylesheet.
-
-const UP = 'M4 12V4M4 4L1.5 6.5M4 4l2.5 2.5'
-const SECOND: Record<DriverWay, string> = {
-  same: 'M12 12V4M12 4L9.5 6.5M12 4l2.5 2.5',
-  opposite: 'M12 4v8M12 12l-2.5-2.5M12 12l2.5-2.5',
-  either: 'M12 3.5v9M12 3.5L10 5.5M12 3.5l2 2M12 12.5l-2-2M12 12.5l2-2',
-}
-
-/** The way as a 16px glyph, named for a screen reader: "Higher, lower". */
-export function DriverWayGlyph({ way, className }: { way: DriverWay; className?: string }) {
+/** The way a driver moves its metric, as two small arrows: the one that moves, then the moved one. */
+export function WayMark({ way, className }: { way: DriverWay; className?: string }) {
+  const Second = way === 'same' ? ArrowUpIcon : way === 'opposite' ? ArrowDownIcon : ArrowUpDownIcon
   return (
-    <svg
+    <span
       role="img"
       aria-label={wayWords[way]}
-      viewBox="0 0 16 16"
-      className={cn('size-4 shrink-0', className)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className={cn('inline-flex shrink-0 items-center text-muted-foreground', className)}
     >
-      <title>{wayWords[way]}</title>
-      <path d={UP} />
-      <path d={SECOND[way]} className={way === 'opposite' ? 'text-caution' : undefined} />
-    </svg>
+      <ArrowUpIcon aria-hidden className="-mr-1 size-3.5" />
+      <Second
+        aria-hidden
+        className={cn('size-3.5', way === 'opposite' && 'text-caution dark:text-caution')}
+      />
+    </span>
   )
+}
+
+/** Which way, in words: what the arrows say to a screen reader. */
+const wayWords: Record<DriverWay, string> = {
+  same: 'Higher, higher',
+  opposite: 'Higher, lower',
+  either: 'Higher, either way',
 }

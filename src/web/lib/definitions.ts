@@ -155,40 +155,6 @@ export type Definition = {
   updated: string
 }
 
-/**
- * What a metric is built from, or what is built from it, as its source's structure says (FR-143):
- * a definition by its name, or a column of its view. Never a calculation.
- */
-export type DefinitionRelation = {
-  kind: 'converted_from' | 'converted_to' | 'built_from' | 'used_by'
-  /** A definition's name in Definitions, or else in its tool; a column's name in its tool. */
-  name: string
-  /** A column of its view, not a definition. */
-  column: boolean
-  /** Definitions lists it, so its name opens its page. */
-  linked: boolean
-  /** The definition is no longer in its tool. */
-  missing: boolean
-  /** A conversion's column: the one the converted metric reads beyond the other; else null. */
-  by: string | null
-}
-
-/**
- * A metric in what another is built from, as its source's structure says (FR-143): its name in
- * Definitions, or else in its tool, and the metrics it is built from, by ref. Never a calculation.
- */
-export type BuiltFromMetric = {
-  /** Its id in its tool: one metric under two others is the same ref. */
-  ref: string
-  name: string
-  /** Definitions lists it, so its name opens it. */
-  linked: boolean
-  /** No longer in its tool. */
-  missing: boolean
-  /** What it is built from, by ref, in its tool's order. */
-  from: string[]
-}
-
 export const typeLabel: Record<DefinitionType, string> = {
   metric: 'Metric',
   dimension: 'Dimension',

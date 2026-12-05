@@ -224,15 +224,14 @@ describe('a published driver', () => {
     await ok('POST', `/review/${p.id}/publish`, 'owner', { id: p.id, revision: p.revision })
     first = p.itemId!
     const library = await ok<LibraryIndex>('GET', '/library', 'owner')
+    // The index says what it moves, which a metric's page draws its tree from; no other item has it.
     expect(library.items.find((i) => i.id === first)).toMatchObject({
       kind: 'driver',
       status: 'accepted',
       title: 'Higher Sessions, higher Orders',
-      // Context's Drivers view reads what it moves by name, as its chips are (D3).
-      moves: { from: 'Sessions', to: 'Orders', way: 'same', how: 'believed' },
+      moves: { from: 'metric:sessions', to: 'metric:orders', way: 'same', part: false },
       chips: ['Norway'],
     })
-    // No other item says what moves a metric.
     expect(library.items.filter((i) => i.moves).map((i) => i.id)).toEqual([first])
     const page = await ok<{ item: { moves: unknown } }>('GET', `/items/${first}/page`, 'author')
     expect(page.item.moves).toEqual({
