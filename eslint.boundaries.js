@@ -14,8 +14,7 @@ import boundaries from 'eslint-plugin-boundaries'
               data the front end may read; their runtimes and index.ts are for the service only
 
   - figures   tests/figures, the invented figures MCP: never imported by anything that ships
-              (src, db, api). The site has its own lint; tests/figures/files.test.ts covers it.
-
+              (src, db, api).
   Patterns match the end of a path, so tests/lint/fixtures/boundaries/src/... is classified the
   same way as src/... and tests/lint/boundaries.test.ts can prove each rule fails.
 */
