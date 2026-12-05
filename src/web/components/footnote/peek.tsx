@@ -53,7 +53,7 @@ export function PeekTitle({
   return (
     <div className="flex items-center gap-3">
       {lead}
-      <h2 className="min-w-0 text-xl font-bold tracking-tight text-pretty break-words">
+      <h2 className="min-w-0 text-xl font-bold tracking-tight text-balance break-words">
         {children}
       </h2>
     </div>
@@ -62,7 +62,7 @@ export function PeekTitle({
 
 /** The words themselves, the largest text in the peek. */
 export function PeekMeaning({ children }: { children: React.ReactNode }) {
-  return <div className="mt-3 text-base leading-6">{children}</div>
+  return <div className="mt-3 text-base leading-6 text-pretty">{children}</div>
 }
 
 /**

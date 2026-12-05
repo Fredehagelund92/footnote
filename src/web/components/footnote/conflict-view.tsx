@@ -1093,7 +1093,7 @@ function ConflictBody({
             </span>
           )}
         </p>
-        <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-pretty outline-none">
+        <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold text-balance outline-none">
           {titleOf(c)}
         </h2>
         {place === 'page' && (

@@ -447,7 +447,7 @@ function ArticleBody({ blocks, page }: { blocks: readonly DocBlock[]; page?: boo
               <h2
                 key={i}
                 id={b.id}
-                className="mt-6 scroll-mt-20 text-xl leading-snug font-semibold tracking-tight first:mt-0"
+                className="mt-6 scroll-mt-20 text-xl leading-snug font-semibold tracking-tight text-balance first:mt-0"
               >
                 {b.text}
               </h2>
@@ -786,8 +786,8 @@ function Changelog() {
     <article className="min-w-0 px-4 py-8 md:px-10 md:py-10 lg:px-14">
       <div className="mx-auto max-w-176">
         <OnTheWeb slug={CHANGELOG_SLUG} className="mb-4" />
-        <h1 className="text-3xl font-bold tracking-hero">{CHANGES.title}</h1>
-        <p className="mt-3 mb-8 text-xl text-muted-foreground">{CHANGES.line}</p>
+        <h1 className="text-3xl font-bold tracking-hero text-balance">{CHANGES.title}</h1>
+        <p className="mt-3 mb-8 text-xl text-pretty text-muted-foreground">{CHANGES.line}</p>
         <ol className="border-l" data-docs="body">
           {CHANGES.changes.map((c) => (
             <li key={c.id} className="relative pb-8 pl-6 last:pb-0">
@@ -802,7 +802,7 @@ function Changelog() {
               <h2 id={c.id} className="scroll-mt-24 text-base font-semibold">
                 {c.title}
               </h2>
-              <div className="mt-1 text-base leading-7 text-foreground">
+              <div className="mt-1 text-base leading-7 text-pretty text-foreground">
                 <ItemBody blocks={c.children} />
               </div>
             </li>
