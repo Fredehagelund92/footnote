@@ -30,7 +30,7 @@ A read makes a name for each new one, and it reaches Definitions once its owner 
 
 ## A definition's page
 
-A definition's page leads with what it means, in large words. One line under them says where the words come from and how to change them: for a meaning read from a tool, a "From dbt" chip with the tool's logo, followed by "Change it there." (a family reads "Written for the family in dbt. Change it there."); for a term, who wrote it and when, with **Edit**; for a family, **Change the words**.
+A definition's page leads with what it means, in large words. One line under them says where the words come from and how to change them: for a meaning read from a tool, a "From dbt" chip with the tool's logo, followed by "Change it there." (a family adds "Written for the family." before "Change it there."); for a term, who wrote it and when, with **Edit**; for a family, **Change the words**.
 
 Under that, **Also called** lists its other names in one line. A metric then shows what moves it (see [What moves a metric](#what-moves-a-metric)), and then the context about it.
 
