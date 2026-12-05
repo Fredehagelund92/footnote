@@ -23,7 +23,7 @@ import {
   type FilterKey,
   type Filters,
 } from '@/lib/obs-views'
-import { kindLabel, writtenKinds, type Fact, type Kind, type Status } from '@/model/items'
+import { allKinds, kindLabel, type Fact, type Kind, type Status } from '@/model/items'
 import { CONTEXT_FIELD_KEYS } from '@/lib/obs-chips'
 import type { ViewSpec } from '@/lib/list-view'
 
@@ -69,7 +69,7 @@ const STATUS_WORDS: Record<StatusKey, string> = {
   due: 'Needs a recheck',
   archived: 'Archived',
 }
-const KINDS = writtenKinds
+const KINDS = allKinds
 
 /** The vocabulary's names and keys, both ways. */
 export type Lexicon = {
@@ -148,12 +148,19 @@ export function filterRowsOf(facts: readonly Fact[], lexicon: Lexicon): FilterRo
     return {
       fact,
       status: KEY_OF_STATUS[fact.status],
-      metrics: fact.where.filter((w) => lexicon.metrics.has(w)),
+      metrics: metricsOf(fact, lexicon.metrics),
       values,
       dims,
     }
   })
 }
+
+/**
+ * The metrics an item is about: those it applies to, or a driver's two, the one it moves first
+ * (FR-150), which are never its scope. "Metric is Orders" finds what moves Orders too.
+ */
+const metricsOf = (f: Fact, metrics: ReadonlySet<string>) =>
+  f.moves ? [f.moves.to, f.moves.from] : f.where.filter((w) => metrics.has(w))
 
 /** What narrows the list besides the chips: the search words, conflicts and archived items. */
 export type Narrowing = {
@@ -416,12 +423,13 @@ export const NO_METRIC = 'No metric'
 
 /**
  * Items grouped by metric: an item sits under every metric it applies to, so one tagged to
- * Orders and Returns is in both groups. Items with no metric go last, under "No metric".
+ * Orders and Returns is in both groups, and a driver under both its metrics. Items with no metric
+ * go last, under "No metric".
  */
 export function groupByMetric(facts: readonly Fact[], metrics: ReadonlySet<string>) {
   const groups = new Map<string, Fact[]>()
   for (const f of facts) {
-    const own = [...new Set(f.where.filter((w) => metrics.has(w)))]
+    const own = [...new Set(metricsOf(f, metrics))]
     for (const m of own.length ? own : [NO_METRIC]) {
       const rows = groups.get(m) ?? []
       rows.push(f)

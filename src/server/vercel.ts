@@ -1,4 +1,4 @@
-import { chmod, writeFile } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +44,7 @@ export const CONNECT_TIMEOUT_MS = 15_000
 /**
  * The settings that open the agent doorway, or keep it shut. Instances share no disk, so a key each
  * made for itself would sign tokens the others refuse. The login server's key comes from
- * FOOTNOTE_OAUTH_SIGNING_KEY instead, and each instance writes it to a file only it reads. Without
+ * FOOTNOTE_OAUTH_SIGNING_KEY instead, and each start writes it to a file in a private directory only it reads. Without
  * the key, neither the login server nor the MCP server runs.
  */
 export async function agentSettings(
@@ -52,10 +52,10 @@ export async function agentSettings(
 ): Promise<{ open: boolean; settings: Record<string, string> }> {
   const key = environment.FOOTNOTE_OAUTH_SIGNING_KEY
   if (!key) return { open: false, settings: { FOOTNOTE_LOGIN_SERVER: 'off' } }
-  const file = join(tmpdir(), 'footnote-oauth-key.pem')
+  // Each start gets a private directory (0o700) of its own, so no two instances or workers ever
+  // share or rewrite one file, and none reads a partial or foreign key.
+  const file = join(await mkdtemp(join(tmpdir(), 'footnote-oauth-')), 'key.pem')
   await writeFile(file, key, { mode: 0o600 })
-  // An instance that starts again finds its own file, which keeps the mode it was made with.
-  await chmod(file, 0o600)
   return { open: true, settings: { FOOTNOTE_OAUTH_SIGNING_KEY_FILE: file } }
 }
 

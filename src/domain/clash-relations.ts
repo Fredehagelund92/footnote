@@ -13,3 +13,19 @@ export const relationWords: Record<ClashRelation, { label: string; hint: string 
   disagrees: { label: 'These disagree', hint: 'Both stay; agents say context disagrees.' },
   unrelated: { label: 'Unrelated', hint: 'Both stay; they apply to different things.' },
 }
+
+/**
+ * The same answers for a driver, which clashes only with a published driver about the same two
+ * metrics whose dates and place overlap (FR-225, FR-150): unrelated means both hold.
+ */
+export const driverRelationWords: Record<ClashRelation, { label: string; hint: string }> = {
+  replaces: {
+    label: 'It replaces the old one',
+    hint: 'The published driver is archived when you publish.',
+  },
+  disagrees: {
+    label: 'They disagree',
+    hint: 'Both stay, each marked as disagreeing with the other.',
+  },
+  unrelated: { label: 'Both hold', hint: 'Both stay; each is true where and when it holds.' },
+}

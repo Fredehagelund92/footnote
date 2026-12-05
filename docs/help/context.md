@@ -4,7 +4,7 @@ line: What a context item is, its four kinds, an example part by part, and the p
 group: Context
 order: 1
 minutes: 6
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 open:
   label: Open Context
   href: /context
@@ -43,7 +43,7 @@ A new context item starts as an Event. Pick another kind under Kind when it is o
 
 A fifth kind, the Driver, says what moves a metric, as its owner says, with a source: "Higher Sessions, higher Orders".
 
-It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. For now a driver comes in through an item file, and Context lists it with its kind. Agents don't get drivers yet.
+It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date. Write one on a metric's page, under What moves it: there a driver shows on both its metrics' pages, written once. See [Definitions](definitions.md#what-moves-a-metric). Context lists drivers with the rest, and Driver under Kind in Filter shows only them. Agents don't get drivers yet.
 
 ## An example
 
