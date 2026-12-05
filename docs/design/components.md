@@ -159,6 +159,7 @@ Unused primitives in the mockup (about seven) are not imported.
 | Sorting              | `lib/sort.ts`                                     | A key and a direction; `SortMenu` and `SortTh` in the list parts flip it          |
 | Columns              | `components/footnote/columns.tsx`                 | Design B: kind icon, scope, status icon, when, freshness dot                      |
 | Context list         | `pages/context.tsx`                               | The Context list                                                                  |
+| Driver lines         | `components/footnote/driver-lines.tsx`            | What a suggested driver moves and how its owner knows, in its review              |
 | Selection            | `hooks/use-selection.ts`, `lib/selection.ts`      | One picking model for every list                                                  |
 | Bulk bar             | `components/footnote/bulk-bar.tsx`, `lib/bulk.ts` | The one bar in its own band, with skips and reasons                               |
 | Context actions      | `components/footnote/context-bulk.tsx`            | Publish, Archive, Delete, Change domain, kind, owners, Confirm again, Export      |

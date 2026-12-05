@@ -14,8 +14,8 @@ export type DomainId = string
 /** The five kinds of context item. */
 export type Kind = ItemKind
 /**
- * The kinds the editor, Change kind and the Context list's filters offer. A driver is written on
- * a metric's page, as which metric moves which (FR-150), and never becomes another kind.
+ * The kinds the editor and Change kind offer. A driver is written on a metric's page, as which
+ * metric moves which (FR-150), and never becomes another kind.
  */
 export const writtenKinds = ['event', 'issue', 'note', 'guide'] as const satisfies readonly Kind[]
 export type WrittenKind = (typeof writtenKinds)[number]
@@ -38,6 +38,9 @@ export const kindLabel: Record<Kind, string> = {
   guide: kinds.guide.label,
   driver: kinds.driver.label,
 }
+
+/** Every kind, as Context's Kind filter offers them: the four the editor writes, then a driver. */
+export const allKinds = Object.keys(kindLabel) as Kind[]
 
 /** A kind by the label people read, as a review's fields give it; none for a label it doesn't know. */
 export const kindOfLabel = (label: string) =>
@@ -167,9 +170,9 @@ export const toServerStatus = (
 export const unpublished = (f: Pick<Fact, 'status'>) =>
   f.status === 'Draft' || f.status === 'Waiting'
 
-/** What agents get: a published item that isn't archived. */
-export const servedToAgents = (f: Pick<Fact, 'status'>) =>
-  f.status === 'Live' || f.status === 'Needs a recheck'
+/** What agents get: a published item that isn't archived, and never a driver (FR-150). */
+export const servedToAgents = (f: Pick<Fact, 'status'> & Partial<Pick<Fact, 'kind'>>) =>
+  f.kind !== 'driver' && (f.status === 'Live' || f.status === 'Needs a recheck')
 
 /** A context item as stored: its labels are derived when it loads. */
 export type StoredFact = Omit<Fact, 'when'>

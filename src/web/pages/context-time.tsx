@@ -72,7 +72,7 @@ import {
   PeekMeaning,
   PeekTitle,
 } from '@/components/footnote/peek'
-import { kindLabel, writtenKinds, type Fact, type Kind } from '@/model/items'
+import { allKinds, kindLabel, type Fact, type Kind } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { useDomainList, useDomains, useFacts } from '@/lib/workspace'
 import type { Domain } from '@/model/people'
@@ -195,7 +195,7 @@ const FIELDS: { key: Exclude<FieldKey, `dim:${string}`>; label: string; group: b
   { key: 'kind', label: 'Kind', group: true },
   { key: 'metric', label: 'Metric', group: true },
 ]
-const KINDS = writtenKinds
+const KINDS = allKinds
 
 const count = (n: number) => n.toLocaleString('en-GB')
 const utc = { utc: true }

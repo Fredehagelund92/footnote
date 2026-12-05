@@ -2,12 +2,11 @@ import { generateKeyPairSync } from 'node:crypto'
 import { stat } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type pg from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { footnoteVersion } from '../../src/server/version.ts'
 import {
+  agentSettings,
   CONNECT_TIMEOUT_MS,
   createVercelHandler,
   POOL_MAX,
@@ -77,9 +76,10 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
   })
 
   it('opens the agent doorway with the signing key, both pools small and patient', async () => {
+    const key = signingKey()
     const { base, pools } = await serve({
       DATABASE_URL: unreachable,
-      FOOTNOTE_OAUTH_SIGNING_KEY: signingKey(),
+      FOOTNOTE_OAUTH_SIGNING_KEY: key,
     })
     const metadata = await fetch(`${base}/.well-known/oauth-authorization-server`)
     expect(metadata.status).toBe(200)
@@ -113,7 +113,8 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
       expect(pool.options.connectionTimeoutMillis).toBe(CONNECT_TIMEOUT_MS)
     }
     // The key is written where only this instance's owner can read it.
-    const file = await stat(join(tmpdir(), 'footnote-oauth-key.pem'))
+    const { settings } = await agentSettings({ FOOTNOTE_OAUTH_SIGNING_KEY: key })
+    const file = await stat(settings.FOOTNOTE_OAUTH_SIGNING_KEY_FILE!)
     expect(file.mode & 0o777).toBe(0o600)
   })
 

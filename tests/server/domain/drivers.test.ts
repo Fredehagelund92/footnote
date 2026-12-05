@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   driverClashes,
+  driverHow,
   driverTitle,
   placesOverlap,
   type DriverSide,
@@ -125,5 +126,13 @@ describe('a clash between drivers (FR-225)', () => {
         live,
       ),
     ).toEqual(['itm_ended001'])
+  })
+})
+
+describe("a driver's how-we-know", () => {
+  it('is part of the calculation first, then shown by its source, else believed', () => {
+    expect(driverHow(true, 'effect_stated')).toBe('part')
+    expect(driverHow(false, 'effect_stated')).toBe('shown')
+    expect(driverHow(false, 'fact_only')).toBe('believed')
   })
 })

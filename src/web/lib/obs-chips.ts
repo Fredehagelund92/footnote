@@ -88,8 +88,8 @@ export const GAP_WORDS: Record<Gap, string> = {
 export const REPORTED_WORDS = { yes: 'Yes', no: 'No' } as const
 /** Context's statuses as the address keeps them: `status=due,draft`. */
 export const STATUS_KEYS = ['draft', 'waiting', 'live', 'due', 'archived'] as const
-/** The kinds of context item, as they are stored. */
-const KIND_KEYS = ['event', 'issue', 'note', 'guide']
+/** The kinds of context item, as they are stored, a driver too (FR-150). */
+const KIND_KEYS = ['event', 'issue', 'note', 'guide', 'driver']
 /** The kinds of Inbox card, as the Inbox groups them (lib/inbox-rows.ts), done cards apart. */
 export const INBOX_KIND_KEYS = [
   'names',

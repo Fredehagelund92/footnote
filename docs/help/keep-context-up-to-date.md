@@ -4,7 +4,7 @@ line: The Inbox cards for a context item that needs a recheck or was reported, a
 group: Inbox
 order: 5
 minutes: 4
-reviewed: 2026-11-29
+reviewed: 2026-12-05
 open:
   label: Open the Inbox
   href: /inbox
@@ -40,6 +40,8 @@ Answer the card in one of three ways:
 Not sure? Open **More**, press **Ask someone who knows** and paste the link to a colleague. Nothing is sent for you. The link opens one page that asks Is this still true?, with three answers: Yes, still true; It ended on a day; I don't know.
 
 Their answer, their words and a link if they gave one show on the card under their name. Agents never get it, and the check is still yours: [When nothing is written yet](when-nothing-is-written-yet.md#ask-someone-who-knows) says more about the link.
+
+Many at once: in Context, tick the items you opened and choose Confirm again under More on the bar. Each counts as checked today, by you. A driver comes up for a check every 90 days, so many can come due together: Driver under Kind in Filter shows only them.
 
 Until someone answers, an answer that uses the item starts with Outdated: see [Answer lines](answer-lines.md). In Ask, an owner sees Mark it still true beside the item, under Used. The item's own page shows Needs a recheck too, with Still true beside it.
 

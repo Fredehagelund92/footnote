@@ -69,6 +69,9 @@ export default defineConfig({
     // J86 asks the mock for twenty families of 250 variants (?demo=families); the service reads
     // and publishes families in tests/integration/metric-families.test.ts.
     /\/j86-families\.spec\.ts$/,
+    // J231 reads the mock's drivers (?demo=drivers); the service lists, reviews and checks drivers
+    // in tests/integration/drivers.test.ts.
+    /\/j231-context-drivers\.spec\.ts$/,
     // J153 opens the mock's item that names the Webshop in its words, by its id; the service's demo
     // week keeps its items under ids of its own.
     /\/j153-panel-way-back\.spec\.ts$/,

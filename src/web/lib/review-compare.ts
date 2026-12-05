@@ -2,7 +2,7 @@ import * as React from 'react'
 import { storageKey } from '@/lib/brand'
 import { passagesChanged } from '@/lib/passage-diff'
 import { fieldRows } from '@/model/review-fields'
-import type { Review } from '@/model/review'
+import { isDriverReview, type Review } from '@/model/review'
 
 // The comparison's own state: what it counts (the parts that change, the stops N and P go
 // through), and whether a person's review shows only the fields that change, as they last left the
@@ -56,10 +56,12 @@ export function compareCounts(r: Pick<Review, 'fields' | 'source'>) {
  * What stands in the text's empty column: for a new item, nothing yet and what agents hear today;
  * for an archive, nothing and what they hear once it goes. Empty for an edit.
  */
-export function missingWords(r: Pick<Review, 'mode' | 'tryIt'>) {
+export function missingWords(r: Pick<Review, 'mode' | 'tryIt'> & Partial<Pick<Review, 'fields'>>) {
   if (r.mode === 'edit') return undefined
   const heard = r.mode === 'new' ? r.tryIt.before : r.tryIt.after
   const nothing = r.mode === 'new' ? 'Nothing yet.' : 'Nothing.'
+  // No agent gets a driver yet (FR-150): what they hear stays as it is.
+  if (r.fields && isDriverReview({ fields: r.fields })) return nothing
   if (!heard.text) return `${nothing} Agents hear Not found.`
   const hear = r.mode === 'new' ? 'agents hear' : 'agents will hear'
   return `${nothing} Asked “${r.tryIt.question}”, ${hear}: “${heard.text}”`
