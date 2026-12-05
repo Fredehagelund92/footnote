@@ -72,7 +72,7 @@ describe('offline Cube source', () => {
     )
   }, 60_000)
 
-  it('says what a measure of column arithmetic is built from, by name, never its sql (C2)', async () => {
+  it('names what a measure of column arithmetic reads, never its sql (C2)', async () => {
     const built = await read(
       await model((text) =>
         text.replace(
@@ -103,29 +103,28 @@ describe('offline Cube source', () => {
         ),
       ),
     )
-    const builtFrom = (ref: string) =>
-      built.definitions.find((entry) => entry.ref === ref)?.builtFrom ?? null
-    expect(builtFrom('cube:sales.revenue')).toEqual({ refs: [], columns: ['amount'] })
-    expect(builtFrom('cube:sales.revenue_eur')).toEqual({ refs: [], columns: ['amount_eur'] })
-    expect(builtFrom('cube:sales.revenue_usd')).toEqual({
+    const calc = (ref: string) => built.definitions.find((entry) => entry.ref === ref)?.calc ?? null
+    expect(calc('cube:sales.revenue')).toEqual({ refs: [], columns: ['amount'] })
+    expect(calc('cube:sales.revenue_eur')).toEqual({ refs: [], columns: ['amount_eur'] })
+    expect(calc('cube:sales.revenue_usd')).toEqual({
       refs: [],
       columns: ['amount_eur', 'exchange_rate_usd'],
     })
     // A measure it takes is named by the view's member that stands for it.
-    expect(builtFrom('cube:sales.kept')).toEqual({
+    expect(calc('cube:sales.kept')).toEqual({
       refs: ['cube:sales.revenue', 'cube:sales.revenue_eur'],
       columns: [],
     })
-    // NULLIF, COALESCE, ROUND and CAST are read through: a guarded ratio is built from both.
-    expect(builtFrom('cube:sales.rounded')).toEqual({ refs: [], columns: ['amount_eur'] })
-    expect(builtFrom('cube:sales.revenue_per_order')).toEqual({
+    // NULLIF, COALESCE, ROUND and CAST are read through: a guarded ratio reads both.
+    expect(calc('cube:sales.rounded')).toEqual({ refs: [], columns: ['amount_eur'] })
+    expect(calc('cube:sales.revenue_per_order')).toEqual({
       refs: ['cube:sales.revenue', 'cube:sales.count'],
       columns: [],
     })
-    // Another function says nothing, nor does a measure with no sql; a dimension is built from nothing.
-    expect(builtFrom('cube:sales.absolute')).toBeNull()
-    expect(builtFrom('cube:sales.count')).toBeNull()
-    expect(builtFrom('cube:sales.country')).toBeNull()
+    // Another function says nothing, nor does a measure with no sql; a dimension reads nothing.
+    expect(calc('cube:sales.absolute')).toBeNull()
+    expect(calc('cube:sales.count')).toBeNull()
+    expect(calc('cube:sales.country')).toBeNull()
     expect(JSON.stringify(built)).not.toMatch(/ROUND|NULLIF|COALESCE|ABS|\{CUBE\}|\*/)
   }, 60_000)
 
@@ -154,11 +153,10 @@ describe('offline Cube source', () => {
           ),
       ),
     )
-    const builtFrom = (ref: string) =>
-      built.definitions.find((entry) => entry.ref === ref)?.builtFrom ?? null
+    const calc = (ref: string) => built.definitions.find((entry) => entry.ref === ref)?.calc ?? null
     expect(built.definitions.some((entry) => entry.ref === 'cube:orders.refunds')).toBe(false)
-    expect(builtFrom('cube:orders.kept')).toBeNull()
-    expect(builtFrom('cube:orders.net')).toEqual({ refs: ['cube:orders.revenue'], columns: [] })
+    expect(calc('cube:orders.kept')).toBeNull()
+    expect(calc('cube:orders.net')).toEqual({ refs: ['cube:orders.revenue'], columns: [] })
   }, 60_000)
 
   it("reads a measure's meta.footnote family as written, in each view, and moves no mark for it", async () => {

@@ -187,8 +187,8 @@ before any name is published.
    those literals left out, and each literal with that dimension. Metrics of one semantic model
    with one such mark are one family (FR-142). A metric whose `config.meta.footnote` names a family
    (`family`, `by`, and `family_description` for what it means) gets that family as written (D9); one that cannot be kept is none, warned as
-   `invalid_family`. A metric also gets what it is built from, by name
-   (FR-143): a ratio's numerator and denominator and the inputs of a derived, cumulative or
+   `invalid_family`. A metric also gets the names its calculation reads (`calc`, CON-207), which
+   Footnote reads only to find families: a ratio's numerator and denominator and the inputs of a derived, cumulative or
    conversion metric by ref, and the columns its own `expr` reads (a legacy metric's, its
    measure's), never the `expr` itself. It then ends with the commit as its version and its cursor (for the
    other places, a digest of the file, and for an address or an object the file's marks as its

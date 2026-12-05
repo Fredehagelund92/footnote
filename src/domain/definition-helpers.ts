@@ -133,8 +133,8 @@ export function meaningMark(
   return contentDigest(options.keepEmpty ? meaning : withoutEmpty(meaning))
 }
 
-/** The most definitions, and the most columns, Footnote keeps of what one metric is built from. */
-export const BUILT_FROM_MAX = 50
+/** The most definitions, and the most columns, Footnote keeps of the names one metric's calculation reads. */
+export const CALC_MAX = 50
 /** A column as Footnote keeps it: one identifier, so no part of a calculation can ride in one. */
 export const columnNamePattern = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/
 
@@ -194,7 +194,7 @@ export function columnsOf(expression: string): string[] {
     }
     if (!columns.includes(token.name)) columns.push(token.name)
   })
-  return columns.slice(0, BUILT_FROM_MAX)
+  return columns.slice(0, CALC_MAX)
 }
 
 /**
@@ -203,8 +203,8 @@ export function columnsOf(expression: string): string[] {
  * `{orders.revenue}`), and its cube's columns (`amount_eur` of `{CUBE}.amount_eur` or a bare
  * `amount_eur`). Arithmetic is names, numbers, `+ - * /` and brackets, and the functions that
  * only guard, round or cast what they are given: `NULLIF`, `COALESCE`, `ROUND` and `CAST(... AS
- * type)`, nested as deep as written, so a guarded ratio `{orders} / NULLIF({sessions}, 0)` is
- * built from both. Any other calculation, another function, a keyword, a literal or a qualified
+ * type)`, nested as deep as written, so a guarded ratio `{orders} / NULLIF({sessions}, 0)`
+ * reads both. Any other calculation, another function, a keyword, a literal or a qualified
  * column, is null: what it reads is not told by its names alone. Only names cross, never the
  * calculation (CON-207).
  */
@@ -274,7 +274,7 @@ export function arithmeticInputs(sql: string): { measures: string[]; columns: st
   }
   if (!expression(0) || at < tokens.length) return null
   if (!measures.length && !columns.length) return null
-  return { measures: measures.slice(0, BUILT_FROM_MAX), columns: columns.slice(0, BUILT_FROM_MAX) }
+  return { measures: measures.slice(0, CALC_MAX), columns: columns.slice(0, CALC_MAX) }
 }
 
 // The words, numbers and signs of a calculation, or null when it holds anything else: a literal,

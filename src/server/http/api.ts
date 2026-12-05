@@ -1176,12 +1176,6 @@ export function createRouter({
       related: authorized.definitions.related.handler(async ({ input, context }) =>
         found(await context.context.related(input.key)),
       ),
-      relations: authorized.definitions.relations.handler(async ({ input, context }) =>
-        found(await context.catalogue.relations(input.key)),
-      ),
-      builtFrom: authorized.definitions.builtFrom.handler(async ({ input, context }) =>
-        found(await context.catalogue.builtFrom(input.key)),
-      ),
       setFamilyMeaning: authorized.definitions.setFamilyMeaning.handler(({ input, context }) =>
         retryWrite(context.tx, idempotencyKey(context), 'definitions.setFamilyMeaning', input, () =>
           context.familyMeaning.set(input),

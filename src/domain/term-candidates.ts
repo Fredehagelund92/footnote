@@ -8,7 +8,7 @@
  */
 import { agreedDomain } from './catalogue.ts'
 import type { DeclaredFamily } from './definition-helpers.ts'
-import type { BuiltFrom } from './definition-relations.ts'
+import type { CalcNames } from './conversions.ts'
 import type { MemberVariant } from './metric-families.ts'
 import { viewOf } from './source-views.ts'
 import { normalizeName, refView } from './vocabulary.ts'
@@ -45,8 +45,8 @@ export type CandidateMember = {
   variant?: MemberVariant | null
   /** The family its source declares it is a variant of (`meta.footnote`, D9). */
   declared?: DeclaredFamily | null
-  /** What it is built from, as its source names it: what a conversion is found from (D2). */
-  builtFrom?: BuiltFrom | null
+  /** The names its calculation reads, as its source names them: what a conversion is found from (D2). */
+  calc?: CalcNames | null
 }
 
 /** A live term or an open term proposal (`open`), with what it links. */

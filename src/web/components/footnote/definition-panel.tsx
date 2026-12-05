@@ -2,8 +2,8 @@ import { FlaskConicalIcon, PencilIcon, PlusIcon } from '@/components/icons'
 import { DockFrame, PeekBar } from '@/components/dock'
 import { TypeTile } from '@/components/footnote/definition'
 import { DefinitionDetails } from '@/components/footnote/definition-details'
-import { DefinitionRelations } from '@/components/footnote/definition-relations'
 import DimensionValues from '@/components/footnote/dimension-values'
+import { WhatMovesIt } from '@/components/footnote/driver-tree'
 import type { FamilyParts } from '@/components/footnote/family-parts'
 import {
   FamilyHead,
@@ -23,10 +23,10 @@ import { useMe } from '@/lib/workspace'
 // The definition quick view, beside Context, Ask, the Inbox and the rest: its page in the panel's
 // width (design direction A, "the sentence, large"). The name with what it is, then the page's own
 // body (definition-details.tsx): the meaning as the largest words, Also called in one line with
-// Add a name, a metric's Built from tree and Used by, the context about it, and the closed rows,
-// each with a line of what it holds. A family's Variants row holds the values its variants hold,
-// with the usual variant an owner picks, and the variant a search found it by sits under its
-// sentence. The one action is the footer's. Loaded when a quick view first opens (main.tsx fetches
+// Add a name, a metric's drivers, the context about it, and the closed rows, each with a line of
+// what it holds. A family's Variants row holds the values its variants hold, with the usual
+// variant an owner picks, and the variant a search found it by sits under its sentence. The one
+// action is the footer's. Loaded when a quick view first opens (main.tsx fetches
 // it once the browser is idle), so none of it is in the first load.
 
 export default function DefinitionPanel({ d, parts }: { d: Definition; parts: FamilyParts }) {
@@ -98,7 +98,7 @@ export default function DefinitionPanel({ d, parts }: { d: Definition; parts: Fa
             found={matched && <FoundBy family={family} name={matched} />}
             variants={family && <VariesBy d={d} family={family} canChange={canChange} />}
             built={family && <FamilyBuilt d={d} />}
-            relations={!family && d.synced && d.type === 'metric' && <DefinitionRelations d={d} />}
+            drivers={d.synced && d.type === 'metric' && !d.sameAs && <WhatMovesIt d={d} />}
             values={d.type === 'dimension' && d.synced && !d.sameAs && <DimensionValues d={d} />}
           />
           <div className="-mt-3">

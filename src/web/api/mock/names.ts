@@ -100,7 +100,7 @@ const converted = (stem: string, label: string) =>
   (['EUR', 'USD'] as const).map((code) =>
     member(`orders.${stem}_${code.toLowerCase()}`, `${label} (${code})`, {
       valueType: 'sum',
-      builtFrom: {
+      calc: {
         refs: [],
         columns: code === 'EUR' ? [`${stem}_eur`] : [`${stem}_eur`, 'exchange_rate_usd'],
       },
@@ -132,7 +132,7 @@ export function familiesShopRead() {
         said: memberName(m),
         variant: m.variant ?? null,
         declared: m.declared ?? null,
-        builtFrom: m.builtFrom ?? null,
+        calc: m.calc ?? null,
       })),
     ),
   )

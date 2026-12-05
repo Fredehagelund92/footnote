@@ -1,7 +1,7 @@
 import * as z from 'zod/mini'
 import type { RuntimeDefinition, RuntimeMessage } from '../../domain/connector-runtime.ts'
 import {
-  BUILT_FROM_MAX,
+  CALC_MAX,
   columnsOf,
   declaredFamily,
   descriptionCopy,
@@ -252,11 +252,11 @@ interface Resolved {
    */
   variant: { shape: string; by: { name: string; value: string }[] } | null
   /**
-   * What it is built from, by name (CON-207): the metrics it takes, and the columns its own
-   * calculation or the measures it names read. Null for a type Footnote does not know, so it is
-   * never said wrong.
+   * The names its calculation reads (CON-207): the metrics it takes, and the columns its own
+   * calculation or the measures it names read. What the family finder reads, never shown. Null for
+   * a type Footnote does not know, so it is never said wrong.
    */
-  builtFrom: { metrics: string[]; columns: string[] } | null
+  calc: { metrics: string[]; columns: string[] } | null
 }
 
 /**
@@ -331,7 +331,7 @@ async function resolveMetrics(
     let meaning: unknown
     let valueType: string | null = null
     let known = true
-    let builtFrom: Resolved['builtFrom'] = null
+    let calc: Resolved['calc'] = null
     if (metric.type === 'simple') {
       const aggregated = params.metric_aggregation_params
       const legacy = named ? measures.get(named.name) : undefined
@@ -350,7 +350,7 @@ async function resolveMetrics(
       const agg = source.agg ?? null
       known = agg !== null && aggregations.has(agg)
       valueType = known ? agg : null
-      builtFrom = { metrics: [], columns: columnsOf(source.expr ?? source.name) }
+      calc = { metrics: [], columns: columnsOf(source.expr ?? source.name) }
     } else if (metric.type === 'ratio') {
       if (!params.numerator || !params.denominator) return null
       meaning = {
@@ -358,7 +358,7 @@ async function resolveMetrics(
         numerator: await refer(params.numerator, true),
         denominator: await refer(params.denominator, true),
       }
-      builtFrom = { metrics: [params.numerator.name, params.denominator.name], columns: [] }
+      calc = { metrics: [params.numerator.name, params.denominator.name], columns: [] }
     } else if (metric.type === 'derived') {
       const inputs = await Promise.all(
         (params.metrics ?? []).map(async (input) => ({
@@ -372,7 +372,7 @@ async function resolveMetrics(
         inputs: inputs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
       }
       // Its inputs in name order: the order the file lists them in says nothing.
-      builtFrom = {
+      calc = {
         metrics: (params.metrics ?? []).map((input) => input.name).sort(),
         columns: [],
       }
@@ -385,7 +385,7 @@ async function resolveMetrics(
         periodAgg: params.cumulative_type_params?.period_agg,
         input: input ? await refer(input, true) : await refer(withoutCarried(named!), false),
       }
-      builtFrom = input
+      calc = input
         ? { metrics: [input.name], columns: [] }
         : { metrics: [], columns: measureColumns(named!) }
     } else if (metric.type === 'conversion') {
@@ -406,7 +406,7 @@ async function resolveMetrics(
         { input: base, isMetric: !!conversion?.base_metric },
         { input: converted, isMetric: !!conversion?.conversion_metric },
       ]
-      builtFrom = {
+      calc = {
         metrics: parts.filter((part) => part.isMetric).map((part) => part.input.name),
         columns: parts
           .filter((part) => !part.isMetric)
@@ -439,7 +439,7 @@ async function resolveMetrics(
       valueType,
       known,
       variant,
-      builtFrom,
+      calc,
     }
   }
 
@@ -509,7 +509,7 @@ export async function mapDefinitions(
     valueType: string | null,
     meaning: unknown,
     variant: RuntimeDefinition['variant'] = null,
-    builtFrom: RuntimeDefinition['builtFrom'] = null,
+    calc: RuntimeDefinition['calc'] = null,
     family: RuntimeDefinition['family'] = null,
   ) => {
     const name = `${group}.${entry.name}`
@@ -529,7 +529,7 @@ export async function mapDefinitions(
       modelFile: null,
       synonyms: synonymsOf(metaOf(entry).synonyms),
       ...(variant ? { variant } : {}),
-      ...(builtFrom ? { builtFrom } : {}),
+      ...(calc ? { calc } : {}),
       ...(family ? { family } : {}),
       changeMark: await meaningMark({
         kind,
@@ -548,17 +548,15 @@ export async function mapDefinitions(
   // A metric's ref: its group is the semantic model all its inputs come from, else `_shared`.
   const groupOf = (known: Resolved) =>
     known.models.size === 1 ? [...known.models][0]!.name : SHARED_GROUP
-  /** What a metric is built from as the definitions pipeline keeps it: refs and column names. */
-  const builtFromOf = ({ builtFrom }: Resolved): RuntimeDefinition['builtFrom'] => {
-    if (!builtFrom) return null
+  /** A metric's calculation names as the definitions pipeline keeps them: refs and column names. */
+  const calcOf = ({ calc }: Resolved): RuntimeDefinition['calc'] => {
+    if (!calc) return null
     const refs = [
       ...new Set(
-        builtFrom.metrics.map(
-          (name) => `${manifest.refPrefix}:${groupOf(resolved.get(name)!)}.${name}`,
-        ),
+        calc.metrics.map((name) => `${manifest.refPrefix}:${groupOf(resolved.get(name)!)}.${name}`),
       ),
-    ].slice(0, BUILT_FROM_MAX)
-    const columns = [...new Set(builtFrom.columns)].slice(0, BUILT_FROM_MAX)
+    ].slice(0, CALC_MAX)
+    const columns = [...new Set(calc.columns)].slice(0, CALC_MAX)
     return refs.length || columns.length ? { refs, columns } : null
   }
   for (const metric of metrics) {
@@ -605,7 +603,7 @@ export async function mapDefinitions(
         shape: known.variant.shape,
         by: known.variant.by.map((by) => ({ ...by, ref: dimensionRef(by.name) })),
       },
-      builtFromOf(known),
+      calcOf(known),
       family === 'invalid' ? null : family,
     )
   }

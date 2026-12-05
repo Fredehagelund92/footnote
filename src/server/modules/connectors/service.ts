@@ -354,7 +354,7 @@ export class ConnectorService {
         if (rebaseline) rebaselined.push(definition.ref)
         const upserted = await tx.query(
           `insert into definitions
-           (ref,connector_id,kind,name,title,description_copy,value_type,visible_groups,area_hint,change_mark,first_seen_snapshot,last_seen_snapshot,model_file,synonyms,base_name,source_mark,variant_shape,variant_by,built_from_refs,built_from_columns,family_name,family_by,family_description)
+           (ref,connector_id,kind,name,title,description_copy,value_type,visible_groups,area_hint,change_mark,first_seen_snapshot,last_seen_snapshot,model_file,synonyms,base_name,source_mark,variant_shape,variant_by,calc_refs,calc_columns,family_name,family_by,family_description)
            values ($1,$2,$3,$4,$5,$6,$7,null,$8,$9,$10,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
            on conflict (ref) do update set kind=excluded.kind,name=excluded.name,title=excluded.title,
              description_copy=excluded.description_copy,value_type=excluded.value_type,visible_groups=null,
@@ -362,7 +362,7 @@ export class ConnectorService {
              last_seen_snapshot=excluded.last_seen_snapshot,
              model_file=excluded.model_file,synonyms=excluded.synonyms,base_name=excluded.base_name,
              variant_shape=excluded.variant_shape,variant_by=excluded.variant_by,
-             built_from_refs=excluded.built_from_refs,built_from_columns=excluded.built_from_columns,
+             calc_refs=excluded.calc_refs,calc_columns=excluded.calc_columns,
              family_name=excluded.family_name,family_by=excluded.family_by,
              family_description=excluded.family_description,
              missing_since_snapshot=null,renamed_to=null,connector_id=excluded.connector_id
@@ -386,8 +386,8 @@ export class ConnectorService {
             changeMark === definition.changeMark ? null : definition.changeMark,
             definition.variant?.shape ?? null,
             definition.variant ? JSON.stringify(definition.variant.by) : null,
-            definition.builtFrom?.refs ?? null,
-            definition.builtFrom?.columns ?? null,
+            definition.calc?.refs ?? null,
+            definition.calc?.columns ?? null,
             definition.family?.name ?? null,
             definition.family ? JSON.stringify(definition.family.by) : null,
             definition.family?.description ?? null,

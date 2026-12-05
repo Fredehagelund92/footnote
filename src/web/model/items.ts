@@ -1,5 +1,5 @@
 import type { TermDomainSource } from '@domain/catalogue'
-import type { CheckFlag, ItemKind, ItemStatus } from '@domain/item'
+import type { CheckFlag, DriverWay, ItemKind, ItemStatus } from '@domain/item'
 import { kinds } from '@domain/words'
 import type { DraftSession } from './draft-session'
 import { whenLabel, type Validity } from './validity'
@@ -140,7 +140,17 @@ export type Fact = {
    * or their agent. The editor saves it as they type and keeps up with their agent's changes.
    */
   session?: DraftSession
+  /** What a driver says (FR-150); only a driver has it. */
+  moves?: DriverMoves
+  /** A driver's check date (ISO), which it always has (FR-127). */
+  checkBy?: string
 }
+
+/**
+ * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
+ * by name, which way, and whether it is part of how the second is calculated.
+ */
+export type DriverMoves = { from: string; to: string; way: DriverWay; part: boolean }
 
 /** A status in the server's words: accepted or retired, with the flags that wait for a look. A draft, or a suggestion waiting for review, is no item yet. */
 export const toServerStatus = (

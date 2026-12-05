@@ -12,7 +12,7 @@
  */
 import { agreedDomain } from './catalogue.ts'
 import type { FamilyFound } from './family-found.ts'
-import { conversionsOf } from './definition-relations.ts'
+import { conversionsOf } from './conversions.ts'
 import { axisValues, familyMeaning, type FamilyMeaning } from './family-meaning.ts'
 import { axisWords, byWords, declaredWords, familiesOf, type Family } from './metric-families.ts'
 import { viewOf } from './source-views.ts'
@@ -257,7 +257,7 @@ function withFamilies(
               said: memberName(member),
               variant: member.variant ?? null,
               declared: member.declared ?? null,
-              builtFrom: member.builtFrom ?? null,
+              calc: member.calc ?? null,
             },
           ]
         : [],
@@ -325,7 +325,7 @@ function withFamilies(
     const conversions = conversionsOf(
       entry.family.variants.flatMap(({ ref }) => {
         const member = memberOf.get(ref)
-        return member?.builtFrom ? [{ ref, name: member.name, builtFrom: member.builtFrom }] : []
+        return member?.calc ? [{ ref, name: member.name, calc: member.calc }] : []
       }),
     ).flatMap((conversion) => {
       const from = keyOf.get(conversion.from)

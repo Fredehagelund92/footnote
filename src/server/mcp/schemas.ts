@@ -796,8 +796,8 @@ export const findContextOutput = z
 const namedDefinition = z.object({ key: z.string(), name: z.string() })
 /**
  * One definition in full (FR-353), as read_context gives it: the source's words as Footnote keeps
- * them, or a person's for a term, who looks after it as a role, its other names, its family, what
- * it is built from, and the published context items about it. Never a calculation or a person.
+ * them, or a person's for a term, who looks after it as a role, its other names, its family, and
+ * the published context items about it. Never a calculation or a person.
  */
 const definitionEntry = z
   .object({
@@ -883,21 +883,6 @@ const definitionEntry = z
       })
       .optional(),
     member_of: namedDefinition.optional().describe('The family it is one metric of.'),
-    relations: z
-      .array(
-        z
-          .object({
-            kind: z.enum(['converted_from', 'converted_to', 'built_from', 'used_by']),
-            name: z.string(),
-            key: z.string().nullable().describe('Its key, or null for a column.'),
-            missing: z.literal(true).optional(),
-          })
-          .loose(),
-      )
-      .optional()
-      .describe(
-        "What it is built from and what is built from it, by name, as its source's structure says: never a calculation.",
-      ),
     context: z
       .object({
         count: z.number().int().describe('How many published context items about it you may read.'),

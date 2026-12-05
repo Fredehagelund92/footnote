@@ -1,6 +1,6 @@
 ---
 title: Definitions
-line: Metrics, dimensions and terms, a definition's page, the values of a dimension, and what a metric is built from.
+line: Metrics, dimensions and terms, a definition's page, and the values of a dimension.
 group: Definitions
 order: 1
 minutes: 8
@@ -32,7 +32,7 @@ A read makes a name for each new one, and it reaches Definitions once its owner 
 
 A definition's page leads with what it means, in large words. One line under them says where the words come from and how to change them: Read from dbt, change it there; for a term, who wrote it and when, with **Edit**; for a family, **Change the words**.
 
-Under that, **Also called** lists its other names in one line, then a metric's Built from tree and what uses it, then the context about it.
+Under that, **Also called** lists its other names in one line. A metric then shows what moves it (see [What moves a metric](#what-moves-a-metric)), and then the context about it.
 
 The context is one line per item, with its icon and title. When the list is wide enough each line also shows the item's domain and tags, leaving out this definition's own name; in the side panel and on a phone it is the plain line.
 
@@ -44,6 +44,18 @@ The rest waits in closed rows, each with a few words on what it holds:
 - **History**: every change, with Restore for a term.
 
 Its quick view, the panel that opens beside Context, Ask and the Inbox, shows the same in the panel's width, with Back to where you were. Under the rows, **Try it with a question** asks about it in Ask, with a Back link to the item. It leaves the search on the list behind the panel as it was.
+
+## What moves a metric
+
+A metric's page, and its view in the side panel, show **What moves it**: the drivers people wrote about it, as a tree. A driver says what moves a metric, such as "Higher Sessions, higher Orders", with why people believe it and a source. Under each driver come the drivers of its own metric. After the tree, What it moves lists the drivers that start from this metric.
+
+Each row shows which way with two arrows, the metric, why people believe it, where it holds when that is one market, how much is published about that metric, and whether the driver is published. A click opens the driver beside the page.
+
+To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is.
+
+Press Enter, or **Save draft**: it is kept as your draft, and its panel opens. Add a link to the source and a sentence copied from it. Then publish it if you own the metric's domain, or send it to the owner. Undo in the message takes it back.
+
+A driver starts as always holding and everywhere, with a check date in 90 days. Agents don't get drivers yet.
 
 ## Values of a dimension
 
@@ -84,19 +96,6 @@ Most values need no code. Leave it empty when your data has the value's name, wh
 A value that waits is in the table for whoever added it, with whom it waits for, and for whoever publishes it, with who suggested it, Publish and Leave out. Nobody else sees it until it is published.
 
 A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a code another value has: a code finds one value. A value's name in small letters joined by underscores counts as its code. A value for a dimension of dates, numbers or yes and no is refused too.
-
-## What a metric is built from
-
-A metric's page says what it is built from, as its source's structure says it, under its description:
-
-- Built from: a tree of the metrics it takes, such as a ratio's two, and the metrics those take in turn, each a level in. Each line counts the published context about that metric you may read. Press a line to open that metric beside the page. A metric built from another shows the same tree in its quick view.
-- Columns: the columns its calculation reads, by name. A metric built from no other metric lists them as Built from.
-- Used by: the metrics built from it.
-- Converted from and Converted to: a metric in another currency, worked out from the other with one more column, such as `exchange_rate_usd`.
-
-These come from the source at each read and are never edited here. They never show the calculation or a figure, never mark context as needing a recheck, and change nothing an agent is told. An input the source no longer has says so.
-
-In the tree, Up and Down (or J and K) move between lines, Right opens a level and Left folds it, and Enter opens the line's metric. A large tree opens its first level only; a metric in two places shows under each, saying where else it is.
 
 ## Pages in Definitions
 

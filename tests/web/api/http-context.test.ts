@@ -840,3 +840,38 @@ describe("the editor's item, as the draft the service publishes", () => {
     })
   })
 })
+
+describe('a driver, both ways (FR-150)', () => {
+  const moves = {
+    from: 'metric:gross_sales',
+    to: 'metric:orders',
+    way: 'opposite',
+    part: false,
+  } as const
+
+  it('is read with its two metrics by name, and its check date', () => {
+    const fact = factOfDraft(
+      {
+        id: 'p1',
+        title: '',
+        areaId: 'area_sales',
+        proposerId: 'per_jon',
+        draft: { kind: 'driver', summary: 'Why.', moves, reviewDate: '2027-01-06' },
+      },
+      names,
+      words,
+    )
+    expect(fact.moves).toEqual({ from: 'Gross sales', to: 'Orders', way: 'opposite', part: false })
+    expect(fact.checkBy).toBe('2027-01-06')
+  })
+
+  it('is written with its two metrics by key, and only when they change', () => {
+    const fact: Fact = {
+      ...factOfPage(page(), names, words),
+      kind: 'driver',
+      moves: { from: 'Gross sales', to: 'Orders', way: 'opposite', part: true },
+    }
+    expect(draftOf(fact, words, '2026-10-23').moves).toEqual({ ...moves, part: true })
+    expect(draftOf(fact, words, '2026-10-23', fact)).not.toHaveProperty('moves')
+  })
+})

@@ -27,7 +27,8 @@ describe('the library index on PostgreSQL', () => {
     try {
       const fields = Object.keys(indexedItemSchema.shape) as (keyof IndexedItem)[]
       const docs = await client.query<{ items: IndexedItem[] }>(
-        `select coalesce(jsonb_agg(jsonb_build_object(${fields.map((field) => `'${field}', doc->'${field}'`).join(', ')})
+        // A field the document leaves out (a driver's `moves` on any other item) is left out here too.
+        `select coalesce(jsonb_agg((select coalesce(jsonb_object_agg(key, doc->key), '{}') from unnest(array[${fields.map((field) => `'${field}'`).join(', ')}]) as key where doc ? key)
            order by id collate "C"), '[]') as items from v_item_api where audience_groups is null`,
       )
       const index = await database.transaction(null, (tx) =>

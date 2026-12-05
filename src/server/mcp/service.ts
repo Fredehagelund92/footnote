@@ -1220,7 +1220,7 @@ export function createToolService(
         check_report: report('no_match'),
       })
     const found = named.found
-    // What Definitions shows of it now: its family, read date and relations (live only).
+    // What Definitions shows of it now: its family and read date (live only).
     const shown =
       live && reads && found.kind === 'vocabulary' ? await reads.definition(found.key) : null
     const about = itemsAbout(bundle, found, today)

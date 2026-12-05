@@ -47,7 +47,7 @@ A definition has these fields ([the schema](../../src/domain/connector-runtime.t
 | `synonyms`        | `synonymsOf(value)`: the other names the tool lists                           |
 | `baseName`        | The member's own name when the tool joins it under a prefix, or leave it out  |
 | `variant`         | For a metric with filters: `filterVariant(filters)` and the shape's mark      |
-| `builtFrom`       | For a metric: the refs of its inputs, and `columnsOf(expression)`, or none    |
+| `calc`            | For a metric: the refs of its inputs, and `columnsOf(expression)`, or none    |
 | `family`          | `declaredFamily(meta)`: the family its `meta.footnote` declares, or none      |
 | `changeMark`      | `meaningMark(meaning)`: the SHA-256 of what it means                          |
 
@@ -126,7 +126,7 @@ Every definitions connector follows these, and the template does each of them.
 - **Synonyms.** `synonymsOf` trims them, keeps each once whatever its case, and keeps at most 20.
 - **Value types.** The tool's own word, from a list you know. Anything else is null.
 - **Variants.** When the tool gives a metric's filters, `filterVariant(filters)` leaves out the literal each compares and returns those literals. Send them as the metric's `variant`, with the mark of its calculation with those filters in its place, and the ref of the dimension each literal is compared with when you read it. A tool that gives no calculation sends none: its variants stay metrics.
-- **What a metric is built from.** Send the refs of the definitions it takes as `builtFrom.refs`, and the columns its own calculation reads, from `columnsOf(expression)`, as `builtFrom.columns`. Names only: never the expression. Leave it out for a type you do not know.
+- **The names a metric's calculation reads.** Send the refs of the definitions it takes as `calc.refs`, and the columns its own calculation reads, from `columnsOf(expression)`, as `calc.columns`. Names only: never the expression. Footnote reads them only to find a family of metrics converted from one another by a rate. Leave it out for a type you do not know.
 - **A declared family.** When the tool keeps a `meta` per member, read Footnote's one convention as written:
   - Call `declaredFamily(meta, dimensionRef)`. It reads `meta.footnote.family`, `meta.footnote.by` and `meta.footnote.family_description`.
   - Send the result as the member's `family`.
