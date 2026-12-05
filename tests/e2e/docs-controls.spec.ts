@@ -29,7 +29,9 @@ for (const { phrase, page: doc, at, drawn, open, choose, writingHelp } of docCon
             : drawn === 'option'
               ? scope.getByRole('option', { name: new RegExp(`^${phrase}\\b`) })
               : scope.getByText(
-                  new RegExp(`^${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?\\s*(Beta)?$`),
+                  new RegExp(
+                    `^${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?\\s*(Beta)?$`,
+                  ),
                 )
     await expect(found.first(), `${doc}.md names **${phrase}**`).toBeVisible()
   })
