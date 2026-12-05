@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueReads, catalogueWords } from '../../src/server/modules/answer/loop-catalogue.ts'
+import {
+  catalogueReads,
+  catalogueWords,
+  confirmWords,
+  leadWords,
+} from '../../src/server/modules/answer/loop-catalogue.ts'
 
 /*
   The answers of Ask's catalogue (src/server/modules/answer/loop-catalogue.ts): the reads each
@@ -338,5 +343,150 @@ describe('what needs a recheck', () => {
     // An item the reads give no checker for: the loop answers.
     expect(words({ id: 'checked_by' }, '', [], [read], ['itm_other0001'])).toBeNull()
     expect(words({ id: 'checked_by' }, '', [], [read], [])).toBeNull()
+  })
+})
+
+const live = (id: string, title: string, published: string, checkDate: string) => ({
+  ...recheck(id, title, '', checkDate, 'Lin Wu'),
+  status: 'live',
+  why: null,
+  published,
+})
+const october = { from: '2026-10-01', to: '2026-10-31', words: 'in October 2026' }
+
+describe('due in a period, and counts', () => {
+  it('reads the check dates, or the days first published, the period names', () => {
+    expect(catalogueReads({ id: 'due_in', days: october })).toEqual([
+      {
+        tool: 'records',
+        input: {
+          dated: { field: 'check_date', from: '2026-10-01', to: '2026-10-31' },
+          show: 'list',
+          sort_by: 'review_date',
+          order: 'oldest_first',
+          limit: 25,
+        },
+      },
+    ])
+    expect(catalogueReads({ id: 'published_in', days: october })[0]?.input.dated).toEqual({
+      field: 'published',
+      from: '2026-10-01',
+      to: '2026-10-31',
+    })
+    expect(catalogueReads({ id: 'about_count', about: ['refunds'] })).toEqual([
+      {
+        tool: 'records',
+        input: { about: ['refunds'], show: 'list', sort_by: 'title', limit: 25 },
+      },
+    ])
+  })
+
+  it('lists them out of the published items, each with its day and why one needs a recheck', () => {
+    const read = due([
+      recheck(
+        'itm_macros001',
+        'Macros are reviewed monthly',
+        'its check date passed',
+        '2026-10-02',
+        'Ada Okafor',
+      ),
+      live('itm_slarule01', 'SLA clock pauses on weekends', '2026-10-12', '2026-10-30'),
+    ])
+    expect(words({ id: 'due_in', days: october }, '', [read], [])).toBe(
+      [
+        '2 of the 14 published context items you can see have their check date in October 2026:',
+        '- Macros are reviewed monthly [itm_macros001]: 2 October 2026; it needs a recheck, as its check date passed on 2 October 2026',
+        '- SLA clock pauses on weekends [itm_slarule01]: 30 October 2026',
+      ].join('\n'),
+    )
+    expect(words({ id: 'published_in', days: october }, '', [due([])], [])).toBe(
+      'None of the 14 published context items you can see was first published in October 2026.',
+    )
+  })
+
+  it('counts the items about what was asked, and how many still apply as they stand', () => {
+    const read = {
+      ...due([
+        recheck(
+          'itm_macros001',
+          'Macros are reviewed monthly',
+          'its check date passed',
+          '2026-02-01',
+          'Ada Okafor',
+        ),
+        live('itm_slarule01', 'SLA clock pauses on weekends', '2026-01-05', '2026-12-01'),
+      ]),
+      which: 'are about Refunds',
+      byStatus: { live: 1, due: 1, archived: 0 },
+    }
+    expect(words({ id: 'about_count', about: ['refunds'] }, '', [read], [])).toBe(
+      [
+        '2 of the 14 published context items you can see are about Refunds. Both still apply: 1 is live and 1 needs a recheck.',
+        '- Macros are reviewed monthly [itm_macros001]: needs a recheck, as its check date passed on 1 February 2026',
+        '- SLA clock pauses on weekends [itm_slarule01]',
+      ].join('\n'),
+    )
+  })
+})
+
+describe('from the chat’s reads', () => {
+  const sla = {
+    id: 'itm_slarule01',
+    title: 'SLA clock pauses on weekends',
+    summary: 'The SLA clock stops from Saturday 00:00 to Monday 08:00.',
+    checked: { role: 'the owner of Support', date: '2026-06-20' },
+    outOfDate: 'its check date has passed',
+    disagreesWith: ['itm_slarule02'],
+  }
+  const sla2 = {
+    id: 'itm_slarule02',
+    title: 'SLA clock runs every day',
+    summary: 'From 1 May 2026 the SLA clock runs on weekends too.',
+    checked: { role: 'the owner of Support', date: '2026-07-01' },
+    outOfDate: null,
+    disagreesWith: ['itm_slarule01'],
+  }
+  const context = { state: 'conflict', items: [sla, sla2] }
+
+  it('says which of the items the last answer cited need a recheck', () => {
+    expect(
+      words({ id: 'stale_listed' }, '', [], [context], ['itm_slarule01', 'itm_slarule02']),
+    ).toBe(
+      '1 of the 2 items it cites needs a recheck:\n- SLA clock pauses on weekends [itm_slarule01]: its check date has passed',
+    )
+    expect(words({ id: 'stale_listed' }, '', [], [context], ['itm_other0001'])).toBeNull()
+  })
+
+  it('says who last checked the one item the last answer cited, by role where no name is read', () => {
+    expect(words({ id: 'checked_by' }, '', [], [context], ['itm_slarule01'])).toBe(
+      'SLA clock pauses on weekends [itm_slarule01] was last checked by the owner of Support on 20 June 2026.',
+    )
+  })
+
+  it('names each side of two cited items that disagree, when asked to pick one', () => {
+    expect(
+      words({ id: 'lead', lead: 'settle' }, '', [], [context], ['itm_slarule01', 'itm_slarule02']),
+    ).toBe(
+      [
+        `${leadWords.settle} The two items disagree, and nothing written says which applies:`,
+        '- “SLA clock pauses on weekends” [itm_slarule01]: The SLA clock stops from Saturday 00:00 to Monday 08:00.',
+        '- “SLA clock runs every day” [itm_slarule02]: From 1 May 2026 the SLA clock runs on weekends too.',
+      ].join('\n'),
+    )
+    // No pair among what it cited: the lead, and the model writes the rest.
+    expect(words({ id: 'lead', lead: 'settle' }, '', [], [context], ['itm_slarule01'])).toBeNull()
+    expect(words({ id: 'lead', lead: 'verdict' }, '', [], [context], [])).toBeNull()
+  })
+
+  it('says yes to “are you sure?” only when the reads made again still give what it rests on', () => {
+    expect(confirmWords(['itm_slarule01'], [context])).toBe(
+      'Yes: read again just now, the item it cites is still there.',
+    )
+    expect(confirmWords(['itm_gone00001'], [context])).toBeNull()
+    expect(confirmWords([], [{ state: 'missing', items: [] }])).toBe(
+      'Yes: read again just now, still nothing written covers it.',
+    )
+    expect(confirmWords([], [context])).toBeNull()
+    expect(confirmWords(['itm_slarule01'], [{ error: 'The read failed.' }])).toBeNull()
   })
 })

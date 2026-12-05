@@ -25,6 +25,7 @@ import {
 import { aboutBusinessBlock } from '../../../domain/about-business.ts'
 import { ACTIONS_SHOWN, isActionId, type ActionOffer } from '../../../domain/actions.ts'
 import type { AnswerState } from '../../../domain/answer-state.ts'
+import { voiceBreakOf } from '../../../domain/answer-voice.ts'
 import { LOOP_READS, LOOP_REPLY } from '../../../domain/ask-chat.ts'
 import {
   disposed,
@@ -34,7 +35,13 @@ import {
 } from '../../../domain/ask-catalogue.ts'
 import { dimensionOf, nounId } from '../../../domain/ask-nouns.ts'
 import { routeOf, type Route } from '../../../domain/ask-route.ts'
-import { dateNote, periodWords, windowWords, type ChosenPeriod } from '../../../domain/dates.ts'
+import {
+  dateNote,
+  periodWords,
+  windowWords,
+  type Calendar,
+  type ChosenPeriod,
+} from '../../../domain/dates.ts'
 import { personInstead, personSaid, refusalOffers } from '../../../domain/say.ts'
 import { anyDate, shiftDate } from '../../../domain/validity.ts'
 import { productName } from '../../brand.ts'
@@ -85,11 +92,20 @@ import {
   checkedStart,
   checkRequest,
   leftOutLine,
+  sentencesOf,
   withoutFailed,
   type CheckContext,
   type CheckFinding,
 } from './loop-check.ts'
-import { catalogueReads, catalogueWords } from './loop-catalogue.ts'
+import { catalogueLead, catalogueReads, catalogueWords, leadWords } from './loop-catalogue.ts'
+import {
+  claimFindings,
+  claimSources,
+  contractedStart,
+  contractOf,
+  renderedWords,
+  type Lead,
+} from './loop-contract.ts'
 import { apartFromDrafts, draftsBlock, draftsLine, draftsRead } from './loop-drafts.ts'
 import { plainStep } from './loop-mock.ts'
 import { planOf } from './loop-plan.ts'
@@ -331,6 +347,8 @@ export type LoopDeps = {
   /** Today in the workspace's time zone, and that zone (`calendar.time_zone`). */
   today: string
   timeZone?: string
+  /** The workspace's calendar: the days a question's words name, for the answer catalogue. */
+  calendar?: Calendar
   steps: number
   timeoutMs: number
   /** The request's: aborted when the person presses Stop or leaves. */
@@ -1128,6 +1146,16 @@ export async function* askLoop(
       return null
     }
   }
+  // The first sentence code wrote for the model's answer, when its kind has one right one: the
+  // answer contract (loop-contract.ts) holds the model's words to it.
+  let lead: Lead | null = null
+  /** What the answer contract holds each claim of the model's words to. */
+  const sources = () =>
+    claimSources(
+      [...made, ...earlier].map((m) => m.result),
+      said,
+      made.some((m) => m.tool === 'help'),
+    )
   try {
     // The answer catalogue (src/domain/ask-catalogue.ts): the planner proposes the kind of the
     // question and its slots, code keeps the proposal only from the question's own words, and an
@@ -1138,7 +1166,8 @@ export async function* askLoop(
       if (stop) throw new SpendLimitStop(stop)
       const answered = await catalogued(choice, input.question, turns, earlier, reads, deps, abort)
       if (deps.signal?.aborted) return
-      if (answered) {
+      if (answered && 'lead' in answered) lead = answered.lead
+      else if (answered) {
         deps.onTurn?.(answered.made, earlier.map(readOf))
         yield { type: 'turn', turn: answered.turn }
         return
@@ -1185,11 +1214,22 @@ export async function* askLoop(
         reading = false
       } else if (part.type === 'text-delta' && !reading) {
         draft += part.text
-        // A sentence that fails the answer check, and every one after it, waits for the check.
-        const done = checkedStart(finishedWords(draft), checking())
+        // A sentence that fails the answer check, or that the answer contract leaves out, waits,
+        // and every one after it.
+        const done = contractedStart(
+          checkedStart(finishedWords(draft), checking()),
+          lead,
+          sources(),
+        )
         if (done.length > shown.length) {
           shown = done
-          const words = turnOf(done, made, earlier.map(readOf), input.question)
+          const contract = contractOf(done, lead)
+          const words = turnOf(
+            renderedWords(done, contract, []).text,
+            made,
+            earlier.map(readOf),
+            input.question,
+          )
           yield { type: 'words', turn: withChosenPeriod(words, input.period, made) }
         }
       } else if (part.type === 'tool-input-start' || part.type === 'tool-call') {
@@ -1226,7 +1266,7 @@ export async function* askLoop(
     const back = last?.toolCalls.find((c) => c.toolName === 'ask_back')
     const parsed = back ? askBackInput.safeParse(back.input) : null
     if (parsed?.success) {
-      yield { type: 'turn', turn: questionTurn(parsed.data, made, again) }
+      yield { type: 'turn', turn: questionTurn(inOneVoice(parsed.data), made, again) }
       return
     }
     if (last?.toolCalls.some((c) => c.toolName === 'decline')) {
@@ -1255,12 +1295,19 @@ export async function* askLoop(
       found.push(...kept.map((f) => ({ kind: 'unchecked', words: f.kind })))
       ;({ text, left } = withoutFailed(rewrite ?? written, kept))
     }
+    // The answer contract (loop-contract.ts): each claim held to the lead and to its sources,
+    // and the words rendered from the lead and the claims kept.
+    const contract = contractOf(text, lead)
+    const broken = claimFindings(contract, sources())
+    found.push(...broken.map((f) => ({ kind: 'claim', words: f.kind })))
+    const rendered = renderedWords(text, contract, broken)
+    left += rendered.left
     const drawn = overviewFor(
       input.question,
       asked ? { ask: overviewInput.safeParse(asked.input).data ?? null } : null,
       made,
       again,
-      text,
+      renderedWords(text, { ...contract, lead: null }, broken).text,
     )
     if (drawn) {
       yield {
@@ -1269,6 +1316,7 @@ export async function* askLoop(
       }
       return
     }
+    text = rendered.text
     if (!text) {
       yield await stopped(left ? 'check' : modelSteps.length >= deps.steps ? 'steps' : 'model')
       return
@@ -1387,6 +1435,24 @@ function markSent(made: readonly MadeRead[], sent: readonly ModelMessage[], turn
   })
 }
 
+/**
+ * A question back in Ask's one voice (src/domain/answer-voice.ts): a choice that speaks as I
+ * ("Another metric (I will name it)") is left out while two or more remain, since the person can
+ * always type their own, and a sentence after the question that speaks as I or tells of a read
+ * ("Name the metric, or tell me where you saw it.") is left out while the question remains.
+ */
+function inOneVoice(asked: z.infer<typeof askBackInput>): z.infer<typeof askBackInput> {
+  const own = (words: string) => voiceBreakOf(words, productName)?.kind === 'voice'
+  const choices = asked.choices.filter((c) => !own(c))
+  const said = sentencesOf(asked.question)
+  const question = said.filter((s, at) => at === 0 || !own(s))
+  return {
+    ...asked,
+    choices: choices.length >= 2 ? choices : asked.choices,
+    question: question.length < said.length ? question.join(' ') : asked.question,
+  }
+}
+
 const questionTurn = (
   asked: z.infer<typeof askBackInput>,
   made: readonly MadeRead[],
@@ -1425,7 +1491,7 @@ export const WHICH_ONE = 'Which one do you mean?'
  */
 export const noFiguresSaid = {
   ranking: `${productName} keeps no figures, so Ask cannot rank anything by one: it holds only what is written about the business.`,
-  others: `${productName} keeps no figures, and nothing about other companies: it holds only what is written about your own business.`,
+  others: leadWords.others,
 } as const
 export const figuresInstead =
   'It can tell you what is written about a metric, a value of a dimension or a period, and what applies to it.'
@@ -1524,14 +1590,19 @@ async function catalogued(
   turns: readonly ChatTurnInput[],
   earlier: readonly { read: LoopRead; result: unknown }[],
   reads: ReturnType<typeof serialReads>,
-  deps: Pick<LoopDeps, 'asker' | 'domains' | 'onPlan' | 'signal'>,
+  deps: Pick<LoopDeps, 'asker' | 'domains' | 'onPlan' | 'signal' | 'today' | 'calendar'>,
   signal: AbortSignal,
-): Promise<{ turn: LoopTurn; made: MadeRead[] } | null> {
+): Promise<{ turn: LoopTurn; made: MadeRead[] } | { lead: Lead } | null> {
   const last = turns.at(-1)
+  // The items the chat's last answer cited, in its order: none after a question back.
+  const cited = last && !last.asked ? last.sources : []
   const chat = {
     ...(last ? { before: last.question } : {}),
     domains: deps.domains ?? [],
     owns: deps.asker.owns,
+    cited: cited.length,
+    today: deps.today,
+    ...(deps.calendar ? { calendar: deps.calendar } : {}),
   }
   const plan = await planOf(
     choice,
@@ -1564,12 +1635,20 @@ async function catalogued(
     question,
     made.map((m) => m.result),
     again.map((m) => m.result),
-    last && !last.asked ? last.sources : [],
+    cited,
   )
-  if (!words) return loopAnswers(plan.kind, 'reads')
+  // A kind with one right first sentence: code writes it, and the model the rest.
+  const lead = words
+    ? null
+    : catalogueLead(
+        picked.entry,
+        cited,
+        again.map((m) => m.result),
+      )
+  if (!words && !lead) return loopAnswers(plan.kind, 'reads')
   if (!deps.signal?.aborted)
     deps.onPlan?.({ kind: plan.kind, entry: picked.entry.id, fallback: null })
-  return { turn: turnOf(words, made, again, question), made }
+  return words ? { turn: turnOf(words, made, again, question), made } : { lead: lead! }
 }
 
 /**

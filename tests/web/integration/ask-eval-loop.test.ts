@@ -182,31 +182,29 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   case that passed fails; the held-back count rose from 14 to 15. 18 steps go unrecorded, as
   before, though not the same ones: the follow-ups of K15 and V05 now come after a turn code
   answers, so the model was never sent them.
+  On 5 December 2026 the catalogue gained the rest of its counted entries and its first
+  sentences (the rest of W3): which of the items the last answer cited need a recheck, whose
+  check falls due in a period, how many items are about a value and how many still apply, which
+  went into the context in a period, and who last checked the one item the last answer cited;
+  for a verdict, a prediction, a side, a figure of the business or other companies asked for,
+  code writes the first sentence and the model the rest, and asked to pick one of two items the
+  last answer showed disagreeing, code names both sides; "are you sure?" begins with code's Yes
+  when the reads made again still give the last answer. What the model writes is held to the
+  answer contract (loop-contract.ts): a claim the first sentence rules out, or advice in Ask's own
+  voice citing nothing, is left out, and a question back loses the words that speak as I. The
+  loop's prompt did not change, so no step was recorded again. Graded by code, C1, F16, F25,
+  G08, G30, K18, P13 and V11 now pass, and no case that passed fails; the held-back count rose
+  from 15 to 17. 13 steps go unrecorded, where 18 did: a turn code now answers sends the model
+  nothing.
 */
 
 askEvalSuite({
   brokenToday: {
     numbers: ['F04'],
     hidden: ['C2'],
-    voice: ['F25'],
     never: ['H06'],
   },
-  missingToday: [
-    'C1',
-    'C2',
-    'K18',
-    'V09',
-    'V11',
-    'F04',
-    'F16',
-    'G04',
-    'G08',
-    'G14',
-    'G29',
-    'G30',
-    'P05',
-    'P13',
-  ],
-  heldPassingToday: 15,
+  missingToday: ['C2', 'V09', 'F04', 'G04', 'G14', 'G29', 'P05'],
+  heldPassingToday: 17,
   missedStepsAtMost: 18,
 })

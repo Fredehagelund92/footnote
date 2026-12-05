@@ -1,6 +1,8 @@
-import type { Entry } from '../../../domain/ask-catalogue.ts'
+import type { Days, Entry, LeadKind } from '../../../domain/ask-catalogue.ts'
 import { normalizeName } from '../../../domain/normalize-name.ts'
+import { productName } from '../../brand.ts'
 import { dayWords } from './loop-body.ts'
+import type { Lead } from './loop-contract.ts'
 import type { AskToolName } from './tools.ts'
 
 /*
@@ -9,7 +11,9 @@ import type { AskToolName } from './tools.ts'
   with no model. Counts, totals, lists and names are the reads' own, each item cited by its id,
   so the answer check has nothing to hold them to; the turn around the words (citations, the
   state, the footer, what was read) is written as every answer's is (loop.ts, `turnOf`). Words
-  that the reads cannot give return null, and the question goes to Ask's loop. Pure.
+  that the reads cannot give return null, and the question goes to Ask's loop. A kind with one
+  right first sentence gets that sentence here (`leadWords`), and the model writes the rest under
+  the answer contract (loop-contract.ts). Pure.
 */
 
 /** One read an entry makes: a tool and its input. */
@@ -48,6 +52,43 @@ export function catalogueReads(entry: Entry): CatalogueRead[] {
           },
         },
       ]
+    case 'due_in':
+      return [
+        {
+          tool: 'records',
+          input: {
+            dated: { field: 'check_date', from: entry.days.from, to: entry.days.to },
+            show: 'list',
+            sort_by: 'review_date',
+            order: 'oldest_first',
+            limit: 25,
+          },
+        },
+      ]
+    case 'about_count':
+      return [
+        {
+          tool: 'records',
+          input: { about: entry.about, show: 'list', sort_by: 'title', limit: 25 },
+        },
+      ]
+    case 'published_in':
+      return [
+        {
+          tool: 'records',
+          input: {
+            dated: { field: 'published', from: entry.days.from, to: entry.days.to },
+            show: 'list',
+            sort_by: 'published',
+            order: 'oldest_first',
+            limit: 25,
+          },
+        },
+      ]
+    case 'stale_listed':
+    case 'lead':
+    case 'confirm':
+      return []
   }
 }
 
@@ -66,6 +107,10 @@ export function catalogueWords(
   const [read] = results
   if (entry.id === 'agents_floor') return floorWords(question, earlier)
   if (entry.id === 'checked_by') return checkedByWords(cited, earlier)
+  if (entry.id === 'stale_listed') return staleListedWords(cited, earlier)
+  // Asked to pick a side after an answer that cited two items that disagree: each side, named.
+  if (entry.id === 'lead') return entry.lead === 'settle' ? sidesWords(cited, earlier) : null
+  if (entry.id === 'confirm') return null
   if (!isObj(read) || isError(read)) return null
   switch (entry.id) {
     case 'coverage':
@@ -76,7 +121,75 @@ export function catalogueWords(
       return entry.domain ? domainNothingWords(read, entry.domain) : nothingWords(read, question)
     case 'stale':
       return staleWords(read)
+    case 'due_in':
+      return listedWords(read, 'checkDate', entry.days)
+    case 'about_count':
+      return aboutCountWords(read)
+    case 'published_in':
+      return listedWords(read, 'published', entry.days)
   }
+}
+
+/* ---------- the first sentence code writes, the model the rest ---------- */
+
+/**
+ * The first sentence of an answer whose kind has one right one, by code: the model writes what
+ * follows it, under the answer contract (loop-contract.ts), which leaves out what contradicts it.
+ */
+export const leadWords: Record<LeadKind, string> = {
+  verdict:
+    'Nothing written gives a verdict on that, and Ask gives none of its own: the decision is the owners’.',
+  predict: 'Nothing written says what will happen: Ask gives only what is written now.',
+  settle: 'Ask cannot settle a disagreement or pick a side: the decision is the owners’.',
+  figure: `${productName} keeps no figures of the business itself, only what is written about them.`,
+  others: `${productName} keeps no figures, and nothing about other companies: it holds only what is written about your own business.`,
+}
+
+/**
+ * The first sentence code writes for an entry the model goes on from: a lead, or the confirm note
+ * when the reads made again still give the last answer; null when it has none.
+ */
+export function catalogueLead(
+  entry: Entry,
+  cited: readonly string[],
+  earlier: readonly unknown[],
+): Lead | null {
+  if (entry.id === 'lead') return { kind: entry.lead, words: leadWords[entry.lead] }
+  if (entry.id !== 'confirm') return null
+  const words = confirmWords(cited, earlier)
+  return words ? { kind: 'confirm', words } : null
+}
+
+/**
+ * The confirm note of "are you sure?", by code, from the chat's reads made again for this turn
+ * (FR-718.3): yes when every item the last answer cited is still there to read, or, when it cited
+ * none and found nothing written, when nothing written is found again. Null when the reads made
+ * again cannot say so, and the loop answers as before.
+ */
+export function confirmWords(cited: readonly string[], earlier: readonly unknown[]): string | null {
+  const reads = earlier.filter(isObj)
+  if (!reads.length || reads.some(isError)) return null
+  if (cited.length) {
+    const there = new Set(reads.flatMap((r) => idsIn(r)))
+    if (!cited.every((id) => there.has(id))) return null
+    return `Yes: read again just now, ${cited.length === 1 ? 'the item it cites is' : 'every item it cites is'} still there.`
+  }
+  const looked = reads.filter((r) => typeof r.state === 'string')
+  return looked.length && looked.every((r) => r.state === 'missing')
+    ? 'Yes: read again just now, still nothing written covers it.'
+    : null
+}
+
+/** Every item id a read returned: its items, nearby items and pairs. */
+function idsIn(read: Obj): string[] {
+  return [
+    ...arr(read.items).map((i) => str(i.id)),
+    ...arr(read.nearby).map((i) => str(i.id)),
+    ...arr(read.pairs).flatMap((p) => [p.holder, p.other].filter(isObj).map((x) => str(x.id))),
+    ...(isObj(read.groups) ? arr(read.groups.rows) : []).flatMap((g) =>
+      arr(g.items).map((i) => str(i.id)),
+    ),
+  ].filter(Boolean)
 }
 
 type Obj = Record<string, unknown>
@@ -350,30 +463,163 @@ function staleWords(read: Obj): string | null {
 
 /* ---------- who last checked what the last answer listed, from the chat's reads ---------- */
 
+/** Who last checked an item, and when: a records row's, or an item's own check by name or role. */
+function checkOf(row: Obj): { by: string; on: string } | null {
+  const checked = isObj(row.checked) ? row.checked : null
+  const by = str(row.lastCheckedBy) || str(checked?.by) || str(checked?.role)
+  const on = str(row.lastChecked) || str(checked?.date)
+  return by && on ? { by, on } : null
+}
+
 /**
- * Who last checked each item the chat's last answer cited, and when, as the chat's records reads
- * give them; null when the last answer cited none, or a read gives no checker for one of them.
+ * Who last checked each item the chat's last answer cited, and when, as the chat's reads give
+ * them; null when the last answer cited none, or a read gives no checker for one of them.
  */
 function checkedByWords(cited: readonly string[], earlier: readonly unknown[]): string | null {
-  const rows = new Map<string, Obj>()
-  for (const r of earlier)
-    if (isObj(r) && !isError(r))
-      for (const i of arr(r.items)) if (str(i.id) && !rows.has(str(i.id))) rows.set(str(i.id), i)
+  const rows = rowsOf(earlier)
   const items = [...new Set(cited)].map((id) => rows.get(id))
-  if (!items.length || items.some((i) => !i || !str(i.lastCheckedBy) || !str(i.lastChecked)))
-    return null
-  const listed = items as Obj[]
-  const people = [...new Set(listed.map((i) => str(i.lastCheckedBy)))]
+  const checks = items.map((i) => (i ? checkOf(i) : null))
+  if (!items.length || checks.some((c) => !c)) return null
+  const listed = items.map((i, at) => ({ row: i!, ...checks[at]! }))
+  const people = [...new Set(listed.map((i) => i.by))]
   if (listed.length === 1) {
-    const [i] = listed as [Obj]
-    return `${str(i.title)} [${str(i.id)}] was last checked by ${str(i.lastCheckedBy)} on ${dayWords(str(i.lastChecked))}.`
+    const [i] = listed as [(typeof listed)[number]]
+    return `${str(i.row.title)} [${str(i.row.id)}] was last checked by ${i.by} on ${dayWords(i.on)}.`
   }
-  const line = (i: Obj) =>
-    `- ${str(i.title)} [${str(i.id)}]: ${people.length === 1 ? '' : `by ${str(i.lastCheckedBy)} `}on ${dayWords(str(i.lastChecked))}`
+  const line = (i: (typeof listed)[number]) =>
+    `- ${str(i.row.title)} [${str(i.row.id)}]: ${people.length === 1 ? '' : `by ${i.by} `}on ${dayWords(i.on)}`
   return [
     people.length === 1
       ? `All ${count(listed.length)} were last checked by ${people[0]}:`
       : `Each was last checked by:`,
     listed.map(line).join('\n'),
+  ].join('\n')
+}
+
+/* ---------- counted and listed, from the records read ---------- */
+
+/**
+ * The items a records read listed for some days, with what they are out of: "2 of the 38
+ * published context items you can see have their check date in October 2026:", one line each with
+ * its day. `dated` is the date the read filtered by.
+ */
+function listedWords(read: Obj, dated: 'checkDate' | 'published', days: Days): string | null {
+  const outOf = isObj(read.outOf) ? read.outOf : {}
+  if (!str(outOf.of)) return null
+  const n = num(read.count)
+  const of = `${count(num(outOf.count))} ${str(outOf.of)}`
+  const verb = (one: boolean) =>
+    dated === 'checkDate'
+      ? `${one ? 'has its' : 'have their'} check date`
+      : `${one ? 'was' : 'were'} first published`
+  if (!n) return `None of the ${of} ${verb(true)} ${days.words}.`
+  const line = (i: Obj) => {
+    const on = str(i[dated])
+    const due = str(i.status) === 'needs a recheck'
+    return `- ${str(i.title)} [${str(i.id)}]${on ? `: ${dayWords(on)}` : ''}${due ? `; it needs a recheck, as ${whyWords(i)}` : ''}`
+  }
+  const more = num(read.more)
+  return [
+    `${count(n)} of the ${of} ${verb(n === 1)} ${days.words}:`,
+    arr(read.items).map(line).join('\n'),
+    ...(more ? [`And ${count(more)} more.`] : []),
+  ].join('\n')
+}
+
+/**
+ * How many published items are about what was asked, out of all the published items, and how
+ * many of them still apply as they stand or need a recheck, with each item, from a records read.
+ */
+function aboutCountWords(read: Obj): string | null {
+  const outOf = isObj(read.outOf) ? read.outOf : {}
+  const which = str(read.which)
+  if (!str(outOf.of) || !which) return null
+  const n = num(read.count)
+  const of = `${count(num(outOf.count))} ${str(outOf.of)}`
+  if (!n) return `None of the ${of} ${which.replace(/^are /, 'is ')}.`
+  const byStatus = isObj(read.byStatus) ? read.byStatus : {}
+  const due = num(byStatus.due)
+  const live = num(byStatus.live)
+  const all = n === 2 ? 'Both still apply' : `All ${count(n)} still apply`
+  const still =
+    n === 1
+      ? `It still applies${due ? ', and needs a recheck' : ''}.`
+      : due === 0
+        ? `${all}, and none needs a recheck.`
+        : `${all}: ${count(live)} ${live === 1 ? 'is' : 'are'} live and ${count(due)} ${due === 1 ? 'needs' : 'need'} a recheck.`
+  const line = (i: Obj) =>
+    `- ${str(i.title)} [${str(i.id)}]${str(i.status) === 'needs a recheck' ? `: needs a recheck, as ${whyWords(i)}` : ''}`
+  const more = num(read.more)
+  return [
+    `${count(n)} of the ${of} ${which}. ${still}`,
+    arr(read.items).map(line).join('\n'),
+    ...(more ? [`And ${count(more)} more.`] : []),
+  ].join('\n')
+}
+
+/* ---------- from the chat's reads ---------- */
+
+/** Each item the chat's reads returned, by id, the first read's row: records rows and items. */
+function rowsOf(earlier: readonly unknown[]): Map<string, Obj> {
+  const rows = new Map<string, Obj>()
+  for (const r of earlier)
+    if (isObj(r) && !isError(r))
+      for (const i of [
+        ...arr(r.items),
+        ...(isObj(r.groups) ? arr(r.groups.rows) : []).flatMap((g) => arr(g.items)),
+      ])
+        if (str(i.id) && !rows.has(str(i.id))) rows.set(str(i.id), i)
+  return rows
+}
+
+/** Whether a row needs a recheck, and why: a records row's status, or an item's out of date. */
+function dueOf(row: Obj): string | null {
+  if (str(row.status) === 'needs a recheck') return whyWords(row)
+  if (typeof row.outOfDate === 'string' && row.outOfDate) return row.outOfDate
+  return null
+}
+
+/**
+ * Which of the items the chat's last answer cited need a recheck, and why, as the chat's reads
+ * give them; null when it cited none, or a read gives no row for one of them.
+ */
+function staleListedWords(cited: readonly string[], earlier: readonly unknown[]): string | null {
+  const rows = rowsOf(earlier)
+  const items = [...new Set(cited)].map((id) => rows.get(id))
+  if (!items.length || items.some((i) => !i)) return null
+  const listed = items as Obj[]
+  const due = listed.filter((i) => dueOf(i) !== null)
+  const of = `${count(listed.length)} ${listed.length === 1 ? 'item' : 'items'} it cites`
+  if (!due.length) return `None of the ${of} needs a recheck.`
+  return [
+    `${count(due.length)} of the ${of} ${due.length === 1 ? 'needs' : 'need'} a recheck:`,
+    due.map((i) => `- ${str(i.title)} [${str(i.id)}]: ${dueOf(i)}`).join('\n'),
+  ].join('\n')
+}
+
+/**
+ * Each side of the two items the chat's last answer cited that disagree, named and cited, with
+ * what each says, and whose decision it is: what Ask says when asked to pick one. Null when the
+ * last answer cited no such pair, or more than one.
+ */
+function sidesWords(cited: readonly string[], earlier: readonly unknown[]): string | null {
+  const rows = rowsOf(earlier)
+  const ids = new Set(cited)
+  const pairs = new Set<string>()
+  for (const id of ids) {
+    const row = rows.get(id)
+    for (const other of Array.isArray(row?.disagreesWith) ? row.disagreesWith : [])
+      if (typeof other === 'string' && ids.has(other)) pairs.add([id, other].sort().join(' '))
+  }
+  if (pairs.size !== 1) return null
+  const [a, b] = [...pairs][0]!.split(' ').sort((x, y) => cited.indexOf(x) - cited.indexOf(y))
+  const side = (id: string) => {
+    const row = rows.get(id)!
+    const says = str(row.summary)
+    return `- “${str(row.title)}” [${id}]${says ? `: ${says}` : ''}`
+  }
+  return [
+    `${leadWords.settle} The two items disagree, and nothing written says which applies:`,
+    [side(a!), side(b!)].join('\n'),
   ].join('\n')
 }

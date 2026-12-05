@@ -40,17 +40,19 @@ import { askWorld } from './ask-world.ts'
  */
 const reachedToday: Record<'demoWeek' | 'atScale', Omit<Reached, 'short'> & { leftOut: number }> = {
   demoWeek: {
-    turns: 64,
-    turnsReached: 64,
-    items: 102,
-    itemsReached: 102,
+    // Two turns the scripted reader took now come after, or are, a turn the answer catalogue
+    // answers, so they are measured: every needed item still reaches.
+    turns: 66,
+    turnsReached: 66,
+    items: 105,
+    itemsReached: 105,
     itemsNamedOnly: 0,
     // The answer catalogue's narrower reads moved this (all needed items still reach).
-    given: 464,
-    neededGiven: 110,
+    given: 477,
+    neededGiven: 113,
     givenMedian: 8.5,
     givenMost: 18,
-    leftOut: 3,
+    leftOut: 1,
   },
   atScale: {
     turns: 46,

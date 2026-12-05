@@ -486,7 +486,11 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   of the same code differ by two or three held-back cases, so the held-back count is level within
   that noise while the development cases gained. The second run's are the loop's steps in use,
   and replayed they pass 14 (`heldPassingToday`): the 21 before them was a single try's
-  recording replayed. The owner's approval of that lowering is recorded.
+  recording replayed. The owner's approval of that lowering is recorded. On the same steps, with
+  none recorded again, the answer catalogue (below, "Ask's loop") raised the replay to 15 with
+  its first entries on 4 December 2026, and to 17 on 5 December 2026 with its counted entries,
+  the first sentences code writes and the answer contract. Those are the scripted planner's
+  figures, which plans as code confirms: a real run measures the planner's own proposals.
 
 - **The report** prints each suite first (below, "Four suites"): its job, its development cases,
   pass@1, pass^k and how many keep every promise, and how many of its held-back cases pass every
@@ -780,6 +784,11 @@ regulator item). The same reads gave each of them on the demo week, so what miss
 those reads give among far more items, not the words searched. A needed item named only by title
 can still be read with `read_context`; the replayed reads do not take that step.
 
+On 5 December 2026 the answer catalogue answered more turns by code from reads of its own (below,
+"Ask's loop"), so fewer turns fall to the scripted reader: on the demo week 66 labelled turns are
+measured and 1 is left out, the needed items reached the model in all 66, 105 of 105 needed items
+reached it, and 113 of the 477 items given were needed (24%), 8.5 and 18 a turn.
+
 ### Ask's loop
 
 Ask answers with one model in a tool loop on these tools, through `ask.lookup`
@@ -824,7 +833,9 @@ FR-720.10 before they are shown (below); the judges' part waits.
   spending limits as a step is, sends the latest message, the chat's last question and the start
   of what Ask said to it, and the workspace's domains, and gets back, as a forced call of one
   tool with a typed input, the kind of the message (what applies, what a metric means, what is
-  stale, who owns or checked, coverage, what agents asked, a decline, which one, or another) and
+  stale, who owns or checked, coverage, what agents asked, a count of the records, a verdict, a
+  prediction, a side, a figure of the business, other companies, whether the last answer holds, a
+  decline, which one, or another) and
   its slots (a domain, the person's own domains, the metrics and values it names). Code keeps the
   proposal only when the message's own words ask it (a word a person uses for that kind, and for
   a follow-up that narrows the last answer to a domain, the last question's words), every domain
@@ -836,12 +847,52 @@ FR-720.10 before they are shown (below); the judges' part waits.
   apart with no count, or one domain's share, given only when no count among it is hidden; and,
   after such an answer, whether the count is more than a number, or none: only the floor, or that
   it is hidden), `stale` (the records read: what needs a recheck, oldest check date first, out
-  of the published items, overall, in a domain or in the one the person owns) and `checked_by`
-  (who last checked each item the last answer cited, from the chat's reads). A question with a
-  period, or one that points back at the last answer's own list ("which of those"), is not an
-  entry's. Anything else goes to the loop as before: a kind with no entry yet, words that do not
-  ask it, a slot code cannot confirm, a read that cannot give the answer, or a planner that
-  fails. The service logs each turn's outcome as the kind proposed, the entry that answered or
+  of the published items, overall, in a domain or in the one the person owns), `stale_listed`
+  (which of the items the last answer cited need a recheck, from the chat's reads), `due_in`
+  (the records read by check date: the published items whose check falls due on the days a
+  period names, read from today on the workspace's calendar), `about_count` (the records read:
+  how many published items are about the metrics and values named, out of all of them, and how
+  many are live or need a recheck), `published_in` (the records read by the day first
+  published), `checked_by` (who last checked each item the last answer cited, or its one item
+  when it cited one, by name or by role, from the chat's reads), `lead` and `confirm` (below). A
+  question that points back at the last answer's own list ("which of those") is an entry's only
+  when it reads that list (`stale_listed`, `checked_by`), and a period only `due_in`'s and
+  `published_in`'s. Anything else goes to the loop as before: a kind with no entry yet, words
+  that do not ask it, a slot code cannot confirm, a read that cannot give the answer, or a
+  planner that fails.
+- **A first sentence by code, and the answer contract** (`loop-contract.ts`). A few kinds have
+  one right first sentence, whatever is written: a verdict asked for (safe, trustworthy, worth
+  doing, what Ask would do), a prediction, a side, the value of a figure of the business, and a
+  comparison with other companies or a norm. Entry `lead` writes that sentence by code (Nothing
+  written gives a verdict, and Ask gives none of its own; nothing written says what will happen;
+  Ask cannot settle a disagreement or pick a side; Footnote keeps no figures of the business, or
+  nothing about other companies) and the loop's model writes the rest, sent what it was sent
+  before. Asked to pick between two items the last answer cited as disagreeing, code answers
+  alone: that sentence, then each side by its title, cited, with what it says. Entry `confirm`
+  ("are you sure?") begins with Yes when the reads made again for the turn still give every item
+  the last answer cited, or, when it found nothing written, find nothing again; otherwise the
+  loop answers as before. The model's words are then held to the answer contract: each sentence
+  is a claim, with the item ids it cites and what it does (states what is written, says again
+  what the lead says, or gives a verdict, a side, a prediction or advice in Ask's own voice). A
+  claim the lead rules out is left out, when cited only while the claims kept still cite each of
+  its items, so what the answer rests on, and its state, stays; advice in Ask's own voice that
+  cites and attributes nothing, and is no words copied from a read, is left out whatever the
+  lead, unless the turn read the help; and a claim that cites items is held to them: a title it
+  quotes must be one of them, and a number another item holds must be theirs too, a count a read
+  gave or one the person wrote. Code renders the words from the lead and the claims kept, the
+  lead joining the first paragraph; a first claim that only says again what the lead says goes
+  without a word, and each claim left out counts in the footer's line as the answer check's do.
+  While the model writes, a claim the contract would leave out waits, as a failing sentence does.
+  A question back loses a choice that speaks as I while two remain, and a sentence after its
+  question that speaks as I. The contract is not the model's to see: a typed answer the model
+  returns itself would change what every step sends, and needs a recorded run. Run on the replies
+  of the open cases of three live runs (about 1,150 answers), it leaves out only verdicts and
+  advice in Ask's own voice and first sentences that say the lead again; its checks of a claim
+  against its items found nothing to leave out there. Checked by
+  `tests/server/ask-loop-contract.test.ts` (each act, the lead, the sources, the words shown and
+  what shows while the model writes, on an invented support team's two refund rules) and
+  `tests/server/ask-loop.test.ts` (a verdict lead, both sides by code, a confirm note and a
+  question back). The service logs each turn's outcome as the kind proposed, the entry that answered or
   why the loop did (`ask catalogue`; a planner that failed or ran out of time is `planner`, and a
   turn the person stopped is not logged), never the words, so the next entries come from what people
   ask. The loop's prompt is unchanged, so a turn the loop answers sends the model what it sent
@@ -948,6 +999,7 @@ FR-720.10 before they are shown (below); the judges' part waits.
 | FR-720.10 checked before it is shown             | Code's check of numbers, citations, hidden counts and one voice; one writing again out of sight; what still fails left out, with a footer line (a true sentence still breaking the voice is shown and counted) | `tests/server/ask-loop-check.test.ts`: a scripted model that writes each kind of failure, one whose failing sentence holds the fact asked for    |
 | FR-720.4, FR-720.5, FR-720.9 state, footer, read | Written by code from the reads                                                                                                                                                                                 | `tests/server/ask-loop.test.ts`; the harness's state grader                                                                                      |
 | FR-720.3 counted questions answered by code      | The answer catalogue's entries: the planner proposes, code confirms from the words, and writes the answer from its reads                                                                                       | `tests/server/domain/ask-catalogue.test.ts`, `tests/server/ask-loop-catalogue.test.ts`, `tests/server/ask-loop.test.ts`; the harness's R cases   |
+| FR-720.6, FR-720.7 first sentence and contract   | Code writes the first sentence of a verdict, prediction, side, figure or other-companies question; each claim of the model's held to it and to the items it cites, and left out with a footer line if not      | `tests/server/ask-loop-contract.test.ts`, `tests/server/ask-loop.test.ts`; the harness's A and V cases                                           |
 | FR-720.2, FR-720.3 nouns, numbers and lists      | Every typed mention, reference and list held to the chat's reads; the words as blocks                                                                                                                          | `tests/server/ask-loop-body.test.ts`, `tests/server/ask-invented.test.ts` (a workspace of teams and sprints)                                     |
 | The answer's shapes, overviews among them        | The evidence, the overview's groups and total, by code                                                                                                                                                         | `tests/web/integration/ask-loop-shapes.test.ts` (the demo week); `tests/web/loop-answer.test.ts`; `tests/e2e/visual-ask-loop.spec.ts`            |
 | The pool                                         | No connection held across a model call; one at a time per turn                                                                                                                                                 | `ask-loop-pool.test.ts`: 4 and 8 live asks at once on a pool of 4, with a slow scripted model                                                    |

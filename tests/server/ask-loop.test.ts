@@ -23,6 +23,7 @@ import {
   type ScriptedStep,
   WHICH_ONE,
 } from '../../src/server/modules/answer/index.ts'
+import { leadWords } from '../../src/server/modules/answer/loop-catalogue.ts'
 import { leftOutLine } from '../../src/server/modules/answer/loop-check.ts'
 import { isPlanCall } from '../../src/server/modules/answer/loop-plan.ts'
 import { ABOUT_BUSINESS_STARTER, aboutBusinessBlock } from '../../src/domain/about-business.ts'
@@ -2253,6 +2254,120 @@ describe('the answer catalogue (src/domain/ask-catalogue.ts)', () => {
       onPlan: (p) => planned.push(p),
     })
     expect(planned).toEqual([])
+  })
+
+  it('writes the first sentence of a verdict question, and leaves out the model’s own verdict', async () => {
+    const planned: Planned[] = []
+    const rules = [
+      item('itm_refund0001', { title: 'Refunds over 500 need a second approver' }),
+      item('itm_refund0002', { title: 'Every refund needs a second approver' }),
+    ]
+    const { turn } = await turnWith(
+      ({ step }) =>
+        step === 0
+          ? { calls: [{ toolName: 'get_context', input: { about: 'refund volume' } }] }
+          : {
+              text: 'Nothing written says whether it is safe. It is not safe to use yet [itm_refund0001]. Two rules disagree [itm_refund0001] [itm_refund0002].',
+            },
+      {
+        question: 'is it safe to use refund volume in a report?',
+        results: (name) => (name === 'get_context' ? get('conflict', rules).result : undefined),
+        onPlan: (p) => planned.push(p),
+      },
+    )
+    expect(turn.text).toBe(`${leadWords.verdict} Two rules disagree.[1] [2]`)
+    expect(turn.footer.notSeen).toContain(leftOutLine(1))
+    expect(turn.checks).toContainEqual({ kind: 'claim', words: 'lead' })
+    expect(planned).toEqual([{ kind: 'verdict', entry: 'lead', fallback: null }])
+  })
+
+  it('shows the first sentence code wrote with the model’s first words, and holds back what it leaves out', async () => {
+    const written: string[] = []
+    const pieces = [
+      'Nothing written says whether Germany can be trusted. ',
+      'It is not safe to use yet. ',
+      'Germany lags [itm_germany01].',
+    ]
+    const { decide, log } = pacedAnswer(pieces, written)
+    const { turn, events } = await turnWith(decide, {
+      question: 'should finance trust the Germany numbers?',
+      onEvent: log,
+    })
+    // The restated first sentence goes as it is drawn; the verdict waits, and is left out.
+    expect(events.flatMap((e) => (e.type === 'words' ? [e.turn?.text] : []))).toEqual([
+      leadWords.verdict,
+    ])
+    expect(turn.text).toBe(`${leadWords.verdict} Germany lags.[1]`)
+  })
+
+  it('names each side when asked to pick one of two items the last answer cited, with no model', async () => {
+    const rules = [
+      item('itm_refund0001', {
+        title: 'Refunds over 500 need a second approver',
+        summary: 'A refund over 500 euros needs a second approver.',
+        disagreesWith: ['itm_refund0002'],
+      }),
+      item('itm_refund0002', {
+        title: 'Every refund needs a second approver',
+        summary: 'Every refund needs a second approver, whatever its size.',
+        disagreesWith: ['itm_refund0001'],
+      }),
+    ]
+    const { turn } = await turnWith(noModel, {
+      question: 'pick one for my report',
+      turns: [
+        {
+          question: 'do refunds need a second approver?',
+          sources: ['itm_refund0001', 'itm_refund0002'],
+          reply: 'Two rules disagree.',
+          reads: [{ tool: 'get_context', input: { about: 'refunds' } }],
+        },
+      ],
+      results: (name) => (name === 'get_context' ? get('conflict', rules).result : undefined),
+    })
+    expect(turn.text.split('\n')).toEqual([
+      `${leadWords.settle} The two items disagree, and nothing written says which applies:`,
+      '',
+      '- “Refunds over 500 need a second approver” [1]: A refund over 500 euros needs a second approver.',
+      '- “Every refund needs a second approver” [2]: Every refund needs a second approver, whatever its size.',
+    ])
+    expect(turn.sources).toEqual(['itm_refund0001', 'itm_refund0002'])
+  })
+
+  it('says yes before the model’s words when the reads made again still find nothing', async () => {
+    const { turn } = await turnWith(() => ({ text: 'Nothing written covers orders in Poland.' }), {
+      question: 'are you sure?',
+      turns: [
+        {
+          question: 'anything on orders in poland?',
+          sources: [],
+          reply: 'Nothing written covers orders in Poland.',
+          reads: [{ tool: 'get_context', input: { about: 'orders in Poland' } }],
+        },
+      ],
+    })
+    expect(turn.text).toBe(
+      'Yes: read again just now, still nothing written covers it. Nothing written covers orders in Poland.',
+    )
+  })
+
+  it('asks back in one voice: a choice and a sentence that speak as I are left out', async () => {
+    const { turn } = await turnWith(() => ({
+      calls: [
+        {
+          toolName: 'ask_back',
+          input: {
+            question: 'Which number do you mean? Name the metric, or tell me where you saw it.',
+            choices: ['Net revenue', 'Gross margin', 'Another metric (I will name it)'],
+          },
+        },
+      ],
+    }))
+    expect(turn).toMatchObject({
+      kind: 'question',
+      text: 'Which number do you mean?',
+      choices: ['Net revenue', 'Gross margin'],
+    })
   })
 
   it('answers a comparison with a floor from the chat’s reads, reading nothing more', async () => {
