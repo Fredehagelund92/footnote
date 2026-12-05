@@ -3,6 +3,7 @@ import { SearchIcon } from '@/components/icons'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { cn } from '@/lib/utils'
 import { useStages } from '@/lib/stages'
+import { ARMS, holdTabMark } from '@/lib/tab-mark'
 
 // The staged look-up, where an agent's kind of work really happens (Ask, Try it, the answer panel,
 // Quality's check): one quiet line, Footnote's working mark and a shimmer on the words while it
@@ -10,23 +11,13 @@ import { useStages } from '@/lib/stages'
 // rests as the logo, the shimmer stands still and the words still say what is happening.
 
 /**
- * The logo's five arm places on its 48 grid (docs/design/logo.md), clockwise from the one that has
- * come loose: where each arm ends, and where its dot sits when it is the loose one.
- */
-const ARMS = [
-  { x: 32.2, y: 35.3, dotX: 32.8, dotY: 36.1 },
-  { x: 15.8, y: 35.3, dotX: 15.2, dotY: 36.1 },
-  { x: 10.7, y: 19.7, dotX: 9.7, dotY: 19.4 },
-  { x: 24, y: 10, dotX: 24, dotY: 9 },
-  { x: 37.3, y: 19.7, dotX: 38.3, dotY: 19.4 },
-]
-
-/**
  * Footnote's working mark: the logo, its loose dot going round the five arm places clockwise, 300
  * ms on each (1.5 s, linear), starting from the logo's own loose arm. Done, or with reduced
  * motion, it rests as the logo. The SVG moves itself, so the mark adds nothing to the stylesheet.
+ * While it runs, the browser tab's tile runs it too (lib/tab-mark.ts).
  */
 export function WorkingMark({ running, className }: { running: boolean; className?: string }) {
+  React.useEffect(() => (running ? holdTabMark() : undefined), [running])
   const still = useReducedMotion() || !running
   /** Each place is loose for the first fifth of its own turn, which starts 300 ms after the last. */
   const turn = (i: number, values: string) =>

@@ -119,12 +119,13 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
 
   it('signs with the one key on every instance', async () => {
     const key = signingKey()
-    const keys = await Promise.all(
-      [1, 2].map(async () => {
-        const { base } = await serve({ DATABASE_URL: unreachable, FOOTNOTE_OAUTH_SIGNING_KEY: key })
-        return (await (await fetch(`${base}/oauth/jwks`)).json()) as { keys: { kid: string }[] }
-      }),
-    )
+    // One after the other: both write the same file under this process's temp directory, which
+    // separate instances never share.
+    const keys: { keys: { kid: string }[] }[] = []
+    for (const _ of [1, 2]) {
+      const { base } = await serve({ DATABASE_URL: unreachable, FOOTNOTE_OAUTH_SIGNING_KEY: key })
+      keys.push((await (await fetch(`${base}/oauth/jwks`)).json()) as { keys: { kid: string }[] })
+    }
     expect(keys[0]!.keys).toHaveLength(1)
     expect(keys[1]!.keys[0]!.kid).toBe(keys[0]!.keys[0]!.kid)
   })
