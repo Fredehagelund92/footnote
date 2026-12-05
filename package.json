@@ -158,7 +158,8 @@
     "api:generate": "node scripts/generate-api.ts",
     "cn:generate": "node scripts/generate-cn-tables.ts",
     "apps:generate": "node scripts/generate-mcp-apps.ts",
-    "figures:mcp": "node tests/figures/stdio.ts"
+    "figures:mcp": "node tests/figures/stdio.ts",
+    "figures:connect": "node tests/figures/connect.ts"
   },
   "allowScripts": {
     "es5-ext@0.10.64": true,
