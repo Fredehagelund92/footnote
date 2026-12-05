@@ -6,14 +6,20 @@ import { expect, go, test } from './go.ts'
 // narrows: Needs me keeps its count, and a line under the list says how many cards need you
 // outside the filters, with the way back. Display groups the list by kind, domain or how long,
 // orders it oldest or newest first, lays rows on one line or two, and has each row say how long
-// it waited; Show as it comes puts it back. The address keeps both, so a reload and a link do.
+// it waited, each choice a dropdown; Show as it comes puts it back. The address keeps both, so a
+// reload and a link do. Needs me and All, Filter and Display stay where they are between the tabs,
+// however long either tab's line under the heading is.
 
 const rows = (page: Page) => page.locator('[data-row-open]')
 const needsMe = (page: Page) => page.getByRole('radio', { name: /^Needs me \d+$/ })
 const count = async (page: Page) =>
   Number(((await needsMe(page).textContent()) ?? '').match(/\d+/)![0])
-const choice = (page: Page, group: string, name: string) =>
-  page.getByRole('radiogroup', { name: group }).getByRole('radio', { name })
+const choice = (page: Page, group: string) => page.getByRole('combobox', { name: group })
+/** Opens Display's dropdown for one choice and picks an answer in it. */
+const pick = async (page: Page, group: string, name: string) => {
+  await choice(page, group).click()
+  await page.getByRole('option', { name, exact: true }).click()
+}
 
 test('F narrows the Inbox to one kind, and a line says what needs you outside it', async ({
   page,
@@ -61,11 +67,11 @@ test('Display groups by domain, oldest first, one line each, and Show as it come
   await expect(rows(page).first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Display' }).click()
-  await choice(page, 'Group by', 'Domain').click()
+  await pick(page, 'Group by', 'Domain')
   await expect(page).toHaveURL(/[?&]group=domain(&|$)/)
-  await choice(page, 'Order', 'Oldest first').click()
-  await choice(page, 'Rows', 'One line').click()
-  await choice(page, 'Each row says', 'How long it waited').click()
+  await pick(page, 'Order', 'Oldest first')
+  await pick(page, 'Rows', 'One line')
+  await pick(page, 'Each row says', 'How long it waited')
   await expect(page).toHaveURL(/sort=oldest/)
   await expect(page).toHaveURL(/rows=one/)
   await expect(page).toHaveURL(/time=waited/)
@@ -84,10 +90,10 @@ test('Display groups by domain, oldest first, one line each, and Show as it come
   await expect(page.getByRole('button', { name: /^Filter/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Display, changed' })).toBeVisible()
   await page.getByRole('button', { name: 'Display, changed' }).click()
-  await expect(choice(page, 'Group by', 'Domain')).toBeChecked()
+  await expect(choice(page, 'Group by')).toHaveText('Domain')
   await page.getByRole('button', { name: 'Show as it comes' }).click()
   await expect(page).not.toHaveURL(/group=|sort=|rows=|time=/)
-  await expect(choice(page, 'Group by', 'Kind')).toBeChecked()
+  await expect(choice(page, 'Group by')).toHaveText('Kind')
 })
 
 test('on a phone Filter and Display are sheets over the list', async ({ page }) => {
@@ -97,10 +103,34 @@ test('on a phone Filter and Display are sheets over the list', async ({ page }) 
   await page.getByRole('button', { name: 'Display' }).click()
   const sheet = page.getByRole('dialog', { name: 'Display' })
   await expect(sheet).toBeVisible()
-  await sheet.getByRole('radio', { name: 'None' }).click()
+  await sheet.getByRole('combobox', { name: 'Group by' }).click()
+  await page.getByRole('option', { name: 'None', exact: true }).click()
   await expect(page).toHaveURL(/[?&]group=none(&|$)/)
   await page.keyboard.press('Escape')
   await expect(sheet).toBeHidden()
   // With no grouping the list has no headers.
   await expect(page.locator('ul:has([data-row-open]) > li > button[aria-expanded]')).toHaveCount(0)
 })
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+])
+  test(`at ${viewport.width} wide the bar stays where it is between Needs me and All`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await go(page, '/inbox')
+    await expect(rows(page).first()).toBeVisible()
+    const display = page.getByRole('button', { name: 'Display' })
+    await expect(display).toBeVisible()
+    // Needs me says what agents asked this week, All a short line: the bar is under the longer.
+    const at = async () => (await display.boundingBox())?.y
+    const needs = await at()
+    await page.getByRole('radio', { name: /^All \d+$/ }).click()
+    await expect(page).toHaveURL(/[?&]tab=all(&|$)/)
+    expect(await at()).toBe(needs)
+    await needsMe(page).click()
+    await expect(page).not.toHaveURL(/tab=all/)
+    expect(await at()).toBe(needs)
+  })
