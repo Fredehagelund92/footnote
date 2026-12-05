@@ -16,8 +16,9 @@ test('choosing Any date on the assumed "Today" asks again at any date', async ({
 
   await assumed.click()
   // Each choice is the period itself; Pick dates opens a calendar.
+  const menu = page.getByRole('group')
   for (const name of ['Today', 'Any date', 'Last month', 'Last quarter', 'Last year', 'Pick dates'])
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+    await expect(menu.getByRole('button', { name, exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Any date', exact: true }).click()
 
   // Asked again as a new turn, with the same words, read at any date.

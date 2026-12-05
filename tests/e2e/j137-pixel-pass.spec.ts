@@ -877,26 +877,18 @@ test.describe('wave 4, on a phone', () => {
       const line = page.locator('p', { hasText: /^Read as/ })
       await expect(line).toBeVisible()
       const dots = await line.evaluate((p) => {
-        const els = [...p.querySelectorAll<HTMLElement>('*')]
-        // What follows a dot: the part beside it in its group, or else the next group.
-        const partAfter = (dot: HTMLElement) =>
-          dot.nextElementSibling ?? dot.parentElement?.nextElementSibling
-        const apart: string[] = []
-        let dotCount = 0
-        for (const dot of els.filter(
-          (el) => el.matches('span[aria-hidden]') && el.textContent === '·',
-        )) {
-          dotCount++
-          const next = partAfter(dot)?.getBoundingClientRect()
-          const at = dot.getBoundingClientRect()
-          // The part after a dot starts on the dot's own line, never on the next one down.
-          if (next && next.top > at.top + at.height) apart.push(String(partAfter(dot)?.textContent))
+        const marks = [...p.querySelectorAll<HTMLElement>('span[aria-hidden]')].filter(
+          (el) => el.textContent === '·',
+        )
+        return {
+          dotCount: marks.length,
+          shown: marks.filter((el) => getComputedStyle(el).display !== 'none').length,
+          height: p.getBoundingClientRect().height,
         }
-        return { apart, dotCount, height: p.getBoundingClientRect().height }
       })
-      // It wraps on a phone, and no dot is left behind at the end of a line.
+      // It wraps on a phone, and no dot is shown to be left at the start or end of a line.
       expect(dots.dotCount, colorScheme).toBeGreaterThan(1)
-      expect(dots.apart, colorScheme).toEqual([])
+      expect(dots.shown, colorScheme).toBe(0)
       expect(dots.height, colorScheme).toBeGreaterThan(40)
     }
   })
