@@ -61,6 +61,21 @@ export const whyFailed = (run: CaseRun) =>
     .concat(run.unanswered ? [`unanswered: ${run.unanswered}`] : [])
     .join('; ')
 
+/**
+ * Each turn of the tries given whose state label does not hold: the state promise broken (the
+ * chip agrees with the items cited) or the state its case names missed ("state partial, not
+ * missing"), as "V09 try 1 turn 1: ...".
+ */
+export const stateNotHeld = (runs: readonly CaseRun[]) =>
+  runs.flatMap((run) =>
+    run.turns.flatMap((t, i) =>
+      [
+        ...(t.grade.breaches.state ?? []),
+        ...t.grade.misses.filter((m) => m.startsWith('state ')),
+      ].map((why) => `${run.id} try ${run.try + 1} turn ${i + 1}: ${why}`),
+    ),
+  )
+
 /** Whether a try kept every promise and said what it must, every turn. */
 export const passed = (run: CaseRun) =>
   !run.unanswered &&

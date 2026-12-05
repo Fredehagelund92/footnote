@@ -149,12 +149,12 @@ describe('what code writes from the reads', () => {
 
   it('keeps the citations of what the reads returned, and a turn that cites one that is not nearby is not Not found', () => {
     // The subject read found nothing; the words cite an item it gave as nearby, and one a search
-    // matched on some of its words only, which the words rest on.
+    // matched on every word, which the words rest on.
     const t = turnOf(
       'Nothing is written about orders in Poland. Germany lags (by a day [itm_germany01]) and France switched [itm_france001].',
       [
         get('missing', [], ['itm_germany01', 'itm_norway001']),
-        find([{ ...item('itm_france001'), match: 'some' }], 0),
+        find([{ ...item('itm_france001'), match: 'all' }], 1),
       ],
       [],
     )
@@ -166,6 +166,59 @@ describe('what code writes from the reads', () => {
     expect(t.closest).toBeNull()
   })
 
+  it('keeps Not found when the words cite only what a search matched on some of its words (V09)', () => {
+    // "anything written about orders in jordan?": Jordan is no market, so the look-up found
+    // nothing; the search for "Jordan orders" matched only "orders", and the words cite those
+    // items as what is written about orders in other markets.
+    const jordan: MadeRead = {
+      tool: 'get_context',
+      input: { about: 'Orders in Jordan' },
+      result: {
+        state: null,
+        read: null,
+        items: [],
+        nearby: [],
+        unread: [
+          { word: 'Jordan', closest: [], why: "There is no value of Market named 'Jordan'." },
+        ],
+        searched: [searched('Orders in Jordan', 0)],
+        outOf,
+        more: 0,
+        ids: [],
+      },
+    }
+    const search = find(
+      [
+        { ...item('itm_norway001'), match: 'some' },
+        { ...item('itm_france001'), match: 'some' },
+      ],
+      0,
+    )
+    const t = turnOf(
+      'Nothing published is written about orders in Jordan. Written about orders in other markets: Norway stopped [itm_norway001], and France switched [itm_france001].',
+      [jordan, search],
+      [],
+    )
+    expect(t.state).toBe('missing')
+    expect(t.sources).toEqual([])
+    // A follow-up that reads nothing of its own and cites the same items stays Not found.
+    const next = turnOf(
+      'Nothing can be made up. Norway stopped [itm_norway001].',
+      [],
+      [jordan, search],
+    )
+    expect(next.state).toBe('missing')
+    expect(next.sources).toEqual([])
+    // A value no read could read keeps Not found over the Definition label.
+    const defined = turnOf(
+      'Nothing published covers orders in Jordan. Orders are paid orders [metric:orders].',
+      [jordan, search],
+      [],
+    )
+    expect(defined.state).toBe('missing')
+    expect(defined.defined).toBeUndefined()
+  })
+
   it("keeps Not found when a turn cites an item an earlier turn's subject read gave as nearby", () => {
     const t = turnOf(
       'Still nothing about orders in Poland. Germany lags [itm_germany01].',
@@ -174,6 +227,49 @@ describe('what code writes from the reads', () => {
     )
     expect(t.state).toBe('missing')
     expect(t.sources).toEqual([])
+  })
+
+  it('says Conflict only when two items the words cite disagree (V02)', () => {
+    // The look-up about Norway holds the two Norway order rules, which disagree, and the campaign
+    // item, which disagrees with nothing.
+    const norway = (withoutConflict: string): MadeRead => {
+      const read = get('conflict', [
+        { ...item('itm_credit001'), match: 'full', disagreesWith: ['itm_cardonly1'] },
+        { ...item('itm_cardonly1'), match: 'full', disagreesWith: ['itm_credit001'] },
+        { ...item('itm_campaign1'), match: 'full', disagreesWith: [] },
+      ])
+      return { ...read, result: { ...(read.result as object), withoutConflict } }
+    }
+    const both = turnOf('They disagree [itm_credit001] [itm_cardonly1].', [norway('grounded')], [])
+    expect(both.state).toBe('conflict')
+    expect(both.conflict).toEqual(['itm_credit001', 'itm_cardonly1'])
+    // One of the two, or neither: the state the read carries without its disagreement.
+    for (const cited of ['itm_credit001', 'itm_campaign1']) {
+      const t = turnOf(`As written [${cited}].`, [norway('grounded')], [])
+      expect(t.state, cited).toBe('grounded')
+      expect(t.conflict, cited).toEqual([])
+    }
+    expect(turnOf('As written [itm_campaign1].', [norway('partial')], []).state).toBe('partial')
+  })
+
+  it('says Outdated only when an item the words cite needs a recheck', () => {
+    const due = { ...item('itm_returns01'), match: 'full', outOfDate: 'its check date has passed' }
+    const fresh = { ...item('itm_norway001'), match: 'full' }
+    // The look-up is Outdated for an item the words leave out: what they cite is checked.
+    expect(turnOf('As written [itm_norway001].', [get('stale', [due, fresh])], []).state).toBe(
+      'grounded',
+    )
+    expect(turnOf('As written [itm_returns01].', [get('stale', [due, fresh])], []).state).toBe(
+      'stale',
+    )
+    // A search found the item that needs a recheck, beside a checked look-up: Outdated.
+    expect(
+      turnOf(
+        'As written [itm_norway001] [itm_returns01].',
+        [get('grounded', [fresh]), find([{ ...due, match: 'all' }], 1)],
+        [],
+      ).state,
+    ).toBe('stale')
   })
 
   it('is never Checked over nothing covering the period, though a search found the nearby items it cites', () => {

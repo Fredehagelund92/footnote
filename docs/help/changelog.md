@@ -1,8 +1,14 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 ---
+
+## Answer lines name what the answer cites
+
+2026-12-05
+
+In Ask, Conflict shows only when two items the answer cites disagree, and Outdated only when an item it cites needs a recheck. An answer that only lists what is written nearby, such as orders in other markets, stays Not found. See [Answer lines](answer-lines.md).
 
 ## What moves a metric, on its page
 

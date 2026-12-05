@@ -1026,6 +1026,11 @@ const getOutput = z.object({
    * leaves it out of what the model is given. Left out when it told everything.
    */
   notTold: z.optional(notToldSchema),
+  /**
+   * Under Conflict, the state its items carry with their disagreement left out, for the page only
+   * as `notTold` is: what an answer carries that cites no two of them that disagree.
+   */
+  withoutConflict: z.optional(z.enum(answerStates)),
   notCovered: z.array(z.string()),
   /** The same, by id, as `names` gives them. */
   uncovered: z.array(z.string()),
@@ -1460,8 +1465,12 @@ function getContext(
             found: c.found,
           }))
       : null
+  const state = coveredState(counted)
   return {
-    state: coveredState(counted),
+    state,
+    ...(state === 'conflict'
+      ? { withoutConflict: coveredState({ ...counted, status: 'matched' }) }
+      : {}),
     read: scope
       ? {
           words: readWords,

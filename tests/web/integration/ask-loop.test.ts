@@ -228,7 +228,12 @@ describe("Ask's loop", () => {
       decide = ({ results, step }) =>
         step === 0
           ? { calls: [{ toolName: 'get_context', input: { about } }] }
-          : { text: `As written [${itemsOf(results[0]!.value)[0]?.id ?? 'itm_none0000'}].` }
+          : {
+              // Every item the read gave: Conflict needs the two that disagree cited.
+              text: `As written ${itemsOf(results[0]!.value)
+                .map((i) => `[${i.id}]`)
+                .join(' ')}.`,
+            }
     }
     try {
       reading('orders in Germany')
@@ -355,7 +360,7 @@ describe("Ask's loop on the rules' gaps (the retrieval test, 2026-11-10)", () =>
     }
   }
 
-  it('reads a value it does not know as unread, and keeps the item the words cite as theirs', async () => {
+  it('reads a value it does not know as unread, and keeps Not found over an item matched on some words', async () => {
     const a = await asked(
       'anything written about orders in Jordan?',
       [
@@ -365,9 +370,9 @@ describe("Ask's loop on the rules' gaps (the retrieval test, 2026-11-10)", () =>
       // The search matches only "orders": the model cites an item about another market anyway.
       (results) => `Orders has items [${itemsOf(results[1]!.value)[0]!.id}].`,
     )
-    // The words rest on a written item, though not about Jordan: their source, and not Not found.
-    expect(a.state).toBe('partial')
-    expect(a.sources).toHaveLength(1)
+    // The item is about orders in another market: nearby, not a source, and still Not found.
+    expect(a.state).toBe('missing')
+    expect(a.sources).toEqual([])
     expect(a.read?.[0]).toBe(
       "Looked up “orders in Jordan”: nothing applies. There is no value of Market named 'Jordan'.",
     )

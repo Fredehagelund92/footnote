@@ -4,7 +4,7 @@ line: The six lines an answer starts with, and what each one asks of you.
 group: Ask
 order: 2
 minutes: 3
-reviewed: 2026-11-22
+reviewed: 2026-12-05
 open:
   label: Open Ask
   href: /ask
@@ -30,6 +30,8 @@ Every answer, in Ask and in your own agent, starts with one of six lines. Each s
 <!-- /include -->
 
 A question Ask asks back has none of the six lines: nothing was read for it yet. Not found is only for a question that was looked up and found nothing.
+
+In Ask, the line is about the items the answer cites. Conflict means two of them disagree, and Outdated means one of them needs a recheck. An answer that only lists what is written nearby, such as orders in other markets, stays Not found.
 
 Ask also reads the records, such as "what is out of date?" or "what is waiting on me?". Its overview counts what you can see in Context, and has none of the six lines. Every count comes with the total it is out of, and the answer says what it cannot see.
 

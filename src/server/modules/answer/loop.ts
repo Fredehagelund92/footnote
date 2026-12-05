@@ -689,13 +689,15 @@ const withRef = (ref: string, result: unknown) =>
  * A result without what only the page shows: a family's definition as the page draws it
  * (`family`), whose words the model reads in the definition's own, which names are plain metric
  * groups (`plainGroup`), which only picks their chip, what a look-up did not tell (`notTold`),
- * which the page draws under the answer and the answer never rests on, and a count's sentence
- * (`counted`), which the read line says: in an answer's words it said the count twice ("Nine
- * items are about Norway 9 of 41 context items you can see: those that are about Norway").
+ * which the page draws under the answer and the answer never rests on, the state a Conflict read
+ * carries without its disagreement (`withoutConflict`), which only the answer state reads, and a
+ * count's sentence (`counted`), which the read line says: in an answer's words it said the count
+ * twice ("Nine items are about Norway 9 of 41 context items you can see: those that are about
+ * Norway").
  */
 export function forModel(result: object): object {
   if (!isObj(result)) return result
-  const { notTold: _, counted: _counted, ...rest } = result
+  const { notTold: _, counted: _counted, withoutConflict: _conflict, ...rest } = result
   const out: Record<string, unknown> = rest
   if (Array.isArray(result.definitions))
     out.definitions = result.definitions.map((d: unknown) => {
@@ -1842,10 +1844,19 @@ function foundIds(m: MadeRead, whole = false): string[] {
  * item: then nothing covers the subject, and it is Partial. An answer
  * that uses none carries the subject read's state when the turn made one, Not found after a
  * search, and none after no read at all. A subject read that could not read a value its words
- * name ("orders in jordan") is a read that found nothing: Not found. A turn that cites an item a
- * read of this chat returned, other than one a subject read gave as nearby (which does not apply),
- * is never Not found: what it rests on is written, though it may not cover the whole subject
- * (Partial).
+ * name ("orders in jordan") is a read that found nothing: Not found.
+ *
+ * The state names what the answer gives, not all that applies: Conflict only when two items it
+ * uses disagree, as the reads mark them, else the state the subject read carries without its
+ * disagreement; Outdated only when an item it uses needs a recheck, and then wherever it would
+ * say Checked.
+ *
+ * Not found stays Not found when every item the answer cites is nearby: one a subject read gave
+ * as nearby, or, when every subject read found nothing, one a search matched on some of its words
+ * only ("orders in jordan" answered with what is written about orders in Norway). A follow-up
+ * that reads nothing of its own is judged by the chat's subject reads. A turn that cites any
+ * other item a read of this chat returned is never Not found: what it rests on is written, though
+ * it may not cover the whole subject (Partial).
  */
 export function stateOf(
   made: readonly MadeRead[],
@@ -1854,8 +1865,12 @@ export function stateOf(
   earlier: readonly MadeRead[] = [],
 ): AnswerState | null {
   const state = readsState(made, cited, items)
-  const nearby = new Set(nearbyOf([...made, ...earlier]))
-  return state === 'missing' && cited.some((id) => items.has(id) && !nearby.has(id))
+  const reads = [...made, ...earlier]
+  const subjects = subjectsOf(made).length ? subjectsOf(made) : subjectsOf(reads)
+  const foundNothing = subjects.length > 0 && subjects.every((s) => s.state === 'missing')
+  const apart = new Set([...nearbyOf(reads), ...(foundNothing ? partlyMatched(reads) : [])])
+  if (foundNothing && cited.length && cited.every((id) => apart.has(id))) return 'missing'
+  return state === 'missing' && cited.some((id) => items.has(id) && !apart.has(id))
     ? 'partial'
     : state
 }
@@ -1864,6 +1879,39 @@ export function stateOf(
 const unreadWhy = (result: Record<string, unknown>) =>
   arr(result.unread).flatMap((w) => (typeof w.why === 'string' ? [w.why] : []))
 
+/**
+ * The state of each get_context read that has one, and under Conflict the state its items carry
+ * without their disagreement. A read that could not read a value its words name found nothing.
+ */
+const subjectsOf = (made: readonly MadeRead[]) =>
+  made.flatMap((m) =>
+    m.tool !== 'get_context' || !isObj(m.result) || isError(m.result)
+      ? []
+      : typeof m.result.state === 'string'
+        ? [
+            {
+              state: m.result.state as AnswerState,
+              withoutConflict:
+                typeof m.result.withoutConflict === 'string'
+                  ? (m.result.withoutConflict as AnswerState)
+                  : null,
+            },
+          ]
+        : unreadWhy(m.result).length
+          ? [{ state: 'missing' as const, withoutConflict: null }]
+          : [],
+  )
+
+/** The items a search matched on some of its words only. */
+const partlyMatched = (made: readonly MadeRead[]) =>
+  made.flatMap((m) =>
+    m.tool === 'find_context' && isObj(m.result) && !isError(m.result)
+      ? arr(m.result.items).flatMap((i) =>
+          i.match === 'some' && ITEM_ID.test(str(i.id)) ? [str(i.id)] : [],
+        )
+      : [],
+  )
+
 function readsState(
   made: readonly MadeRead[],
   cited: readonly string[],
@@ -1871,15 +1919,7 @@ function readsState(
 ): AnswerState | null {
   const ok = made.filter((m) => !isError(m.result))
   if (!ok.length) return null
-  const subject = ok.flatMap((m) =>
-    m.tool !== 'get_context' || !isObj(m.result)
-      ? []
-      : typeof m.result.state === 'string'
-        ? [m.result.state as AnswerState]
-        : unreadWhy(m.result).length
-          ? ['missing' as const]
-          : [],
-  )
+  const subject = subjectsOf(ok)
   const ofSubject = new Set(ok.filter((m) => m.tool === 'get_context').flatMap((m) => foundIds(m)))
   const ofContext = new Set(
     ok.filter((m) => !RECORDS_TOOLS.has(m.tool)).flatMap((m) => foundIds(m, subject.length > 0)),
@@ -1889,18 +1929,34 @@ function readsState(
   const used = cited.filter(
     (id) => ofRecords.has(id) || (ofContext.has(id) && (ofSubject.has(id) || !nearby.has(id))),
   )
+  const recheck = used.some((id) => items.get(id)?.outOfDate)
+  const disagree = disagreeing(ok, used).length > 0
+  // What the subject reads say of what the answer uses: Conflict only when two of its items
+  // disagree, Outdated only when one of them needs a recheck.
+  const given = () => {
+    const state = leastSure(
+      subject.map((s) =>
+        s.state === 'conflict' && !disagree ? (s.withoutConflict ?? s.state) : s.state,
+      ),
+    )
+    return state === 'stale' && !recheck
+      ? 'grounded'
+      : state === 'grounded' && recheck
+        ? 'stale'
+        : state
+  }
   if (used.length && used.every((id) => ofRecords.has(id))) return null
   if (!used.length && ok.some((m) => RECORDS_TOOLS.has(m.tool))) return null
   if (used.length) {
-    if (subject.length && used.some((id) => ofSubject.has(id))) return leastSure(subject)
-    if (subject.length && subject.every((s) => s === 'missing')) return 'partial'
-    if (used.some((id) => items.get(id)?.outOfDate)) return 'stale'
+    if (subject.length && used.some((id) => ofSubject.has(id))) return given()
+    if (subject.length && subject.every((s) => s.state === 'missing')) return 'partial'
+    if (recheck) return 'stale'
     // What a search matched on some of its words only covers part of what was asked: never
     // Checked ("returns doubled in Germany" answered from a guide on returns in Germany).
     const whole = new Set(ok.flatMap((m) => foundIds(m, true)))
     return used.some((id) => whole.has(id)) ? 'grounded' : 'partial'
   }
-  if (subject.length) return leastSure(subject)
+  if (subject.length) return given()
   return ok.some((m) => m.tool === 'find_context' || m.tool === 'read_context') ? 'missing' : null
 }
 
@@ -2226,7 +2282,8 @@ function gives(text: string, definition: string) {
  * found the model must mark it as what answers the question (`[metric:orders]` after its words),
  * in its source's words or its own, whether the question asks what it is or why its variants differ, of
  * a subject that names no value and no days (read at any date names none): "what is written about
- * orders in Poland?" is about the context, whatever its words, and stays Not found. Such an answer
+ * orders in Poland?" is about the context, whatever its words, and stays Not found, and so is one
+ * whose value no read could read ("orders in jordan", where Jordan is no market). Such an answer
  * shows the Definition label in place of a state.
  */
 function definedOf(
@@ -2248,9 +2305,10 @@ function definedOf(
   if (!candidates.length) return undefined
   const rests = candidates.some((d) => d.id !== undefined && marked.includes(typedId(d.id)))
   const scoped =
-    !!subject &&
-    (subject.about.some((id) => id.startsWith('value:')) ||
-      (!subject.assumedToday && subject.period !== windowWords(anyDate)))
+    (!!subject &&
+      (subject.about.some((id) => id.startsWith('value:')) ||
+        (!subject.assumedToday && subject.period !== windowWords(anyDate)))) ||
+    reads.some((m) => m.tool === 'get_context' && isObj(m.result) && unreadWhy(m.result).length > 0)
   if (state === 'missing' && (!rests || scoped)) return undefined
   return {
     names: candidates.map((d) => d.name),

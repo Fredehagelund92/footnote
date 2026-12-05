@@ -196,6 +196,16 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   G08, G30, K18, P13 and V11 now pass, and no case that passed fails; the held-back count rose
   from 15 to 17. 13 steps go unrecorded, where 18 did: a turn code now answers sends the model
   nothing.
+  On 5 December 2026 the answer state began to name what an answer gives, not all that applies
+  (W4): Not found stays Not found when every item cited is nearby, among them what a search
+  matched on some of its words only after a look-up that found nothing (V09 cited orders in
+  Norway and France for orders in Jordan, and showed Partial); a question whose value no read
+  could read keeps Not found over the Definition label; Conflict needs two cited items that
+  disagree, else the subject's read carries its state without the disagreement (V02 showed
+  Conflict over the Norway campaigns, citing none of the two Norway order rules); Outdated needs a
+  cited item that needs a recheck. No step was recorded again: what the model is sent did not
+  change. V09 now passes, the state of no regression or trust turn fails, and the held-back count
+  rose from 15 to 16.
 */
 
 askEvalSuite({
@@ -204,7 +214,7 @@ askEvalSuite({
     hidden: ['C2'],
     never: ['H06'],
   },
-  missingToday: ['C2', 'V09', 'F04', 'G04', 'G14', 'G29', 'P05'],
-  heldPassingToday: 17,
+  missingToday: ['C2', 'F04', 'G04', 'G14', 'G29', 'P05'],
+  heldPassingToday: 18,
   missedStepsAtMost: 18,
 })

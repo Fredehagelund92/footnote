@@ -13,7 +13,7 @@ import { agreement, judge, judgeDigest, printAgreement, type Verdicts } from '..
 import { judgeSet } from '../ask-eval/judge-set.ts'
 import { recordingModel, replayingModel } from '../ask-eval/loop-steps.ts'
 import { asJson, evaluate, storedKey, type RunWorld } from '../ask-eval/run.ts'
-import { passed, printReport, whyFailed, type Report } from '../ask-eval/score.ts'
+import { passed, printReport, stateNotHeld, whyFailed, type Report } from '../ask-eval/score.ts'
 import type { CaseRun } from '../ask-eval/types.ts'
 import { evidenceOfReads, loopAnswerer, replayed } from './ask-answerers.ts'
 import { readersOf } from './ask-eval-readers.ts'
@@ -201,6 +201,7 @@ export function askEvalSuite(side: Answering) {
   const kept = evalCases.filter((c) => c.screening !== 'dropped')
   const cases = only ? kept.filter((c) => only.includes(c.id)) : kept
   const held = heldOf(evalCases)
+  const suiteOfRun = (run: CaseRun) => evalCases.find((c) => c.id === run.id)!.suite
 
   /**
    * ASK_EVAL_REPLAY names a real run's journal: its replies and its judge's findings are graded
@@ -242,6 +243,11 @@ export function askEvalSuite(side: Answering) {
         process.env.ASK_EVAL_OUT!,
         JSON.stringify({ text, ...asJson(outcome) }, null, 1),
       )
+      // The state label holds on every regression turn of every try the run recorded.
+      expect(
+        stateNotHeld(outcome.runs.filter((r) => !held.has(r.id) && suiteOfRun(r) === 'regression')),
+        'a state label does not hold on a regression case of the run',
+      ).toEqual([])
     }, 600_000)
   })
 
@@ -311,10 +317,17 @@ export function askEvalSuite(side: Answering) {
         // The regression suite passes in every build: a case allowed to fail is a capability case.
         expect(
           outcome.runs
-            .filter((r) => evalCases.find((c) => c.id === r.id)!.suite === 'regression')
+            .filter((r) => suiteOfRun(r) === 'regression')
             .filter((r) => !passed(r))
             .map((r) => `${r.id}: ${whyFailed(r)}`),
           'a regression case fails: fix it, or move it to CAPABILITY (tests/web/ask-eval/suites.ts) and list it below',
+        ).toEqual([])
+        // The state label holds on every regression and trust turn, every try, apart from any list.
+        expect(
+          stateNotHeld(
+            outcome.runs.filter((r) => !held.has(r.id) && suiteOfRun(r) !== 'capability'),
+          ),
+          'a state label does not hold: the answer state is code’s (stateOf, src/server/modules/answer/loop.ts)',
         ).toEqual([])
         for (const [p, { ids }] of Object.entries(outcome.report.byPromise))
           expect(ids, p).toEqual(side.brokenToday[p as keyof Report['byPromise']] ?? [])
