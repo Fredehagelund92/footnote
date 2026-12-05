@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test'
 // J231: a driver in Context (FR-150) is one more kind in the same list: Kind in Filter offers
 // Driver and the address keeps it, and Context has no view of its own for drivers. A driver is
 // written once and shows on both its metrics' pages: under What moves it on the one it moves, and
-// under What it moves on the one that moves. The picked rows' Confirm again, in More, checks the
-// drivers that were opened, as it does any item.
+// under What it moves on the one that moves. The tree's heading says Beta, and nothing else does.
+// The picked rows' Confirm again, in More, checks the drivers that were opened, as it does any item.
 
 const bar = (page: Page) => page.getByRole('region', { name: 'Selected context' })
 const titles = (page: Page) => page.locator('tbody [data-row-open]')
@@ -20,6 +20,7 @@ test('a driver is a kind in the Context list, and one record on both its metrics
     /^All/,
     /^Conflicts/,
   ])
+  await expect(page.getByText('Beta', { exact: true })).toHaveCount(0)
   await filterContext(page, 'Kind', /^Driver/)
   await expect(page).toHaveURL(/kind=driver/)
   await expect(titles(page)).toHaveCount(14)
@@ -39,6 +40,9 @@ test('a driver is a kind in the Context list, and one record on both its metrics
       .getByRole('treeitem', { name: /Gross sales/ }),
   ).toBeVisible()
   await expect(moves).toContainText(/What it moves\d+/)
+  // The tree says Beta beside its heading, and only there.
+  await expect(moves.getByRole('heading', { name: /^What moves it( \d+)? Beta$/ })).toBeVisible()
+  await expect(page.getByText('Beta', { exact: true })).toHaveCount(1)
   await expect(moves).toContainText('Gross margin')
   await go(page, '/definitions/Gross%20margin?demo=drivers')
   await expect(
@@ -48,6 +52,28 @@ test('a driver is a kind in the Context list, and one record on both its metrics
       .getByRole('treeitem', { name: /Net revenue/ })
       .first(),
   ).toBeVisible()
+})
+
+test('the Beta pill sits beside the tree heading at phone width, never scrolling sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go(page, '/definitions/Net%20revenue?demo=drivers')
+  const heading = page
+    .getByRole('main')
+    .getByRole('region', { name: 'What moves it' })
+    .getByRole('heading', { name: /^What moves it( \d+)? Beta$/ })
+  const pill = heading.getByText('Beta', { exact: true })
+  await expect(pill).toBeVisible()
+  const [h, p] = await Promise.all([heading.boundingBox(), pill.boundingBox()])
+  // On the heading's one line, inside the screen.
+  expect(p!.y + p!.height).toBeLessThanOrEqual(h!.y + h!.height + 1)
+  expect(p!.x + p!.width).toBeLessThanOrEqual(390)
+  expect(
+    await page.evaluate(
+      () => document.scrollingElement!.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0)
 })
 
 test('Confirm again checks the drivers that were opened', async ({ page }) => {

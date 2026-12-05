@@ -2,6 +2,7 @@ import * as React from 'react'
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, XIcon } from '@/components/icons'
 import { Command as CommandPrimitive } from 'cmdk'
 import { CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -100,6 +101,9 @@ export function WhatMovesIt({
         {first.length > 0 && (
           <span className="font-normal text-muted-foreground tabular-nums">{first.length}</span>
         )}
+        <Badge variant="outline" className="font-normal text-muted-foreground">
+          Beta
+        </Badge>
       </h3>
       {/* Never clipped: the add row's list of metrics opens over what is below. */}
       <div className="rounded-frame border">
