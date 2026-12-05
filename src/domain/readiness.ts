@@ -238,7 +238,9 @@ export function readinessWords(
     case 'archive':
       return {
         title: 'Ready to archive',
-        text: 'Nothing else depends on it. Questions it answered get Not found.',
+        text: context.driver
+          ? 'Nothing else depends on it. People stop seeing it under What moves it.'
+          : 'Nothing else depends on it. Questions it answered get Not found.',
       }
     case 'unsourced':
       return {

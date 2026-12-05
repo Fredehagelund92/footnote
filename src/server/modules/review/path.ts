@@ -589,7 +589,7 @@ export function createReviewPath(
     const words = readinessWords(ready, {
       diff,
       clashes: r.clashes.length,
-      ...(r.after?.version.kind === 'driver' ? { driver: true } : {}),
+      ...((r.after ?? r.before)?.version.kind === 'driver' ? { driver: true } : {}),
       ...(withdrawn?.by.name ? { withdrawnBy: withdrawn.by.name } : {}),
       ...(name?.name ? { from: name.name } : {}),
     })
