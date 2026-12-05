@@ -41,7 +41,7 @@ export function ItemDocument({
   return (
     <div data-slot="item-document">
       <div className="mb-5 flex flex-wrap items-start gap-x-3 gap-y-2 sm:mb-6">
-        <Heading className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
+        <Heading className="text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
           {fact.title}
         </Heading>
         {fact.status !== 'Live' && (
@@ -50,7 +50,7 @@ export function ItemDocument({
           </Badge>
         )}
       </div>
-      <div className={cn('flex flex-col gap-3 text-base leading-7', prose)}>
+      <div className={cn('flex flex-col gap-3 text-base leading-7 text-pretty', prose)}>
         <p>
           <MentionText text={fact.summary} />
         </p>

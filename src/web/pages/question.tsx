@@ -202,7 +202,7 @@ function Sent({ q }: { q: Question }) {
   return (
     <section role="status" className="flex flex-col gap-3">
       <CircleCheckIcon aria-hidden className="size-8 text-good" />
-      <h1 className="text-2xl font-semibold">Sent. It waits for {sendTo(q).waits}.</h1>
+      <h1 className="text-2xl font-semibold text-balance">Sent. It waits for {sendTo(q).waits}.</h1>
     </section>
   )
 }

@@ -216,6 +216,8 @@ Nothing lies between them: the token file clears Tailwind's own scale (`--text-*
 
 Weights are 400 (text), 500 (labels, buttons), 600 (titles, headings) and 700 (document titles). The page title in the header is 14 px. Prose is set at a 60ch measure.
 
+**Line breaks.** A title balances its lines (`text-balance`): an item's, an Inbox card's, a quick view's, a dialog's, a docs heading and Ask's opening question, so a title that wraps never leaves a word alone on its last line. Text a person reads and does not write never ends on a lonely word (`text-pretty`): an item's words in its read view, an Inbox card's summary and quotes, a quick view, the help and the docs. Never the editor, a field or a live Ask answer: an answer's words are set the same from the first to the last, and `pretty` would break its lines again as words arrive. Nothing moves; only where the lines break changes. Firefox has no `pretty` and keeps its own breaks.
+
 **Ask.** A question and an answer are `text-base` on 26 px lines (`leading-chat`), as the chat apps people know set theirs. An answer's words keep the 60ch measure (`max-w-reading`) inside the 44rem thread, about 76 characters a line. The words show one sentence a line, five at most, then a Show more button ("Show 3 more"); the line "Nothing is written about X yet" appears only when no source was found.
 
 ### 2.4 Spacing

@@ -314,7 +314,7 @@ function NewReply({ id }: { id: string }) {
         <MessageSquareTextIcon className="size-3.5" aria-hidden />
         New reply from {reply.from}, {midSentence(reply.when)}
       </p>
-      <p className="line-clamp-3 text-muted-foreground">{reply.excerpt}</p>
+      <p className="line-clamp-3 text-pretty text-muted-foreground">{reply.excerpt}</p>
       <a
         href={`/inbox/${id}/review`}
         className="w-fit text-primary underline-offset-4 hover:underline"
@@ -1045,7 +1045,7 @@ function CardDetail({
           </>
         ) : (
           // No answers to compare: the point and its decision, with the evidence folded (D's layout).
-          <div className="flex flex-col gap-5 text-sm leading-relaxed">
+          <div className="flex flex-col gap-5 text-sm leading-relaxed text-pretty">
             <p className="text-muted-foreground">
               {card.detail}
               {card.flag &&
@@ -1235,7 +1235,7 @@ function MentionBlock({
         <AtSignIcon className="size-3.5" aria-hidden />
         {note.from} mentioned you, {midSentence(note.when)}
       </p>
-      <p className="line-clamp-3 text-muted-foreground">{note.excerpt}</p>
+      <p className="line-clamp-3 text-pretty text-muted-foreground">{note.excerpt}</p>
       {href && (
         <a href={href} className="w-fit text-primary underline-offset-4 hover:underline">
           {link}
@@ -1355,7 +1355,7 @@ function WaitingDetail({
         {closed && (
           <section aria-label="Why it was closed" className="flex flex-col gap-1">
             <h3 className="font-medium">Closed by {closed.by}</h3>
-            <blockquote className="border-l-2 pl-3 text-muted-foreground">
+            <blockquote className="border-l-2 pl-3 text-pretty text-muted-foreground">
               {closed.reason}
             </blockquote>
           </section>

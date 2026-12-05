@@ -113,7 +113,7 @@ export function DefinitionPage({ name }: { name: string }) {
             <div className="mb-6 flex items-center gap-3">
               <TypeTile d={d} size="lg" />
               <div className="min-w-0">
-                <h2 className="text-xl font-semibold">{d.name}</h2>
+                <h2 className="text-xl font-semibold text-balance">{d.name}</h2>
                 <p className="text-xs text-muted-foreground">{kindName(d)}</p>
               </div>
             </div>

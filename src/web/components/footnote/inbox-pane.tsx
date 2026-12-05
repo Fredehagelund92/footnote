@@ -485,7 +485,7 @@ export function ItemFold({
         />
       </h3>
       <CollapsibleContent keepMounted>
-        <div className="flex flex-col gap-3 pb-4 pl-7 text-sm leading-relaxed">
+        <div className="flex flex-col gap-3 pb-4 pl-7 text-sm leading-relaxed text-pretty">
           <p className="text-base">{plainText(fact.summary)}</p>
           {/* The row says the kind, and the item's page has the quote and Related. */}
           <DetailsBody fact={fact} leaveOut={['kind', 'source', 'related']} />

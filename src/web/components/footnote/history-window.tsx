@@ -230,14 +230,14 @@ function VersionDocument({
       <div className="mb-5 sm:mb-6">
         <h3
           className={cn(
-            'text-2xl leading-tight font-bold tracking-tight sm:text-3xl',
+            'text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl',
             barred(!!b && b.title !== f.title),
           )}
         >
           <Changed before={b?.title} after={f.title} />
         </h3>
       </div>
-      <div className={cn('flex flex-col gap-3 text-base leading-7', prose)}>
+      <div className={cn('flex flex-col gap-3 text-base leading-7 text-pretty', prose)}>
         {was && was.text !== now.text ? (
           <MarkedText before={was.text} after={now.text} />
         ) : (

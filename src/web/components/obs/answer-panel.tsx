@@ -114,7 +114,9 @@ export function AnswerPanel({ id }: { id: string }) {
         <p className="text-xs text-muted-foreground">
           <span className="font-semibold">Answer</span> - as agents get it now
         </p>
-        <h2 className="mt-1 text-xl font-semibold tracking-tight">{obs.topicTitle(t)}</h2>
+        <h2 className="mt-1 text-xl font-semibold tracking-tight text-balance">
+          {obs.topicTitle(t)}
+        </h2>
       </div>
       {/* The replay reads what agents get, as Ask does; a topic opened before shows at once. */}
       <ReadingCard
