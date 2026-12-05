@@ -1150,12 +1150,19 @@ export async function* askLoop(
   // answer contract (loop-contract.ts) holds the model's words to it.
   let lead: Lead | null = null
   /** What the answer contract holds each claim of the model's words to. */
-  const sources = () =>
-    claimSources(
-      [...made, ...earlier].map((m) => m.result),
-      said,
-      made.some((m) => m.tool === 'help'),
-    )
+  let sourced: { reads: number; of: ReturnType<typeof claimSources> } | null = null
+  const sources = () => {
+    if (sourced?.reads !== made.length)
+      sourced = {
+        reads: made.length,
+        of: claimSources(
+          [...made, ...earlier].map((m) => m.result),
+          said,
+          made.some((m) => m.tool === 'help'),
+        ),
+      }
+    return sourced.of
+  }
   try {
     // The answer catalogue (src/domain/ask-catalogue.ts): the planner proposes the kind of the
     // question and its slots, code keeps the proposal only from the question's own words, and an
