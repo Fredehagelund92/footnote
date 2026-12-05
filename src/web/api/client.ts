@@ -33,8 +33,12 @@ import type { Version, VersionPair } from '@/model/history'
 import type { DecideNamesInput, NamesDecision, NamesRead } from '@contract/inbox'
 import type {
   AddValuesResult,
+  ChangeValueInput,
+  ChangeValueResult,
   DecideValues,
   DecideValuesResult,
+  MergeValues,
+  MergeValuesResult,
   WaitingValues,
   WrittenValueInput,
 } from '@contract/values'
@@ -707,6 +711,16 @@ export interface FootnoteApi {
   getWaitingValues: (input: { dimension: string }) => Promise<WaitingValues['values']>
   /** Publishes waiting values and leaves others out, by suggestion, on the dimension's page. */
   decideValues: (input: DecideValues) => Promise<DecideValuesResult>
+  /**
+   * Changes a value's name, other names or codes, by an owner of its domain or an admin: a live
+   * one, by key, is published at once; a waiting one, by suggestion, is changed where it waits.
+   */
+  changeValue: (input: ChangeValueInput) => Promise<ChangeValueResult>
+  /**
+   * Merges a value into another of its dimension, by key: its words become the other's other
+   * names, and the context items that apply to it apply to the other.
+   */
+  mergeValues: (input: MergeValues) => Promise<MergeValuesResult>
   /** Saves a term; a renamed one replaces the old entry. Synced definitions are never saved here. */
   saveTerm: (input: { previous?: string; term: Definition }) => Promise<void>
   /** Another name for a definition, refused when the word already means something. */
@@ -1156,6 +1170,8 @@ export const footnoteApiMethods = [
   'addValues',
   'getWaitingValues',
   'decideValues',
+  'changeValue',
+  'mergeValues',
   'saveTerm',
   'addSynonym',
   'removeTerm',

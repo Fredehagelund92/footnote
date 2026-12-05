@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/lib/toast'
 import type { NamesRead, SourceNameRead, WaitingValue } from '@contract/inbox'
 import { toApiError } from '@/api/errors'
-import { namesQuery, queryKeys, useWrite } from '@/api/queries'
+import { namesQuery, queryKeys, useWrite, vocabularyQuery } from '@/api/queries'
 import { Domain, Fold, PaneFoot, PaneHead, PrimaryAction } from '@/components/footnote/inbox-pane'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -14,6 +14,7 @@ import { FamiliesFound, type FoundCounts } from '@/components/footnote/families-
 import { TextSwitch } from '@/components/footnote/switches'
 import { FamilyGlyph } from '@/components/footnote/type-glyph'
 import { FoldTrigger } from '@/components/footnote/fold'
+import { ValueForm } from '@/components/footnote/value-form'
 import { useOnline } from '@/lib/send'
 import { familyFoundKinds, foundKindWords } from '@domain/family-found'
 import { asSuggested } from '@domain/suggested-names'
@@ -168,25 +169,73 @@ function ReadyRow({
 
 /**
  * A value someone added to a dimension in Definitions (values without figures): its dimension,
- * its other names, its code in your data and who added it, with Publish and Leave out.
+ * its other names, its code in your data and who added it, with Publish and Leave out, and Edit to
+ * fix it first: it is changed where it waits, then published as it reads.
  */
 function ValueRow({
   value,
+  others,
   busy,
   onPublish,
   onLeaveOut,
 }: {
   value: WaitingValue
+  /** The other values that wait: a word one of them has is said at the word. */
+  others: readonly WaitingValue[]
   busy: boolean
   onPublish: () => void
   onLeaveOut: () => void
 }) {
+  const write = useWrite()
+  const [editing, setEditing] = React.useState(false)
+  const vocabulary = useQuery(vocabularyQuery()).data
   const said = [
     `Value of ${value.dimension.name}`,
     value.aliases.length > 0 && `also ${value.aliases.join(', ')}`,
     value.writtenAs.length > 0 && `code in your data ${value.writtenAs.join(', ')}`,
     value.by.name && `added by ${value.by.name}`,
   ].filter(Boolean)
+  if (editing) {
+    // The dimension's live values by name, and the others that wait with all their words: the
+    // service checks the rest when it is saved.
+    const live = vocabulary?.dimensions.find((d) => d.name === value.dimension.name)
+    const held = [
+      ...(live?.valueNames ?? []).map((name, i) => ({
+        key: `val:${live!.id}/${live!.valueIds[i]}`,
+        name,
+        words: [name],
+        waiting: false,
+      })),
+      ...others
+        .filter((o) => o.dimension.key === value.dimension.key && o.key !== value.key)
+        .map((o) => ({
+          key: o.key,
+          name: o.name,
+          words: [o.name, ...o.aliases],
+          codes: o.writtenAs,
+          waiting: true,
+        })),
+    ].filter((h) => h.key !== value.key)
+    return (
+      <li className="@container py-3">
+        <ValueForm
+          label={`Edit ${value.name}`}
+          dimension={value.dimension.name}
+          keyOf={() => value.key}
+          held={held}
+          value={{ name: value.name, aliases: value.aliases, codes: value.writtenAs }}
+          submit="Save"
+          line={`Value of ${value.dimension.name}${value.by.name ? `, added by ${value.by.name}` : ''}`}
+          onCancel={() => setEditing(false)}
+          onSubmit={async (written) => {
+            const done = await write('changeValue', { suggestion: value.id, ...written })
+            toast(`${done.value.name} is saved. Publish it once it is right.`)
+            setEditing(false)
+          }}
+        />
+      </li>
+    )
+  }
   return (
     <li className="grid min-w-0 grid-cols-(--cols-trail-auto) items-center gap-x-3 py-2">
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -195,6 +244,9 @@ function ValueRow({
         {value.areaId && <Domain id={value.areaId} />}
       </span>
       <span className="flex items-center gap-1">
+        <Button variant="ghost" disabled={busy} onClick={() => setEditing(true)}>
+          Edit
+        </Button>
         <Button variant="outline" disabled={busy} onClick={onPublish}>
           Publish
         </Button>
@@ -695,6 +747,7 @@ export default function NamesReview({
           <ValueRow
             key={value.id}
             value={value}
+            others={values}
             busy={busy || !online}
             onPublish={() => void publishValues([value.id], `${value.name} is published`)}
             onLeaveOut={() => void leaveValueOut(value)}

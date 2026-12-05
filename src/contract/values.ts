@@ -81,7 +81,63 @@ export const decideValuesResultSchema = z.object({
   leftOut: z.number(),
 })
 
+const valueKey = z.string().check(z.regex(/^val:[a-z0-9_]+\/[a-z0-9_]+$/))
+
+/**
+ * A value changed by whoever publishes it, an owner of its domain or an admin: a live one, by key,
+ * is published at once as a new version of it, keeping its key; a waiting one, by suggestion, is
+ * changed where it waits, to be published after (the Names card's Edit).
+ */
+export const changeValueSchema = z
+  .strictObject({
+    /** A live value, by key: `val:channel/email`. */
+    key: z.optional(valueKey),
+    /** A value that waits for an owner, by its suggestion. */
+    suggestion: z.optional(z.string().check(z.uuid())),
+    ...writtenValueSchema.shape,
+  })
+  .check(
+    z.refine(
+      (input) => (input.key === undefined) !== (input.suggestion === undefined),
+      'Name the value: a live one by key, or a waiting one by its suggestion.',
+    ),
+  )
+
+export const changeValueResultSchema = z.object({
+  /** Published now, or changed where it waits for an owner. */
+  outcome: z.enum(['published', 'changed']),
+  value: z.object({ key: z.string(), name: z.string() }),
+  /** The edition that made the change live; null for a value that waits. */
+  edition: z.nullable(z.string()),
+})
+
+/**
+ * One live value merged into another of the same dimension, by an owner or an admin: its name,
+ * other names and codes become the other's other names and codes, the context items that apply to
+ * it apply to the other, and it is gone, all in one edition.
+ */
+export const mergeValuesSchema = z
+  .strictObject({
+    /** The value that goes, by key: `val:channel/newsletter`. */
+    value: valueKey,
+    /** The value it becomes part of, by key: `val:channel/email`. */
+    into: valueKey,
+  })
+  .check(z.refine((input) => input.value !== input.into, 'Choose another value to merge it into.'))
+
+export const mergeValuesResultSchema = z.object({
+  into: z.object({ key: z.string(), name: z.string() }),
+  /** The context items that moved to it. */
+  items: z.number(),
+  edition: z.string(),
+})
+
 export type AddValues = z.infer<typeof addValuesSchema>
+export type ChangeValue = z.infer<typeof changeValueSchema>
+export type ChangeValueInput = z.input<typeof changeValueSchema>
+export type ChangeValueResult = z.infer<typeof changeValueResultSchema>
+export type MergeValues = z.infer<typeof mergeValuesSchema>
+export type MergeValuesResult = z.infer<typeof mergeValuesResultSchema>
 export type WaitingValues = z.infer<typeof waitingValuesSchema>
 export type DecideValues = z.infer<typeof decideValuesSchema>
 export type DecideValuesResult = z.infer<typeof decideValuesResultSchema>

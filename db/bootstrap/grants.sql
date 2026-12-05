@@ -287,3 +287,6 @@ grant execute on function cl_link_read_take() to :api;
 -- Writing help: one turn taken under the person's daily limit, counted unread. Nothing here is
 -- granted to the serving or the analytics role.
 grant execute on function cl_writing_help_turn_take() to :api;
+-- Merging a value into another (FR-136): an owner of the value's domain or an admin takes it out of
+-- service once no item agents get names it. Nothing here is granted to the serving or the analytics role.
+grant execute on function edition_close_value(bigint, text) to :api;

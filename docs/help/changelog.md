@@ -10,6 +10,16 @@ reviewed: 2026-12-05
 
 In Ask, Conflict shows only when two items the answer cites disagree, and Outdated only when an item it cites needs a recheck. An answer that only lists what is written nearby, such as orders in other markets, stays Not found. See [Answer lines](answer-lines.md).
 
+## Change or merge a value
+
+2026-12-04
+
+Whoever publishes a dimension's values can change one in its row: its name, its other names and its code in your data. Open the menu at the end of the row and choose Edit.
+
+Merge into… makes two values one: the value that goes becomes another name of the one you keep, and the items that apply to it apply to the one you keep.
+
+A value that waits can be fixed with Edit before it is published, in the table or on the Names card. See [Definitions](definitions.md#change-or-merge-a-value).
+
 ## What moves a metric, on its page
 
 2026-12-04

@@ -675,8 +675,9 @@ async function signedInAs(browser: Browser, name: string) {
   agent's filter on a channel is read for every channel and says so; Jon, an owner of Sales, whose
   Channel is, adds a value in Definitions and another where he writes, each published at once; a
   contributor's pasted values and her item's new value wait for him, on the Names card and in the
-  review. It follows the journey above, on its names, its Sales domain and its access key, with
-  setup done: until then the Inbox holds the checklist and its cards wait.
+  review; then he merges one value into another, and its item moves with it. It follows the
+  journey above, on its names, its Sales domain and its access key, with setup done: until then
+  the Inbox holds the checklist and its cards wait.
 */
 test('values people write, on an install that has none', async ({ browser }) => {
   const page = await signedInAs(browser, 'Jon Abara')
@@ -855,6 +856,25 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await expect(values.locator('tr[data-value="Online"]')).toContainText('Web shop')
   await expect(values.locator('tr[data-value="Retail"]')).toContainText('Shops')
   await shot('25-values-all')
+
+  // Jon merges Direct into Online: Direct becomes another name of Online, its item moves with it,
+  // and an agent's filter on Direct still gets the item, now through Online.
+  await values.getByRole('button', { name: 'Edit or merge Direct' }).click()
+  await page.getByRole('menuitem', { name: 'Merge into…' }).click()
+  const merge = values.getByRole('group', { name: /^Merge Direct/ })
+  await merge.getByRole('combobox', { name: 'Find the value to merge Direct into' }).fill('onl')
+  await page.keyboard.press('Enter')
+  await expect(merge).toContainText(
+    'Direct becomes another name of Online. The context item that applies to Direct will apply to Online.',
+  )
+  expect(await demoWords(page), 'a value about to be merged').toEqual([])
+  await shot('26-values-merge')
+  await merge.getByRole('button', { name: 'Merge into Online' }).click()
+  await expect(page.getByText('Direct is merged into Online')).toBeVisible()
+  await expect(values.locator('tr[data-value]')).toHaveCount(4)
+  await expect(values.locator('tr[data-value="Online"]')).toContainText('Direct')
+  const merged = await getContext(page, key, asked(['Direct']))
+  expect(JSON.stringify(merged)).toContain('Direct sales paused for a week')
 })
 
 /*

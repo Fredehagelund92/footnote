@@ -1469,6 +1469,30 @@
           "path": "/vocabulary/values/decide"
         }
       }
+    },
+    "changeValue": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "propose"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/vocabulary/values/change"
+        }
+      }
+    },
+    "mergeValues": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "propose"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/vocabulary/values/merge"
+        }
+      }
     }
   },
   "inbox": {

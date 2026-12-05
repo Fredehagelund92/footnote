@@ -2,36 +2,47 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { normalizeName } from '@domain/normalize-name'
 import {
-  clashWords,
   pastedLines,
   pastedRows,
-  valueClash,
   valueKeyOf,
   valuePart,
   type HeldValue,
   type PastedRow,
-  type ValueClash,
 } from '@domain/values'
 import { toApiError } from '@/api/errors'
 import { useVocabulary, useWrite, waitingValuesQuery } from '@/api/queries'
 import {
   CircleCheckIcon,
   ClipboardPasteIcon,
+  EllipsisIcon,
   EqualIcon,
+  GitMergeIcon,
   HourglassIcon,
+  PencilIcon,
   PlusIcon,
   TagIcon,
   TriangleAlertIcon,
 } from '@/components/icons'
-import { FoldTrigger } from '@/components/footnote/fold'
 import { NameCard } from '@/components/footnote/name-card'
-import { NameChips, withNames } from '@/components/footnote/name-chips'
 import { OPENS, TagChip } from '@/components/footnote/tag-chip'
+import { ValueForm } from '@/components/footnote/value-form'
 import { WindowRows, type WindowRowsHandle } from '@/components/footnote/window-rows'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { Definition } from '@/lib/definitions'
@@ -56,18 +67,12 @@ import { useDomains, useFacts, useMe } from '@/lib/workspace'
 // line under it says, in the value's own words, what it does: an agent's filter finds the value by
 // it, a question never does. The name as snake_case (`paid_social` for Paid social) is the value's
 // key, read as a code already. A word or a code another value has is refused at the word.
+// Whoever publishes the values changes one in place (Edit), keeping its key, or merges it into
+// another (Merge into…): its words become the other's other names, and the items that apply to it
+// apply to the other. A value that waits is changed in place too, before it is published.
 
 const n = (x: number) => x.toLocaleString('en-GB')
 const valueCount = (x: number) => `${n(x)} ${x === 1 ? 'value' : 'values'}`
-/** Words after commas, each once: "Norge, NO" is two. */
-const words = (text: string) => [
-  ...new Set(
-    text
-      .split(',')
-      .map((word) => word.trim())
-      .filter(Boolean),
-  ),
-]
 
 /** A row of the table: a live value, one that waits, or a pasted line that would go in. */
 type Row = {
@@ -126,6 +131,16 @@ export default function DimensionValues({ d }: { d: Definition }) {
   const at = useRoute().query.get('value')
   const [mode, setMode] = React.useState<'list' | 'add' | 'paste'>('list')
   const [deciding, setDeciding] = React.useState<string | null>(null)
+  // The row being changed in place, or merged into another, by its key in the table.
+  const [open, setOpen] = React.useState<{ key: string; as: 'edit' | 'merge' } | null>(null)
+  const section = React.useRef<HTMLElement>(null)
+  // The row whose button takes focus once the row open in place has closed and the table drawn.
+  const [refocus, setRefocus] = React.useState<string | null>(null)
+  /** Closes the row open in place, and gives focus back to a row's button: its own, or another's. */
+  const close = (focus = open?.key) => {
+    setOpen(null)
+    setRefocus(focus ?? null)
+  }
   const empty = !values.length && !waiting.length
   // An empty dimension opens on the paste box: a list is how most dimensions get their values.
   const shown = empty && mode === 'list' ? 'paste' : mode
@@ -163,6 +178,9 @@ export default function DimensionValues({ d }: { d: Definition }) {
     [values, waiting, keyOf],
   )
 
+  /** A waiting value's key, by suggestion: what it is changed under. */
+  const waitingKey = React.useMemo(() => new Map(waiting.map((w) => [w.id, w.key])), [waiting])
+
   // How many context items apply to each value, as its card counts them: none archived.
   const items = React.useMemo(() => {
     const count = new Map<string, number>()
@@ -199,6 +217,16 @@ export default function DimensionValues({ d }: { d: Definition }) {
     [values, waiting, items, keyOf],
   )
 
+  React.useEffect(() => {
+    if (!refocus || open) return
+    const button = section.current?.querySelector<HTMLElement>(
+      `[data-row="${CSS.escape(refocus)}"] button`,
+    )
+    if (!button) return
+    button.focus()
+    setRefocus(null)
+  }, [refocus, open, rows])
+
   const decide = async (row: Row, accept: boolean) => {
     if (!row.waiting) return
     setDeciding(row.waiting.id)
@@ -216,7 +244,11 @@ export default function DimensionValues({ d }: { d: Definition }) {
   }
 
   return (
-    <section aria-labelledby={`${id}-label`} className="@container flex flex-col gap-2">
+    <section
+      ref={section}
+      aria-labelledby={`${id}-label`}
+      className="@container flex flex-col gap-2"
+    >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h3 id={`${id}-label`} className="text-sm font-medium">
           Values{' '}
@@ -269,6 +301,66 @@ export default function DimensionValues({ d }: { d: Definition }) {
                 held={held}
                 publisher={publisher}
                 onClose={() => setMode('list')}
+              />
+            )
+          }
+          menu={(row) =>
+            row.waiting
+              ? row.waiting.decides && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit ${row.name}`}
+                    onClick={() => setOpen({ key: row.key, as: 'edit' })}
+                  >
+                    <PencilIcon />
+                  </Button>
+                )
+              : publisher.publishes && (
+                  <RowMenu
+                    name={row.name}
+                    onEdit={() => setOpen({ key: row.key, as: 'edit' })}
+                    onMerge={
+                      values.length > 1 ? () => setOpen({ key: row.key, as: 'merge' }) : undefined
+                    }
+                  />
+                )
+          }
+          menus={publisher.publishes || waiting.some((w) => w.decides)}
+          open={open?.key}
+          inline={(row) =>
+            open?.key !== row.key ? null : open.as === 'merge' ? (
+              <MergeValue d={d} row={row} rows={rows} onClose={close} />
+            ) : (
+              <ValueForm
+                label={`Edit ${row.name}`}
+                dimension={d.name}
+                keyOf={() => (row.waiting ? (waitingKey.get(row.waiting.id) ?? null) : row.key)}
+                held={held.filter(
+                  (h) => h.key !== (row.waiting ? waitingKey.get(row.waiting.id) : row.key),
+                )}
+                value={row}
+                submit={row.waiting ? 'Save' : 'Publish changes'}
+                line={
+                  row.waiting ? (
+                    <Who publishes={false} line="It still waits: publish it once it is right." />
+                  ) : (
+                    <Who publishes line={publisher.line(false)} />
+                  )
+                }
+                onCancel={() => close()}
+                onSubmit={async (written) => {
+                  const done = await write('changeValue', {
+                    ...(row.waiting ? { suggestion: row.waiting.id } : { key: row.key }),
+                    ...written,
+                  })
+                  toast(
+                    done.outcome === 'published'
+                      ? `Changes to ${done.value.name} are published`
+                      : `${done.value.name} is saved. It still waits to be published.`,
+                  )
+                  close()
+                }}
               />
             )
           }
@@ -338,6 +430,10 @@ function ValuesTable({
   lit,
   before,
   actions,
+  menu,
+  menus,
+  open,
+  inline,
   waitsFor,
 }: {
   d: Definition
@@ -346,6 +442,14 @@ function ValuesTable({
   /** The add row, as wide as the table's columns. */
   before?: (cols: number) => React.ReactNode
   actions?: (row: Row) => React.ReactNode
+  /** A row's own menu, at its end: Edit and Merge into… */
+  menu?: (row: Row) => React.ReactNode
+  /** Whether any row has a menu, so the table keeps a column for it. */
+  menus?: boolean
+  /** The row open in place, by key: it stays drawn wherever the table is scrolled. */
+  open?: string
+  /** What a row open in place shows instead of itself: the form that edits or merges it. */
+  inline?: (row: Row) => React.ReactNode
   waitsFor: string
 }) {
   const handle = React.useRef<WindowRowsHandle>(null)
@@ -361,7 +465,7 @@ function ValuesTable({
   }, [litKey])
   const codes = rows.some((r) => r.codes.length)
   const acting = rows.some((r) => r.waiting?.decides)
-  const cols = 3 + (codes ? 1 : 0) + (acting ? 1 : 0)
+  const cols = 3 + (codes ? 1 : 0) + (acting ? 1 : 0) + (menus ? 1 : 0)
   const tone = chipTone('dimension')
   return (
     <table aria-label={`Values of ${d.name}`} className="w-full text-sm">
@@ -396,6 +500,11 @@ function ValuesTable({
               <span className="sr-only">Publish or leave out</span>
             </th>
           )}
+          {menus && (
+            <th scope="col" className="w-9 py-2 font-normal">
+              <span className="sr-only">Edit or merge</span>
+            </th>
+          )}
         </tr>
       </thead>
       <WindowRows
@@ -403,10 +512,19 @@ function ValuesTable({
         keyOf={(r) => r.key}
         estimate={() => 41}
         colSpan={cols}
-        keep={[litKey]}
+        keep={[litKey, open]}
         handle={handle}
         before={before?.(cols)}
         render={(row, measure) => {
+          const form = inline?.(row)
+          if (form)
+            return (
+              <tr {...measure} key={row.key} data-value={row.name} className="border-b bg-muted/50">
+                <td colSpan={cols} className="p-3">
+                  {form}
+                </td>
+              </tr>
+            )
           const isLit = row.key === litKey
           const said = row.aliases.length > 0 || (codes && row.codes.length > 0)
           return (
@@ -488,11 +606,193 @@ function ValuesTable({
                 {row.items ? n(row.items) : ''}
               </td>
               {acting && <td className="py-1 align-top @max-lg:hidden">{actions?.(row)}</td>}
+              {menus && (
+                // Focus comes back here, by the row's key, once the row closes after an edit.
+                <td data-row={row.key} className="py-1 text-right align-top">
+                  {menu?.(row)}
+                </td>
+              )}
             </tr>
           )
         }}
       />
     </table>
+  )
+}
+
+/** A live value's menu, for whoever publishes the values: Edit, and Merge into… */
+function RowMenu({
+  name,
+  onEdit,
+  onMerge,
+}: {
+  name: string
+  onEdit: () => void
+  /** None when the dimension has no other value to merge it into. */
+  onMerge?: () => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" aria-label={`Edit or merge ${name}`} />}
+      >
+        <EllipsisIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem onClick={onEdit}>
+          <PencilIcon />
+          Edit
+        </DropdownMenuItem>
+        {onMerge && (
+          <DropdownMenuItem onClick={onMerge}>
+            <GitMergeIcon />
+            Merge into…
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The values a search finds, those whose name starts with it first, at most `max`. */
+function found(rows: readonly Row[], query: string, max: number) {
+  const q = normalizeName(query)
+  if (!q) return rows.slice(0, max)
+  const named = (r: Row) => [r.name, ...r.aliases].map(normalizeName)
+  const starts = rows.filter((r) => named(r).some((w) => w.startsWith(q)))
+  const within = rows.filter((r) => !starts.includes(r) && named(r).some((w) => w.includes(q)))
+  return [...starts, ...within].slice(0, max)
+}
+
+/**
+ * One value merged into another, in its row: find the other by name, read what the merge does in
+ * plain words, then merge. Its name and other names become the other's other names, its codes go
+ * with it, and the context items that apply to it apply to the other.
+ */
+function MergeValue({
+  d,
+  row,
+  rows,
+  onClose,
+}: {
+  d: Definition
+  row: Row
+  rows: readonly Row[]
+  /** Closes it, with the row that takes focus: the one merged into, once merged. */
+  onClose: (focus?: string) => void
+}) {
+  const write = useWrite()
+  const id = React.useId()
+  const [query, setQuery] = React.useState('')
+  const [into, setInto] = React.useState<Row | null>(null)
+  const [problem, setProblem] = React.useState<string | null>(null)
+  const [busy, setBusy] = React.useState(false)
+  const go = React.useRef<HTMLButtonElement>(null)
+  // A value chosen, focus goes to the button that merges it; chosen again, back to the search.
+  React.useEffect(() => {
+    if (into) go.current?.focus()
+  }, [into])
+  const others = rows.filter((r) => !r.waiting && !r.fresh && r.key !== row.key)
+  const shown = found(others, query, 6)
+  const said = [row.name, ...row.aliases]
+
+  const merge = async () => {
+    if (!into) return
+    setBusy(true)
+    setProblem(null)
+    try {
+      const done = await write('mergeValues', { value: row.key, into: into.key })
+      toast(`${row.name} is merged into ${done.into.name}`)
+      onClose(into.key)
+    } catch (error) {
+      setProblem(toApiError(error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${id}-title`}
+      className="flex flex-col gap-3"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          onClose()
+        }
+      }}
+    >
+      <p id={`${id}-title`} className="flex items-center gap-2 text-sm font-medium">
+        <GitMergeIcon aria-hidden className="size-3.5 text-muted-foreground" />
+        Merge {row.name} into another value of {d.name}
+      </p>
+      {into ? (
+        <div className="flex flex-col gap-2 rounded-md border bg-background p-3 text-sm">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <TagIcon aria-hidden className="size-3.5 text-muted-foreground" />
+            <span className="font-medium">{into.name}</span>
+            <span className="text-muted-foreground">also</span>
+            {[...into.aliases, ...said].map((word) => (
+              <TagChip
+                key={word}
+                tone="term"
+                icon={<EqualIcon aria-hidden />}
+                className={cn('max-w-48', said.includes(word) && 'bg-primary/[0.06]')}
+              >
+                {word}
+              </TagChip>
+            ))}
+            <Button variant="ghost" className="ml-auto" onClick={() => setInto(null)}>
+              Choose another
+            </Button>
+          </p>
+          <p className="max-w-reading text-muted-foreground">
+            {row.name} becomes another name of {into.name}
+            {row.codes.length > 0 &&
+              `, and its ${row.codes.length === 1 ? 'code' : 'codes'} in your data ${row.codes.join(', ')} ${row.codes.length === 1 ? 'goes' : 'go'} with it`}
+            .{' '}
+            {row.items
+              ? `The ${row.items === 1 ? 'context item' : `${n(row.items)} context items`} that ${row.items === 1 ? 'applies' : 'apply'} to ${row.name} will apply to ${into.name}.`
+              : `No context item applies to ${row.name}.`}{' '}
+            {row.name} is then no longer a value of {d.name}.
+          </p>
+        </div>
+      ) : (
+        <Command shouldFilter={false} className="h-auto rounded-md border bg-background">
+          <CommandInput
+            autoFocus
+            aria-label={`Find the value to merge ${row.name} into`}
+            placeholder={`Find a value of ${d.name}`}
+            value={query}
+            onValueChange={setQuery}
+          />
+          <CommandList>
+            <CommandEmpty>No other value of {d.name} is called that.</CommandEmpty>
+            {shown.map((r) => (
+              <CommandItem key={r.key} value={r.key} onSelect={() => setInto(r)}>
+                <TagIcon aria-hidden className="text-muted-foreground" />
+                <span className="font-medium">{r.name}</span>
+                {r.aliases.length > 0 && (
+                  <span className="truncate text-muted-foreground">
+                    also {r.aliases.join(', ')}
+                  </span>
+                )}
+              </CommandItem>
+            ))}
+          </CommandList>
+        </Command>
+      )}
+      {problem && <FieldError>{problem}</FieldError>}
+      <span className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => onClose()}>
+          Cancel
+        </Button>
+        <Button ref={go} disabled={busy || !into} onClick={() => void merge()}>
+          {into ? `Merge into ${into.name}` : 'Merge'}
+        </Button>
+      </span>
+    </div>
   )
 }
 
@@ -517,137 +817,45 @@ function AddRow({
   onClose: () => void
 }) {
   const write = useWrite()
-  const id = React.useId()
-  const nameBox = React.useRef<HTMLInputElement>(null)
-  const [name, setName] = React.useState('')
-  const [aliases, setAliases] = React.useState<string[]>([])
-  const [alias, setAlias] = React.useState('')
-  const [code, setCode] = React.useState('')
-  const [problem, setProblem] = React.useState<string | null>(null)
-  const [busy, setBusy] = React.useState(false)
-  // Each value starts its code folded again: most need none.
-  const [round, setRound] = React.useState(0)
-  const named = withNames(aliases, alias)
-  const key = name.trim() ? valueKeyOf(dimensionKey, name.trim()) : null
-  const clash: ValueClash | null = key
-    ? valueClash({ key, name: name.trim(), aliases: named, writtenAs: words(code) }, held)
-    : null
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim()) return setProblem('Write the value’s name.')
-    if (clash) return nameBox.current?.focus()
-    setBusy(true)
-    setProblem(null)
-    try {
-      const done = await write('addValues', {
-        dimension: d.name,
-        values: [{ name: name.trim(), aliases: named, writtenAs: words(code) }],
-      })
-      const what = done.values[0]?.name ?? 'The value'
-      toast(
-        done.outcome === 'published'
-          ? `${what} is published`
-          : `${what} waits for ${publisher.waitsFor}`,
-      )
-      setName('')
-      setAliases([])
-      setAlias('')
-      setCode('')
-      setRound((r) => r + 1)
-      nameBox.current?.focus()
-    } catch (error) {
-      setProblem(toApiError(error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <tr className="border-b bg-muted/50">
       <td colSpan={cols} className="p-3">
-        <form
-          onSubmit={(e) => void submit(e)}
-          aria-label="Add a value"
-          className="flex flex-col gap-3"
-        >
-          <div className="grid gap-3 @lg:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
-              <Input
-                ref={nameBox}
-                id={`${id}-name`}
-                autoFocus
-                autoComplete="off"
-                value={name}
-                aria-invalid={clash?.field === 'name' || undefined}
-                aria-describedby={clash ? `${id}-clash` : undefined}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${id}-aliases`}>
-                Also called <span className="font-normal text-muted-foreground">optional</span>
-              </FieldLabel>
-              <NameChips
-                id={`${id}-aliases`}
-                names={aliases}
-                text={alias}
-                onNames={setAliases}
-                onText={setAlias}
-                describedBy={clash?.field === 'alias' ? `${id}-clash` : `${id}-aliases-help`}
-                invalid={clash?.field === 'alias'}
-              />
-              <FieldDescription id={`${id}-aliases-help`}>
-                Words people say for it. A comma or Enter adds one.
-              </FieldDescription>
-            </Field>
-          </div>
-          {clash && (
-            <p id={`${id}-clash`} className="flex items-start gap-2 text-sm text-destructive">
-              <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                {clashWords(clash, d.name)}
-                {clash.field === 'alias' && ' Remove it here.'}
-              </span>
-            </p>
-          )}
-          <CodeInYourData
-            key={round}
-            id={`${id}-written`}
-            dimension={d.name}
-            name={name.trim()}
-            code={code}
-            onCode={setCode}
-            invalid={clash?.field === 'code'}
-          />
-          {problem && <FieldError>{problem}</FieldError>}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              {publisher.publishes ? (
-                <CircleCheckIcon aria-hidden className="size-3.5 shrink-0" />
-              ) : (
-                <HourglassIcon aria-hidden className="size-3.5 shrink-0" />
-              )}
-              {publisher.line(false)}
-            </p>
-            <span className="ml-auto flex gap-2">
-              <Button type="button" variant="ghost" onClick={onClose}>
-                Done
-              </Button>
-              <Button type="submit" disabled={busy || !name.trim() || !!clash}>
-                {publisher.publishes ? 'Publish' : 'Suggest'}
-              </Button>
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Enter adds it and opens the next one, so a short list goes in without the mouse.
-          </p>
-        </form>
+        <ValueForm
+          label="Add a value"
+          dimension={d.name}
+          keyOf={(name) => valueKeyOf(dimensionKey, name)}
+          held={held}
+          submit={publisher.publishes ? 'Publish' : 'Suggest'}
+          cancel="Done"
+          again
+          line={<Who publishes={publisher.publishes} line={publisher.line(false)} />}
+          onCancel={onClose}
+          onSubmit={async (written) => {
+            const done = await write('addValues', { dimension: d.name, values: [written] })
+            const what = done.values[0]?.name ?? 'The value'
+            toast(
+              done.outcome === 'published'
+                ? `${what} is published`
+                : `${what} waits for ${publisher.waitsFor}`,
+            )
+          }}
+        />
       </td>
     </tr>
   )
 }
+
+/** Who publishes what the form sends, with its mark. */
+const Who = ({ publishes, line }: { publishes: boolean; line: string }) => (
+  <>
+    {publishes ? (
+      <CircleCheckIcon aria-hidden className="size-3.5 shrink-0" />
+    ) : (
+      <HourglassIcon aria-hidden className="size-3.5 shrink-0" />
+    )}
+    {line}
+  </>
+)
 
 /** A line of the text with its name, other names or code changed: the rest as it was pasted. */
 function lineWith(
@@ -971,89 +1179,5 @@ function PasteList({
         </div>
       )}
     </div>
-  )
-}
-
-/**
- * The code your data stores for a value, folded: most values need none. It opens by itself when
- * it holds one, and the line under it says what the code does with this value's own words. The
- * name as snake_case needs none written: the value's key is read as a code.
- */
-function CodeInYourData({
-  id,
-  dimension,
-  name,
-  code,
-  onCode,
-  invalid,
-}: {
-  id: string
-  dimension: string
-  name: string
-  code: string
-  onCode: (code: string) => void
-  /** Another value has the code: the field is marked, and opens. */
-  invalid?: boolean
-}) {
-  const codes = words(code)
-  const [open, setOpen] = React.useState(codes.length > 0)
-  // The name as a code in the data, such as paid_social for Paid social: the value's key reads as
-  // one, so an agent's filter finds it with nothing written.
-  const example = name && valuePart(name)
-  const plain = example && normalizeName(example) !== normalizeName(name) ? example : null
-  const read = plain && !codes.some((c) => normalizeName(c) === plain) ? [...codes, plain] : codes
-  return (
-    <Collapsible open={open || invalid} onOpenChange={setOpen} className="flex flex-col gap-2">
-      <p>
-        <FoldTrigger
-          variant="inline"
-          // Folded again, it still says the code it holds, which is sent with the value.
-          label={`Your data stores a code for it${!open && codes.length ? `: ${codes.join(', ')}` : ''}`}
-          className="-ml-1 px-1 text-sm text-muted-foreground"
-        />
-      </p>
-      <CollapsibleContent>
-        <Field>
-          <FieldLabel htmlFor={id}>Code in your data</FieldLabel>
-          <Input
-            id={id}
-            autoComplete="off"
-            spellCheck={false}
-            value={code}
-            placeholder={plain ? undefined : 'NO'}
-            aria-invalid={invalid || undefined}
-            aria-describedby={`${id}-line`}
-            onChange={(e) => onCode(e.target.value)}
-          />
-          <p
-            id={`${id}-line`}
-            aria-live="polite"
-            className="rounded-md bg-muted/50 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground"
-          >
-            {codes.length ? (
-              <>
-                An agent that filters {dimension} by{' '}
-                <span className="font-mono text-foreground">{read.join(' or ')}</span> finds{' '}
-                <span className="font-medium text-foreground">{name || 'this value'}</span>. Words
-                in a question never use it, so “{codes[0]}” in a sentence stays a plain word.
-              </>
-            ) : plain ? (
-              <>
-                An agent that filters {dimension} by{' '}
-                <span className="font-mono text-foreground">{plain}</span> finds {name} already,
-                with no code written. Fill this in only when your data stores something else, such
-                as <span className="font-mono text-foreground">NO</span> for Norway.
-              </>
-            ) : (
-              <>
-                Fill it in only when your data stores something other than the name, such as{' '}
-                <span className="font-mono text-foreground">NO</span> for Norway. Leave it empty
-                when your data says “{name || 'the name'}”.
-              </>
-            )}
-          </p>
-        </Field>
-      </CollapsibleContent>
-    </Collapsible>
   )
 }

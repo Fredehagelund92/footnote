@@ -176,6 +176,9 @@ const readOperations = [
   // publishes them on the dimension's page; the service checks who decides each.
   'vocabulary.waitingValues',
   'vocabulary.decideValues',
+  // Changing and merging a value: the service narrows both to an owner of its domain or an admin.
+  'vocabulary.changeValue',
+  'vocabulary.mergeValues',
   'library.index',
   'search.all',
   'catalogue.list',
