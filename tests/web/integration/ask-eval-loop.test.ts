@@ -205,7 +205,7 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   Conflict over the Norway campaigns, citing none of the two Norway order rules); Outdated needs a
   cited item that needs a recheck. No step was recorded again: what the model is sent did not
   change. V09 now passes, the state of no regression or trust turn fails, and the held-back count
-  rose from 15 to 16.
+  rose from 17 to 18.
 */
 
 askEvalSuite({
