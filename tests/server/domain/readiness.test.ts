@@ -229,6 +229,17 @@ describe('the Ready line', () => {
     )
   })
 
+  it('says archiving a driver is not about Not found, which no agent gets for it (FR-150)', () => {
+    const retire = readiness(input({ diff: docDiff(side(), null) }))
+    expect(readinessWords(retire).text).toBe(
+      'Nothing else depends on it. Questions it answered get Not found.',
+    )
+    expect(readinessWords(retire, { driver: true })).toEqual({
+      title: 'Ready to archive',
+      text: 'Nothing else depends on it. People stop seeing it under What moves it.',
+    })
+  })
+
   it('takes a suggestion from a document read as ready, as the document says it', () => {
     const synced = input({ diff: docDiff(null, side()), synced: true })
     expect(readiness(synced)).toMatchObject({ state: 'synced', ok: true, bulk: true })
