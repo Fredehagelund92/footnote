@@ -20,7 +20,7 @@ const readLine = (page: Page, turn: number) =>
 test('Last month asks again as a new turn that says it is for last month', async ({ page }) => {
   await go(page, '/ask')
   await ask(page, 'orders in Norway')
-  const assumed = readLine(page, 0).getByRole('button', { name: 'Today · assumed' })
+  const assumed = readLine(page, 0).getByRole('button', { name: 'Today', exact: true })
   await expect(assumed).toBeVisible({ timeout: 30_000 })
   await assumed.click()
   await page.getByRole('button', { name: 'Last month', exact: true }).click()
@@ -44,7 +44,7 @@ test('Last month asks again as a new turn that says it is for last month', async
   await expect.poll(() => new URL(page.url()).searchParams.get('chat')).not.toBeNull()
   await page.reload()
   await expect(scope).toBeVisible({ timeout: 30_000 })
-  await expect(readLine(page, 0).getByRole('button', { name: 'Today · assumed' })).toBeVisible()
+  await expect(readLine(page, 0).getByRole('button', { name: 'Today', exact: true })).toBeVisible()
   await expect(page.locator('[data-turn="1"] [data-answer-words]')).toContainText(
     /^This answer is for last month, September 2026\./,
   )

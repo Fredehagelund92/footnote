@@ -36,13 +36,13 @@ With no AI model connected, Ask still answers: it lists what your team wrote and
 
 The answer starts with its [answer line](answer-lines.md): Checked, Partial, Not found, Conflict, Outdated or Not looked up. Press it to see what the line means and what you do next. Under the box, Checked, Outdated and Not found are a reminder that every answer says which it is.
 
-![An answer in Ask, marked Checked. Under the question, Read as shows Units sold, Norway and Today, assumed. Under the answer, Used 1 item says it was published and checked on 2 July 2026, followed by the definition of Units sold.](../images/docs/ask-answer-light.webp)
+![An answer in Ask, marked Checked. Under the question, Read as shows Units sold, Norway and Today, with the note assumed. Under the answer, Used 1 item says it was published and checked on 2 July 2026, followed by the definition of Units sold.](../images/docs/ask-answer-light.webp)
 
 ### What Ask read
 
 While Ask works, one line above the answer says what it is reading and how many reads are done. Once the answer starts, the same line says **What Ask read** and how many. Open it to see each read in a sentence, with its dates and what it found. Every read runs as you, so it sees only what your own pages show you.
 
-**Read as**, under your question, shows what Ask read it as: the metric, the values and the dates. When the question named no dates, they read Today · assumed. **Change** puts the question back in the box, to change before you ask again.
+**Read as**, under your question, shows what Ask read it as: the metric, the values and the dates. When the question named no dates, they read Today, followed by the note assumed. **Change** puts the question back in the box, to change before you ask again.
 
 ### Sources
 
