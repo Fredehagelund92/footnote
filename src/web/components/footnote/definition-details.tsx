@@ -18,6 +18,7 @@ import {
   meaningParts,
   meaningSource,
 } from '@/components/footnote/family-meaning'
+import { FromToolChip } from '@/components/footnote/from-tool-chip'
 import { kindIcons } from '@/components/footnote/kind-icons'
 import { MentionText } from '@/components/footnote/mention-chip'
 import { PeekAttention, PeekFact } from '@/components/footnote/peek'
@@ -119,11 +120,10 @@ export function DefinitionDetails({
             </p>
           )}
           {!target && (
-            <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               {d.synced ? (
                 <>
-                  <LockIcon aria-hidden className="size-3 shrink-0" />
-                  Read from {tool}. Change it there.
+                  <FromToolChip tool={tool} connector={d.connector} />
                 </>
               ) : (
                 <>
@@ -315,7 +315,7 @@ function FamilyMeaning({
   })
   const source =
     meaning.source === 'declared'
-      ? `Written for the family in ${tool}. Change it there.`
+      ? 'Written for the family. Change it there.'
       : meaning.source === 'written'
         ? `${meaningSource(family, meaning, tool)}.`
         : meaning.words
@@ -331,9 +331,14 @@ function FamilyMeaning({
         <VariantsOwnWords family={family} className="max-w-reading text-base" />
       )}
       {(source || canChange) && (
-        <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-          {meaning.source === 'declared' && <LockIcon aria-hidden className="size-3 shrink-0" />}
-          {source}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {meaning.source === 'declared' ? (
+            <FromToolChip tool={tool} connector={d.connector}>
+              {source}
+            </FromToolChip>
+          ) : (
+            source
+          )}
           {canChange && (
             <Button
               ref={change}
