@@ -1,8 +1,18 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 ---
+
+## Drivers in Context and in the Inbox
+
+2026-12-05
+
+Context lists drivers with the rest: Driver under Kind in Filter shows only them. Confirm again, under More on the bar, checks the ones you opened, as it does any item.
+
+What moves it on a metric's page now says Beta beside its heading: drivers are new, and how they work may still change.
+
+A suggested driver's review names the metric that moves, which way, the metric it moves, and how its owner knows. When a published driver says something about the same two metrics, it asks whether the new one replaces it, they disagree, or both hold.
 
 ## What moves a metric, on its page
 

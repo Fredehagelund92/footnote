@@ -774,6 +774,9 @@ function movedOf(values: ReviewSheet['diff']['values']): Review['moved'] {
 function summaryOf(sheet: ReviewSheet): string {
   const { diff } = sheet
   if (sheet.mode === 'retire') return `Archives a context item: ${sheet.proposal.title}.`
+  // A driver's title is what it says, the sentence its fields make (FR-150).
+  if (sheet.mode === 'new' && sheet.fields.after?.moves)
+    return `New driver: ${sheet.proposal.title}.`
   if (sheet.mode === 'new') {
     const text = sheet.source.after.split('\n\n')[0] ?? ''
     const first = /^.*?[.!?](?=\s|$)/.exec(text)?.[0] ?? `${sheet.proposal.title}.`
@@ -875,6 +878,7 @@ export function fieldSideOf(f: ReviewSheet['fields']['before']): FieldSide | nul
     ...(f.reviewDate ? { reviewDate: f.reviewDate } : {}),
     sources: f.sources.map((s) => ({ url: s.url, ...(s.quote ? { quote: s.quote } : {}) })),
     dontConclude: f.notToConclude,
+    ...(f.moves ? { moves: f.moves } : {}),
   }
 }
 

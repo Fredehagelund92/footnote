@@ -12,7 +12,8 @@ import { answerStates } from '../domain/answer.ts'
 import { claimVerdicts } from '../domain/claim-check.ts'
 import { changeKinds, docFields } from '../domain/doc-diff.ts'
 import { marks } from '../domain/markdown-blocks.ts'
-import { itemKinds } from '../domain/item.ts'
+import { driverHows } from '../domain/drivers.ts'
+import { driverWays, itemKinds } from '../domain/item.ts'
 import { clashRelations, readinessStates } from '../domain/readiness.ts'
 import { notToldSchema, reachSchema } from './answer.ts'
 import { REVIEW_SHEETS_MAX } from './limits.ts'
@@ -24,6 +25,19 @@ import { undoOfferSchema, undoTokenSchema } from './undo.ts'
 const markSchema = z.enum(marks)
 const textField = z.enum(['title', 'text', 'notToConclude', 'quote'])
 const span = z.object({ from: z.nullable(z.string()), until: z.nullable(z.string()) })
+
+/**
+ * What a driver says (FR-150), as its review reads it: the metric that moves and the metric it
+ * moves, by name, which way, and how its owner knows (part of how it is calculated, shown by its
+ * source, or believed).
+ */
+export const namedMovesSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  way: z.enum(driverWays),
+  how: z.enum(driverHows),
+})
+export type NamedMoves = z.infer<typeof namedMovesSchema>
 
 /** A run of text in a change. */
 export const runSchema = z.union([
@@ -206,6 +220,8 @@ export const reviewFieldsSchema = z.object({
   /** Each source: its link, or null for one with no link, whose quote says who or what says so. */
   sources: z.array(z.object({ url: z.nullable(z.string()), quote: z.nullable(z.string()) })),
   notToConclude: z.string(),
+  /** What a driver says, its two metrics by name (FR-150); only a driver has it. */
+  moves: z.optional(namedMovesSchema),
 })
 export type ReviewFields = z.infer<typeof reviewFieldsSchema>
 

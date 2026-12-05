@@ -11489,6 +11489,39 @@
                                 },
                                 "notToConclude": {
                                   "type": "string"
+                                },
+                                "moves": {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": {
+                                      "type": "string"
+                                    },
+                                    "to": {
+                                      "type": "string"
+                                    },
+                                    "way": {
+                                      "enum": [
+                                        "same",
+                                        "opposite",
+                                        "either"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "how": {
+                                      "enum": [
+                                        "part",
+                                        "shown",
+                                        "believed"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "from",
+                                    "to",
+                                    "way",
+                                    "how"
+                                  ]
                                 }
                               },
                               "required": [
@@ -11649,6 +11682,39 @@
                                 },
                                 "notToConclude": {
                                   "type": "string"
+                                },
+                                "moves": {
+                                  "type": "object",
+                                  "properties": {
+                                    "from": {
+                                      "type": "string"
+                                    },
+                                    "to": {
+                                      "type": "string"
+                                    },
+                                    "way": {
+                                      "enum": [
+                                        "same",
+                                        "opposite",
+                                        "either"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "how": {
+                                      "enum": [
+                                        "part",
+                                        "shown",
+                                        "believed"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "from",
+                                    "to",
+                                    "way",
+                                    "how"
+                                  ]
                                 }
                               },
                               "required": [
@@ -14897,6 +14963,39 @@
                                       },
                                       "notToConclude": {
                                         "type": "string"
+                                      },
+                                      "moves": {
+                                        "type": "object",
+                                        "properties": {
+                                          "from": {
+                                            "type": "string"
+                                          },
+                                          "to": {
+                                            "type": "string"
+                                          },
+                                          "way": {
+                                            "enum": [
+                                              "same",
+                                              "opposite",
+                                              "either"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "how": {
+                                            "enum": [
+                                              "part",
+                                              "shown",
+                                              "believed"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "way",
+                                          "how"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -15057,6 +15156,39 @@
                                       },
                                       "notToConclude": {
                                         "type": "string"
+                                      },
+                                      "moves": {
+                                        "type": "object",
+                                        "properties": {
+                                          "from": {
+                                            "type": "string"
+                                          },
+                                          "to": {
+                                            "type": "string"
+                                          },
+                                          "way": {
+                                            "enum": [
+                                              "same",
+                                              "opposite",
+                                              "either"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "how": {
+                                            "enum": [
+                                              "part",
+                                              "shown",
+                                              "believed"
+                                            ],
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "way",
+                                          "how"
+                                        ]
                                       }
                                     },
                                     "required": [
@@ -40848,6 +40980,39 @@
                             },
                             "notToConclude": {
                               "type": "string"
+                            },
+                            "moves": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "type": "string"
+                                },
+                                "way": {
+                                  "enum": [
+                                    "same",
+                                    "opposite",
+                                    "either"
+                                  ],
+                                  "type": "string"
+                                },
+                                "how": {
+                                  "enum": [
+                                    "part",
+                                    "shown",
+                                    "believed"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "way",
+                                "how"
+                              ]
                             }
                           },
                           "required": [
@@ -41001,6 +41166,39 @@
                             },
                             "notToConclude": {
                               "type": "string"
+                            },
+                            "moves": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "type": "string"
+                                },
+                                "way": {
+                                  "enum": [
+                                    "same",
+                                    "opposite",
+                                    "either"
+                                  ],
+                                  "type": "string"
+                                },
+                                "how": {
+                                  "enum": [
+                                    "part",
+                                    "shown",
+                                    "believed"
+                                  ],
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "way",
+                                "how"
+                              ]
                             }
                           },
                           "required": [

@@ -1,9 +1,9 @@
-import { relationWords } from '@domain/clash-relations'
+import { driverRelationWords, relationWords } from '@domain/clash-relations'
 import { reviewActions } from '@domain/review-actions'
 import { lineDiff } from '@/lib/line-diff'
 import { kindOfLabel, type Fact } from './items'
 import type { Domains } from './people'
-import { claimsToCheck, type Relation, type Review } from './review'
+import { claimsToCheck, isDriverReview, type Relation, type Review } from './review'
 import { whenLabel } from './validity'
 
 // The review's rules that only the full review page uses: the answers to a clash, and how long a
@@ -17,6 +17,17 @@ export const relationText: Record<Relation, { label: string; hint: string }> = {
   unrelated: relationWords.unrelated,
 }
 
+/** The same answers for a suggested driver: unrelated means both hold (FR-225, FR-150). */
+export const driverRelationText: Record<Relation, { label: string; hint: string }> = {
+  replaces: driverRelationWords.replaces,
+  disagree: driverRelationWords.disagrees,
+  unrelated: driverRelationWords.unrelated,
+}
+
+/** The answers' words for this suggestion: a driver's, or any other item's. */
+export const relationTextOf = (r: Pick<Review, 'fields'>) =>
+  isDriverReview(r) ? driverRelationText : relationText
+
 /**
  * What publishing does to the live items it overlaps, once each has an answer, in a sentence;
  * null while one still has none.
@@ -25,16 +36,23 @@ export function clashOutcome(r: Review, answers: Record<string, Relation>): stri
   const items = r.clash?.items ?? []
   const given = items.map((c) => answers[c.factId])
   if (!items.length || given.some((x) => !x)) return null
-  if (given.length === 1) return relationText[given[0]!].hint
+  if (given.length === 1) return relationTextOf(r)[given[0]!].hint
   const n = (x: Relation) => given.filter((g) => g === x).length
+  const driver = isDriverReview(r)
   const archived = n('replaces')
   const stay = given.length - archived
   const parts = [
-    archived && `${archived} ${archived === 1 ? 'live item is' : 'live items are'} archived`,
+    archived &&
+      (driver
+        ? `${archived} published ${archived === 1 ? 'driver is' : 'drivers are'} archived`
+        : `${archived} ${archived === 1 ? 'live item is' : 'live items are'} archived`),
     stay && `${stay} ${stay === 1 ? 'stays' : 'stay'}`,
   ].filter(Boolean)
   const disagree = n('disagree')
-  return `When you publish, ${parts.join(' and ')}.${disagree ? ' Where you said they disagree, agents say context disagrees.' : ''}`
+  const marked = driver
+    ? ' Where you said they disagree, each is marked as disagreeing with the other.'
+    : ' Where you said they disagree, agents say context disagrees.'
+  return `When you publish, ${parts.join(' and ')}.${disagree ? marked : ''}`
 }
 
 /** What publishing did, for its toast: the live items it archived by name, and where both stay. */
@@ -42,12 +60,22 @@ export function publishedWords(r: Review, answers: Record<string, Relation>): st
   const items = r.clash?.items ?? []
   const archived = items.filter((c) => answers[c.factId] === 'replaces').map((c) => c.title)
   const disagree = items.filter((c) => answers[c.factId] === 'disagree').length
-  if (items.length === 1 && disagree) return 'Both stay live; agents say context disagrees.'
+  // No agent gets a driver yet (FR-150): two that disagree are marked so, for people.
+  const driver = isDriverReview(r)
+  if (items.length === 1 && disagree)
+    return driver
+      ? 'Both stay, each marked as disagreeing with the other.'
+      : 'Both stay live; agents say context disagrees.'
   const words = [
     archived.length ? `Archived: ${archived.join('; ')}.` : '',
-    disagree ? 'Where you said they disagree, both stay live and agents say so.' : '',
+    disagree
+      ? driver
+        ? 'Where you said they disagree, both stay, each marked so.'
+        : 'Where you said they disagree, both stay live and agents say so.'
+      : '',
   ].filter(Boolean)
-  return words.length ? words.join(' ') : 'Agents get it from the next question.'
+  if (words.length) return words.join(' ')
+  return driver ? "Agents don't get drivers yet." : 'Agents get it from the next question.'
 }
 
 /** Needs care before publishing: a claim to check, or a clash with live context. */

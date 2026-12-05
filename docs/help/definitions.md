@@ -4,7 +4,7 @@ line: Metrics, dimensions and terms, a definition's page, and the values of a di
 group: Definitions
 order: 1
 minutes: 8
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 open:
   label: Open Definitions
   href: /definitions
@@ -47,7 +47,9 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 
 ## What moves a metric
 
-A metric's page, and its view in the side panel, show **What moves it**: the drivers people wrote about it, as a tree. A driver says what moves a metric, such as "Higher Sessions, higher Orders", with why people believe it and a source. Under each driver come the drivers of its own metric. After the tree, What it moves lists the drivers that start from this metric.
+A metric's page, and its view in the side panel, show **What moves it**: the drivers people wrote about it, as a tree. A driver says what moves a metric, such as "Higher Sessions, higher Orders", with why people believe it and a source.
+
+Under each driver come the drivers of its own metric. After the tree, What it moves lists the drivers that start from this metric. The heading says Beta: drivers are new, and how they work may still change.
 
 Each row shows which way with two arrows, the metric, why people believe it, where it holds when that is one market, how much is published about that metric, and whether the driver is published. A click opens the driver beside the page.
 
