@@ -194,6 +194,8 @@ export const wiredMethods = [
   'addValues',
   'getWaitingValues',
   'decideValues',
+  'changeValue',
+  'mergeValues',
   'saveTerm',
   'addSynonym',
   'removeTerm',
@@ -580,6 +582,8 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         // A value added, or published with an item, is a word an item and a mention name.
         operation === 'vocabulary.addValues' ||
         operation === 'vocabulary.decideValues' ||
+        operation === 'vocabulary.changeValue' ||
+        operation === 'vocabulary.mergeValues' ||
         operation === 'items.publish' ||
         operation === 'review.publish' ||
         operation === 'review.publishRead' ||
@@ -1739,6 +1743,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     },
     decideValues: (input) =>
       write('vocabulary.decideValues', input, (o) => client.vocabulary.decideValues(input, o)),
+    changeValue: (input) =>
+      write('vocabulary.changeValue', input, (o) => client.vocabulary.changeValue(input, o)),
+    mergeValues: (input) =>
+      write('vocabulary.mergeValues', input, (o) => client.vocabulary.mergeValues(input, o)),
     getDefinitions: async () => (await readGlossary()).definitions,
     definitionsPage: async () => (await readGlossary()).definitions,
     definitionPage: async ({ name }) =>

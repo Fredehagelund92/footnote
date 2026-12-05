@@ -223,8 +223,12 @@ import { scopeSearchInputSchema, scopeSearchSchema } from './scope.ts'
 import {
   addValuesResultSchema,
   addValuesSchema,
+  changeValueResultSchema,
+  changeValueSchema,
   decideValuesResultSchema,
   decideValuesSchema,
+  mergeValuesResultSchema,
+  mergeValuesSchema,
   waitingValuesInputSchema,
   waitingValuesSchema,
 } from './values.ts'
@@ -1865,6 +1869,26 @@ export const contract = {
       })
       .input(decideValuesSchema)
       .output(decideValuesResultSchema),
+    changeValue: review
+      .route({
+        method: 'POST',
+        path: '/vocabulary/values/change',
+        tags: ['reference'],
+        summary:
+          "Changes a value's name, other names or codes, by an owner of its domain or an admin: a live value at once, keeping its key; a waiting one where it waits, to publish after. A word or a code another value has is refused (FR-136)",
+      })
+      .input(changeValueSchema)
+      .output(changeValueResultSchema),
+    mergeValues: review
+      .route({
+        method: 'POST',
+        path: '/vocabulary/values/merge',
+        tags: ['reference'],
+        summary:
+          "Merges a value into another of its dimension, by an owner or an admin: its words become the other's other names, the context items that apply to it apply to the other, and it is gone, all at once (FR-136)",
+      })
+      .input(mergeValuesSchema)
+      .output(mergeValuesResultSchema),
   },
   inbox: {
     feed: read

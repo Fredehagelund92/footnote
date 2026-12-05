@@ -87,10 +87,18 @@ const spelled = new Map<string, string[]>()
 let published = 0
 export const valuesPublished = () => published
 
-/** A dimension of the demo by its name: its id, as its keys name it, and its values' names and ids. */
+/**
+ * A dimension of the demo by its name: its id, as its keys name it, and its values' names and ids,
+ * as they are now: a value changed or merged this visit is read as it is.
+ */
 export function dimensionOf(name: string) {
-  const valueNames = dimensions.find((d) => d.name === name)?.values ?? []
-  return { id: idOf(name), valueNames, valueIds: valueNames.map(idOf) }
+  const key = `dim:${idOf(name)}`
+  const values = terms.filter((t) => t.kind === 'dimension_value' && t.parentKey === key)
+  return {
+    id: idOf(name),
+    valueNames: values.map((t) => t.name),
+    valueIds: values.map((t) => t.key.slice(t.key.indexOf('/') + 1)),
+  }
 }
 
 /** A dimension of the demo by its name, as its term. */
@@ -120,6 +128,42 @@ export function publishValues(
     byKey.set(value.key, added)
     if (value.writtenAs?.length) spelled.set(value.key, value.writtenAs)
   }
+  published++
+}
+
+/** A live value of the demo by key, with its codes and its dimension's name; undefined when none. */
+export function valueTermOf(key: string) {
+  const found = byKey.get(key)
+  return found?.kind === 'dimension_value'
+    ? {
+        ...found,
+        writtenAs: spelled.get(key) ?? [],
+        dimension: byKey.get(found.parentKey ?? '')?.name ?? '',
+      }
+    : undefined
+}
+
+/** Changes a value of the demo as an owner's change does: its key stays. */
+export function changeValue(
+  key: string,
+  value: Pick<DefinitionValue, 'name' | 'aliases' | 'writtenAs'>,
+) {
+  const was = byKey.get(key)
+  if (!was) return
+  const changed = { ...was, name: value.name, aliases: value.aliases }
+  terms[terms.indexOf(was)] = changed
+  byKey.set(key, changed)
+  spelled.set(key, value.writtenAs)
+  published++
+}
+
+/** Takes a value of the demo out, as merging it into another does. */
+export function dropValue(key: string) {
+  const was = byKey.get(key)
+  if (!was) return
+  terms.splice(terms.indexOf(was), 1)
+  byKey.delete(key)
+  spelled.delete(key)
   published++
 }
 

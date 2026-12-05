@@ -3,7 +3,7 @@ title: Definitions
 line: Metrics, dimensions and terms, a definition's page, and the values of a dimension.
 group: Definitions
 order: 1
-minutes: 8
+minutes: 9
 reviewed: 2026-12-04
 open:
   label: Open Definitions
@@ -96,6 +96,22 @@ Most values need no code. Leave it empty when your data has the value's name, wh
 A value that waits is in the table for whoever added it, with whom it waits for, and for whoever publishes it, with who suggested it, Publish and Leave out. Nobody else sees it until it is published.
 
 A dimension with no domain is an admin's. A word another value of the dimension has already is refused, and so is a code another value has: a code finds one value. A value's name in small letters joined by underscores counts as its code. A value for a dimension of dates, numbers or yes and no is refused too.
+
+### Change or merge a value
+
+Whoever publishes a dimension's values can change one and merge one into another. Open the menu at the end of the value's row.
+
+Edit opens the value in its row: its name, its other names and its code in your data. Publish changes publishes it at once. The value keeps its place in every item that applies to it, under its new name.
+
+Merge into… is for two values that are the same thing, such as Email and Newsletter. Find the value to keep, and read what the merge does before you merge.
+
+- The value that goes becomes another name of the one you keep, and its codes go with it.
+- The context items that apply to it apply to the one you keep, at the same moment.
+- It is no longer a value of the dimension.
+
+You merge a value only if you can change every item that applies to it. When one belongs to a domain you don't own, the merge says which domain, and an owner of that domain or an admin merges it.
+
+A value that waits can be changed before it is published: Edit on its row in the table, or on the Names card in the Inbox. It still waits until it is published.
 
 ## Pages in Definitions
 

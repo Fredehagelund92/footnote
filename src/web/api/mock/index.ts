@@ -102,14 +102,18 @@ import { searchWorld } from './search'
 import {
   createScopeSearch,
   dimensionOf,
+  changeValue,
   dimensionTermOf,
+  dropValue,
   heldValuesOf,
   publishValues,
+  valueTermOf,
   withScope,
   withValues,
 } from './scope'
 import { textFindings } from '@domain/draft'
-import { dimensionOfValue, valueKeyOf, valueRefusal } from '@domain/values'
+import { normalizeName } from '@domain/normalize-name'
+import { dimensionOfValue, otherNames, valueKeyOf, valueLimits, valueRefusal } from '@domain/values'
 import { factsOf, reduce, start, type Action, type State } from './store'
 import { familyFacts } from './data/variants'
 import { IMPORTED, backlogDrafts, importedDrafts } from './data/imported'
@@ -708,6 +712,46 @@ export function createMockApi() {
   const now = <T>(run: () => T) => new Promise<T>((resolve) => resolve(copy(run())))
   /** The install's label, as FOOTNOTE_PROFILE_LABEL sets it: the address's ?label=, none without. */
   const profileLabel = () => scenario.address().query.label?.trim() || null
+
+  // The items that apply to a value apply to what it is now, each once.
+  const moveItems = (
+    dimension: string,
+    from: { key: string; name: string },
+    to: { key: string; name: string },
+  ) => {
+    const moved = factsOf(state)
+      .map((f) => withValues(withScope(f)))
+      .filter((f) =>
+        (f.values ?? []).some((v) => v.dimension === dimension && v.name === from.name),
+      )
+    for (const f of moved) {
+      const where = [...new Set(f.where.map((word) => (word === from.name ? to.name : word)))]
+      const scope = f.scope?.some((t) => t.key === from.key)
+        ? [
+            ...new Map(
+              f.scope.map((t) => {
+                const next =
+                  t.key === from.key
+                    ? { key: to.key, kind: 'value' as const, name: to.name, dimension }
+                    : t
+                return [next.key ?? next.name, next] as const
+              }),
+            ).values(),
+          ]
+        : f.scope
+      const values = [
+        ...new Map(
+          (f.values ?? []).map((v) => {
+            const next =
+              v.dimension === dimension && v.name === from.name ? { ...v, name: to.name } : v
+            return [`${next.dimension}/${next.name}`, next] as const
+          }),
+        ).values(),
+      ]
+      dispatch({ type: 'editFact', id: f.id, patch: { where, scope, values } })
+    }
+    return moved
+  }
 
   const api: FootnoteApi = {
     // Session and workspace
@@ -1734,6 +1778,108 @@ export function createMockApi() {
         return of ? names.waitingFor(of.key, obsReader(), meAsPerson().id) : []
       }),
     decideValues: (input) => now(() => names.decideValues(input, obsReader())),
+    // As the service: an owner of the value's domain or an admin changes it. The demo's values have
+    // no domain, so an admin does; a word or a code another value has is refused.
+    changeValue: (input) =>
+      now(() => {
+        const name = input.name.trim()
+        const aliases = otherNames(name, input.aliases ?? [])
+        const writtenAs = [...new Set((input.writtenAs ?? []).map((w) => w.trim()).filter(Boolean))]
+        if (textFindings({ name, aliases, writtenAs }).length)
+          throw new ApiError(
+            'invalid',
+            'A value is a name: it may not hold an email address, a phone number or a key.',
+          )
+        if (!valueKeyOf('dim:x', name))
+          throw new ApiError('invalid', `“${name}” has no letter or digit to name a value with.`)
+        const written = { name, aliases, writtenAs }
+        const others = (dimensionKey: string, key: string) =>
+          [
+            ...heldValuesOf(dimensionKey),
+            ...names
+              .waitingValues()
+              .filter((v) => v.dimension.key === dimensionKey)
+              .map((v) => ({
+                key: v.key,
+                name: v.name,
+                words: [v.name, ...v.aliases],
+                codes: v.writtenAs,
+                waiting: true,
+              })),
+          ].filter((held) => held.key !== key)
+        const refuse = (dimensionKey: string, dimension: string, key: string) => {
+          const refusal = valueRefusal(
+            { name: dimension, types: [] },
+            { key, ...written },
+            others(dimensionKey, key),
+          )
+          if (refusal) throw new ApiError('invalid', refusal)
+        }
+        if (input.suggestion) {
+          const was = names.changeWaiting(input.suggestion, written, obsReader(), (waiting) =>
+            refuse(waiting.dimension.key, waiting.dimension.name, waiting.key),
+          )
+          return { outcome: 'changed' as const, value: { key: was.key, name }, edition: null }
+        }
+        const value = valueTermOf(input.key ?? '')
+        if (!value) throw new ApiError('not-found', `This value isn't in Definitions any more.`)
+        if (!obsReader().admin)
+          throw new ApiError(
+            'forbidden',
+            `Only an admin changes ${value.name}, since it has no domain.`,
+          )
+        refuse(value.parentKey ?? '', value.dimension, value.key)
+        if (value.name !== name) moveItems(value.dimension, value, { key: value.key, name })
+        changeValue(value.key, written)
+        return {
+          outcome: 'published' as const,
+          value: { key: value.key, name },
+          edition: 'today.1',
+        }
+      }),
+    // As the service: the value's words and codes become the other's, and every item that applies
+    // to it applies to the other, by an admin in the demo.
+    mergeValues: ({ value: goneKey, into: intoKey }) =>
+      now(() => {
+        if (goneKey === intoKey)
+          throw new ApiError('invalid', 'Choose another value to merge it into.')
+        const gone = valueTermOf(goneKey)
+        const into = valueTermOf(intoKey)
+        if (!gone || !into)
+          throw new ApiError('not-found', `This value isn't in Definitions any more.`)
+        if (gone.parentKey !== into.parentKey)
+          throw new ApiError(
+            'invalid',
+            `${gone.name} and ${into.name} are values of different dimensions. Merge a value into one of its own dimension.`,
+          )
+        if (!obsReader().admin)
+          throw new ApiError(
+            'forbidden',
+            `Only an admin merges ${gone.name}, since it has no domain.`,
+          )
+        const aliases = otherNames(into.name, [...into.aliases, gone.name, ...gone.aliases])
+        const said = new Set([into.name, ...aliases].map(normalizeName))
+        const part = gone.key.slice(gone.key.indexOf('/') + 1)
+        const seen = new Set<string>()
+        const writtenAs = [
+          ...into.writtenAs,
+          ...gone.writtenAs,
+          ...(said.has(normalizeName(part)) ? [] : [part]),
+        ].filter((code) => !seen.has(normalizeName(code)) && !!seen.add(normalizeName(code)))
+        if (aliases.length > valueLimits.aliases || writtenAs.length > valueLimits.writtenAs)
+          throw new ApiError(
+            'invalid',
+            `${into.name} would have too many other names or codes. Take some out first.`,
+          )
+        const moved = moveItems(gone.dimension, gone, into)
+        changeValue(into.key, { name: into.name, aliases, writtenAs })
+        dropValue(gone.key)
+        return {
+          into: { key: into.key, name: into.name },
+          items: moved.length,
+          edition: 'today.1',
+        }
+      }),
     saveTerm: ({ previous, term }) => now(() => definitions.saveTerm(previous, term)),
     addSynonym: ({ target, word }) => now(() => definitions.addSynonym(target, word, me())),
     removeTerm: ({ name }) => now(() => remember(definitions.removeTerm(name))),
