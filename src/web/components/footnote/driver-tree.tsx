@@ -303,14 +303,14 @@ function Row({
               openDock('context', driver.id)
             }
       }
-      className="flex min-h-9 min-w-0 cursor-pointer items-stretch border-b pr-3 pl-2 outline-none last:border-b-0 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-peeked:bg-muted data-peeked:shadow-peeked"
+      className="flex min-h-9 min-w-0 cursor-pointer items-stretch pr-3 pl-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-peeked:bg-muted data-peeked:shadow-peeked"
     >
       {row && <Rails row={row} />}
       {row &&
         (row.kids ? (
           <span
             aria-hidden
-            className="grid w-6 shrink-0 cursor-pointer place-items-center text-muted-foreground hover:text-foreground"
+            className="grid h-9 w-6 shrink-0 cursor-pointer place-items-center self-start text-muted-foreground hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onToggle?.()
@@ -323,13 +323,11 @@ function Row({
             )}
           </span>
         ) : (
-          // A row with nothing below keeps the fold's place, so the rows of a level line up.
-          <span aria-hidden className="relative w-6 shrink-0">
-            <span className="absolute top-1/2 right-1.5 left-0 h-px bg-foreground/25" />
-          </span>
+          // A row with nothing below keeps the fold's place, empty, so the rows of a level line up.
+          <span aria-hidden className="w-6 shrink-0" />
         ))}
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-1.5 @xl/main:flex-row @xl/main:items-center @xl/main:gap-2">
-        <span className="flex min-w-0 items-center gap-2">
+        <span className="flex max-w-64 min-w-0 shrink-0 items-center gap-2">
           <WayMark way={driver.moves.way} />
           <TypeTile d={line.def ?? { type: 'metric' }} />
           <span
@@ -341,8 +339,10 @@ function Row({
             <span className="shrink-0 text-xs text-muted-foreground">already above</span>
           )}
         </span>
-        <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">{driver.summary}</span>
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-muted-foreground">
+          <span className="min-w-0 flex-1 truncate" title={driver.summary}>
+            {driver.summary}
+          </span>
           {place && (
             <span className="inline-flex h-5 max-w-40 shrink-0 items-center truncate rounded-md border px-1.5 text-xs">
               {place}
@@ -352,13 +352,13 @@ function Row({
       </span>
       <span
         className={cn(
-          'flex shrink-0 items-center pl-3 text-xs tabular-nums @max-md/main:hidden',
+          'flex h-9 shrink-0 items-center self-start pl-3 text-xs tabular-nums @max-md/main:hidden',
           line.count ? 'font-medium' : 'text-muted-foreground',
         )}
       >
         {line.count ? `${said(line.count)} written` : 'Nothing written'}
       </span>
-      <span className="flex shrink-0 items-center pl-3 text-xs">
+      <span className="flex h-9 shrink-0 items-center self-start pl-3 text-xs">
         <StatusDot status={driver.status} />
       </span>
     </div>
@@ -366,26 +366,17 @@ function Row({
 }
 
 /**
- * The lines that tie a row to its parent: one for each level above that runs on, and an elbow. Each
- * is as wide as a fold, so a line runs down from the middle of its parent's fold.
+ * The guides that tie a row to the levels above it: one straight line for each, as wide as a fold,
+ * so each runs down from the middle of its parent's fold (the metric's tile for the first level).
  */
 function Rails({ row }: { row: DriverRow }) {
   return (
     <span aria-hidden className="flex shrink-0">
-      {row.rails.map((on, i) => (
+      {Array.from({ length: row.depth + 1 }, (_, i) => (
         <span key={i} className="relative w-6">
-          {on && <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/25" />}
+          <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
         </span>
       ))}
-      <span className="relative w-6">
-        <span
-          className={cn(
-            'absolute top-0 left-1/2 w-px bg-foreground/25',
-            row.last ? 'h-1/2' : 'h-full',
-          )}
-        />
-        <span className="absolute top-1/2 right-0 left-1/2 h-px bg-foreground/25" />
-      </span>
     </span>
   )
 }

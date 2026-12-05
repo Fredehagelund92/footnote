@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test'
 // J231: a driver in Context (FR-150) is one more kind in the same list: Kind in Filter offers
 // Driver and the address keeps it, and Context has no view of its own for drivers. A driver is
 // written once and shows on both its metrics' pages: under What moves it on the one it moves, and
-// under What it moves on the one that moves. The tree's heading says Beta, and nothing else does.
+// under What it moves on the one that moves. The tree's heading says Beta, and nothing else does;
+// its rows start where their level does, each with its own why.
 // The picked rows' Confirm again, in More, checks the drivers that were opened, as it does any item.
 
 const bar = (page: Page) => page.getByRole('region', { name: 'Selected context' })
@@ -75,6 +76,33 @@ test('the Beta pill sits beside the tree heading at phone width, never scrolling
     ),
   ).toBe(0)
 })
+
+for (const width of [1440, 390]) {
+  test(`the rows of one level start at one place, whatever they say (${width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, '/definitions/Net%20revenue?demo=drivers')
+    const tree = page.getByRole('main').getByRole('tree', { name: 'What moves Net revenue' })
+    const rows = tree.locator('[role="treeitem"][aria-level="1"]')
+    await expect(rows).toHaveCount(3)
+    // Each row's way mark is where its line starts: the same x on every row of the level.
+    const starts = await rows.evaluateAll((els) =>
+      els.map((el) => Math.round(el.querySelector('[role="img"]')!.getBoundingClientRect().x)),
+    )
+    expect(new Set(starts).size).toBe(1)
+    // Each row says its own why, not its parent's, whole on hover where it is cut.
+    const whys = await rows.evaluateAll((els) =>
+      els.map(
+        (el) =>
+          [...el.querySelectorAll('[title]')].find((t) => t.textContent === t.getAttribute('title'))
+            ?.textContent,
+      ),
+    )
+    expect(new Set(whys).size).toBe(3)
+    expect(whys).not.toContain(undefined)
+  })
+}
 
 test('Confirm again checks the drivers that were opened', async ({ page }) => {
   await go(page, '/context?demo=drivers')
