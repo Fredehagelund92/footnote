@@ -103,6 +103,9 @@
     "src/web/components/footnote/definition.tsx": {
       "read-only": 2
     },
+    "src/web/components/footnote/from-tool-chip.tsx": {
+      "read-only": 1
+    },
     "src/web/components/footnote/load-state.tsx": {
       "retry": 1
     },
