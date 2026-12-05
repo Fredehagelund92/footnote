@@ -9,12 +9,15 @@ import { MockLanguageModelV4 } from 'ai/test'
 import { asksWhatItIs } from '../../../domain/scope.ts'
 import type { ModelChoice } from '../models/index.ts'
 import { CHECK_REQUEST } from './loop-check.ts'
+import { isPlanCall, PLAN_TOOL, scriptedPlanOf } from './loop-plan.ts'
 
 /*
   Scripted models for Ask's loop (loop.ts), with no provider and nothing metered: the scripted
   reader the service runs on the mock (MODELS=mock), so the loop answers in every build and in the
   demo without a key, and the step builder its tests script a slow, failing or endless model with.
   The scripted reader's steps are the plain read (`plainStep`), which a turn that stopped shows.
+  The planner's call (loop-plan.ts) is answered by the scripted planner, whatever a test scripts:
+  as code would plan the message from its words.
 */
 
 /** One step of a scripted model: the reads it asks for, or its words, after a pause. */
@@ -98,8 +101,10 @@ export function scriptedLoopChoice(
   let calls = 0
   const model = new MockLanguageModelV4({
     doStream: async (options: LanguageModelV4CallOptions) => {
-      const seen = scriptedPrompt(options.prompt, options.toolChoice)
-      const step = decide(seen)
+      const planned = isPlanCall(options)
+      const step: ScriptedStep = planned
+        ? { calls: [{ toolName: PLAN_TOOL, input: scriptedPlanOf(options.prompt) }] }
+        : decide(scriptedPrompt(options.prompt, options.toolChoice))
       if (step.delay) await pause(step.delay, options.abortSignal)
       if (step.fail) throw new Error('The scripted provider failed.')
       if (step.refuse)
@@ -110,7 +115,8 @@ export function scriptedLoopChoice(
           statusCode: step.refuse,
           isRetryable: false,
         })
-      const n = ++calls
+      // The planner's call is no step of the loop's: the loop's calls are numbered without it.
+      const n = planned ? 'plan' : ++calls
       const pieces = typeof step.text === 'string' ? [step.text] : (step.text ?? [])
       const text = pieces.join('')
       const toolCalls = step.calls ?? []

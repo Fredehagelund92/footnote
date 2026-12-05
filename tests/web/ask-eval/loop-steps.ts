@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { LanguageModelV4CallOptions, LanguageModelV4StreamPart } from '@ai-sdk/provider'
 import { wrapLanguageModel } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
+import { isPlanCall } from '../../../src/server/modules/answer/loop-plan.ts'
 import type { ModelChoice } from '../../../src/server/modules/models/index.ts'
 
 /*
@@ -95,18 +96,21 @@ export function recordingModel(choice: ModelChoice, written: Record<string, stri
 
 /**
  * A model that takes each recorded step again, and the `fallback`'s for one never recorded, which
- * `missed` counts.
+ * `missed` counts: a planner's call (loop-plan.ts) apart from the loop's steps, since the
+ * fallback's planner plans as code confirms, where the loop's scripted reader writes no answer of
+ * the model's.
  */
 export function replayingModel(
   recorded: Readonly<Record<string, string>>,
   fallback: ModelChoice,
-  missed: { steps: number } = { steps: 0 },
+  missed: { steps: number; plans?: number } = { steps: 0 },
 ): ModelChoice {
   const model = new MockLanguageModelV4({
     doStream: async (params: LanguageModelV4CallOptions) => {
       const found = recorded[stepKey(params)]
       if (!found) {
-        missed.steps++
+        if (isPlanCall(params)) missed.plans = (missed.plans ?? 0) + 1
+        else missed.steps++
         return (fallback.model as MockLanguageModelV4).doStream(params)
       }
       const { places } = sentOf(params)

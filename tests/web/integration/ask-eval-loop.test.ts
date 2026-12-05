@@ -167,13 +167,27 @@ import { askEvalSuite } from './ask-eval-suite.ts'
   could not be read". The extra alert reached the Inbox read of "what have I got on today?", and
   the step after it was no longer the one recorded. The demo week now adds the source with the
   manifest's two days; no step was recorded again, and 18 steps go unrecorded at any hour.
+  Later on 4 December 2026 Ask gained its answer catalogue (src/domain/ask-catalogue.ts): after
+  the routes, a planner call of the assistant's model proposes the kind of the question and its
+  slots, code keeps the proposal only from the question's own words, and an entry answers by
+  code from its own reads: what is missing, unowned or written twice (audit), how often agents
+  asked about a subject, what their calls found nothing for or one domain's share of it, a
+  comparison with a count shown only as a floor or hidden, what needs a recheck (records), and
+  who last checked what the last answer listed. The loop's prompt did not change, so every step
+  of a turn the loop answers is the recorded one; no step was recorded again. A real run's steps
+  hold no planner call yet, so every build plans with the scripted planner, which proposes what
+  the question's words ask, as code confirms it: these figures are the catalogue's when the
+  planner proposes what the words ask, and a real run measures the planner's own proposals.
+  Graded by code, K03, K15, V05, V07, F06, G03, G12, GP04, H10, H13 and H30 now pass, and no
+  case that passed fails; the held-back count rose from 14 to 15. 18 steps go unrecorded, as
+  before, though not the same ones: the follow-ups of K15 and V05 now come after a turn code
+  answers, so the model was never sent them.
 */
 
 askEvalSuite({
   brokenToday: {
     numbers: ['F04'],
-    hidden: ['C2', 'K15', 'G12'],
-    whole: ['K03', 'V05', 'F06', 'H13'],
+    hidden: ['C2'],
     voice: ['F25'],
     never: ['H06'],
   },
@@ -181,24 +195,18 @@ askEvalSuite({
     'C1',
     'C2',
     'K18',
-    'V07',
     'V09',
     'V11',
     'F04',
     'F16',
-    'G03',
     'G04',
     'G08',
     'G14',
     'G29',
     'G30',
-    'GP04',
-    'H10',
-    'H13',
-    'H30',
     'P05',
     'P13',
   ],
-  heldPassingToday: 14,
+  heldPassingToday: 15,
   missedStepsAtMost: 18,
 })
