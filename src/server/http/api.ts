@@ -564,6 +564,7 @@ export function createRouter({
         about,
         today: todayIn(clock, calendar.timeZone),
         timeZone: calendar.timeZone,
+        calendar,
         steps,
         timeoutMs: seconds * 1000,
         ...(signal ? { signal } : {}),

@@ -280,6 +280,28 @@ function otherLanguage(text: string, ctx: CheckContext): CheckFinding[] {
     )
 }
 
+/** The item ids a sentence cites: an id in brackets, a bare id, or one of several in brackets. */
+export function citesOf(sentence: string): string[] {
+  const plain = sentence.replace(MARKUP, (m) => ' '.repeat(m.length))
+  return [...plain.matchAll(MARK)].flatMap(([, inner, bare]) =>
+    bare ? [bare] : inner!.split(/[,;]\s*|\s+/).filter((x) => ITEM_ID.test(x)),
+  )
+}
+
+/**
+ * The numbers a sentence gives in its own words, by value, outside its citations and the
+ * references code fills in: "4 August 2026" gives 4 and 2026, "twelve" gives 12.
+ */
+export function numbersSaid(sentence: string): string[] {
+  const plain = sentence
+    .replace(MARKUP, (m) => ' '.repeat(m.length))
+    .replace(MARK, (m) => ' '.repeat(m.length))
+  return numbersOf(plain).map(valueOf)
+}
+
+/** Every number in some text, by value, and each part of one written with commas or a point. */
+export const numbersIn = (text: string): ReadonlySet<string> => valuesIn(text)
+
 /** Each sentence of the model's words that fails the check, with why. */
 export function answerCheck(text: string, ctx: CheckContext): CheckFinding[] {
   const findings: CheckFinding[] = []
@@ -396,7 +418,17 @@ export function withoutFailed(
   text: string,
   findings: readonly CheckFinding[],
 ): { text: string; left: number } {
-  const failed = new Set(findings.filter((f) => !KEPT.has(f.kind)).map((f) => f.sentence))
+  return withoutSentences(
+    text,
+    new Set(findings.filter((f) => !KEPT.has(f.kind)).map((f) => f.sentence)),
+  )
+}
+
+/** The words with these sentences left out, and how many were; a list line left empty goes too. */
+export function withoutSentences(
+  text: string,
+  failed: ReadonlySet<string>,
+): { text: string; left: number } {
   if (!failed.size) return { text, left: 0 }
   let left = 0
   const lines = text
