@@ -19,9 +19,14 @@ import type { ClaimRow } from './claim-check.ts'
 import { claimsToCheck } from './claim-check.ts'
 import { longDayWords } from './dates.ts'
 import type { DocDiff } from './doc-diff.ts'
-import { relationWords, type ClashRelation } from './clash-relations.ts'
+import { driverRelationWords, relationWords, type ClashRelation } from './clash-relations.ts'
 
-export { clashRelations, relationWords, type ClashRelation } from './clash-relations.ts'
+export {
+  clashRelations,
+  driverRelationWords,
+  relationWords,
+  type ClashRelation,
+} from './clash-relations.ts'
 
 export type ReadinessInput = {
   diff: DocDiff
@@ -204,6 +209,15 @@ export function readinessWords(
         text: `${n === 1 ? "One detail isn't" : `${n} details aren't`} plainly in the copied sentence. Return it with a note, or publish anyway if you know it's right.`,
       }
     case 'clash':
+      // A driver clashes only with a published driver about the same two metrics (FR-225).
+      if (context.driver)
+        return {
+          title: 'Compare it with the published driver',
+          text:
+            (context.clashes ?? 1) > 1
+              ? `${context.clashes} published drivers say something about the same two metrics, where and when this one holds. Unless you choose, all of them hold.`
+              : 'A published driver says something about the same two metrics, where and when this one holds. Unless you choose, both hold.',
+        }
       return {
         title: "Compare it with what's published",
         text:
@@ -212,7 +226,10 @@ export function readinessWords(
             : 'It is about the same thing as a published item. Unless you choose, that item stays as it is.',
       }
     case 'related':
-      return { title: 'Ready', text: relationWords[r.relation!].hint }
+      return {
+        title: 'Ready',
+        text: (context.driver ? driverRelationWords : relationWords)[r.relation!].hint,
+      }
     case 'withdrawn':
       return {
         title: `Withdrawn by ${context.withdrawnBy ?? 'the person who suggested it'}`,
@@ -221,7 +238,9 @@ export function readinessWords(
     case 'archive':
       return {
         title: 'Ready to archive',
-        text: 'Nothing else depends on it. Questions it answered get Not found.',
+        text: context.driver
+          ? 'Nothing else depends on it. People stop seeing it under What moves it.'
+          : 'Nothing else depends on it. Questions it answered get Not found.',
       }
     case 'unsourced':
       return {

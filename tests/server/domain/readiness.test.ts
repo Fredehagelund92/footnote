@@ -147,6 +147,24 @@ describe('the Ready line', () => {
     })
   })
 
+  it('speaks of drivers for a driver that clashes, and of both holding (FR-225, FR-150)', () => {
+    const clash = (relation: 'replaces' | 'disagrees' | 'unrelated' | null) =>
+      readiness(input({ diff: docDiff(null, side()), clash: { itemId: 'itm_drv', relation } }))
+    expect(readinessWords(clash(null), { driver: true, clashes: 1 })).toEqual({
+      title: 'Compare it with the published driver',
+      text: 'A published driver says something about the same two metrics, where and when this one holds. Unless you choose, both hold.',
+    })
+    expect(readinessWords(clash(null), { driver: true, clashes: 2 }).text).toBe(
+      '2 published drivers say something about the same two metrics, where and when this one holds. Unless you choose, all of them hold.',
+    )
+    expect(readinessWords(clash('unrelated'), { driver: true }).text).toBe(
+      'Both stay; each is true where and when it holds.',
+    )
+    expect(readinessWords(clash('replaces'), { driver: true }).text).toBe(
+      'The published driver is archived when you publish.',
+    )
+  })
+
   it('holds Publish for a clash until the owner says how they relate, and never sends it in bulk', () => {
     const clash = input({
       diff: docDiff(null, side()),
@@ -209,6 +227,17 @@ describe('the Ready line', () => {
     expect(readinessWords(withdrawn, { withdrawnBy: 'Lars Dahl' }).title).toBe(
       'Withdrawn by Lars Dahl',
     )
+  })
+
+  it('says archiving a driver is not about Not found, which no agent gets for it (FR-150)', () => {
+    const retire = readiness(input({ diff: docDiff(side(), null) }))
+    expect(readinessWords(retire).text).toBe(
+      'Nothing else depends on it. Questions it answered get Not found.',
+    )
+    expect(readinessWords(retire, { driver: true })).toEqual({
+      title: 'Ready to archive',
+      text: 'Nothing else depends on it. People stop seeing it under What moves it.',
+    })
   })
 
   it('takes a suggestion from a document read as ready, as the document says it', () => {

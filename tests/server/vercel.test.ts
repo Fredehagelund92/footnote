@@ -1,9 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { stat } from 'node:fs/promises'
-import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import type pg from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { footnoteVersion } from '../../src/server/version.ts'
@@ -30,6 +30,7 @@ afterEach(async () => {
   await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))))
   servers = []
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
 })
 
 async function serve(environment: Record<string, string | undefined>) {
@@ -77,9 +78,12 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
   })
 
   it('opens the agent doorway with the signing key, both pools small and patient', async () => {
+    const key = signingKey()
+    const scratch = await mkdtemp(join(tmpdir(), 'footnote-test-'))
+    vi.stubEnv('TMPDIR', scratch)
     const { base, pools } = await serve({
       DATABASE_URL: unreachable,
-      FOOTNOTE_OAUTH_SIGNING_KEY: signingKey(),
+      FOOTNOTE_OAUTH_SIGNING_KEY: key,
     })
     const metadata = await fetch(`${base}/.well-known/oauth-authorization-server`)
     expect(metadata.status).toBe(200)
@@ -113,8 +117,11 @@ describe('the Vercel function', { timeout: 30_000 }, () => {
       expect(pool.options.connectionTimeoutMillis).toBe(CONNECT_TIMEOUT_MS)
     }
     // The key is written where only this instance's owner can read it.
-    const file = await stat(join(tmpdir(), 'footnote-oauth-key.pem'))
-    expect(file.mode & 0o777).toBe(0o600)
+    const [directory] = await readdir(scratch)
+    const file = join(scratch, directory!, 'key.pem')
+    expect((await stat(file)).mode & 0o777).toBe(0o600)
+    expect(await readFile(file, 'utf8')).toBe(key)
+    await rm(scratch, { recursive: true, force: true })
   })
 
   it('signs with the one key on every instance', async () => {

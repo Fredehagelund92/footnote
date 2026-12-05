@@ -118,6 +118,7 @@ import { factsOf, reduce, start, type Action, type State } from './store'
 import { familyFacts } from './data/variants'
 import { IMPORTED, backlogDrafts, importedDrafts } from './data/imported'
 import { manyFacts } from './data/many'
+import { demoDrivers } from './data/drivers'
 import { askedSeeds, manyAsked, type AskedSeed } from './data/asked'
 import { createWorkspace } from './workspace'
 import {
@@ -2632,6 +2633,10 @@ export function createMockApi() {
           // And 320 open gaps over its markets.
           if (openGaps === askedSeeds) openGaps = [...askedSeeds, ...manyAsked()]
         }
+        // What moves the demo's metrics, as their owners wrote it (FR-150), in Context and on their pages.
+        if (demo === 'drivers')
+          for (const fact of demoDrivers())
+            if (!factsOf(state).some((f) => f.id === fact.id)) dispatch({ type: 'addFact', fact })
         // 60 more, past what one Publish takes.
         if (demo === 'backlog')
           for (const fact of backlogDrafts())

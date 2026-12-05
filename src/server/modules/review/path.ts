@@ -12,7 +12,7 @@ import { answer, topicWords, type Answer, type AnswerBundle } from '../../../dom
 import { notToldOf } from '../../../domain/not-told.ts'
 import { CLAIMS_SHOWN, claimCheck } from '../../../domain/claim-check.ts'
 import { docDiff, docMarkdown, plainText, type DocSide } from '../../../domain/doc-diff.ts'
-import { driverClashes, type DriverSide } from '../../../domain/drivers.ts'
+import { driverClashes, driverHow, type DriverSide } from '../../../domain/drivers.ts'
 import { publishable, type ItemVersion } from '../../../domain/item-version.ts'
 import { previewVersion } from '../../../domain/draft.ts'
 import { TRY_ITEM_ID } from '../../../domain/served-review.ts'
@@ -208,6 +208,9 @@ export function createReviewPath(
     )
     const area = new Map(areas.map((a) => [a.id, a.name]))
     const person = new Map(people.map((p) => [p.id, p.name]))
+    // A driver's two metrics by name, as the live vocabulary names them (FR-150).
+    const named = (key: string) =>
+      r.candidate.terms.find((t) => t.key === key)?.name ?? key.slice(key.indexOf(':') + 1)
     const side = (v: ItemVersion): ReviewFields => ({
       title: v.title,
       kind: v.kind,
@@ -219,6 +222,16 @@ export function createReviewPath(
       reviewDate: v.reviewDate,
       sources: v.evidence.map((e) => ({ url: e.url, quote: e.quote })),
       notToConclude: v.notToConclude,
+      ...(v.moves
+        ? {
+            moves: {
+              from: named(v.moves.from),
+              to: named(v.moves.to),
+              way: v.moves.way,
+              how: driverHow(v.moves.part, v.claimLevel),
+            },
+          }
+        : {}),
     })
     const after = r.after ? side(r.after.version) : null
     if (after && !after.sources.length) after.sources = given.map((url) => ({ url, quote: null }))
@@ -576,7 +589,7 @@ export function createReviewPath(
     const words = readinessWords(ready, {
       diff,
       clashes: r.clashes.length,
-      ...(r.after?.version.kind === 'driver' ? { driver: true } : {}),
+      ...((r.after ?? r.before)?.version.kind === 'driver' ? { driver: true } : {}),
       ...(withdrawn?.by.name ? { withdrawnBy: withdrawn.by.name } : {}),
       ...(name?.name ? { from: name.name } : {}),
     })
