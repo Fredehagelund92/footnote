@@ -552,7 +552,7 @@
   --spacing-history: min(28rem, 70svh);
   --spacing-popover-phone: min(20rem, 85vw);
   --spacing-share: min(28rem, calc(100vw - 2rem));
-  --spacing-overhang: calc(100% + 0.75rem);
+  --spacing-overhang: calc(100% + 1rem);
   --spacing-sheet-inset: calc(100% - 3rem);
   --spacing-arrow: calc(-50% - 2px);
   --spacing-switch: 18.4px;

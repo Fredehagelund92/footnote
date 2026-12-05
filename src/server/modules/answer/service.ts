@@ -111,6 +111,8 @@ export type AskTrace = {
   loopModel?: ModelChoice
   /** Each loop turn's reads, and the chat's earlier reads made again, with what they returned. */
   onLoopTurn?: LoopDeps['onTurn']
+  /** What the answer catalogue did with each loop turn: the kind proposed, the entry or why not. */
+  onPlan?: LoopDeps['onPlan']
 }
 
 /** The minimum count under which no count is shown (FR-614, `privacy.min_count`). */

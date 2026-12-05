@@ -150,7 +150,8 @@ const cases: Case[] = [
   },
   {
     id: 'loop-overview-due',
-    question: 'What is out of date?',
+    // By domain: a set by group is the loop's overview, and no entry of the answer catalogue's.
+    question: 'What is out of date, by domain?',
     calls: [{ toolName: 'records', input: { status: ['due'], group_by: 'domain', show: 'list' } }],
     write: (p) => ({
       calls: [{ toolName: 'show_overview', input: { from: readOf(p, 'records').ref } }],

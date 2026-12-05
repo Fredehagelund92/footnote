@@ -53,7 +53,7 @@ export function NavUser() {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-start gap-2 px-1 py-1.5 text-left text-sm">
+                <div className="flex items-start gap-2 px-2 py-1.5 text-left text-sm">
                   <PersonAvatar name={me.name} size={32} />
                   <div className="grid flex-1 text-left text-sm leading-tight wrap-break-word">
                     <span className="font-medium text-foreground">{me.name}</span>

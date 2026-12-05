@@ -69,6 +69,7 @@ export {
   type Asker,
   type LoopDeps,
   type MadeRead,
+  type Planned,
 } from './loop.ts'
 export {
   scriptedLoopChoice,

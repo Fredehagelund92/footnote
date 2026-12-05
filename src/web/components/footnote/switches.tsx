@@ -261,7 +261,7 @@ export function ChoiceMenu<T extends string>({
               key={o.value}
               value={o.value}
               closeOnClick
-              className="items-start py-1.5"
+              className="items-start py-2"
             >
               <span className="flex flex-col">
                 <span>{o.label}</span>

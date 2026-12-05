@@ -262,7 +262,7 @@ export function MoreActions({
                 <DropdownMenuItem
                   disabled={disabled?.(label)}
                   onClick={() => onPick(label)}
-                  className="items-start gap-2 py-1.5"
+                  className="items-start gap-2 py-2"
                 >
                   {Icon && <Icon aria-hidden className="mt-0.5 text-muted-foreground" />}
                   <span className="flex min-w-0 flex-col">

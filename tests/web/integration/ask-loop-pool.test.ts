@@ -72,8 +72,8 @@ describe("Ask's loop and the service's pool", () => {
         expect(a.stopped).toBeUndefined()
         expect(a.read?.[0]).toMatch(/^Looked up /)
       }
-      // Every step was metered as the assistant's: two a turn.
-      expect((await metered()) - before).toBe(n * 2)
+      // Every call was metered as the assistant's: the planner's and two steps a turn.
+      expect((await metered()) - before).toBe(n * 3)
     },
     60_000,
   )

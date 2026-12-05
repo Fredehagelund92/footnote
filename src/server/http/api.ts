@@ -573,6 +573,13 @@ export function createRouter({
             ? log.error({ error: errorCode(error) }, 'ask loop: the model provider refused the key')
             : log.warn({ error: errorCode(error) }, 'ask loop'),
         ...(askTrace?.onLoopTurn ? { onTurn: askTrace.onLoopTurn } : {}),
+        domains: areas.map((a) => a.name),
+        // What the answer catalogue did, by the kind proposed and the entry or why the loop
+        // answered, so the next entries are built for what people ask: never the words.
+        onPlan: (planned) => {
+          log.info(planned, 'ask catalogue')
+          askTrace?.onPlan?.(planned)
+        },
       },
       input,
     )

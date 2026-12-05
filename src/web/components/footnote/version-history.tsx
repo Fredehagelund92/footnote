@@ -95,7 +95,7 @@ function Row({
             <button
               type="button"
               onClick={(e) => onOpen(e.currentTarget)}
-              className="flex w-full items-start gap-3 rounded-md px-1.5 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11"
+              className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11"
             />
           }
         >

@@ -1955,8 +1955,15 @@ export function InboxPage() {
           <CardTitle className="text-base @max-sm/card-header:col-span-full">
             {tab === 'all' ? 'Everything' : 'Needs you'}
           </CardTitle>
-          <CardDescription className="@max-sm/card-header:col-span-full">
-            {tab === 'all' ? 'Yours, waiting on others, and done.' : <WeekLine />}
+          {/* Both tabs' lines share one cell, the other one hidden, so the line is as tall as the
+              longer of them and the bar under it stays where it is between Needs me and All. */}
+          <CardDescription className="grid @max-sm/card-header:col-span-full">
+            <p className={cn('col-start-1 row-start-1', tab === 'all' && 'invisible')}>
+              <WeekLine />
+            </p>
+            <p className={cn('col-start-1 row-start-1', tab !== 'all' && 'invisible')}>
+              Yours, waiting on others, and done.
+            </p>
           </CardDescription>
           {/* Needs me and All, then Filter and Display: one bar under the introduction. Until
               Filter's code is in, the bar is the switch alone. */}

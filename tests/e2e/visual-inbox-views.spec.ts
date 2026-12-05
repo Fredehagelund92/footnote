@@ -3,9 +3,10 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 // Screenshot baselines of the Inbox as a person shows it (design contract 9, Screenshots), at 1440
 // and 390 wide, light and dark: the list narrowed by two chips, grouped by how long cards waited,
-// the oldest first, each row saying how long; and Display open over it (a sheet on a phone). Each
-// platform keeps its own baselines, as the pane's do (visual-inbox-pane.spec.ts): where a platform
-// has none yet the check says so and skips; `--update-snapshots` on that platform writes them.
+// the oldest first, each row saying how long; and Display open over it (a sheet on a phone), each
+// choice a dropdown. Each platform keeps its own baselines, as the pane's do
+// (visual-inbox-pane.spec.ts): where a platform has none yet the check says so and skips;
+// `--update-snapshots` on that platform writes them.
 
 const VIEW = '/inbox?domain=sales&kind=suggestion,gap&group=waited&sort=oldest&time=waited'
 const widths = [
@@ -49,7 +50,7 @@ for (const { name: width, viewport } of widths)
         await page.getByRole('button', { name: 'Display, changed' }).click()
         // A popover beside the list, or a sheet on a phone: a dialog named Display either way.
         const display = page.getByRole('dialog', { name: 'Display' })
-        await expect(display.getByRole('radio', { name: 'Waiting' })).toBeChecked()
+        await expect(display.getByRole('combobox', { name: 'Group by' })).toHaveText('Waiting')
         await page.evaluate(() => document.fonts.ready)
         await expect(display).toHaveScreenshot(shot, shoot)
       })

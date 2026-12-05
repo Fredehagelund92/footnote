@@ -229,7 +229,7 @@ function NewValue({
       <button
         type="button"
         onClick={onBack}
-        className="-ml-1 flex h-8 w-fit items-center gap-1.5 rounded-sm px-1 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
+        className="-ml-2 flex h-8 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
       >
         <ChevronLeftIcon aria-hidden />
         <span id={`${id}-title`}>New value in {dimension.name}</span>
@@ -1100,8 +1100,8 @@ export function ScopeField({
       data-prop-value
       aria-labelledby={`${labelId} ${addId}-t`}
       className={cn(
-        'inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted',
-        !value.length && '-ml-1.5 h-8 text-sm',
+        'inline-flex h-6 items-center gap-1 rounded-sm px-2 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted',
+        !value.length && '-ml-2 h-8 text-sm',
       )}
     >
       <PlusIcon aria-hidden className="size-3 shrink-0" />
