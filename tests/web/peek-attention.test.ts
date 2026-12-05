@@ -32,11 +32,10 @@ function show(element: React.ReactElement) {
 describe('PeekAttention', () => {
   it('waits on the check with the working mark in ink, never a spinner', () => {
     const line = show(
-      React.createElement(
-        PeekAttention,
-        { checking: true },
-        'Checking whether another item disagrees…',
-      ),
+      React.createElement(PeekAttention, {
+        checking: true,
+        children: 'Checking whether another item disagrees…',
+      }),
     )
     expect(line.getAttribute('role')).toBe('status')
     expect(line.getAttribute('class')).toContain('text-muted-foreground')
@@ -46,7 +45,10 @@ describe('PeekAttention', () => {
 
   it('says what needs a decision with its own icon in amber', () => {
     const line = show(
-      React.createElement(PeekAttention, { icon: TriangleAlertIcon }, 'Two items disagree.'),
+      React.createElement(PeekAttention, {
+        icon: TriangleAlertIcon,
+        children: 'Two items disagree.',
+      }),
     )
     expect(line.getAttribute('role')).toBe('note')
     expect(line.querySelector('svg[data-working]')).toBeNull()
