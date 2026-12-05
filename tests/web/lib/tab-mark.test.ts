@@ -146,4 +146,18 @@ describe('the tab works too', () => {
     setHidden(false)
     expect(tab()).toBe('/favicon.ico?v=3 /favicon.svg?v=3')
   })
+
+  it('stays at rest, and does not throw, where the browser cannot draw the tile', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
+      throw new TypeError('g.roundRect is not a function')
+    })
+    const { holdTabMark, TAB_STEP_MS } = await load()
+    const release = holdTabMark()
+    vi.advanceTimersByTime(TAB_STEP_MS * 3)
+    expect(tab()).toBe('/favicon.ico?v=3 /favicon.svg?v=3')
+    setHidden(true)
+    expect(() => release()).not.toThrow()
+    await Promise.resolve()
+    expect(tab()).toBe('/favicon.ico?v=3 /favicon.svg?v=3')
+  })
 })

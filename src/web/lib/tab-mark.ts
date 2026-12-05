@@ -66,9 +66,14 @@ function frame(loose: number, done: boolean): string | null {
 let drawn: { steps: string[]; done: string } | null | undefined
 function pictures() {
   if (drawn === undefined) {
-    const steps = ARMS.map((_, i) => frame(i, false))
-    const done = frame(0, true)
-    drawn = done && steps.every(Boolean) ? { steps: steps as string[], done } : null
+    try {
+      const steps = ARMS.map((_, i) => frame(i, false))
+      const done = frame(0, true)
+      drawn = done && steps.every(Boolean) ? { steps: steps as string[], done } : null
+    } catch {
+      // A browser without roundRect or canvas cannot draw the tab: it stays at rest.
+      drawn = null
+    }
   }
   return drawn
 }
