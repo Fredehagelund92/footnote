@@ -582,6 +582,22 @@
   }
 }
 
+/* A tick earned while the person watched (Ask's Checked, an agent that connected): 90ms after it
+   shows, its check draws itself, short arm first, in 320ms. data-arrive is set only then; a tick
+   shown again is simply there. The dash is longer than the check, so at rest nothing changes. */
+@utility tick-draw {
+  & path:last-child {
+    stroke-dasharray: 12;
+    transition: stroke-dashoffset var(--dur-4) var(--ease-out) var(--dur-1);
+  }
+
+  &[data-arrive] path:last-child {
+    @starting-style {
+      stroke-dashoffset: -12;
+    }
+  }
+}
+
 /* A copy button's icon after the copy: the tick takes the copy icon's place in 90ms, from 97%, and
    goes back the same way. Both sit in one cell, so the button never changes size. */
 @utility icon-swap {

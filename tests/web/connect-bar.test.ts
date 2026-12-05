@@ -27,6 +27,13 @@ vi.mock('@/api', () => ({
 vi.mock('@/lib/workspace', () => ({ useMe: () => ({ name: 'Tomas Eriksen' }) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+// The working mark asks whether the person wants less motion.
+window.matchMedia = ((query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener() {},
+  removeEventListener() {},
+})) as unknown as typeof window.matchMedia
 
 const host = document.createElement('div')
 document.body.append(host)
@@ -70,7 +77,9 @@ async function show(
   })
   await vi.waitFor(() => expect(host.querySelector('#waiting')).toBeNull(), { timeout: 10_000 })
   if (review)
-    await vi.waitFor(() => expect(host.textContent).toContain('Connected'), { timeout: 10_000 })
+    await vi.waitFor(() => expect(host.querySelector('[role=status] svg')).not.toBeNull(), {
+      timeout: 10_000,
+    })
   return host.querySelector('section')?.textContent ?? null
 }
 
@@ -94,7 +103,21 @@ describe('Connect your AI', () => {
     expect(await show(null, [])).toBeNull()
   })
 
+  it("waits for the agent's first call with the working mark, in ink, not a spinner", async () => {
+    await show(ADDRESS, [], 'waiting')
+    const icon = host.querySelector('[role=status] svg')!
+    expect(icon.hasAttribute('data-working')).toBe(true)
+    expect(icon.getAttribute('class')).toContain('text-muted-foreground')
+    expect(host.querySelector('.animate-spin')).toBeNull()
+  })
+
   describe('once an agent has signed in', () => {
+    it('has its tick simply there when the bar shows it signed in already', async () => {
+      const icon = (await show(ADDRESS, [], 'connected'), host.querySelector('[role=status] svg')!)
+      expect(icon.getAttribute('class')).toContain('tick-draw')
+      expect(icon.hasAttribute('data-arrive')).toBe(false)
+    })
+
     it('says the agent is a pretend one in the demo build', async () => {
       build.mock = {}
       expect(await show(ADDRESS, [], 'connected')).toContain(DEMO_AGENT_NOTE)

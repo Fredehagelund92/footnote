@@ -621,6 +621,111 @@ test('from the keyboard the highlight is simply in its new place', async ({ page
   expect(await highlight(page).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
 })
 
+/** A recorded question the mock answers Checked. Not an example: an example's question opens it as a chat. */
+const CHECKED = 'Did discount cost in Norway fall after 9 May?'
+
+/**
+ * Every tick that draws itself on the page from its first frame on, as "duration after delay" in
+ * ms: a transition of a check's stroke, read when it starts.
+ */
+async function watchTicks(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { ticks: string[] }
+    w.ticks = []
+    document.addEventListener('transitionrun', (e) => {
+      if (e.propertyName !== 'stroke-dashoffset') return
+      const s = getComputedStyle(e.target as Element)
+      w.ticks.push(
+        `${parseFloat(s.transitionDuration) * 1000} after ${parseFloat(s.transitionDelay) * 1000}`,
+      )
+    })
+  })
+}
+
+/** The ticks drawn so far, once any that just started has had time to run. */
+async function ticksDrawn(page: Page) {
+  await page.waitForTimeout(600)
+  return page.evaluate(() => (window as unknown as { ticks: string[] }).ticks)
+}
+
+/** How each part of a read line comes in: its animation, how long it takes and after how long. */
+const arrivals = (line: Locator) =>
+  line.evaluate((el) =>
+    [...el.children].map((c) => {
+      const s = getComputedStyle(c)
+      return `${s.animationName} ${parseFloat(s.animationDuration) * 1000} after ${parseFloat(s.animationDelay) * 1000}`
+    }),
+  )
+
+test('a Checked that comes while you watch draws its tick, and the question was read a part at a time', async ({
+  page,
+}) => {
+  await watchTicks(page)
+  await go(page, '/ask?n=tick')
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await box.click()
+  await box.pressSequentially(CHECKED)
+  await box.press('Enter')
+  const log = page.getByRole('log')
+  // The mock reads for a few seconds before it answers.
+  await expect(log.getByRole('button', { name: 'Checked', exact: true })).toBeVisible({
+    timeout: 15_000,
+  })
+  const still = await reduced(page)
+  // Once, as the badge shows after the last word: 90 ms, then 320 ms. Never while out of sight.
+  expect(await ticksDrawn(page)).toEqual(still ? [] : ['320 after 90'])
+  const check = log.locator('svg.tick-draw path:last-child')
+  await expect(check).toHaveCount(1)
+  expect(await check.evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe('0px')
+  // "Read as", each chip and Change: 150 ms fades, 30 ms apart.
+  const line = log.locator('p').filter({ has: page.getByText('Read as', { exact: true }) })
+  const parts = await arrivals(line)
+  expect(parts.length).toBeGreaterThanOrEqual(3)
+  if (still) for (const part of parts) expect(part).toMatch(/ 0 after 0$/)
+  else expect(parts).toEqual(parts.map((_, i) => `enter 150 after ${Math.min(i, 6) * 30}`))
+})
+
+test('a Checked from the history is simply there, and so is how its question was read', async ({
+  page,
+}) => {
+  await watchTicks(page)
+  await go(page, '/ask?example=grounded')
+  const log = page.getByRole('log')
+  await expect(log.getByRole('button', { name: 'Checked', exact: true })).toBeVisible()
+  expect(await ticksDrawn(page)).toEqual([])
+  await expect(log.locator('svg.tick-draw').first()).not.toHaveAttribute('data-arrive')
+  const line = log
+    .locator('p')
+    .filter({ has: page.getByText('Read as', { exact: true }) })
+    .first()
+  for (const part of await arrivals(line)) expect(part).toMatch(/^none /)
+})
+
+test("waiting on the agent's first call has the working mark in ink, and its call draws the tick", async ({
+  page,
+}) => {
+  await watchTicks(page)
+  await page.clock.install()
+  await go(page, '/settings/agents')
+  const live = page.getByRole('status').filter({ hasText: /connected|connect…/i })
+  await page.getByRole('radio', { name: 'Claude Code', exact: true }).click()
+  await page.getByRole('button', { name: 'Copy prompt' }).click()
+  await expect(live).toContainText('Waiting for your agent to connect…')
+  // The working mark, never the accent, and no generic spinner.
+  const mark = live.locator('svg[data-working]')
+  await expect(mark).toHaveClass(/text-muted-foreground/)
+  await expect(live.locator('.animate-spin')).toHaveCount(0)
+  await page.clock.runFor(9_000)
+  await expect(live).toContainText('Connected: Claude Code')
+  await expect(mark).toHaveCount(0)
+  await expect(live.locator('svg.tick-draw')).toHaveAttribute('data-arrive')
+  expect(await ticksDrawn(page)).toEqual((await reduced(page)) ? [] : ['320 after 90'])
+  // An agent already connected when the line shows: the tick is simply there.
+  await go(page, '/settings/agents?connect=connected')
+  await expect(live).toContainText('Connected')
+  await expect(live.locator('svg.tick-draw')).not.toHaveAttribute('data-arrive')
+})
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 

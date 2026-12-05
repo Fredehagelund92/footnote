@@ -5,7 +5,6 @@ import {
   CircleXIcon,
   ClockIcon,
   CopyIcon,
-  LoaderCircleIcon,
   PlugIcon,
 } from '@/components/icons'
 import { mockControls } from '@/api'
@@ -19,6 +18,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'
 import { CopiedIcon, useCopied } from '@/components/footnote/copied-icon'
+import { WorkingMark } from '@/components/footnote/working-mark'
 import {
   Dialog,
   DialogContent,
@@ -130,9 +130,12 @@ function LiveLine({
     ) : (
       <CircleDashedIcon className="text-muted-foreground" />
     ),
-    waiting: <LoaderCircleIcon className="animate-spin text-primary" />,
-    hint: <LoaderCircleIcon className="animate-spin text-primary" />,
-    connected: <CircleCheckIcon className="text-primary" />,
+    // The agent's wait has the working mark, in ink; its first call, seen here, draws the tick.
+    waiting: <WorkingMark running className="text-muted-foreground" />,
+    hint: <WorkingMark running className="text-muted-foreground" />,
+    connected: (
+      <CircleCheckIcon data-arrive={live.asks || undefined} className="text-primary tick-draw" />
+    ),
     timeout: <ClockIcon className="text-muted-foreground" />,
     declined: <CircleXIcon className="text-destructive" />,
   }[phase]

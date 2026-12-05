@@ -134,11 +134,14 @@ const AskedAtLine = React.lazy(() =>
 
 export function Question({
   answer,
+  arrive,
   onRescope,
   onReperiod,
   onEdit,
 }: {
   answer: Answer
+  /** Asked here, this visit: how it was read comes in a part at a time. */
+  arrive?: boolean
   onRescope?: (parts: QuestionPart[]) => void
   /** Asks the question again at a period chosen on the loop's read line. */
   onReperiod?: (period: ChosenPeriodInput) => void
@@ -164,6 +167,7 @@ export function Question({
           <LoopReadLine
             parts={loopAnswerParts()}
             answer={answer}
+            arrive={arrive}
             onRescope={onRescope}
             onReperiod={onReperiod}
           />

@@ -654,6 +654,7 @@ export function AskChat({
                   >
                     <Question
                       answer={t.answer}
+                      arrive={t.asked > 0}
                       onRescope={rescope}
                       onReperiod={reperiod(t.answer)}
                       onEdit={(parts) => composer.current?.set(parts)}

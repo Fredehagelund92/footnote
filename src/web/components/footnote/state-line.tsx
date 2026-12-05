@@ -28,7 +28,8 @@ export const stateIcon: Record<AnswerState, typeof BadgeCheckIcon> = {
  * (`ANSWER_LINES`), always with its icon and tint, never colour alone and never the word alone.
  * `sentence` adds the short sentence under it for every state but Checked; the tooltip gives the
  * longer meaning. `draft` is an answer from text nobody has checked yet: a dashed ring, never the
- * checked mark. Built of spans, so it can sit inside a button.
+ * checked mark. `arrive` is a Checked that came while the person watched: its tick draws itself
+ * (`tick-draw`). Built of spans, so it can sit inside a button.
  */
 export function StateLine({
   state,
@@ -37,6 +38,7 @@ export function StateLine({
   className,
   sentence,
   tip = true,
+  arrive,
 }: {
   state: AnswerState
   draft?: boolean
@@ -46,9 +48,11 @@ export function StateLine({
   sentence?: boolean
   /** The tooltip with the longer meaning; off where something else explains it. */
   tip?: boolean
+  arrive?: boolean
 }) {
   const line = ANSWER_LINES.find((l) => l.state === state)!
   const Icon = draft && state === 'grounded' ? CircleDotDashedIcon : stateIcon[state]
+  const tick = Icon === BadgeCheckIcon
   const chip = (
     <span
       className={cn(
@@ -57,7 +61,11 @@ export function StateLine({
         className,
       )}
     >
-      <Icon className="size-4 shrink-0" aria-hidden />
+      <Icon
+        className={cn('size-4 shrink-0', tick && 'tick-draw')}
+        data-arrive={(tick && arrive) || undefined}
+        aria-hidden
+      />
       <span>{children ?? line.label}</span>
     </span>
   )
