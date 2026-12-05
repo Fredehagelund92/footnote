@@ -1663,8 +1663,8 @@ describe('the nouns of an answer on any workspace', () => {
     expect(text(el)).not.toMatch(/market/i)
     // What was not told names the dimension the question did: the page knows none.
     expect(text(el)).toContain('Not told for these dates and this team: 1')
-    // A mark right after a chip reads as the name's own ("Sprint 41;"), with no gap before it.
-    expect(sprint.className).toMatch(/\bpr-0\.5\b/)
+    // A chip keeps even room on both sides, whatever mark follows it.
+    expect(sprint.className).not.toMatch(/\bpr-0\.5\b/)
     expect(billing[0]!.className).not.toMatch(/\bpr-0\.5\b/)
     // Drawn again, the first mention is still the chip.
     const answer = loopAnswerOf(invented, 'Tickets closed by billing?', names)
