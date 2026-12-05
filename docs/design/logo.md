@@ -86,6 +86,15 @@ apart from the arms. The touch icon and the manifest's icons keep the app tile's
 The links in `index.html` carry a version (`?v=3`). Raise it whenever an icon changes, so browsers
 drop the cached old one.
 
+While Footnote works, the tab works too (`lib/tab-mark.ts`): whenever a working mark runs on the
+page, the favicon's tile runs the same mark, its loose dot stepping round the five arm places, 300 ms
+on each (a hidden tab's timer runs about once a second, so there it steps once a second). The frames
+are drawn once to 32 pixel canvases with `favicon.svg`'s geometry and swapped into the icon links'
+`href`. If the work ends while the tab is out of sight, a dot of Footnote blue (#7aa2f0, radius 5 at
+(26, 6) of 32) waits in the tile's corner until the tab is seen again. It is not part of the logo but
+a sign on the tile that something finished. At rest the `?v=3` links are back. With reduced motion
+the tile stays still and only the done dot shows. Safari may keep the first icon it loaded.
+
 ## Usage
 
 - **Colour.** One colour: the ink of the text around it (`currentColor`; in the app the foreground
@@ -99,4 +108,6 @@ drop the cached old one.
   square.
 - **Do not** put it on a tile or behind a colour in the app (the tile is for the favicon, the
   touch icon, the manifest and the avatar only), outline it, add a gradient or shadow, animate,
-  rotate or stretch it, re-space it, or set the name in another typeface.
+  rotate or stretch it, re-space it, or set the name in another typeface. The one motion is the
+  working mark (`WorkingMark` in `components/footnote/reading.tsx`), while an agent works, in the
+  page and on the tab's tile.
