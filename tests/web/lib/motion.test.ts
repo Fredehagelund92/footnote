@@ -63,8 +63,10 @@ describe('motion tokens', () => {
     expect(hits(/animate-\[(?!countdown_|readfill_)[^\]]*\]/)).toEqual([])
   })
   it('lets only the working mark move an SVG itself, on its linear loop, held still by reduced motion', () => {
-    expect(hits(/<animate\b/, (_, file) => file === 'components/footnote/reading.tsx')).toEqual([])
-    const mark = source.find((s) => s.file === 'components/footnote/reading.tsx')!.text
+    expect(
+      hits(/<animate\b/, (_, file) => file === 'components/footnote/working-mark.tsx'),
+    ).toEqual([])
+    const mark = source.find((s) => s.file === 'components/footnote/working-mark.tsx')!.text
     expect(mark).toContain('const still = useReducedMotion() || !running')
     expect(mark).toContain('dur="1.5s"')
     expect(mark).toContain('keyTimes="0;0.19;0.21;1"')

@@ -20,14 +20,14 @@
 // Node's gzip on CI's x86 runners gives 1.3 to 1.8 KB more than on Apple silicon. So read the
 // numbers CI prints, not a local one.
 // Script ceiling: 443 KB since 15 Nov 2026, when CI read 451934 bytes (441.3 KB) on main.
-// CSS ceiling: 33 KB since 1 Nov 2026, when CI read 32683 bytes (31.9 KB) on main.
+// CSS ceiling: 34 KB since 5 Dec 2026, when the earned tick took main's 33761 bytes past 33 KB.
 import { appendFileSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 
-const ceilingKb = { js: 443, css: 33 }
+const ceilingKb = { js: 443, css: 34 }
 const maxGrowthBytes = 1024
 
 const kb = (bytes) => (bytes / 1024).toFixed(1)

@@ -51,11 +51,14 @@ export function StateHelp({
   state,
   words,
   children,
+  arrive,
 }: {
   state: AnswerState
   /** The answer's words, which the card goes beside when there is room. */
   words?: React.RefObject<HTMLElement | null>
   children?: React.ReactNode
+  /** It came while the person watched: a Checked tick draws itself. */
+  arrive?: boolean
 }) {
   const line = ANSWER_LINES.find((l) => l.state === state)!
   return (
@@ -64,7 +67,7 @@ export function StateHelp({
       label={line.label}
       words={words}
       tall={!!children}
-      badge={<StateLine state={state} tip={false} className="h-6 py-0" />}
+      badge={<StateLine state={state} tip={false} arrive={arrive} className="h-6 py-0" />}
       title={`${line.label}: ${line.sentence.charAt(0).toLowerCase() + line.sentence.slice(1)}`}
       means={line.means}
       todo={line.todo}

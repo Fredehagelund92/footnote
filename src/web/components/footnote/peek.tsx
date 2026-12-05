@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAfter } from '@/lib/loading'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'
+import { WorkingMark } from '@/components/footnote/working-mark'
 
 // The quick view (peek) of a context item or a definition, from the peek design's option 2: a note
 // and one closed Details row. Every element passed one test: is it content a person wrote or reads,
@@ -67,19 +68,17 @@ export function PeekMeaning({ children }: { children: React.ReactNode }) {
 
 /**
  * The one thing that needs a decision, with one button. The choice itself is made on the page.
- * `checking` is its place while the item's own read has not said yet whether one is needed.
+ * `checking` is its place while the item's own read has not said yet whether one is needed: an
+ * agent's kind of wait, so it has the working mark, in ink.
  */
 export function PeekAttention({
   icon: Icon,
   children,
   action,
   checking,
-}: {
-  icon: LucideIcon
-  children: React.ReactNode
-  action?: React.ReactNode
-  checking?: boolean
-}) {
+}: { children: React.ReactNode; action?: React.ReactNode } & (
+  { icon: LucideIcon; checking?: false } | { icon?: never; checking: true }
+)) {
   return (
     <div
       role={checking ? 'status' : 'note'}
@@ -91,13 +90,11 @@ export function PeekAttention({
           : 'border-caution/45 bg-caution/8 dark:border-caution/45 dark:bg-caution/8',
       )}
     >
-      <Icon
-        aria-hidden
-        className={cn(
-          'size-4 shrink-0',
-          checking ? 'animate-spin text-muted-foreground' : 'text-caution dark:text-caution',
-        )}
-      />
+      {Icon ? (
+        <Icon aria-hidden className="size-4 shrink-0 text-caution dark:text-caution" />
+      ) : (
+        <WorkingMark running />
+      )}
       <span className="min-w-0 flex-1 text-pretty break-words">{children}</span>
       {action && <span className="shrink-0">{action}</span>}
     </div>

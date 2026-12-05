@@ -2,15 +2,9 @@ import * as React from 'react'
 import claude from '@/assets/logos/claude.svg?no-inline'
 import cursor from '@/assets/logos/cursor.svg?no-inline'
 import openai from '@/assets/logos/openai.svg?no-inline'
-import {
-  ChevronDownIcon,
-  CircleCheckIcon,
-  CircleXIcon,
-  ClockIcon,
-  LoaderCircleIcon,
-  XIcon,
-} from '@/components/icons'
+import { ChevronDownIcon, CircleCheckIcon, CircleXIcon, ClockIcon, XIcon } from '@/components/icons'
 import { CopiedIcon, useCopied } from '@/components/footnote/copied-icon'
+import { WorkingMark } from '@/components/footnote/working-mark'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { Button } from '@/components/ui/button'
 import {
@@ -89,12 +83,20 @@ function Bar({
       : liveCopy(live.phase, live.via, live.agent ?? 'your agent', me)
   // Where waiting stalls, the live line lists what usually helps: here, the steps hold it.
   const stalled = live.phase === 'hint' || live.phase === 'timeout' || live.phase === 'declined'
-  const spin = 'shrink-0 animate-spin text-primary'
+  // Waiting on the agent is an agent's kind of wait: the working mark, in ink. Its first call,
+  // seen here, draws the tick.
+  const mark = <WorkingMark running className="text-muted-foreground" />
   const icon = {
     idle: null,
-    waiting: <LoaderCircleIcon aria-hidden className={spin} />,
-    hint: <LoaderCircleIcon aria-hidden className={spin} />,
-    connected: <CircleCheckIcon aria-hidden className="shrink-0 text-primary" />,
+    waiting: mark,
+    hint: mark,
+    connected: (
+      <CircleCheckIcon
+        aria-hidden
+        data-arrive={live.asks || undefined}
+        className="shrink-0 text-primary tick-draw"
+      />
+    ),
     timeout: <ClockIcon aria-hidden className="shrink-0 text-muted-foreground" />,
     declined: <CircleXIcon aria-hidden className="shrink-0 text-destructive" />,
   }[live.phase]

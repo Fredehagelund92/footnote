@@ -165,7 +165,7 @@ migration.
 The first load of the web app, the scripts and styles `index.html` loads, is held by two rules,
 gzipped. A pull request may add at most **1 KB of script** over `main` as CI builds it for that
 pull request, so a pull request that merges first never fails the others by a few bytes. And the
-first load may never pass a hard ceiling of **443 KB of script and 33 KB of CSS**, which the
+first load may never pass a hard ceiling of **443 KB of script and 34 KB of CSS**, which the
 maintainer raises only on purpose, in a pull request that says why. Load route code on demand
 instead: every page but the Inbox and Ask is a lazy route (`routes/**/*.lazy.tsx`), and so should
 heavy parts be. The rules are in `scripts/check-bundle-size.mjs`.

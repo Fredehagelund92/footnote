@@ -227,25 +227,36 @@ export function LoopReadLine({
 }
 
 /**
+ * How a part of the read line comes in: under a question asked here, each fades in over 150 ms,
+ * 30 ms after the one before (at most six steps); from the history it is simply there.
+ */
+type Arrival = { className?: string; style?: React.CSSProperties }
+
+/**
  * One part of the read line, with the dot that parts it from the one before. The dot and its part
  * stay together; a note may wrap inside its own line.
  */
 function Part({
   first,
   wraps,
+  arrival,
   children,
 }: {
   first?: boolean
   wraps?: boolean
+  arrival: Arrival
   children: React.ReactNode
 }) {
+  const P = useParts()
   return (
     <span
-      className={
+      className={P.cn(
         wraps
           ? 'inline-flex items-baseline gap-1.5'
-          : 'inline-flex items-center gap-1.5 whitespace-nowrap'
-      }
+          : 'inline-flex items-center gap-1.5 whitespace-nowrap',
+        arrival.className,
+      )}
+      style={arrival.style}
     >
       {!first && <span aria-hidden>·</span>}
       {wraps ? <span>{children}</span> : children}
@@ -255,10 +266,13 @@ function Part({
 
 function ReadLine({
   answer,
+  arrive,
   onRescope,
   onReperiod,
 }: {
   answer: Answer
+  /** Asked here, this visit: its parts arrive one after another. */
+  arrive?: boolean
   onRescope?: (parts: QuestionPart[]) => void
   onReperiod?: (period: ChosenPeriodInput) => void
 }) {
@@ -271,17 +285,34 @@ function ReadLine({
   // Dates change nothing of what a metric means: a definition's answer has no period to choose.
   const dated = !!loop.state || !loop.defined
   if (!about.length && !dated) return null
+  // The parts in the order they are drawn, the words before them first.
+  const order = [
+    'said',
+    ...about,
+    ...(dated ? ['days'] : []),
+    ...(subject.note ? ['note'] : []),
+    ...(subject.carried ? ['carried'] : []),
+    ...(onRescope ? ['change'] : []),
+  ]
+  const arrival = (part: string): Arrival =>
+    arrive
+      ? {
+          className: 'animate-in duration-(--dur-2) fade-in-0 fill-mode-backwards',
+          style: { animationDelay: `calc(var(--stagger) * ${Math.min(order.indexOf(part), 6)})` },
+        }
+      : {}
+  const change = arrival('change')
   return (
     <p className="flex max-w-22/25 flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-right text-xs text-muted-foreground @lg:max-w-4/5">
-      <span>{subject.carried ? 'Read with' : 'Read as'}</span>
+      <span {...arrival('said')}>{subject.carried ? 'Read with' : 'Read as'}</span>
       {/* Each dot leads the part after it, so a line that wraps never ends with one. */}
       {about.map((id, i) => (
-        <Part key={id} first={i === 0}>
+        <Part key={id} first={i === 0} arrival={arrival(id)}>
           <NounChip id={id} nouns={nouns} />
         </Part>
       ))}
       {dated && (
-        <Part first={!about.length}>
+        <Part first={!about.length} arrival={arrival('days')}>
           <PeriodChip
             days={
               subject.assumedToday
@@ -295,15 +326,19 @@ function ReadLine({
         </Part>
       )}
       {subject.note && (
-        <Part first={!about.length && !dated} wraps>
+        <Part first={!about.length && !dated} wraps arrival={arrival('note')}>
           {subject.note}
         </Part>
       )}
-      {subject.carried && <span>carried from your last question</span>}
+      {subject.carried && <span {...arrival('carried')}>carried from your last question</span>}
       {onRescope && (
         <button
           type="button"
-          className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          style={change.style}
+          className={P.cn(
+            'rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50',
+            change.className,
+          )}
           onClick={() =>
             onRescope([
               `${P.askedOf(answer)} `,
@@ -2208,10 +2243,13 @@ function StateRow({
   loop,
   words,
   className,
+  arrive,
 }: {
   loop: LoopTurn
   words: React.RefObject<HTMLElement | null>
   className?: string
+  /** Shown as the answer settles in while the person watched: a Checked tick draws itself. */
+  arrive?: boolean
 }) {
   const P = useParts()
   const shown = (() => {
@@ -2249,7 +2287,7 @@ function StateRow({
       ) : null
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <P.StateHelp state={loop.state} words={words} />
+        <P.StateHelp state={loop.state} words={words} arrive={arrive} />
         {loop.state !== 'grounded' && (
           <span className="text-sm text-muted-foreground">
             {P.ANSWER_LINES.find((l) => l.state === loop.state)!.sentence}
@@ -2702,10 +2740,13 @@ function Finished({
           </>
         ) : (
           <>
+            {/* Drawn again when it shows, so a tick earned in a live turn draws then and not out of sight. */}
             <StateRow
+              key={typing ? 'typing' : 'shown'}
               loop={loop}
               words={words}
               className={typing ? 'invisible' : typed ? rest : undefined}
+              arrive={typed && !typing}
             />
             {loop.kind === 'stopped' && <StoppedLine text={loop.text} />}
             <div ref={words}>

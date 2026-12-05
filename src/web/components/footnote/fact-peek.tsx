@@ -9,7 +9,6 @@ import {
   ClockIcon,
   ExternalLinkIcon,
   FlaskConicalIcon,
-  LoaderCircleIcon,
   MessageSquareIcon,
   MessageSquareWarningIcon,
   PencilIcon,
@@ -452,9 +451,7 @@ function PeekLoading() {
         <PeekPending className="h-5 w-3/4" />
         <PeekPending className="h-4 w-full" />
         <PeekPending className="h-4 w-2/3" />
-        <PeekAttention icon={LoaderCircleIcon} checking>
-          Checking whether another item disagrees…
-        </PeekAttention>
+        <PeekAttention checking>Checking whether another item disagrees…</PeekAttention>
       </div>
     </DockFrame>
   )
