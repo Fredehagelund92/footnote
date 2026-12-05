@@ -15,6 +15,7 @@ import boundaries from 'eslint-plugin-boundaries'
 
   - figures   tests/figures, the invented figures MCP: never imported by anything that ships
               (src, db, api).
+
   Patterns match the end of a path, so tests/lint/fixtures/boundaries/src/... is classified the
   same way as src/... and tests/lint/boundaries.test.ts can prove each rule fails.
 */
