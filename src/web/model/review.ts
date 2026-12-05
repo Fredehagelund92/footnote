@@ -1,6 +1,7 @@
 import type { NotTold } from '@contract/answer'
+import type { NamedMoves } from '@contract/review-path'
 import type { AnswerState } from './ask'
-import type { DriverMoves, Kind } from './items'
+import type { Kind } from './items'
 import type { Validity } from './validity'
 import type { SavedResult } from './saved-questions'
 
@@ -197,8 +198,8 @@ export type FieldSide = {
   /** A source with no link has a null `url`, and its quote is the line that says who or what says so. */
   sources: { url: string | null; quote?: string }[]
   dontConclude: string
-  /** What a driver says, its two metrics by name (FR-150); only a driver has it. */
-  moves?: DriverMoves
+  /** What a driver says, its two metrics by name and how its owner knows (FR-150); only a driver has it. */
+  moves?: NamedMoves
 }
 
 export type Review = {

@@ -278,7 +278,7 @@ describe('a driver in the filters (FR-150)', () => {
   // Its two metrics are never its scope: it holds in Norway, and moves Orders.
   const driver = fact('drv', ['Norway'], [['Market', 'Norway']], {
     kind: 'driver',
-    moves: { from: 'Gross sales', to: 'Orders', way: 'same', how: 'believed' },
+    moves: { from: 'Gross sales', to: 'Orders', way: 'same', part: false },
   })
   const all = filterRowsOf([...facts, driver], lexicon)
   const shown = (chips: Filters) =>

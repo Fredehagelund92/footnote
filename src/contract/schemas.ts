@@ -4,8 +4,7 @@
  * document and the runtime validation come from the same definition.
  */
 import * as z from 'zod/mini'
-import { driverHows } from '../domain/drivers.ts'
-import { driverWays, itemKinds, itemSchema, itemStatuses } from '../domain/item.ts'
+import { itemKinds, itemSchema, itemStatuses } from '../domain/item.ts'
 import { mentionTargetSchema } from '../domain/mentions.ts'
 import { itemChecks, itemTrusts } from '../domain/status.ts'
 
@@ -35,19 +34,6 @@ export const indexedItemSchema = z.pick(itemSchema, {
   updatedAt: true,
   moves: true,
 })
-
-/**
- * What a driver says (FR-150), as people read it: the metric that moves and the metric it moves,
- * by name, which way, and how its owner knows (part of the calculation, shown by its source, or
- * believed).
- */
-export const namedMovesSchema = z.object({
-  from: z.string(),
-  to: z.string(),
-  way: z.enum(driverWays),
-  how: z.enum(driverHows),
-})
-export type NamedMoves = z.infer<typeof namedMovesSchema>
 
 /**
  * One row of the library index: the item's fields and what the list's columns read from them. Its

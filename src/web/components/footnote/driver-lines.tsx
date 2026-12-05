@@ -1,15 +1,22 @@
 import { ShieldCheckIcon, TrendingUpDownIcon } from '@/components/icons'
-import { DriverWayGlyph } from '@/components/footnote/driver-way'
+import { WayMark } from '@/components/footnote/driver-way'
 import { WhereChip } from '@/components/footnote/tag-chip'
-import { howWords } from '@/model/drivers'
-import type { DriverMoves } from '@/model/items'
+import type { NamedMoves } from '@contract/review-path'
+import type { DriverHow } from '@domain/drivers'
+
+/** How its owner knows a driver holds, in the words a driver's quick view uses. */
+const howWords: Record<DriverHow, string> = {
+  part: 'Part of how it is calculated',
+  shown: 'Shown by its source',
+  believed: 'Believed',
+}
 
 /**
  * What a driver says, as the lines of its review (FR-150): the metric that moves, which way, and
  * the metric it moves, then how its owner knows. Its title says the same as a sentence; here the
  * two metrics are named apart, so an owner reads which is which at a glance.
  */
-export function DriverLines({ moves }: { moves: DriverMoves }) {
+export function DriverLines({ moves }: { moves: NamedMoves }) {
   return (
     <ul className="flex flex-col gap-2.5 text-sm">
       <li className="flex items-start gap-2.5 leading-6">
@@ -17,7 +24,7 @@ export function DriverLines({ moves }: { moves: DriverMoves }) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span className="text-muted-foreground">Moves</span>
           <WhereChip w={moves.from} named />
-          <DriverWayGlyph way={moves.way} className="text-muted-foreground" />
+          <WayMark way={moves.way} />
           <WhereChip w={moves.to} named />
         </div>
       </li>

@@ -100,15 +100,14 @@ const sorting = { sort: text, dir: oneOf(['asc', 'desc']) }
 
 /**
  * The Context list as it is shown, so a link, a reload and Back give the same list: its filters
- * (comma lists, as `domain=sales,finance`), search words, sort, group and archived items shown, and
- * All, Conflicts or Drivers.
+ * (comma lists, as `domain=sales,finance`), search words, sort, group and archived items shown.
  */
 export const contextSearch = lenient(
   z.object({
     domain: text,
     status: text,
     kind: text,
-    show: oneOf(['conflicts', 'drivers']),
+    show: oneOf(['conflicts']),
     q: text,
     ...sorting,
     group: oneOf(['domain', 'metric']),

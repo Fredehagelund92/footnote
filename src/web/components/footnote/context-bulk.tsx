@@ -83,17 +83,11 @@ export function ContextBulk({
   sel,
   facts,
   matching,
-  recheck,
 }: {
   sel: RowSelection
   facts: Fact[]
   /** Every row the search and filters match, folded groups too. */
   matching: string[]
-  /**
-   * Confirm again leads the bar, as on Drivers: a driver is checked every 90 days, so many come
-   * due at once (FR-150).
-   */
-  recheck?: boolean
 }) {
   const { viewed } = useLibrary()
   const me = useMe()
@@ -267,22 +261,6 @@ export function ContextBulk({
       rows,
     )
 
-  /** Confirm again: what was opened counts as checked today, still true, by the person. */
-  const confirmAgain = () =>
-    change(
-      'check',
-      'checked',
-      'checked',
-      'Checked: still true.',
-      (f) => ({
-        status: f.status === 'Needs a recheck' ? 'Live' : f.status,
-        outOfDate: undefined,
-        checkedBy: me.name,
-        checkedOn: dateLabel(today()),
-      }),
-      {},
-    )
-
   // What each button would do now, so one that can't act says why before it is pressed.
   const archivePlan = planFacts('archive', picked, who, domains)
   const deletePlan = planFacts('delete', picked, who, domains)
@@ -297,9 +275,6 @@ export function ContextBulk({
   const noRights = cannot ? `Only owners of ${ownedBy} and admins can change these.` : undefined
   const off = online ? noRights : OFFLINE
   const archiveReason = off ?? (archivePlan.act.length ? undefined : archivePlan.skipped[0]?.reason)
-  // Confirm again takes what was opened; one that can take none says why before it is pressed.
-  const checkPlan = planFacts('check', picked, who, domains, { viewed })
-  const checkReason = off ?? (checkPlan.act.length ? undefined : checkPlan.skipped[0]?.reason)
   // Delete opens its confirmation whenever there is a draft to delete or a published item to archive instead.
   const deleteReason =
     off ??
@@ -398,23 +373,9 @@ export function ContextBulk({
             : !online
               ? { text: "You're offline. Changes are off until you're back; nothing is lost." }
               : (note ??
-                // On Drivers the bar leads with Confirm again: published rows are what it is for.
-                (nothing && !recheck
-                  ? { text: nothing, info: true, skipped: publishPlan.skipped }
-                  : undefined))
+                (nothing ? { text: nothing, info: true, skipped: publishPlan.skipped } : undefined))
         }
       >
-        {recheck && (
-          <BulkButton
-            disabled={!!working}
-            reason={checkReason}
-            aria-description="Still true: each counts as checked today, by you. Only the ones you opened."
-            onClick={confirmAgain}
-          >
-            <CircleCheckIcon />
-            <span className="max-sm:sr-only">Confirm again</span>
-          </BulkButton>
-        )}
         <BulkButton
           disabled={!!working}
           reason={publishReason}
@@ -545,15 +506,30 @@ export function ContextBulk({
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-              {!recheck && (
-                <DropdownMenuItem disabled={!!off} onClick={confirmAgain}>
-                  <CircleCheckIcon />
-                  <span className="flex flex-col">
-                    Confirm again
-                    <span className="text-xs text-muted-foreground">Only the ones you opened</span>
-                  </span>
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem
+                disabled={!!off}
+                onClick={() =>
+                  change(
+                    'check',
+                    'checked',
+                    'checked',
+                    'Checked: still true.',
+                    (f) => ({
+                      status: f.status === 'Needs a recheck' ? 'Live' : f.status,
+                      outOfDate: undefined,
+                      checkedBy: me.name,
+                      checkedOn: dateLabel(today()),
+                    }),
+                    {},
+                  )
+                }
+              >
+                <CircleCheckIcon />
+                <span className="flex flex-col">
+                  Confirm again
+                  <span className="text-xs text-muted-foreground">Only the ones you opened</span>
+                </span>
+              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem

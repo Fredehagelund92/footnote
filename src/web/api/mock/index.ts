@@ -2487,7 +2487,7 @@ export function createMockApi() {
           // And 320 open gaps over its markets.
           if (openGaps === askedSeeds) openGaps = [...askedSeeds, ...manyAsked()]
         }
-        // What moves the demo's metrics, as their owners wrote it (FR-150), for Context's Drivers view.
+        // What moves the demo's metrics, as their owners wrote it (FR-150), in Context and on their pages.
         if (demo === 'drivers')
           for (const fact of demoDrivers())
             if (!factsOf(state).some((f) => f.id === fact.id)) dispatch({ type: 'addFact', fact })

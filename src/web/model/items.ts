@@ -14,8 +14,8 @@ export type DomainId = string
 /** The five kinds of context item. */
 export type Kind = ItemKind
 /**
- * The kinds the editor and Change kind offer. A driver is written as which metric moves which
- * (FR-150), and never becomes another kind.
+ * The kinds the editor and Change kind offer. A driver is written on a metric's page, as which
+ * metric moves which (FR-150), and never becomes another kind.
  */
 export const writtenKinds = ['event', 'issue', 'note', 'guide'] as const satisfies readonly Kind[]
 export type WrittenKind = (typeof writtenKinds)[number]

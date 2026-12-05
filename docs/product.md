@@ -124,8 +124,6 @@ Filter, or F, narrows the list with the same chips as Overview's filter bar, cou
 
 Conflicts is a filter of the list, not a list of its own: All or Conflicts above the list (with how many conflicts there are), or In a conflict in Filter, shows the same table with only the items in a conflict. Every item in one carries a **Conflict** chip, filtered or not; the chip, or Compare and decide in the row's menu, opens the pair.
 
-Drivers (`/context?show=drivers`), the third choice beside All and Conflicts with how many drivers the person may read, is the same list read as a tree (FR-150): every driver under the metric it moves, the metrics A to Z, each a heading with how many drivers it has, how many need a recheck and how many are not published yet. A driver's row has which way as a glyph (up and up, up and down in the caution colour, or both ways), the metric that moves and why, where it holds as chips, how its owner knows (Part of the calculation, Shown by its source or Believed), its status, when and how fresh its check is; on a phone they fold into two lines. A driver whose own metric has drivers opens them a step deeper, indented, and a metric already above on the same path is never opened again. Up to 12 metrics open whole; past that the first two open. Filter (without Kind and In a conflict), the search, the quick view, the keyboard and the picked rows' bar work as on All, and the bar leads with Confirm again, since every driver comes up for a check each 90 days; it takes only what the person opened. Group and Sort are not offered there.
-
 ### Definitions
 
 | Screen                                      | Address                        |
@@ -218,7 +216,7 @@ A context item has one of five kinds. A kind shows as an icon only (neutral colo
 
 The stored values are the earlier names. Screens, help and agents use the labels.
 
-A driver (FR-150) says which metric moves another and which way, as its owner's claim: "Higher Sessions, higher Orders". Its title is that sentence, never typed. It starts as Always and always has a check date. It comes in through an item file or the API for now: the editor and Change kind offer the other four, and Context's Kind filter all five. No agent and no model gets a driver until a test shows answers get better with them.
+A driver (FR-150) says which metric moves another and which way, as its owner's claim: "Higher Sessions, higher Orders". Its title is that sentence, never typed. It starts as Always and always has a check date. It is written on a metric's page under What moves it, or through an item file or the API: the editor and Change kind offer the other four, and Context's Kind filter all five. Context has no view of its own for drivers: the tree of what moves a metric is on its page, and a driver shows on both its metrics' pages. No agent and no model gets a driver until a test shows answers get better with them.
 
 ## 8. Statuses and freshness
 
