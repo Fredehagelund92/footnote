@@ -463,7 +463,7 @@ export function SortTh<K extends string>({
         title={tip}
         onClick={(e) => onSort(by, e)}
         className={cn(
-          'group/sort -mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+          'group/sort -mx-2 inline-flex h-6 items-center gap-1 rounded-md px-2 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
           on && 'text-foreground',
         )}
       >

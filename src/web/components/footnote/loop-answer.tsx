@@ -361,7 +361,7 @@ const PERIODS: readonly { label: string; period: ChosenPeriodInput }[] = [
 ]
 
 const periodRow =
-  'flex w-full cursor-default items-center rounded-md px-1.5 py-1 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent pointer-coarse:py-2.5'
+  'flex w-full cursor-default items-center rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent pointer-coarse:py-2.5'
 
 /**
  * The days the question was read at; with `onChoose`, a menu of other periods: each asks the
