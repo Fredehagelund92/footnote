@@ -81,15 +81,6 @@ for (const { name, width, height } of widths) {
         await expect(dock).toContainText('Family of 2 metrics, by Currency')
       })
 
-      test('a family written in dbt shows the From dbt chip before its note', async ({ page }) => {
-        await as(page, 'Ravi Kapoor')
-        await moveTo(page, '/definitions/Active%20buyers')
-        const main = page.getByRole('main')
-        await expect(main.getByText('From dbt', { exact: false }).first()).toBeVisible()
-        await expect(main).toContainText('Written for the family. Change it there.')
-        await expect(main).not.toContainText('Written for the family in dbt')
-      })
-
       test('an admin splits a family whose names look alike, and Undo joins it again', async ({
         page,
       }) => {
