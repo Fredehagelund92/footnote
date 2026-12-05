@@ -1,3 +1,4 @@
+import { dirname, relative, resolve } from 'node:path'
 import boundaries from 'eslint-plugin-boundaries'
 
 /*
@@ -11,6 +12,9 @@ import boundaries from 'eslint-plugin-boundaries'
   - cli       imports contract and domain only
   - connectors  src/connectors, the built-in connectors: import domain only. Their manifests are
               data the front end may read; their runtimes and index.ts are for the service only
+
+  - figures   tests/figures, the invented figures MCP: never imported by anything that ships
+              (src, db, api). The site has its own lint; tests/figures/files.test.ts covers it.
 
   Patterns match the end of a path, so tests/lint/fixtures/boundaries/src/... is classified the
   same way as src/... and tests/lint/boundaries.test.ts can prove each rule fails.
@@ -159,6 +163,39 @@ export const serverOnlyImports = [
   },
 ]
 
+const figuresFolder = resolve(import.meta.dirname, 'tests/figures')
+
+// tests/figures holds invented numbers for the demo and the evals. The service image copies src
+// and db, and the Vercel function bundles src, so nothing there may import it.
+const figuresNotShipped = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      shipped:
+        'Module boundary: tests/figures holds invented numbers and never ships. Code in src, db or api may not import it. See tests/figures/README.md.',
+    },
+  },
+  create(context) {
+    const check = (node) => {
+      const source = node.source
+      if (source?.type !== 'Literal' || typeof source.value !== 'string') return
+      const path = source.value.startsWith('.')
+        ? resolve(dirname(context.filename), source.value)
+        : source.value
+      const into = relative(figuresFolder, path)
+      if (into === '' || (!into.startsWith('..') && !into.startsWith('/')))
+        context.report({ node, messageId: 'shipped' })
+    }
+    return {
+      ImportDeclaration: check,
+      ImportExpression: check,
+      ExportAllDeclaration: check,
+      ExportNamedDeclaration: check,
+    }
+  },
+}
+
 export const boundaryConfigs = [
   {
     files: ['src/**/*.{ts,tsx}', 'tests/lint/fixtures/boundaries/**/*.{ts,tsx}'],
@@ -190,6 +227,16 @@ export const boundaryConfigs = [
   {
     files: ['src/connectors/**', 'tests/lint/fixtures/boundaries/src/connectors/**'],
     rules: connectorPurity,
+  },
+  {
+    files: [
+      'src/**/*.{ts,tsx,js}',
+      'db/**/*.{ts,js}',
+      'api/**/*.js',
+      'tests/lint/fixtures/boundaries/**/*.{ts,tsx}',
+    ],
+    plugins: { figures: { rules: { 'not-shipped': figuresNotShipped } } },
+    rules: { 'figures/not-shipped': 'error' },
   },
   {
     // A connector's worker (`ctx.worker`, T1) runs in a child process of its own under Node's

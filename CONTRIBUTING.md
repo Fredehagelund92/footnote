@@ -320,6 +320,9 @@ keeps the parts apart, and `tests/lint/boundaries.test.ts` proves each rule stil
 | `src/cli`                   | `src/contract`, `src/domain`; `footnote dev` loads `db/prepare.ts`, the database's start |
 | `src/connectors`            | `src/domain` and `zod/mini`. No network, no environment. A `worker.ts` may load packages |
 
+Nothing in `src`, `db` or `api` may import `tests/figures`, the invented figures MCP for the demo
+and the evals ([its README](tests/figures/README.md)): it never ships.
+
 Inside a module, import freely. From outside, go through its `index.ts`: that file is the
 module's whole public surface. Domain code takes `today` and other inputs as arguments, so it
 stays a pure function of what it is given. If a boundary is wrong, change the rule and its test in

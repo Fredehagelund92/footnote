@@ -79,6 +79,10 @@ describe('the bundled service', () => {
       const bytes = await bundleService(join(folder, 'footnote.mjs'))
       // A function may hold 250 MB; the bundle holds the service alone.
       expect(bytes).toBeLessThan(20 * 1024 * 1024)
+      // Never the invented figures of tests/figures (tests/figures/README.md).
+      expect(await readFile(join(folder, 'footnote.mjs'), 'utf8')).not.toContain(
+        'larchwood-figures',
+      )
       await writeFile(
         join(folder, 'serve.mjs'),
         [

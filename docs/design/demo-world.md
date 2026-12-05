@@ -1,8 +1,8 @@
 # The demo world: an outdoor-gear retailer
 
 This page describes Footnote's demo world: an invented outdoor-gear retailer, **Larchwood Outdoor**.
-The demo data, the Cube demo model, the golden set and the test questions all tell this one
-world. New demo text keeps to it (section 14).
+The demo data, the Cube demo model, the golden set, the test questions and the figures for the
+demo (section 15) all tell this one world. New demo text keeps to it (section 14).
 
 The words follow the copy guide (`docs/design/copy.md`) and the glossary (`src/domain/words.ts`).
 
@@ -629,6 +629,10 @@ first-time buyers?" and "Is footwear gross sales in Canada for the last 2 days f
    `.example` addresses are invented. No other real country, and no real law, company or brand.
 6. **Keep the random draws.** A template's lists keep their length, and a hand-written fact
    replaces words by id, as `story-facts.ts` does.
+7. **A number in a fact is a number in the figures.** When a story fact states a number or a
+   change ("12 percent higher", "close to zero"), the figures for the demo make it true in the same
+   change: an effect in `tests/figures/effects.ts` and its check in `tests/figures/story.test.ts`
+   (section 15).
 
 ## 14. The demo's present
 
@@ -667,3 +671,40 @@ the service's own API and MCP server, so a new install opens as the README shows
 
 The sign-in page offers the people in `db/seed/people.local.yml`, the administrator Ravi Kapoor
 first.
+
+## 15. Figures for the demo
+
+`tests/figures` is a small MCP server, `larchwood-figures`, that stands in for the demo's Cube with
+invented numbers: the local demo and the end-to-end evals ask it for a figure and ask Footnote why
+it moved. **The numbers are invented, for the demo and the evals only**, as the Cube model is. They
+never ship: the folder is outside `src`, `db` and `docs/help`, which the service image copies, a
+lint rule (`eslint.boundaries.js`) refuses any import of it from `src`, `db` or `api`, and a test
+fails if the built service names it. Footnote is not changed by it and reads no figures. How to run
+it is in `tests/figures/README.md`.
+
+- **Cube's names and Cube's JSON.** Two read tools named after Cube's own REST API: `meta` lists
+  the views with their measures and dimensions, and `load` takes a Cube query (measures,
+  dimensions, one time dimension with a date range and a granularity, filters, order, limit) and
+  gives Cube's rows. The views and measures are the model's (section 7), by their names, titles and
+  descriptions as written. The figures join the splits the model leaves out themselves: market,
+  product, channel and platform (none for a store order), and a day per view, such as
+  `orders.order_day`. One view of their own, `rates`, gives Poland's crowns to the euro.
+- **A day at a time.** Daily from 1 January 2025 to the day before the day asked on: yesterday in
+  the local demo, 22 October 2026 for the eval's demo week. Each number is a pure function of its
+  day and cell (a market's size, fixed shares, a weekly pattern, the two seasons of section 2, a
+  gentle trend, and noise from a seeded hash), so a longer range never moves an earlier number. A
+  ratio is a ratio of sums, as Cube computes it. Active customers, the repeat purchase rate and the
+  churn rate are counted by whole month and market only, and a finer split is refused plainly.
+- **The story, written into the numbers.** `tests/figures/effects.ts` holds one effect per story
+  change, each naming the fact it makes true: the Netherlands and Norway stops (stores in the
+  Netherlands carry on; Norway has none), France's orders booked twice from 12 to 18 May 2026 and
+  taken out on 19 May, Poland's orders in crowns, Sweden before 19 January 2026, Germany's short
+  last day, Mexico's 12 percent in March 2025, Italy's paused promotions, the Norway facts of
+  section 11, Spain's margin, first-time buyers and short last day, and the United Kingdom week of
+  5 October 2026. The Netherlands VAT rate of 2025 is a trap with no effect. Three changes are
+  unexplained on purpose: Spain orders from 1 to 7 October 2026, Canada returns from 14 to 20
+  September 2026 and Germany support contacts from 3 to 9 August 2026. Nothing written explains
+  them, so an agent should name the change and invent no cause.
+- **Checked against the story.** `tests/figures/story.test.ts` reads the words each fact states
+  and checks the figures an agent would load against them, and a digest of a fixed set of queries
+  freezes the world, so any change to it shows in review.
