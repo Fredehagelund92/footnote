@@ -346,6 +346,14 @@ export default function DimensionValues({ d }: { d: Definition }) {
     setRefocus(null)
   }, [refocus, open, found.at, named.at, rest.at, waiting])
 
+  // Browse A to Z goes once its first page is in: the focus it had, lost with the button, goes on
+  // to the first value it lists.
+  const firstRest = rest.rows[0]?.key
+  React.useEffect(() => {
+    if (!firstRest || document.activeElement !== document.body) return
+    section.current?.querySelector<HTMLElement>(`[data-stop="${CSS.escape(firstRest)}"]`)?.focus()
+  }, [firstRest])
+
   // "/" goes to the field, unless another search on the page took it first.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -493,7 +501,7 @@ export default function DimensionValues({ d }: { d: Definition }) {
           {searching && (
             <p className="text-xs text-muted-foreground">Searching {valueCount(total)}…</p>
           )}
-          {nothing ? (
+          {nothing && shown !== 'add' ? (
             <NoMatch
               d={d}
               words={q.trim()}
@@ -857,8 +865,9 @@ function ValuesTable({
             e.preventDefault()
             return from.querySelector<HTMLElement>('[data-row] button')?.click()
           }
-          // Words typed on the list go to the field.
-          if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== ' ') {
+          // Words typed on the list go to the field; a space on a button still presses it.
+          const typed = e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey
+          if (typed && (e.key !== ' ' || from.matches('tr'))) {
             e.preventDefault()
             onField?.(e.key)
           }
@@ -870,7 +879,7 @@ function ValuesTable({
               <tr {...measure} key={entry.key} aria-rowindex={index} className="border-b">
                 <th
                   colSpan={cols}
-                  scope="colgroup"
+                  scope="rowgroup"
                   className="py-2 pl-2 text-left text-xs font-medium text-muted-foreground"
                 >
                   <span className="flex items-center gap-2">
@@ -1115,10 +1124,13 @@ function MergeValue({
     if (into) go.current?.focus()
   }, [into])
   // The values the words find, or with none the ones context names most: never the whole list.
-  const page = useInfiniteQuery({
+  const read = useInfiniteQuery({
     ...valueListQuery({ dimension: dimensionKey, q: asked, list: 'named' }),
     placeholderData: keepPreviousData,
-  }).data?.pages[0]
+  })
+  const page = read.data?.pages[0]
+  // "No other value" is said only once the answer for these very words is in.
+  const settled = asked === query.trim() && !read.isPlaceholderData && !read.isPending
   const shown = (page?.values ?? [])
     .filter((v) => v.key !== row.key)
     .slice(0, 6)
@@ -1197,7 +1209,7 @@ function MergeValue({
             onValueChange={setQuery}
           />
           <CommandList>
-            <CommandEmpty>No other value of {d.name} is called that.</CommandEmpty>
+            {settled && <CommandEmpty>No other value of {d.name} is called that.</CommandEmpty>}
             {shown.map((r) => (
               <CommandItem key={r.key} value={r.key} onSelect={() => setInto(r)}>
                 <TagIcon aria-hidden className="text-muted-foreground" />

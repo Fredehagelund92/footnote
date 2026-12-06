@@ -3,9 +3,10 @@ import { expect, go, signInAs, test } from './go.ts'
 // J231, a dimension's values as a table, with the values that wait (the dimension values scout,
 // slice 3): Ines, who owns no domain, adds a value to Channel from the row at the top of its table.
 // A word another value has is said at the word, before anything is sent, and Enter adds the value
-// and opens the next. Hers wait for an admin, since Channel has no domain, and she sees them in the
-// table as waiting, with whom they wait for. Ravi, an admin, sees who suggested each, and
-// publishes one there and leaves the other out, with no trip to the Inbox.
+// and opens the next. Hers wait for an admin, since Channel has no domain, and she sees them first
+// in the table, as waiting, with whom they wait for. Ravi, an admin, sees who suggested each, and
+// publishes one there and leaves the other out, with no trip to the Inbox; the published one is
+// counted, and found by the search (the big values scout, way A).
 
 test('a value that waits is in the table, for whoever added it and whoever publishes it', async ({
   page,
@@ -49,13 +50,14 @@ test('a value that waits is in the table, for whoever added it and whoever publi
   await expect(page.getByText('Affiliate waits for an admin')).toBeVisible()
   await form.getByRole('button', { name: 'Done' }).click()
 
-  // Hers are in the table, waiting, in name order; Channel still has its four.
+  // Hers are first in the table, waiting, in name order, then the ones context names; Channel
+  // still has its four.
   await expect(values.getByRole('heading', { name: 'Values 4' })).toBeVisible()
-  await expect
-    .poll(() =>
-      table.locator('tr[data-value]').evaluateAll((rows) => rows.map((r) => r.dataset.value)),
-    )
-    .toEqual(['Affiliate', 'Email', 'Marketplace', 'Newsletter', 'Organic', 'Paid search'])
+  await expect(table.getByRole('rowheader', { name: 'Waiting for an owner 2' })).toBeVisible()
+  const order = () =>
+    table.locator('tr[data-value]').evaluateAll((rows) => rows.map((r) => r.dataset.value))
+  await expect.poll(async () => (await order()).slice(0, 2)).toEqual(['Affiliate', 'Newsletter'])
+  await expect(table.getByRole('rowheader', { name: /^Named by context/ })).toBeVisible()
   const newsletter = table.locator('tr[data-value="Newsletter"]')
   await expect(newsletter).toContainText('Waits for an admin')
   await expect(newsletter).toContainText('Mail')
@@ -72,7 +74,10 @@ test('a value that waits is in the table, for whoever added it and whoever publi
   await table.getByRole('button', { name: 'Publish Newsletter' }).click()
   await expect(page.getByText('Newsletter is published')).toBeVisible()
   await expect(values.getByRole('heading', { name: 'Values 5' })).toBeVisible()
-  await expect(newsletter).not.toContainText('suggested it')
   await expect(table.getByRole('button', { name: /^(Publish|Leave out) / })).toHaveCount(0)
+  // No item names it yet: the search finds it, by its code too.
+  await values.getByRole('textbox', { name: 'Search the values of Channel' }).fill('news')
+  await expect(newsletter).toBeVisible()
+  await expect(newsletter).not.toContainText('suggested it')
   await expect(table.getByRole('columnheader', { name: 'Code in your data' })).toBeVisible()
 })

@@ -601,8 +601,10 @@ const items: QueryKey[] = [
   queryKeys.conflictPairs,
   // A split family counts the items still about it.
   queryKeys.keptApart,
-  // A value's page counts the items that apply to it, and lists the ones context names first.
+  // A value's page counts the items that apply to it, and lists the ones context names first;
+  // the vocabulary carries the values context names.
   queryKeys.valuePages,
+  queryKeys.vocabulary,
 ]
 /** What a change to comments makes stale: the threads, and the Inbox's mentions. */
 const comments: QueryKey[] = [queryKeys.comments, queryKeys.inbox, queryKeys.inboxPage]

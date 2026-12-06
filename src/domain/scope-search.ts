@@ -167,6 +167,9 @@ function rank(
   }
 }
 
+/** Names in English order, as `localeCompare(…, 'en')` puts them, many times faster in a sort. */
+const english = new Intl.Collator('en').compare
+
 /** An exact name first, then recent, then often used, then the closer fit, then by name. */
 function order(a: Ranked, b: Ranked): number {
   return (
@@ -174,7 +177,7 @@ function order(a: Ranked, b: Ranked): number {
     Number(b.hit.recent) - Number(a.hit.recent) ||
     b.hit.uses - a.hit.uses ||
     a.fit - b.fit ||
-    a.hit.name.localeCompare(b.hit.name, 'en') ||
+    english(a.hit.name, b.hit.name) ||
     (a.hit.key < b.hit.key ? -1 : 1)
   )
 }
@@ -400,30 +403,35 @@ export function listValues(
   const tokens = words(input.query)
   const phrase = normalizeName(input.query)
   const uses = (term: Term) => usage.uses[term.key] ?? 0
-  const byName = (a: Term, b: Term) =>
-    a.name.localeCompare(b.name, 'en') || (a.key < b.key ? -1 : 1)
+  const byName = (a: Term, b: Term) => english(a.name, b.name) || (a.key < b.key ? -1 : 1)
+  // With no words a list is only sorted, and only the page shown is ranked: 100,000 values sort
+  // in a moment, but ranking each would not.
   const listed = tokens.length
     ? null
     : input.list === 'named'
       ? all.filter((term) => uses(term) > 0).sort((a, b) => uses(b) - uses(a) || byName(a, b))
       : all.filter((term) => uses(term) === 0).sort(byName)
   const ranked = listed
-    ? listed.map((term) => ({ term, entry: rank(term, names, usage, [], '')! }))
+    ? null
     : all
         .map((term) => ({ term, entry: rank(term, names, usage, tokens, phrase) }))
         .filter((x): x is { term: Term; entry: Ranked } => x.entry !== null)
         .sort((a, b) => order(a.entry, b.entry))
+  const count = (listed ?? ranked)!.length
   const limit = Math.min(Math.max(input.limit ?? VALUE_PAGE, 1), VALUE_PAGE)
   const start = Math.max(0, Number.parseInt(input.cursor ?? '0', 10) || 0)
+  const page = listed
+    ? listed
+        .slice(start, start + limit)
+        .map((term) => ({ term, entry: rank(term, names, usage, [], '')! }))
+    : ranked!.slice(start, start + limit)
   return {
-    values: ranked
-      .slice(start, start + limit)
-      .map(({ term, entry }) => ({ term, hit: entry.hit, code: entry.code })),
-    count: ranked.length,
+    values: page.map(({ term, entry }) => ({ term, hit: entry.hit, code: entry.code })),
+    count,
     total: all.length,
-    nextCursor: start + limit < ranked.length ? String(start + limit) : null,
+    nextCursor: start + limit < count ? String(start + limit) : null,
     didYouMean:
-      tokens.length && !ranked.length
+      tokens.length && !count
         ? nearMiss(
             all,
             tokens,

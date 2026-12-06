@@ -4,7 +4,7 @@ line: Metrics, dimensions and terms, a definition's page, and the values of a di
 group: Definitions
 order: 1
 minutes: 9
-reviewed: 2026-12-05
+reviewed: 2026-12-06
 open:
   label: Open Definitions
   href: /definitions
@@ -69,11 +69,13 @@ A dimension's page lists its values in a table, such as the markets of Market: e
 
 These are the values context is written about, not every value in your data: nothing is read from your data, and your data tool has the full list. Until a dimension has values, an item can apply only to all of it, and its page opens on the box to paste them in.
 
-A value anywhere else, such as Norway in an item's Applies to, opens this list at the value, lit.
+A dimension can hold thousands of values, so the table starts with what you need most. Values that wait for an owner come first. Then come the values context names, the most named first, 50 at a time. One line counts the rest: search to find one, or Browse A to Z.
+
+The search above the table finds a value by its name, another name or code in your data. Each word you type starts a word of the name, as in Applies to. Press / to go to it, and Escape to clear it. When nothing matches, it offers the words you probably meant, or to add what you typed.
+
+A value anywhere else, such as Norway in an item's Applies to, opens this list searched for the value, lit.
 
 So does a value you find in Search (Cmd K, or Ctrl K): type two letters or more, and a few values are listed under Values with the dimension each one belongs to. Point at a value here to see what it is, and Show in Context.
-
-A long list, such as Campaign's 2,400, scrolls as one table.
 
 Choose **Add value** to add one, in the row at the top of the table. Its other names are words people say for it, such as Norge for Norway: type each one and press Enter or a comma, and it becomes a chip. Enter in the name adds the value and opens the next one, so a short list goes in without the mouse.
 
@@ -81,7 +83,7 @@ A word or a code another value has is said at the word, before anything is sent.
 
 ### Paste a list
 
-Choose **Paste a list**, and paste one value per line, with other names after commas: Norway, Norge. The lines show as the table's new rows, marked New, before anything is published; a value the dimension has already says in your list.
+Choose **Paste a list**, and paste one value per line, with other names after commas: Norway, Norge. The lines show as a table, marked New, before anything is published; a value the dimension has already says in your list.
 
 Lines that can't go in wait above the table, each with the reason: a word another value has, a code another value has, or a line twice in your list. Change the name there, leave out the other name or code that clashes, or skip the line. A line you change stays there, marked Ready to go in, until you choose Done.
 
