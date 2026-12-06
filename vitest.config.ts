@@ -36,6 +36,15 @@ export default defineConfig({
         },
       },
       {
+        // The figures MCP of invented numbers (tests/figures/README.md): never shipped.
+        extends: true,
+        test: {
+          name: 'figures',
+          environment: 'node',
+          include: ['tests/figures/**/*.test.ts'],
+        },
+      },
+      {
         // footnote db on the real PostgreSQL it downloads (128 MB once on a Mac), so `npm test`
         // leaves it out: run `npm run test:embedded-postgres`.
         extends: true,

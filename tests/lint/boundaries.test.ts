@@ -51,6 +51,20 @@ describe('module boundaries', () => {
     expect(await messagesFor('server/modules/alpha/index.ts')).toEqual([])
   })
 
+  it('keeps the invented figures of tests/figures out of everything that ships', async () => {
+    expect(await messagesFor('server/leaks-figures.ts')).toEqual([
+      '2: Module boundary: tests/figures holds invented numbers and never ships. Code in src, db or api may not import it. See tests/figures/README.md.',
+    ])
+    for (const filePath of ['src/web/main.tsx', 'db/seed/demo.ts', 'api/footnote.js']) {
+      const [result] = await eslint.lintText(`export * from '${root}tests/figures/query.ts'`, {
+        filePath,
+      })
+      expect(result?.messages.map((m) => m.message).join('\n'), filePath).toContain(
+        'tests/figures holds invented numbers',
+      )
+    }
+  })
+
   it('lets the service use the domain and wire modules through their index', async () => {
     expect(await messagesFor('server/app.ts')).toEqual([])
   })

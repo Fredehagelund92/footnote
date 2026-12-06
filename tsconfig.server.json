@@ -18,6 +18,7 @@
     "tests/server",
     "tests/integration",
     "tests/embedded-postgres",
-    "tests/image"
+    "tests/image",
+    "tests/figures"
   ]
 }

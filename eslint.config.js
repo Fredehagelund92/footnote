@@ -125,6 +125,7 @@ export default tseslint.config(
       'tests/lint/**',
       'tests/server/**',
       'tests/integration/**',
+      'tests/figures/**',
     ],
     languageOptions: { globals: { ...globals.node } },
   },
