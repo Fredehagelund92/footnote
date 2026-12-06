@@ -43,7 +43,12 @@ import type { Queryable } from '../../db/database.ts'
 import { undoOffer } from '../../db/undo.ts'
 import { reachIn, reachOfDraft, type BundleCache } from '../answer/index.ts'
 import { syncedOf } from '../connectors/index.ts'
-import { loadServingBundle, lockReleases, publishEdition, type ServingBundle } from '../editions/index.ts'
+import {
+  loadServingBundle,
+  lockReleases,
+  publishEdition,
+  type ServingBundle,
+} from '../editions/index.ts'
 import { createGapsService } from '../gaps/index.ts'
 import { forReader } from '../library/index.ts'
 import { draftChecks, touchedChecks } from '../saved-questions/index.ts'
