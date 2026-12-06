@@ -1158,7 +1158,7 @@ const isNearbyReason = (r: string): r is keyof typeof nearbyWhy => Object.hasOwn
 
 /**
  * A read's state follows what its items cover. Today read because the words named no dates never
- * sets it: the read line says so ("Today · assumed"). Agents' replies keep their own rule.
+ * sets it: the read line says so (a Today chip with an "assumed" note). Agents' replies keep their own rule.
  */
 const coveredState = (a: Answer) =>
   answerStateOf({

@@ -234,7 +234,8 @@ type Arrival = { className?: string; style?: React.CSSProperties }
 
 /**
  * One part of the read line, with the dot that parts it from the one before. The dot and its part
- * stay together; a note may wrap inside its own line.
+ * stay together; a note may wrap inside its own line. Under 28rem the dot goes, so a phone's line
+ * never starts with one.
  */
 function Part({
   first,
@@ -258,7 +259,11 @@ function Part({
       )}
       style={arrival.style}
     >
-      {!first && <span aria-hidden>·</span>}
+      {!first && (
+        <span aria-hidden className="@max-md:hidden">
+          ·
+        </span>
+      )}
       {wraps ? <span>{children}</span> : children}
     </span>
   )
@@ -316,13 +321,14 @@ function ReadLine({
           <PeriodChip
             days={
               subject.assumedToday
-                ? 'Today · assumed'
+                ? 'Today'
                 : subject.carried
                   ? subject.period
                   : chosenWords(answer.period, subject.period)
             }
             onChoose={onReperiod}
           />
+          {subject.assumedToday && <span>assumed</span>}
         </Part>
       )}
       {subject.note && (
