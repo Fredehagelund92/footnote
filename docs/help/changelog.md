@@ -4,6 +4,12 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-06
 ---
 
+## Drivers leave the Context list
+
+2026-12-06
+
+Context no longer lists drivers, and Kind in Filter no longer offers Driver. A driver is read under What moves it on each of its two metrics' pages, and opens beside the page. Its check is a Needs a recheck card in the Inbox. In the editor, a driver's Applies to offers dimensions and values only, because its two metrics are in what it moves.
+
 ## Search a dimension's values
 
 2026-12-06

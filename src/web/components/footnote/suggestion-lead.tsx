@@ -127,7 +127,7 @@ function itemHeading(r: Review) {
   if (r.mode === 'retire')
     return driver ? 'The driver to archive' : 'The item agents would stop getting'
   if (r.drafted) return 'A draft, nobody has checked it'
-  const reader = driver ? 'As people will read it in Context' : 'As agents will read it'
+  const reader = driver ? 'As people will read it' : 'As agents will read it'
   if (r.mode === 'edit') return `${reader}, with the changes marked`
   return reader
 }

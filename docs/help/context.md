@@ -45,7 +45,7 @@ A fifth kind, the Driver, says what moves a metric, as its owner says, with a so
 
 It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date.
 
-Write one on a metric's page, under What moves it: there a driver shows on both its metrics' pages, written once. See [Definitions](definitions.md#what-moves-a-metric). Context lists drivers with the rest, and Driver under Kind in Filter shows only them. Agents don't get drivers yet.
+Write one on a metric's page, under What moves it: there a driver shows on both its metrics' pages, written once. See [Definitions](definitions.md#what-moves-a-metric). Context does not list drivers. Agents don't get drivers yet.
 
 ## An example
 

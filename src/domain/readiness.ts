@@ -265,7 +265,7 @@ export function readinessWords(
       }
     case 'ready':
       return context.driver
-        ? { title: 'Ready', text: "Agents don't get drivers yet. People read it in Context." }
+        ? { title: 'Ready', text: "Agents don't get drivers yet. People read it on both metrics." }
         : { title: 'Ready', text: 'It reaches the questions it is meant for.' }
   }
 }

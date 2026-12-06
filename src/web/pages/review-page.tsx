@@ -672,7 +672,7 @@ function SourceReview({ r, me, owners }: { r: Review; me: string; owners: string
     <section aria-label="The source" ref={ref} className="flex flex-col gap-6 py-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <p className="text-xs text-pretty text-muted-foreground">
-          {/* No agent gets a driver yet (FR-150): people read it, in Context. */}
+          {/* No agent gets a driver yet (FR-150): people read it on its metrics' pages. */}
           {isDriverReview(r)
             ? 'What people will read, exactly.'
             : 'What agents will read, exactly.'}
@@ -1079,7 +1079,7 @@ function TryItPanel({ r }: { r: Review }) {
       <section className="flex flex-col gap-3 border-b p-4">
         <h3 className="text-sm font-medium">What agents will say</h3>
         <p className="text-sm text-muted-foreground">
-          The same as now. Agents don't get drivers yet; people read this one in Context.
+          The same as now. Agents don't get drivers yet; people read this one on its metrics' pages.
         </p>
       </section>
     )

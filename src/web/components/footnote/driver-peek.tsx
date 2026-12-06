@@ -285,7 +285,7 @@ export function DriverPeek({
             {fact.dontConclude && <Field label="Don't conclude">{fact.dontConclude}</Field>}
           </dl>
           <p className="mt-4 text-xs text-muted-foreground">
-            Agents don&apos;t get drivers yet. People read it on both metrics and in Context.
+            Agents don&apos;t get drivers yet. People read it on both metrics.
           </p>
         </PeekBand>
         <PeekBand label={`Written about ${moves.from}`}>

@@ -218,7 +218,7 @@ A context item has one of five kinds. A kind shows as an icon only (neutral colo
 
 The stored values are the earlier names. Screens, help and agents use the labels.
 
-A driver (FR-150) says which metric moves another and which way, as its owner's claim: "Higher Sessions, higher Orders". Its title is that sentence, never typed. It starts as Always and always has a check date. It is written on a metric's page under What moves it, or through an item file or the API: the editor and Change kind offer the other four, and Context's Kind filter all five. Context has no view of its own for drivers: the tree of what moves a metric is on its page, and a driver shows on both its metrics' pages. No agent and no model gets a driver until a test shows answers get better with them.
+A driver (FR-150) says which metric moves another and which way, as its owner's claim: "Higher Sessions, higher Orders". Its title is that sentence, never typed. It starts as Always and always has a check date. It is written on a metric's page under What moves it, or through an item file or the API: the editor, Change kind and Context's Kind filter offer the other four. Context does not list drivers and has no view of its own for them: the tree of what moves a metric is on its page, and a driver shows on both its metrics' pages. In the editor a driver's Applies to offers dimensions and values only, because its two metrics are in what it moves. No agent and no model gets a driver until a test shows answers get better with them.
 
 ## 8. Statuses and freshness
 

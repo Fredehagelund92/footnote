@@ -143,7 +143,7 @@ describe('the Ready line', () => {
     expect(readinessWords(ready).text).toBe('It reaches the questions it is meant for.')
     expect(readinessWords(ready, { driver: true })).toEqual({
       title: 'Ready',
-      text: "Agents don't get drivers yet. People read it in Context.",
+      text: "Agents don't get drivers yet. People read it on both metrics.",
     })
   })
 

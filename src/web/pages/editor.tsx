@@ -961,7 +961,12 @@ function Editor({
   const summaryLength = plainText(form.body.split('\n\n')[0] ?? '').length
   const tooLong = summaryLength > SUMMARY_LIMIT
   // With no definitions connected there is nothing to say where it applies with yet.
-  const noWords = !form.where.length && !vocabulary.metrics.length && !vocabulary.dimensions.length
+  // A driver names its metrics in what it moves, so only its dimensions count for it (FR-150).
+  const scopeMetrics = form.kind !== 'driver'
+  const noWords =
+    !form.where.length &&
+    !(scopeMetrics && vocabulary.metrics.length) &&
+    !vocabulary.dimensions.length
   // A dimension this install has, as the Applies to box's example: a plain one before a copy
   // told apart by its semantic model ("Region (stores)").
   const exampleDimension = (
@@ -2222,10 +2227,15 @@ function Editor({
                           domain: domains[form.domain]?.name ?? '',
                         }
                   }
+                  metrics={scopeMetrics}
                   placeholder={
-                    exampleDimension
-                      ? `Add a metric, or a dimension such as ${exampleDimension}`
-                      : 'Add a metric or a dimension'
+                    scopeMetrics
+                      ? exampleDimension
+                        ? `Add a metric, or a dimension such as ${exampleDimension}`
+                        : 'Add a metric or a dimension'
+                      : exampleDimension
+                        ? `Add a dimension such as ${exampleDimension}`
+                        : 'Add a dimension'
                   }
                 />
               </Coming>
