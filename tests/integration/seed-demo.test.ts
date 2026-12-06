@@ -3,6 +3,7 @@ import { bulkSeed } from '../../db/seed/bulk.ts'
 import { seedDemo } from '../../db/seed/demo.ts'
 import { loadStory, norwayStop } from '../../db/seed/story.ts'
 import { demoTestQuestions } from '../../db/seed/test-questions.ts'
+import { demoDrivers } from '../../db/seed/fixtures/drivers.ts'
 import { gapFixtures } from '../../db/seed/fixtures/gaps.ts'
 import { generateItems, regression } from '../../db/seed/fixtures/items.ts'
 import { testDatabase } from './support.ts'
@@ -62,7 +63,7 @@ it(
     await expect(seedDemo(client)).rejects.toThrow('never replaces them')
 
     // Its present (db/seed/story.ts), as a new install gets it: what the README shows.
-    expect(await loadStory(url)).toMatchObject({ items: 3, suggestions: 3 })
+    expect(await loadStory(url)).toMatchObject({ items: 3 + demoDrivers.length, suggestions: 3 })
     const { rows: norway } = await client.query<{ id: string; area: string }>(
       `select id, area_id as area from v_item_list where title = $1 and status = 'accepted'`,
       [norwayStop.title],
