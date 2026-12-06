@@ -62,9 +62,8 @@ vi.mock('@/api/queries', () => ({
       {
         id: 'team',
         name: 'Team',
-        values: 'Billing',
-        valueNames: ['Billing'],
-        valueIds: ['billing'],
+        count: 1,
+        values: [{ id: 'billing', name: 'Billing' }],
         definition: '',
       },
     ],

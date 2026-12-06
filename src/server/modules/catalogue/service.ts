@@ -35,6 +35,7 @@ import type { Queryable } from '../../db/database.ts'
 import { liveSeq, standingSplits } from '../../db/family-splits.ts'
 import { connectorType, connectorTypes, modelFolderOf } from '../connectors/index.ts'
 import { libraryIndexItems } from '../library/index.ts'
+import { namedValueKeys } from '../vocabulary/index.ts'
 
 const withoutFolder = <T extends { modelFolder: string | null }>({
   modelFolder: _folder,
@@ -159,6 +160,8 @@ export function createCatalogueService(
         at: string
       }[]
       mentions: { key: string; items: number }[]
+      /** The values context names, by key: the only ones sent. */
+      named: string[]
       splits: (Omit<CatalogueSplit, 'metrics'> & { metrics: string[] })[]
       apart: (Omit<CatalogueApart, 'metrics'> & { metrics: string[] })[]
       gaps: string[][]
@@ -249,6 +252,7 @@ export function createCatalogueService(
          (select coalesce(json_agg(f), '[]') from siblings f) as "familyMembers",
          (select coalesce(json_agg(s order by s.id collate "C"), '[]') from sources s) as sources,
          (select coalesce(json_agg(m), '[]') from mentions m) as mentions,
+         (select coalesce(json_agg(n.key), '[]') from (${namedValueKeys}) n) as named,
          (select coalesce(json_agg(json_build_object(
                    'key', f.family_key, 'choice', f.choice, 'words', f.words,
                    'revision', f.revision, 'personId', f.updated_by::text, 'at', ${iso('f.updated_at')})), '[]')
@@ -287,6 +291,7 @@ export function createCatalogueService(
       definitions,
       familyMembers,
       mentions,
+      named,
       meanings,
       usuals,
       splits,
@@ -310,6 +315,7 @@ export function createCatalogueService(
       familyMembers,
       sources,
       mentions,
+      named: new Set(named),
       meanings,
       usuals,
       splits,
@@ -481,6 +487,7 @@ export function createCatalogueService(
         // Its view, in words: `booked_revenue` is "Booked revenue".
         group: view ? { key: `view:${view}`, name: viewWords(view) } : null,
         values: [],
+        valueCount: 0,
         family: {
           by,
           // A family an owner published from names that look alike was found by its names.
@@ -544,14 +551,24 @@ export function createCatalogueService(
       }
     }
 
-    // A dimension's values, by name (FR-136): the ones people and owners published.
+    // A dimension's values that context names, by name (FR-136), and how many it has: a dimension
+    // can hold 100,000, which stay on the service.
     const valuesOf = new Map<string, CatalogueTerm['values']>()
+    const valueCount = new Map<string, number>()
     for (const row of data.vocabulary)
-      if (row.kind === 'dimension_value' && row.parentKey)
-        valuesOf.set(row.parentKey, [
-          ...(valuesOf.get(row.parentKey) ?? []),
-          { key: row.key, name: row.name, aliases: row.aliases, writtenAs: row.writtenAs },
-        ])
+      if (row.kind === 'dimension_value' && row.parentKey) {
+        valueCount.set(row.parentKey, (valueCount.get(row.parentKey) ?? 0) + 1)
+        if (!data.named.has(row.key)) continue
+        const value = {
+          key: row.key,
+          name: row.name,
+          aliases: row.aliases,
+          writtenAs: row.writtenAs,
+        }
+        const list = valuesOf.get(row.parentKey)
+        if (list) list.push(value)
+        else valuesOf.set(row.parentKey, [value])
+      }
     for (const values of valuesOf.values()) values.sort(byName)
 
     function term(row: VocabularyRow): CatalogueTerm | null {
@@ -572,6 +589,7 @@ export function createCatalogueService(
             : null,
         family: null,
         values: kind === 'dimension' ? (valuesOf.get(row.key) ?? []) : [],
+        valueCount: kind === 'dimension' ? (valueCount.get(row.key) ?? 0) : 0,
         // The live edition's map, the one serving and gap topics read.
         domain: termDomain(row.areaId, row.sourceAreaId),
         definition,

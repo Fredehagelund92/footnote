@@ -1,4 +1,5 @@
 import type { ScopeHit, Vocabulary } from '@/api/client'
+import { valueLookup } from '@/lib/value-lookup'
 import type { ScopeTerm } from '@/model/items'
 
 // "Applies to" (FR-107, FR-126): what an item applies to, each term by its vocabulary key. A
@@ -74,7 +75,7 @@ export function termsOfNames(names: readonly string[], vocabulary: Vocabulary): 
     if (vocabulary.metrics.some((m) => m.name === name)) return { key: '', kind: 'metric', name }
     if (vocabulary.dimensions.some((d) => d.name === name))
       return { key: '', kind: 'dimension', name }
-    const of = vocabulary.dimensions.find((d) => d.valueNames.includes(name))
+    const of = valueLookup(vocabulary).find(name)?.dimension
     return of
       ? { key: '', kind: 'value', name, dimension: of.name }
       : { key: '', kind: 'value', name }

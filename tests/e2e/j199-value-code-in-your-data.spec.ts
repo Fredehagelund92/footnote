@@ -67,7 +67,9 @@ test('other names are chips, and the code in your data is folded with a line on 
 
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Iceland is published')).toBeVisible()
-  // Its row shows its other names, and its code in a column of its own.
+  // Its row shows its other names, and its code in a column of its own; no item names it yet, so
+  // its search finds it, by its code too.
+  await values.getByRole('textbox', { name: 'Search the values of Market' }).fill('is')
   const row = values.locator('tr[data-value="Iceland"]')
   await expect(row).toContainText('IslandIslandia')
   await expect(row.getByRole('cell').nth(2)).toHaveText('IS')

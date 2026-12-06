@@ -35,11 +35,11 @@ import {
 } from '@/components/ui/command'
 import { Kbd } from '@/components/ui/kbd'
 import type { Kind } from '@/model/items'
-import { searchQuery, useAskExamples, useVocabulary } from '@/api/queries'
+import { scopeSearchQuery, searchQuery, useAskExamples } from '@/api/queries'
 import { onOpen, open as openOverlay } from '@/lib/events'
 import { goKey, listenForGoTo, placeHref } from '@/lib/go-to'
 import type { GoPlace } from '@/lib/keys'
-import { openerOf, valuesFound } from '@/lib/names'
+import { openerOf } from '@/lib/names'
 import { navigate } from '@/lib/router'
 import { kindName, variantPart } from '@/lib/definitions'
 import { useDomains, useMe } from '@/lib/workspace'
@@ -94,6 +94,8 @@ const FOUND = 'found by search everywhere'
 const DEFINITION = 'found definition'
 /** A value no row has, so nothing is selected; an empty value would make cmdk select the first row. */
 const NONE = 'nothing selected'
+/** How many values the palette lists for some words. */
+const VALUES_SHOWN = 5
 /** Marks an example answer: it sorts last and never takes the selection on its own. */
 const EXAMPLE = 'example answer'
 /** Marks a row whose words are a long list of names, matched whole: letters scattered over them are no match. */
@@ -131,9 +133,20 @@ export function CommandPalette() {
   // so the list doesn't jump as people type.
   const found = useQuery({ ...searchQuery(q), placeholderData: keepPreviousData }).data
   const hits = q.trim() ? found : undefined
-  // A value has no page to search: the words are matched here, in the vocabulary the shell holds.
-  const vocabulary = useVocabulary()
-  const values = valuesFound(vocabulary, q)
+  // A value has no page to search: the service finds it as "Applies to" does, a few of every
+  // dimension's values, since a dimension can hold 100,000. Two letters at least.
+  const words = q.trim()
+  const scope = useQuery({
+    ...scopeSearchQuery({ q: words }),
+    enabled: words.length >= 2,
+    placeholderData: keepPreviousData,
+  }).data
+  const values =
+    words.length < 2
+      ? []
+      : (scope?.groups ?? [])
+          .flatMap((g) => g.values.map((v) => ({ name: v.name, of: g.dimension.name })))
+          .slice(0, VALUES_SHOWN)
   // The row Enter takes. cmdk picks the first row when the words change, but keeps the row it had
   // when the service's rows arrive, so it is set again whenever the results change, after cmdk
   // has sorted them.

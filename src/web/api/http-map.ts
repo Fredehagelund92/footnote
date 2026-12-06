@@ -187,6 +187,7 @@ export function definitionsOf(
     ...(term.kind === 'dimension'
       ? {
           values: term.values.map(({ name, aliases, writtenAs }) => ({ name, aliases, writtenAs })),
+          valueCount: term.valueCount,
         }
       : {}),
     ...(term.domain.areaId ? { domain: term.domain.areaId } : {}),

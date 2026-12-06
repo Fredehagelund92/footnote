@@ -141,7 +141,11 @@ export { seed as definitionSeed }
  * `on` says whether a definitions tool is on: one is at a time (CON-120), and the definitions of
  * one that is off are not listed.
  */
-export function createDefinitions(on: (connector: string) => boolean = () => true) {
+export function createDefinitions(
+  on: (connector: string) => boolean = () => true,
+  /** The values context names, by key: the only ones the catalogue sends. */
+  named: () => ReadonlySet<string> = () => new Set(),
+) {
   let all = seed
   /** Every choice of what a family means, by the family's name, newest last. */
   const meanings = new Map<string, Chosen[]>()
@@ -160,13 +164,18 @@ export function createDefinitions(on: (connector: string) => boolean = () => tru
   /** What `list` gave last while a tool was off, kept so the same list is given again. */
   let shown: { all: Definition[]; off: string; list: Definition[] } | null = null
 
-  /** A dimension with the values the demo's vocabulary has for it now, as the catalogue sends. */
-  const withValues = (d: Definition): Definition => {
+  /**
+   * A dimension with how many values the demo's vocabulary has for it now, and the ones context
+   * names, as the catalogue sends them.
+   */
+  const withValues = (d: Definition, keys: ReadonlySet<string>): Definition => {
     const key = d.type === 'dimension' && d.synced ? dimensionTermOf(d.name)?.key : undefined
-    return key ? { ...d, values: valuesOf(key) } : d
+    if (!key) return d
+    const { count, values } = valuesOf(key, keys)
+    return { ...d, values, valueCount: count }
   }
   // The same valued list while nothing changed it, so an Undo that puts a list back gives that list.
-  const valued = new WeakMap<Definition[], { at: number; list: Definition[] }>()
+  const valued = new WeakMap<Definition[], { at: string; list: Definition[] }>()
   return {
     /**
      * What is listed: the list itself while every tool it reads is on, so it stays the same, each
@@ -178,10 +187,12 @@ export function createDefinitions(on: (connector: string) => boolean = () => tru
       if (off && (shown?.all !== all || shown.off !== off))
         shown = { all, off, list: all.filter((d) => !isOff(d)) }
       const base = off ? shown!.list : all
+      const keys = named()
+      const at = `${valuesPublished()} ${[...keys].sort().join()}`
       const held = valued.get(base)
-      if (held?.at === valuesPublished()) return held.list
-      const list = base.map(withValues)
-      valued.set(base, { at: valuesPublished(), list })
+      if (held?.at === at) return held.list
+      const list = base.map((d) => withValues(d, keys))
+      valued.set(base, { at, list })
       return list
     },
 

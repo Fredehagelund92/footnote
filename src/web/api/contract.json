@@ -1434,6 +1434,30 @@
         }
       }
     },
+    "valuePage": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "GET",
+          "path": "/vocabulary/values/page"
+        }
+      }
+    },
+    "heldValues": {
+      "~orpc": {
+        "errorMap": {},
+        "meta": {
+          "scope": "read"
+        },
+        "route": {
+          "method": "POST",
+          "path": "/vocabulary/values/held"
+        }
+      }
+    },
     "addValues": {
       "~orpc": {
         "errorMap": {},

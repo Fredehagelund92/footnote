@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/lib/toast'
 import type { NamesRead, SourceNameRead, WaitingValue } from '@contract/inbox'
 import { toApiError } from '@/api/errors'
-import { namesQuery, queryKeys, useWrite, vocabularyQuery } from '@/api/queries'
+import { namesQuery, queryKeys, useWrite } from '@/api/queries'
 import { Domain, Fold, PaneFoot, PaneHead, PrimaryAction } from '@/components/footnote/inbox-pane'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -188,7 +188,6 @@ function ValueRow({
 }) {
   const write = useWrite()
   const [editing, setEditing] = React.useState(false)
-  const vocabulary = useQuery(vocabularyQuery()).data
   const said = [
     `Value of ${value.dimension.name}`,
     value.aliases.length > 0 && `also ${value.aliases.join(', ')}`,
@@ -196,31 +195,24 @@ function ValueRow({
     value.by.name && `added by ${value.by.name}`,
   ].filter(Boolean)
   if (editing) {
-    // The dimension's live values by name, and the others that wait with all their words: the
-    // service checks the rest when it is saved.
-    const live = vocabulary?.dimensions.find((d) => d.name === value.dimension.name)
-    const held = [
-      ...(live?.valueNames ?? []).map((name, i) => ({
-        key: `val:${live!.id}/${live!.valueIds[i]}`,
-        name,
-        words: [name],
-        waiting: false,
-      })),
-      ...others
-        .filter((o) => o.dimension.key === value.dimension.key && o.key !== value.key)
-        .map((o) => ({
-          key: o.key,
-          name: o.name,
-          words: [o.name, ...o.aliases],
-          codes: o.writtenAs,
-          waiting: true,
-        })),
-    ].filter((h) => h.key !== value.key)
+    // The others that wait on this card, with all their words; the form asks the service for the
+    // dimension's live values, and it checks them again when the value is saved.
+    const held = others
+      .filter((o) => o.dimension.key === value.dimension.key && o.key !== value.key)
+      .map((o) => ({
+        key: o.key,
+        name: o.name,
+        words: [o.name, ...o.aliases],
+        codes: o.writtenAs,
+        waiting: true,
+      }))
     return (
       <li className="@container py-3">
         <ValueForm
           label={`Edit ${value.name}`}
           dimension={value.dimension.name}
+          dimensionKey={value.dimension.key}
+          changing={value.key}
           keyOf={() => value.key}
           held={held}
           value={{ name: value.name, aliases: value.aliases, codes: value.writtenAs }}
