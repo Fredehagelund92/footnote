@@ -218,8 +218,9 @@ it('accepts one proposal within budget, and never twice', async () => {
   // Publish reads the suggestion as its review shows it (clashes, relations, a take-back) before
   // the decision: 62 statements when the web app's review replaced the old one (30 Oct 2026), 63
   // with the one that asks the service for the end of the Undo window (cl_undo_until), 64 with the
-  // one that reads the item's kind, so that a driver stays a driver (FR-150).
-  expect(statements.length).toBeLessThanOrEqual(64)
+  // one that reads the item's kind, so that a driver stays a driver (FR-150), 65 with the edition
+  // lock taken first, before an answer to a clash writes its history entry.
+  expect(statements.length).toBeLessThanOrEqual(65)
   // Whether it is a rescue (FR-814) is read with the live version, so it costs no statement.
   const rescue = statements.filter((text) => text.includes('rescue_proposal'))
   expect(rescue).toHaveLength(1)
