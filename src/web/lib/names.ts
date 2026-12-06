@@ -1,4 +1,5 @@
 import type { Vocabulary } from '@/api/client'
+import { valueLookup } from '@/lib/value-lookup'
 import { openDock } from '@/lib/dock'
 import { navigate } from '@/lib/router'
 import { mayOpenSettings } from '@/lib/settings-access'
@@ -18,11 +19,11 @@ export type NameRef =
   | { kind: 'domain'; id: string }
   | { kind: 'person'; name: string }
 
-/** A value's dimension in the vocabulary: by its name, else the first that lists the value. */
+/** A value's dimension in the vocabulary: by its name, else the first whose values context names it in. */
 function dimensionOfValue(ref: { name: string; of?: string }, vocabulary: Vocabulary) {
   return ref.of
     ? vocabulary.dimensions.find((d) => d.name === ref.of)
-    : vocabulary.dimensions.find((d) => d.valueNames.includes(ref.name))
+    : valueLookup(vocabulary).find(ref.name)?.dimension
 }
 
 /** A value with its dimension filled in from the vocabulary, when it was not given. */
@@ -34,10 +35,9 @@ export function withDimension(ref: NameRef, vocabulary: Vocabulary): NameRef {
 
 /** A value's key from a mention's (`market/norway`): its name and its dimension's, from the vocabulary. */
 export function valueOfKey(key: string, label: string, vocabulary: Vocabulary): NameRef {
-  const [dimId, valueId] = key.split('/')
-  const d = vocabulary.dimensions.find((x) => x.id === dimId)
-  const i = d ? d.valueIds.indexOf(valueId ?? '') : -1
-  return { kind: 'value', name: label || (d && i >= 0 ? d.valueNames[i] : '') || '', of: d?.name }
+  const d = vocabulary.dimensions.find((x) => x.id === key.split('/')[0])
+  const name = label || valueLookup(vocabulary).byKey(`val:${key}`)?.name || ''
+  return { kind: 'value', name, of: d?.name }
 }
 
 /**
@@ -62,32 +62,4 @@ export function openerOf(ref: NameRef, me: Pick<Person, 'admin' | 'owns'>): (() 
     case 'person':
       return me.admin ? () => navigate('/settings/people', { person: ref.name }) : null
   }
-}
-
-/** How many values the palette lists for some words. */
-const VALUES_SHOWN = 5
-
-/**
- * The values the words find, for the palette: those whose name has the words, in any dimension, the
- * name itself first, then those that start with them and those with a word that does. Two
- * letters at least, as the Filter's list asks; a dimension can hold thousands, so only the first
- * few come back.
- */
-export function valuesFound(vocabulary: Vocabulary, words: string) {
-  const q = words.trim().toLowerCase()
-  if (q.length < 2) return []
-  const found: { rank: number; name: string; of: string }[] = []
-  for (const d of vocabulary.dimensions)
-    for (const name of d.valueNames) {
-      const at = name.toLowerCase().indexOf(q)
-      if (at < 0) continue
-      const rank =
-        name.length === q.length ? 0 : at === 0 ? 1 : /[\s\-_/(]/.test(name[at - 1] ?? '') ? 2 : 3
-      found.push({ rank, name, of: d.name })
-    }
-  // A stable sort: within a rank the vocabulary's own order stands.
-  return found
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, VALUES_SHOWN)
-    .map(({ name, of }) => ({ name, of }))
 }

@@ -300,6 +300,13 @@ export const vocabularySchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      /** How many live values it has. */
+      count: z.number(),
+      /**
+       * The values context names: those a context item or a suggestion the person may read applies
+       * to. A dimension can hold 100,000 values, so the rest stay on the service, a page at a time
+       * (`vocabulary.valuePage`).
+       */
       values: z.array(z.object({ id: z.string(), name: z.string(), aliases: z.array(z.string()) })),
     }),
   ),

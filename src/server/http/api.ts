@@ -1384,6 +1384,20 @@ export function createRouter({
           ...(input.limit === undefined ? {} : { limit: input.limit }),
         }),
       ),
+      valuePage: authorized.vocabulary.valuePage.handler(async ({ context, input }) => {
+        const page = await context.vocabulary.valuePage({
+          dimension: input.dimension,
+          query: input.q,
+          list: input.list,
+          ...(input.cursor === undefined ? {} : { cursor: input.cursor }),
+          ...(input.limit === undefined ? {} : { limit: input.limit }),
+        })
+        if (!page) throw new ORPCError('NOT_FOUND', { message: missing('this dimension') })
+        return page
+      }),
+      heldValues: authorized.vocabulary.heldValues.handler(async ({ context, input }) => ({
+        values: await context.vocabulary.heldValues(input.dimension, input.values),
+      })),
       addValues: authorized.vocabulary.addValues.handler(({ context, input }) =>
         retryWrite(context.tx, idempotencyKey(context), 'vocabulary.addValues', input, () =>
           context.values.add(input),

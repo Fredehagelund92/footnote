@@ -91,6 +91,8 @@ export const policies = {
   'sources.remove': 'admin',
   'vocabulary.get': 'read',
   'vocabulary.search': 'read',
+  'vocabulary.valuePage': 'read',
+  'vocabulary.heldValues': 'read',
   // Values people write (values without figures): an owner of the dimension's domain or an admin
   // publishes at once; anyone else's wait for one on the Names card.
   'vocabulary.addValues': 'propose',

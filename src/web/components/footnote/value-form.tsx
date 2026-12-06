@@ -1,7 +1,9 @@
 import * as React from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { normalizeName } from '@domain/normalize-name'
 import { clashWords, valueClash, type HeldValue } from '@domain/values'
 import { toApiError } from '@/api/errors'
+import { heldValuesQuery } from '@/api/queries'
 import { TriangleAlertIcon } from '@/components/icons'
 import { FoldTrigger } from '@/components/footnote/fold'
 import { NameChips, withNames } from '@/components/footnote/name-chips'
@@ -9,11 +11,13 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { useDebounced } from '@/lib/mentions'
 
 // The form a value is written in: its name, its other names as chips, and the code in your data
 // folded, with a word or a code another value has said at the word before anything is sent. The
 // dimension's page adds values with it, one after another, and changes one in place; the Names
-// card changes a waiting value with it before it is published.
+// card changes a waiting value with it before it is published. A dimension can hold 100,000
+// values, so the service says which of them hold the words, once typing rests.
 
 /** Words after commas, each once: "Norge, NO" is two. */
 export const words = (text: string) => [
@@ -31,6 +35,9 @@ export type Written = { name: string; aliases: string[]; writtenAs: string[] }
 export function ValueForm({
   label,
   dimension,
+  dimensionKey,
+  changing,
+  start,
   keyOf,
   held,
   value,
@@ -44,9 +51,15 @@ export function ValueForm({
   /** The form's name, as a screen reader says it: "Add a value", "Change Email". */
   label: string
   dimension: string
+  /** The dimension, by key (`dim:market`): the service holds its values. */
+  dimensionKey: string
+  /** The key of the value being changed: it may repeat its own words. */
+  changing?: string | null
+  /** A new value's name to start from: the words a search found nothing for. */
+  start?: string
   /** The key a name makes: a new value's from its name, a changed value's its own. */
   keyOf: (name: string) => string | null
-  /** The dimension's other values, live and waiting: what the value may not repeat. */
+  /** Values only this place knows of yet, besides the service's: what the value may not repeat. */
   held: readonly HeldValue[]
   /** The value as it is, when it is changed. */
   value?: { name: string; aliases: readonly string[]; codes: readonly string[] }
@@ -63,7 +76,7 @@ export function ValueForm({
 }) {
   const id = React.useId()
   const nameBox = React.useRef<HTMLInputElement>(null)
-  const [name, setName] = React.useState(value?.name ?? '')
+  const [name, setName] = React.useState(value?.name ?? start ?? '')
   const [aliases, setAliases] = React.useState<string[]>([...(value?.aliases ?? [])])
   const [alias, setAlias] = React.useState('')
   const [code, setCode] = React.useState(value?.codes.join(', ') ?? '')
@@ -74,7 +87,19 @@ export function ValueForm({
   const named = withNames(aliases, alias)
   const written = { name: name.trim(), aliases: named, writtenAs: words(code) }
   const key = written.name ? keyOf(written.name) : null
-  const clash = key ? valueClash({ key, ...written }, held) : null
+  // The values that hold these words, as the service holds them, asked for once typing rests.
+  const asking = useDebounced(JSON.stringify(written))
+  const asked = React.useMemo(() => JSON.parse(asking) as Written, [asking])
+  const holding = useQuery({
+    ...heldValuesQuery({ dimension: dimensionKey, values: [asked] }),
+    enabled: asked.name !== '',
+    placeholderData: keepPreviousData,
+  }).data
+  const others = [
+    ...held,
+    ...(holding ?? []).filter((h) => h.key !== changing && !held.some((x) => x.key === h.key)),
+  ]
+  const clash = key ? valueClash({ key, ...written }, others) : null
   const same =
     !!value &&
     written.name === value.name &&

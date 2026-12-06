@@ -193,6 +193,8 @@ export const wiredMethods = [
   'getAskedMarks',
   'addValues',
   'getWaitingValues',
+  'getValuePage',
+  'getHeldValues',
   'decideValues',
   'changeValue',
   'mergeValues',
@@ -1467,9 +1469,8 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         dimensions: vocabulary.dimensions.map((d) => ({
           id: d.id,
           name: d.name,
-          values: d.values.map((v) => v.name).join(', '),
-          valueNames: d.values.map((v) => v.name),
-          valueIds: d.values.map((v) => v.id),
+          count: d.count,
+          values: d.values.map((v) => ({ id: v.id, name: v.name })),
           definition: '',
         })),
       }
@@ -1741,6 +1742,9 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       if (!key?.startsWith('dim:')) return []
       return (await read(() => client.vocabulary.waitingValues({ dimension: key }))).values
     },
+    getValuePage: (input) => read(() => client.vocabulary.valuePage(input)),
+    getHeldValues: async (input) =>
+      (await readPosted((o) => client.vocabulary.heldValues(input, o))).values,
     decideValues: (input) =>
       write('vocabulary.decideValues', input, (o) => client.vocabulary.decideValues(input, o)),
     changeValue: (input) =>

@@ -187,9 +187,8 @@ describe('the values a text may name', () => {
         {
           id: 'market',
           name: 'Market',
-          values: 'Norway',
-          valueNames: ['Norway'],
-          valueIds: ['norway'],
+          count: 1,
+          values: [{ id: 'norway', name: 'Norway' }],
           definition: '',
         },
       ],

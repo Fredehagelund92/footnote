@@ -17,7 +17,8 @@ vi.mock('@/lib/router', () => ({
 
 const { openDock } = await import('@/lib/dock')
 const { href, navigate } = await import('@/lib/router')
-const { openerOf, valueOfKey, valuesFound, withDimension } = await import('@/lib/names')
+const { openerOf, valueOfKey, withDimension } = await import('@/lib/names')
+const { valueLookup } = await import('@/lib/value-lookup')
 const { ANY, chipsTo, CONTEXT_FIELD_KEYS } = await import('@/lib/obs-chips')
 const { filterOf, firstSentence, itemsOf } = await import('@/components/footnote/name-card-body')
 
@@ -27,9 +28,11 @@ const vocabulary: Vocabulary = {
     {
       id: 'market',
       name: 'Market',
-      values: 'Norway, Spain',
-      valueNames: ['Norway', 'Spain'],
-      valueIds: ['norway', 'spain'],
+      count: 2,
+      values: [
+        { id: 'norway', name: 'Norway' },
+        { id: 'spain', name: 'Spain' },
+      ],
       definition: '',
     },
   ],
@@ -107,7 +110,7 @@ describe("what a name's card counts and links to", () => {
 
   it("links to Context with the name's filter, in Context's own address", () => {
     const linkOf = (ref: Parameters<typeof filterOf>[0]) => {
-      const chips = filterOf(ref, vocabulary, ANY)
+      const chips = filterOf(ref, vocabulary, ANY, valueLookup(vocabulary))
       return chips && href('/context', chipsTo(chips, undefined, CONTEXT_FIELD_KEYS))
     }
     expect(linkOf({ kind: 'metric', name: 'Net revenue' })).toBe('/context?metric=Net+revenue')
@@ -121,53 +124,5 @@ describe("what a name's card counts and links to", () => {
     expect(firstSentence('Gross sales after returns. In euros.')).toBe('Gross sales after returns.')
     expect(firstSentence('No full stop')).toBe('No full stop')
     expect(firstSentence('Version 2.1 of the rule. More.')).toBe('Version 2.1 of the rule.')
-  })
-
-  it('finds values for the palette in every dimension, a start of the name first', () => {
-    const many: Vocabulary = {
-      ...vocabulary,
-      dimensions: [
-        ...vocabulary.dimensions,
-        {
-          id: 'region',
-          name: 'Region',
-          values: '',
-          valueNames: ['North Norway', 'Norway', 'Nordics'],
-          valueIds: ['north-norway', 'norway', 'nordics'],
-          definition: '',
-        },
-      ],
-    }
-    expect(valuesFound(many, 'norw')).toEqual([
-      { name: 'Norway', of: 'Market' },
-      { name: 'Norway', of: 'Region' },
-      { name: 'North Norway', of: 'Region' },
-    ])
-    // The case of the words does not matter, and one letter finds nothing.
-    expect(valuesFound(many, ' NORWAY ').map((v) => v.name)).toEqual([
-      'Norway',
-      'Norway',
-      'North Norway',
-    ])
-    expect(valuesFound(many, 'n')).toEqual([])
-    expect(valuesFound(many, 'atlantis')).toEqual([])
-  })
-
-  it('lists a few values of a dimension that holds thousands', () => {
-    const names = Array.from({ length: 3000 }, (_, i) => `Store ${i}`)
-    const big: Vocabulary = {
-      ...vocabulary,
-      dimensions: [
-        {
-          id: 'store',
-          name: 'Store',
-          values: '',
-          valueNames: names,
-          valueIds: names,
-          definition: '',
-        },
-      ],
-    }
-    expect(valuesFound(big, 'store')).toHaveLength(5)
   })
 })

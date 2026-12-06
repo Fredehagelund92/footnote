@@ -1,5 +1,6 @@
 import * as React from 'react'
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -7,6 +8,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query'
+import type { HeldValuesInput, ValuePageInput } from '@contract/values'
 import type { SourceRead } from '@domain/source-state'
 import { api, mockControls, type FootnoteApi, type FootnoteApiMethod } from '@/api'
 import {
@@ -71,6 +73,10 @@ export const queryKeys = {
   names: ['getNames'] as const,
   waitingValues: (dimension: string) => ['getWaitingValues', dimension.toLowerCase()] as const,
   waitingValueLists: ['getWaitingValues'] as const,
+  valuePages: ['getValuePage'] as const,
+  valueList: (input: Omit<ValuePageInput, 'cursor'>) => ['getValuePage', input] as const,
+  heldValues: (input: HeldValuesInput) => ['getHeldValues', input] as const,
+  heldValueLists: ['getHeldValues'] as const,
   reviews: ['getReviews'] as const,
   savedQuestions: ['getSavedQuestions'] as const,
   savedCheck: ['getSavedCheck'] as const,
@@ -265,6 +271,25 @@ export const waitingValuesQuery = (dimension: string) =>
   queryOptions({
     queryKey: queryKeys.waitingValues(dimension),
     queryFn: () => api.getWaitingValues({ dimension }),
+  })
+/**
+ * A dimension's values a page at a time, as its page lists them: the ones the words find, or the
+ * ones context names, or the rest. Each next page is read when it is asked for.
+ */
+export const valueListQuery = (input: Omit<ValuePageInput, 'cursor'>) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.valueList(input),
+    queryFn: ({ pageParam }) =>
+      api.getValuePage({ ...input, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+/** The values a value being written may not repeat, as the service holds them. */
+export const heldValuesQuery = (input: HeldValuesInput) =>
+  queryOptions({
+    queryKey: queryKeys.heldValues(input),
+    queryFn: () => api.getHeldValues(input),
+    staleTime: 30_000,
   })
 export const inboxPageQuery = () =>
   queryOptions({ queryKey: queryKeys.inboxPage, queryFn: () => api.inboxPage() })
@@ -576,6 +601,8 @@ const items: QueryKey[] = [
   queryKeys.conflictPairs,
   // A split family counts the items still about it.
   queryKeys.keptApart,
+  // A value's page counts the items that apply to it, and lists the ones context names first.
+  queryKeys.valuePages,
 ]
 /** What a change to comments makes stale: the threads, and the Inbox's mentions. */
 const comments: QueryKey[] = [queryKeys.comments, queryKeys.inbox, queryKeys.inboxPage]
@@ -696,6 +723,8 @@ export const invalidations: {
     queryKeys.scopeSearches,
     queryKeys.names,
     queryKeys.waitingValueLists,
+    queryKeys.valuePages,
+    queryKeys.heldValueLists,
     ...inbox,
   ],
   decideValues: () => [
@@ -704,6 +733,8 @@ export const invalidations: {
     queryKeys.scopeSearches,
     queryKeys.names,
     queryKeys.waitingValueLists,
+    queryKeys.valuePages,
+    queryKeys.heldValueLists,
     ...inbox,
   ],
   changeValue: () => [
@@ -712,6 +743,8 @@ export const invalidations: {
     queryKeys.scopeSearches,
     queryKeys.names,
     queryKeys.waitingValueLists,
+    queryKeys.valuePages,
+    queryKeys.heldValueLists,
     ...inbox,
     // A value's name is how an item's scope reads it.
     ...items,
@@ -723,6 +756,8 @@ export const invalidations: {
     queryKeys.scopeSearches,
     queryKeys.names,
     queryKeys.waitingValueLists,
+    queryKeys.valuePages,
+    queryKeys.heldValueLists,
     ...inbox,
     ...live,
   ],

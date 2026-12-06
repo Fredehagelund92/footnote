@@ -169,6 +169,9 @@ const readOperations = [
   'gaps.report',
   'vocabulary.get',
   'vocabulary.search',
+  // A dimension's values a page at a time, and the ones a value being written may not repeat.
+  'vocabulary.valuePage',
+  'vocabulary.heldValues',
   // Values of a dimension: anyone signed in adds them; an owner of its domain or an admin
   // publishes them, and anyone else's wait for one.
   'vocabulary.addValues',

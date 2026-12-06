@@ -27,6 +27,7 @@ const vocabularyOf = (d: Dimension): ServiceVocabulary => ({
     {
       id: d.id,
       name: d.name,
+      count: 2,
       values: [
         { id: 'norway', name: 'Norway', aliases: ['Norge'] },
         { id: 'spain', name: 'Spain', aliases: [] },
@@ -111,7 +112,16 @@ describe('the web with a dimension that is not market', () => {
   it('reads the vocabulary the same', async () => {
     const { market, channel, raw } = await both((d) => apiOf(d).getVocabulary())
     expect(channel).toEqual(market)
-    expect(raw.dimensions).toMatchObject([{ name: 'Market', values: 'Norway, Spain' }])
+    expect(raw.dimensions).toMatchObject([
+      {
+        name: 'Market',
+        count: 2,
+        values: [
+          { id: 'norway', name: 'Norway' },
+          { id: 'spain', name: 'Spain' },
+        ],
+      },
+    ])
   })
 
   it("offers the dimension's values to Ask's @, as any other place offers them", async () => {

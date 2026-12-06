@@ -255,12 +255,19 @@ export type ValueClash = {
   same: boolean
 }
 
+/** A held value has this word as its name or another name of it. */
+const namedBy = (h: HeldValue, word: string) =>
+  h.words.some((w) => normalizeName(w) === normalizeName(word))
+/** A held value has this code in your data, or its key's part is it (`paid_search`). */
+const codedBy = (h: HeldValue, code: string) =>
+  [h.key.slice(h.key.indexOf('/') + 1), ...(h.codes ?? [])].some(
+    (c) => normalizeName(c) === normalizeName(code),
+  )
+
 export function valueClash(
   value: { key: string; name: string; aliases: readonly string[]; writtenAs?: readonly string[] },
   held: readonly HeldValue[],
 ): ValueClash | null {
-  const named = (h: HeldValue, word: string) =>
-    h.words.some((w) => normalizeName(w) === normalizeName(word))
   const same = (h: HeldValue, word: string) => normalizeName(h.name) === normalizeName(word)
   const twin = held.find((h) => h.key === value.key)
   if (twin) return { field: 'name', word: value.name, other: twin, same: true }
@@ -268,18 +275,40 @@ export function valueClash(
     ['name', value.name] as const,
     ...value.aliases.map((alias) => ['alias', alias] as const),
   ]) {
-    const other = held.find((h) => named(h, word))
+    const other = held.find((h) => namedBy(h, word))
     if (other) return { field, word, other, same: same(other, word) }
   }
   for (const code of value.writtenAs ?? []) {
-    const other = held.find((h) =>
-      [h.key.slice(h.key.indexOf('/') + 1), ...(h.codes ?? [])].some(
-        (c) => normalizeName(c) === normalizeName(code),
-      ),
-    )
+    const other = held.find((h) => codedBy(h, code))
     if (other) return { field: 'code', word: code, other, same: false }
   }
   return null
+}
+
+/**
+ * The held values that values being written could clash with, as `valueClash` reads them: one
+ * with a key their names make, a word of theirs, or a code of theirs. The service sends these, so
+ * a dimension's page says a clash at the word without holding every value of the dimension.
+ */
+export function heldBy(
+  dimensionKey: string,
+  values: readonly WrittenValue[],
+  held: readonly HeldValue[],
+): HeldValue[] {
+  // By sets, not word by word: a pasted list against 100,000 values.
+  const keys = new Set(values.flatMap((v) => valueKeyOf(dimensionKey, v.name) ?? []))
+  const words = new Set(values.flatMap((v) => [v.name, ...v.aliases]).map(normalizeName))
+  const codes = new Set(values.flatMap((v) => v.writtenAs).map(normalizeName))
+  words.delete('')
+  codes.delete('')
+  return held.filter(
+    (h) =>
+      keys.has(h.key) ||
+      h.words.some((w) => words.has(normalizeName(w))) ||
+      [h.key.slice(h.key.indexOf('/') + 1), ...(h.codes ?? [])].some((c) =>
+        codes.has(normalizeName(c)),
+      ),
+  )
 }
 
 /** What a clash says, about the word: "“Email” already names Email." */

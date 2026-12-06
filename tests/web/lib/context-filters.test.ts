@@ -32,17 +32,22 @@ const vocabulary: Vocabulary = {
     {
       id: 'market',
       name: 'Market',
-      values: 'Norway, Sweden, Spain',
-      valueNames: ['Norway', 'Sweden', 'Spain'],
-      valueIds: ['norway', 'sweden', 'spain'],
+      count: 3,
+      values: [
+        { id: 'norway', name: 'Norway' },
+        { id: 'sweden', name: 'Sweden' },
+        { id: 'spain', name: 'Spain' },
+      ],
       definition: '',
     },
     {
       id: 'channel',
       name: 'Channel',
-      values: 'Marketplace, Email',
-      valueNames: ['Marketplace', 'Email'],
-      valueIds: ['marketplace', 'email'],
+      count: 2,
+      values: [
+        { id: 'marketplace', name: 'Marketplace' },
+        { id: 'email', name: 'Email' },
+      ],
       definition: '',
     },
   ],

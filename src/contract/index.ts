@@ -227,8 +227,12 @@ import {
   changeValueSchema,
   decideValuesResultSchema,
   decideValuesSchema,
+  heldValuesInputSchema,
+  heldValuesSchema,
   mergeValuesResultSchema,
   mergeValuesSchema,
+  valuePageInputSchema,
+  valuePageSchema,
   waitingValuesInputSchema,
   waitingValuesSchema,
 } from './values.ts'
@@ -1826,7 +1830,8 @@ export const contract = {
         method: 'GET',
         path: '/vocabulary',
         tags: ['reference'],
-        summary: 'The live vocabulary: metrics, dimensions and their values, by name',
+        summary:
+          'The live vocabulary: metrics, and dimensions with how many values each has and the values context names, by name',
       })
       .output(vocabularySchema),
     search: read
@@ -1839,6 +1844,26 @@ export const contract = {
       })
       .input(scopeSearchInputSchema)
       .output(scopeSearchSchema),
+    valuePage: read
+      .route({
+        method: 'GET',
+        path: '/vocabulary/values/page',
+        tags: ['reference'],
+        summary:
+          "A page of a dimension's values for its page: those some words find, or the values context names, most named first, or the rest, A to Z (FR-136)",
+      })
+      .input(valuePageInputSchema)
+      .output(valuePageSchema),
+    heldValues: read
+      .route({
+        method: 'POST',
+        path: '/vocabulary/values/held',
+        tags: ['reference'],
+        summary:
+          "A dimension's values, live or waiting, that hold a word or a code of the values being written, so a clash is said before they are sent (FR-125)",
+      })
+      .input(heldValuesInputSchema)
+      .output(heldValuesSchema),
     addValues: proposal
       .route({
         method: 'POST',
