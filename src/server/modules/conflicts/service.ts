@@ -28,7 +28,7 @@ import type { Queryable } from '../../db/database.ts'
 import { undoOffer } from '../../db/undo.ts'
 import { liveServingBundle, type BundleCache } from '../answer/index.ts'
 import { areaOwners, askedOf, itemOwners } from './live.ts'
-import type { ServingBundle, ServingItem } from '../editions/index.ts'
+import { lockReleases, type ServingBundle, type ServingItem } from '../editions/index.ts'
 import type { LibraryService } from '../library/index.ts'
 import { rejectMentions, rejectSensitive, type ProposalsService } from '../proposals/index.ts'
 import type { ReviewPath, ReviewService } from '../review/index.ts'
@@ -342,6 +342,8 @@ export function createConflictsService(
    * made. Its words do not change, so the review asks nothing about the items it overlaps (FR-225).
    */
   async function unflag(item: ServingItem, withoutId: string): Promise<string> {
+    // Whole, before the change's first history entry (lockReleases).
+    await lockReleases(tx)
     const created = await proposals.create({
       itemId: item.id,
       draft: { conflicts: item.conflicts.filter((c) => c !== withoutId) },

@@ -20,7 +20,7 @@ import { systemClock } from '../../src/server/clock.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
-import { apiDatabase, testDatabase, transaction } from './support.ts'
+import { apiDatabase, besideEditionLock, testDatabase, transaction } from './support.ts'
 
 /*
   Context over authenticated HTTP (golden plan P7): changes to many items at once with their skips
@@ -463,6 +463,45 @@ describe('publishing in one step (FR-137)', () => {
       before.rows,
     )
   })
+})
+
+describe('publishing while a read or a submit holds the edition lock', () => {
+  it.each(['whole', 'shared'] as const)(
+    'publishes a saved draft from the editor, beside a %s edition lock',
+    async (mode) => {
+      const mine = await aDraft({}, 'owner')
+      const r = await besideEditionLock(url, mode, () =>
+        call('POST', '/items/publish', 'owner', { draft: draft(), draftId: mine }),
+      )
+      expect(r.statusCode, r.body).toBe(200)
+      expect(r.json<PublishItemResult>()).toMatchObject({ published: true, proposalId: mine })
+    },
+  )
+
+  it.each(['whole', 'shared'] as const)(
+    'changes the kind of a live item, beside a %s edition lock',
+    async (mode) => {
+      const item = await live()
+      const r = await besideEditionLock(url, mode, () =>
+        call('POST', '/items/bulk', 'owner', { action: 'kind', rows: [item], kind: 'guide' }),
+      )
+      expect(r.statusCode, r.body).toBe(200)
+      expect(r.json<ItemBulkResult>()).toMatchObject({ done: [item], failed: [] })
+      expect(await served(item)).toMatchObject({ n: 2, kind: 'guide' })
+    },
+  )
+
+  it.each(['whole', 'shared'] as const)(
+    'publishes drafts from the Context list, beside a %s edition lock',
+    async (mode) => {
+      const mine = await aDraft({}, 'owner')
+      const r = await besideEditionLock(url, mode, () =>
+        call('POST', '/items/bulk', 'owner', { action: 'publish', rows: [mine] }),
+      )
+      expect(r.statusCode, r.body).toBe(200)
+      expect(r.json<ItemBulkResult>()).toMatchObject({ done: [mine], sent: [], failed: [] })
+    },
+  )
 })
 
 describe('publishing from a Nothing written yet card (#201)', () => {

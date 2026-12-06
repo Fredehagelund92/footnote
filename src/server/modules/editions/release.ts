@@ -36,7 +36,10 @@ export const editionFields = `e.seq::float8 as seq,e.label,e.reason::text as rea
 
 /**
  * Serializes every release with one transaction lock on the edition key, the same key submit
- * takes shared, so the live edition a release checked cannot move before it publishes.
+ * takes shared, so the live edition a release checked cannot move before it publishes. Work that
+ * takes it and writes to the log takes it before its first entry: the log's lock is held to the
+ * end, and a release holds this one when it writes its own entry, so taking them the other way
+ * round is a deadlock.
  */
 export async function lockReleases(tx: Queryable) {
   await tx.query("select pg_advisory_xact_lock(hashtextextended('context_layer.edition',0))")

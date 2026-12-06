@@ -12,7 +12,7 @@ import { systemClock } from '../../src/server/clock.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
-import { apiDatabase, testDatabase, transaction } from './support.ts'
+import { apiDatabase, besideEditionLock, testDatabase, transaction } from './support.ts'
 
 /*
   The review path and the Inbox of Footnote v1 over authenticated HTTP (golden plan P6a): the review
@@ -137,6 +137,10 @@ const markets = [
   'luxembourg',
   'andorra',
   'monaco',
+  'liechtenstein',
+  'albania',
+  'serbia',
+  'montenegro',
 ]
 const inMarket = (market: string) => ({
   scope: {
@@ -517,6 +521,33 @@ describe('a clash with live context (FR-225)', () => {
     )
     expect(conflicts.rows).toEqual([{ other: theirs }])
   })
+
+  it.each([
+    ['replaces', 'whole', 'liechtenstein'],
+    ['replaces', 'shared', 'albania'],
+    ['disagrees', 'whole', 'serbia'],
+    ['disagrees', 'shared', 'montenegro'],
+  ] as const)(
+    'publishes an answer of %s beside a %s edition lock',
+    async (relation, mode, market) => {
+      const scope = { ...inMarket(market), validity: { start: '2026-01-01', end: null } }
+      const theirs = await live({
+        ...scope,
+        title: `${market} orders count store credit`,
+        summary: `Orders in ${market} include orders paid with store credit.`,
+      })
+      const mine = await submitted({
+        ...scope,
+        title: `${market} orders leave out store credit`,
+        summary: `Orders in ${market} leave out store credit from 1 November 2026.`,
+      })
+      const r = await besideEditionLock(url, mode, () =>
+        publish(mine.id, mine.revision, { relations: [{ itemId: theirs, relation }] }),
+      )
+      expect(r.statusCode, r.body).toBe(200)
+      expect(r.json<Published>().proposal.state).toBe('accepted')
+    },
+  )
 
   async function coAnswered(market: string) {
     const scope = { ...inMarket(market), validity: { start: '2026-01-01', end: null } }

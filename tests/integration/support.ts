@@ -129,6 +129,41 @@ export async function queueReads(client: pg.Client, ids?: readonly string[]): Pr
   )
 }
 
+/**
+ * Starts `act` while another transaction holds the edition lock, whole as a read of a source does
+ * or shared as a submit does. Once `act` waits for it, that transaction writes to the log, as both
+ * do next, and commits. Work that took the log's lock before the edition's deadlocks here.
+ */
+export async function besideEditionLock<T>(
+  url: string,
+  mode: 'whole' | 'shared',
+  act: () => Promise<T>,
+): Promise<T> {
+  const other = new pg.Client({ connectionString: url })
+  await other.connect()
+  try {
+    await other.query('begin')
+    await other.query(
+      `select pg_advisory_xact_lock${mode === 'shared' ? '_shared' : ''}(hashtextextended('context_layer.edition', 0))`,
+    )
+    const acted = act()
+    for (let tries = 0; ; tries++) {
+      const { rowCount } = await other.query(
+        `select 1 from pg_locks where locktype = 'advisory' and not granted
+            and database = (select oid from pg_database where datname = current_database())`,
+      )
+      if (rowCount) break
+      if (tries >= 200) throw new Error('The work never waited for the edition lock')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    await other.query("select pg_advisory_xact_lock(hashtextextended('context_layer.audit', 0))")
+    await other.query('commit')
+    return await acted
+  } finally {
+    await other.end()
+  }
+}
+
 export async function transaction<T>(client: pg.Client, work: () => Promise<T>): Promise<T> {
   await client.query('begin')
   try {
