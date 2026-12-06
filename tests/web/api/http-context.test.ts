@@ -34,6 +34,7 @@ const vocabulary: Vocabulary = {
     {
       id: 'market',
       name: 'Market',
+      count: 2,
       values: [
         { id: 'norway', name: 'Norway', aliases: [] },
         { id: 'spain', name: 'Spain', aliases: [] },
@@ -43,6 +44,7 @@ const vocabulary: Vocabulary = {
     {
       id: 'selling_country',
       name: 'Selling country',
+      count: 1,
       values: [{ id: 'spain', name: 'Spain', aliases: [] }],
     },
   ],

@@ -1,11 +1,11 @@
 import type { Locator } from '@playwright/test'
 import { expect, go, newContext, signInAs, test } from './go.ts'
 
-// J131, values people write (values without figures): a dimension's page lists its values in a
-// table, and Jon, an admin, adds one there, which the Applies to picker finds at once; a value
-// nobody has added yet is offered where an item is written. Ines, who owns no domain, pastes two
-// values for Channel, which has no domain, so they wait for an admin, in the table for her too;
-// Ravi publishes them from the Names card.
+// J131, values people write (values without figures): a dimension's page lists the values context
+// names in a table, and Jon, an admin, adds one there, which its search and the Applies to picker
+// find at once; a value nobody has added yet is offered where an item is written. Ines, who owns
+// no domain, pastes two values for Channel, which has no domain, so they wait for an admin, in the
+// table for her too; Ravi publishes them from the Names card.
 
 /** The names of the values the table shows, in its order. */
 const shown = (values: Locator) =>
@@ -16,16 +16,22 @@ test('people add values on a dimension’s page and where they write, and an adm
 }) => {
   await go(page, '/definitions/Product')
   const values = page.getByRole('region', { name: /^Values/ })
-  await expect.poll(() => shown(values)).toEqual(['Camping', 'Climbing', 'Clothing', 'Footwear'])
+  // Every item names a product, so all four are named by context, most named first.
+  await expect(values.getByRole('rowheader', { name: 'Named by context 4' })).toBeVisible()
+  await expect
+    .poll(async () => (await shown(values)).sort())
+    .toEqual(['Camping', 'Climbing', 'Clothing', 'Footwear'])
   await values.getByRole('button', { name: 'Add value' }).click()
   await values.getByRole('textbox', { name: 'Name', exact: true }).fill('Running')
   await values.getByRole('textbox', { name: 'Also called optional' }).fill('Run, Jogging')
   await expect(values.getByText('Published at once: you are an admin.')).toBeVisible()
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Running is published')).toBeVisible()
-  await expect
-    .poll(() => shown(values))
-    .toEqual(['Camping', 'Climbing', 'Clothing', 'Footwear', 'Running'])
+  // No item names it yet: it is counted, and its search finds it, by another name too.
+  await expect(values.getByRole('heading', { name: 'Values 5' })).toBeVisible()
+  await expect(values.getByText('1 more value is not named by any context item yet.')).toBeVisible()
+  await values.getByRole('textbox', { name: 'Search the values of Product' }).fill('jogging')
+  await expect.poll(() => shown(values)).toEqual(['Running'])
   await expect(values.locator('tr[data-value="Running"]')).toContainText('RunJogging')
 
   // The picker finds it, by another name too, and offers what nobody has added yet.
@@ -78,6 +84,7 @@ test('people add values on a dimension’s page and where they write, and an adm
   await expect(page.getByText('2 values are published')).toBeVisible()
   await go(page, '/definitions/Channel')
   await expect(values.getByRole('heading', { name: 'Values 6' })).toBeVisible()
+  await values.getByRole('textbox', { name: 'Search the values of Channel' }).fill('referral')
   await expect(values.locator('tr[data-value="Referral"]')).toContainText('Word of mouth')
   await expect(values.locator('tr[data-value="Referral"]')).not.toContainText('Waits')
 })

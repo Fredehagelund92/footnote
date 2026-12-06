@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Vocabulary } from '@/api'
+import { valueLookup } from '@/lib/value-lookup'
 import type { DomainId } from '@/model/items'
 import type { Domains } from '@/model/people'
 
@@ -45,8 +46,8 @@ export function domainHue(id: DomainId): number | null {
 }
 
 /**
- * What a plain "applies to" word is: a metric, a dimension, a value of any dimension, a domain, or
- * a word of the author's own.
+ * What a plain "applies to" word is: a metric, a dimension, a value of any dimension that context
+ * names, a domain, or a word of the author's own.
  */
 export function kindOfWhere(
   w: string,
@@ -55,7 +56,7 @@ export function kindOfWhere(
 ): 'metric' | 'dimension' | 'value' | 'domain' | 'term' {
   if (vocabulary.metrics.some((m) => m.name === w)) return 'metric'
   if (vocabulary.dimensions.some((d) => d.name === w)) return 'dimension'
-  if (vocabulary.dimensions.some((d) => d.valueNames.includes(w))) return 'value'
+  if (valueLookup(vocabulary).find(w)) return 'value'
   if (Object.values(domains).some((d) => d.name === w)) return 'domain'
   return 'term'
 }

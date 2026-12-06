@@ -4,6 +4,7 @@ import type { Kind } from '@/model/items'
 import { SUMMARY_LIMIT } from '@/model/editor-readiness'
 import type { Vocabulary } from '@/api'
 import type { Definition } from '@/lib/definitions'
+import { valueLookup } from '@/lib/value-lookup'
 
 // Writing checks (FR-151): advice on how a context item is written, by rule, the way a prose linter
 // reads a page. Each check reads the words of the draft, the meanings in Definitions and the
@@ -37,8 +38,10 @@ export type Meaning = { name: string; meaning: string; tool?: string }
 export type NamedValue = { name: string; dimension: string; names: string[]; key?: string }
 
 /**
- * Every value a text may name: the vocabulary's, by key, with the other names and the codes in the
- * data that Definitions keeps for each.
+ * Every value a text may name: the ones context names, as the vocabulary has them, by key, with the
+ * other names and the codes in the data that Definitions keeps for each. A dimension's other
+ * values stay on the service (a dimension can hold 100,000), so a text naming one of those first
+ * is not checked against it.
  */
 export function namedValues(
   vocabulary: Vocabulary,
@@ -46,15 +49,12 @@ export function namedValues(
 ): NamedValue[] {
   const all = new Map<string, NamedValue>()
   const at = (dimension: string, name: string) => `${dimension}\u0000${name.toLowerCase()}`
-  for (const d of vocabulary.dimensions)
-    d.valueNames.forEach((name, i) => {
-      const id = d.valueIds[i]
-      all.set(at(d.name, name), {
-        name,
-        dimension: d.name,
-        names: [],
-        ...(id ? { key: `val:${d.id}/${id}` } : {}),
-      })
+  for (const v of valueLookup(vocabulary).all)
+    all.set(at(v.dimension.name, v.name), {
+      name: v.name,
+      dimension: v.dimension.name,
+      names: [],
+      key: v.key,
     })
   for (const d of definitions)
     if (d.type === 'dimension')

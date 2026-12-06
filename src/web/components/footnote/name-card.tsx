@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { alsoCalled, meaningOf, useDefinitions } from '@/lib/definitions'
 import { openerOf, withDimension, type NameRef } from '@/lib/names'
 import { ANY, chipsTo, CONTEXT_FIELD_KEYS } from '@/lib/obs-chips'
+import { valueLookup } from '@/lib/value-lookup'
 import { href } from '@/lib/router'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +43,7 @@ const parts = {
   alsoCalled,
   meaningOf,
   withDimension,
+  valueLookup,
   chipsTo,
   CONTEXT_FIELD_KEYS,
   ANY,

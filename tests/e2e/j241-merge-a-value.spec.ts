@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test'
 import { expect, go, signInAs, test } from './go.ts'
 
 // J241, one value merged into another (the dimension values scout, slice 4): Ravi, an admin, merges
-// Organic into Email on Channel's page. He finds Email by typing, reads what the merge does in
+// Organic into Email on Channel's page. He finds Email by typing, as the service finds it (each
+// word starts a word of the name, as in Applies to), reads what the merge does in
 // plain words (Organic becomes another name of Email, and its context items apply to Email), and
 // merges. Organic is gone, Email is also called Organic, and the items that applied to either now
 // apply to Email once each. Ines, who owns no domain, has no menu to merge with.
@@ -37,12 +38,13 @@ test('an owner merges a value into another, and its items move with it', async (
   await expect(merge.getByRole('button', { name: 'Merge', exact: true })).toBeDisabled()
   const find = merge.getByRole('combobox', { name: 'Find the value to merge Organic into' })
   await expect(find).toBeFocused()
-  await find.fill('mail')
+  await find.fill('ema')
   await expect(merge.getByRole('option')).toHaveText(['Email'])
   // A value isn't merged into itself.
   await find.fill('organic')
   await expect(merge.getByText('No other value of Channel is called that.')).toBeVisible()
   await find.fill('em')
+  await expect(merge.getByRole('option')).toHaveText(['Email'])
   await page.keyboard.press('Enter')
   await expect(merge).toContainText(
     `Organic becomes another name of Email. The ${before.organic} context items that apply to Organic will apply to Email. Organic is then no longer a value of Channel.`,
@@ -98,8 +100,13 @@ for (const { name, width, height } of [
       await page.getByRole('menuitem', { name: 'Merge into…' }).click()
       expect(await violations(page)).toEqual([])
       await table.getByRole('combobox', { name: 'Find the value to merge Organic into' }).fill('em')
+      // The service finds it first: Enter takes the value found.
+      await expect(table.getByRole('option')).toHaveText(['Email'])
       await page.keyboard.press('Enter')
-      await expect(table.getByRole('button', { name: 'Merge into Email' })).toBeFocused()
+      const merge = table.getByRole('button', { name: 'Merge into Email' })
+      await expect(merge).toBeFocused()
+      // Enabled now, it has finished fading in before its colours are measured.
+      await expect(merge).toHaveCSS('opacity', '1')
       expect(await violations(page)).toEqual([])
       await fits()
     })

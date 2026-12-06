@@ -132,6 +132,95 @@ export const mergeValuesResultSchema = z.object({
   edition: z.string(),
 })
 
+/**
+ * A page of a dimension's values, as its page lists them (`vocabulary.valuePage`): the values the
+ * words find, ranked as "Applies to" ranks them; with no words, the values context names, most
+ * named first, or the rest, A to Z. The whole list is never sent, whatever its size.
+ */
+export const valuePageInputSchema = z.strictObject({
+  /** The dimension, by key: `dim:campaign`. */
+  dimension: z.string().check(z.regex(/^dim:[a-z0-9_]+$/)),
+  /** Each word starts a word of a value's name, another name of it or its code in your data. */
+  q: z._default(z.string().check(z.maxLength(200)), ''),
+  /** With no words: `named`, the values context names, or `rest`, the ones no item names. */
+  list: z._default(z.enum(['named', 'rest']), 'named'),
+  /** Where the page starts, from the last page's `nextCursor`. */
+  cursor: z.optional(z.string().check(z.regex(/^\d{1,6}$/))),
+  limit: z.optional(z.number().check(z.int(), z.minimum(1), z.maximum(50))),
+})
+
+export const valuePageSchema = z.object({
+  values: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      aliases: z.array(z.string()),
+      writtenAs: z.array(z.string()),
+      /** The live context items that apply to it, that the person may read. */
+      items: z.number().check(z.int(), z.minimum(0)),
+      /** The other name the words found it by, when not its name. */
+      alias: z.nullable(z.string()),
+      /** The code in your data the words found it by, when not a name. */
+      code: z.nullable(z.string()),
+    }),
+  ),
+  /** How many values the words find, or the list holds. */
+  count: z.number().check(z.int(), z.minimum(0)),
+  /** Every live value of the dimension. */
+  total: z.number().check(z.int(), z.minimum(0)),
+  nextCursor: z.nullable(z.string()),
+  /**
+   * When the words find nothing: the words a near miss probably meant ("Norway Black" for "norwy
+   * black"), and how many values they find. Null otherwise.
+   */
+  didYouMean: z.nullable(
+    z.object({ q: z.string(), count: z.number().check(z.int(), z.minimum(1)) }),
+  ),
+})
+
+/**
+ * The values of a dimension, live or waiting, that hold a word or a code of the values given, or
+ * their keys (`vocabulary.heldValues`): what a value being written may not repeat, said at the
+ * word before it is sent, as adding it would refuse it.
+ */
+export const heldValuesInputSchema = z.strictObject({
+  /** The dimension, by key: `dim:market`. */
+  dimension: z.string().check(z.regex(/^dim:[a-z0-9_]+$/)),
+  values: z
+    .array(
+      z.strictObject({
+        name: z.string().check(z.maxLength(valueLimits.name)),
+        aliases: z._default(
+          z
+            .array(z.string().check(z.maxLength(valueLimits.name)))
+            .check(z.maxLength(valueLimits.aliases)),
+          [],
+        ),
+        writtenAs: z._default(
+          z
+            .array(z.string().check(z.maxLength(valueLimits.name)))
+            .check(z.maxLength(valueLimits.writtenAs)),
+          [],
+        ),
+      }),
+    )
+    .check(z.maxLength(valueLimits.perRequest)),
+})
+
+export const heldValuesSchema = z.object({
+  values: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      /** Its name and its other names. */
+      words: z.array(z.string()),
+      codes: z.array(z.string()),
+      /** It waits for an owner. */
+      waiting: z.boolean(),
+    }),
+  ),
+})
+
 export type AddValues = z.infer<typeof addValuesSchema>
 export type ChangeValue = z.infer<typeof changeValueSchema>
 export type ChangeValueInput = z.input<typeof changeValueSchema>
@@ -143,3 +232,7 @@ export type DecideValues = z.infer<typeof decideValuesSchema>
 export type DecideValuesResult = z.infer<typeof decideValuesResultSchema>
 export type AddValuesResult = z.infer<typeof addValuesResultSchema>
 export type WrittenValueInput = z.input<typeof writtenValueSchema>
+export type ValuePageInput = z.input<typeof valuePageInputSchema>
+export type ValuePage = z.infer<typeof valuePageSchema>
+export type HeldValuesInput = z.input<typeof heldValuesInputSchema>
+export type HeldValues = z.infer<typeof heldValuesSchema>

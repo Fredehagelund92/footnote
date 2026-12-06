@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  heldBy,
   newValuesSchema,
   otherNames,
   pastedLines,
@@ -193,6 +194,42 @@ describe('valueClash and valueRefusal', () => {
       field: 'code',
       other: { name: 'Paid search' },
     })
+  })
+})
+
+describe('heldBy', () => {
+  const holders = (values: { name: string; aliases?: string[]; writtenAs?: string[] }[]) =>
+    heldBy(
+      'dim:channel',
+      values.map((v) => ({ aliases: [], writtenAs: [], ...v })),
+      held,
+    ).map((h) => h.name)
+
+  it('finds the values a clash would name: by key, by a word, by a code, live or waiting', () => {
+    expect(holders([{ name: 'email' }])).toEqual(['Email'])
+    expect(holders([{ name: 'Newsletter', aliases: ['ppc'] }])).toEqual(['Paid search'])
+    expect(holders([{ name: 'Search ads', writtenAs: ['PS'] }])).toEqual(['Paid search'])
+    expect(holders([{ name: 'Search ads', writtenAs: ['paid_search'] }])).toEqual(['Paid search'])
+    expect(holders([{ name: 'Partners', aliases: ['affiliate'] }])).toEqual(['Affiliate'])
+    expect(holders([{ name: 'Referral' }])).toEqual([])
+  })
+
+  it('reads a pasted list at once, and gives each clash the same answer valueClash gives', () => {
+    const written = [
+      { name: 'E-mail' },
+      { name: 'Organic', writtenAs: ['ps'] },
+      { name: 'Referral' },
+    ]
+    expect(holders(written)).toEqual(['Email', 'Paid search'])
+    const found = heldBy(
+      'dim:channel',
+      written.map((v) => ({ aliases: [], writtenAs: [], ...v })),
+      held,
+    )
+    for (const v of written) {
+      const value = { key: valueKeyOf('dim:channel', v.name)!, aliases: [], ...v }
+      expect(valueClash(value, found)).toEqual(valueClash(value, held))
+    }
   })
 })
 

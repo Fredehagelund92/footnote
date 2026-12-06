@@ -47,6 +47,8 @@ export type Words = {
   ) => { kind: 'metric' | 'dim' | 'val'; key: string } | undefined
   /** The name people read for a key, or the key's own id when the vocabulary has no name. */
   nameOf: (key: string) => string
+  /** Whether the vocabulary names the key: it carries only the values context names. */
+  knows: (key: string) => boolean
   /** The metrics a family that was split back into them reaches agents through, by key. */
   formerOf?: (key: string) => string[] | undefined
   /** A term written in Definitions by its id, as the app names it (by its word), if it is there. */
@@ -94,6 +96,7 @@ export function wordsOf(
     },
     formerOf: (key) => splits.find((s) => s.key === key)?.metrics.map((m) => m.key),
     nameOf: (key) => names.get(key) ?? key.split(/[:/]/).at(-1)!,
+    knows: (key) => names.has(key),
     termName: (id) => terms.find((t) => t.id === id)?.name,
     termId: (name) => terms.find((t) => same(t.name, name))?.id,
   }
@@ -377,6 +380,19 @@ export function factOfPage(page: ServiceItemPage, names: Names, words: Words): F
 }
 
 /** A draft that was never published, as the Context list and its page read it. */
+/**
+ * The values a draft's or a suggestion's scope names by key, its own new values aside: those are
+ * named by the draft itself, as its writer added them.
+ */
+export const draftValueKeys = (
+  proposal: Pick<ProposalRecord, 'draft'> & Partial<Pick<ProposalRecord, 'newValues'>>,
+) => {
+  const added = new Set(proposal.newValues?.map((value) => value.key))
+  return (proposal.draft.scope?.dimensionValues ?? [])
+    .map((v) => v.value)
+    .filter((key) => !added.has(key))
+}
+
 export function factOfDraft(
   proposal: Pick<ProposalRecord, 'id' | 'title' | 'areaId' | 'draft' | 'proposerId'> &
     Partial<Pick<ProposalRecord, 'newValues'>>,

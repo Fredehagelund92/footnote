@@ -1,4 +1,5 @@
-import { searchScope, type ScopeUsage } from '@domain/scope-search'
+import type { ValuePage, ValuePageInput } from '@contract/values'
+import { listValues, searchScope, type ScopeUsage } from '@domain/scope-search'
 import type { Term } from '@domain/vocabulary'
 import type { ScopeSearch, ScopeSearchInput } from '../client'
 import type { Definition, DefinitionValue } from '@/lib/definitions'
@@ -88,29 +89,54 @@ let published = 0
 export const valuesPublished = () => published
 
 /**
- * A dimension of the demo by its name: its id, as its keys name it, and its values' names and ids,
- * as they are now: a value changed or merged this visit is read as it is.
+ * A dimension of the demo by its name, as the vocabulary sends it: its id, as its keys name it, how
+ * many values it has, and the values context names (`named`, by key), as they are now: a value
+ * changed or merged this visit is read as it is.
  */
-export function dimensionOf(name: string) {
+export function dimensionOf(name: string, named: ReadonlySet<string>) {
   const key = `dim:${idOf(name)}`
   const values = terms.filter((t) => t.kind === 'dimension_value' && t.parentKey === key)
   return {
     id: idOf(name),
-    valueNames: values.map((t) => t.name),
-    valueIds: values.map((t) => t.key.slice(t.key.indexOf('/') + 1)),
+    count: values.length,
+    values: values
+      .filter((t) => named.has(t.key))
+      .map((t) => ({ id: t.key.slice(t.key.indexOf('/') + 1), name: t.name })),
   }
+}
+
+/** The values the demo's items and suggestions name, by key, as the service counts them. */
+export function namedValueKeys(facts: readonly Fact[]): Set<string> {
+  return new Set(
+    facts
+      .filter((fact) => fact.status !== 'Archived')
+      .flatMap((fact) =>
+        withScope(fact).scope!.flatMap((t) => (t.kind === 'value' ? [t.key] : [])),
+      ),
+  )
 }
 
 /** A dimension of the demo by its name, as its term. */
 export const dimensionTermOf = (name: string) =>
   terms.find((t) => t.kind === 'dimension' && t.name.toLowerCase() === name.toLowerCase())
 
-/** A dimension's values, as Definitions lists them: by name, with their other names. */
-export function valuesOf(dimensionKey: string): DefinitionValue[] {
-  return terms
-    .filter((t) => t.kind === 'dimension_value' && t.parentKey === dimensionKey)
-    .map((t) => ({ name: t.name, aliases: t.aliases, writtenAs: spelled.get(t.key) ?? [] }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+/**
+ * A dimension's values that context names (`named`, by key), as Definitions lists them: by name,
+ * with their other names; and how many values it has.
+ */
+export function valuesOf(dimensionKey: string, named: ReadonlySet<string>) {
+  const all = terms.filter((t) => t.kind === 'dimension_value' && t.parentKey === dimensionKey)
+  return {
+    count: all.length,
+    values: all
+      .filter((t) => named.has(t.key))
+      .map((t): DefinitionValue => ({
+        name: t.name,
+        aliases: t.aliases,
+        writtenAs: spelled.get(t.key) ?? [],
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+  }
 }
 
 /**
@@ -239,6 +265,20 @@ const familyTermsOf = (families: readonly Definition[]): Term[] =>
 /** The demo's search: the person's recent terms are those they published or suggested this visit. */
 export function createScopeSearch() {
   let recent: string[] = []
+  /** How many live items name each term, as the service counts them. */
+  const usageOf = (facts: readonly Fact[]): ScopeUsage => {
+    const uses: Record<string, number> = {}
+    for (const fact of facts) {
+      if (fact.status === 'Draft' || fact.status === 'Archived') continue
+      const keys = new Set(
+        withScope(fact).scope!.flatMap((t) =>
+          t.kind === 'value' ? [t.key, `dim:${t.key.slice(4, t.key.indexOf('/'))}`] : [t.key],
+        ),
+      )
+      for (const key of keys) uses[key] = (uses[key] ?? 0) + 1
+    }
+    return { recent, uses }
+  }
   return {
     /** Remembers the terms of a scope the person just published or suggested, newest first. */
     used(scope: readonly ScopeTerm[] | undefined) {
@@ -250,23 +290,45 @@ export function createScopeSearch() {
       facts: readonly Fact[],
       families: readonly Definition[] = [],
     ): ScopeSearch {
-      const uses: Record<string, number> = {}
-      for (const fact of facts) {
-        if (fact.status === 'Draft' || fact.status === 'Archived') continue
-        const keys = new Set(
-          withScope(fact).scope!.flatMap((t) =>
-            t.kind === 'value' ? [t.key, `dim:${t.key.slice(4, t.key.indexOf('/'))}`] : [t.key],
-          ),
-        )
-        for (const key of keys) uses[key] = (uses[key] ?? 0) + 1
-      }
-      const usage: ScopeUsage = { recent, uses }
-      return searchScope([...terms, ...familyTermsOf(families)], usage, {
+      return searchScope([...terms, ...familyTermsOf(families)], usageOf(facts), {
         query: input.q,
         ...(input.dimension === undefined ? {} : { dimension: input.dimension }),
         ...(input.cursor === undefined ? {} : { cursor: input.cursor }),
         ...(input.limit === undefined ? {} : { limit: input.limit }),
       })
+    },
+    /** A page of a dimension's values, as its page reads them from the service. */
+    values(input: ValuePageInput, facts: readonly Fact[]): ValuePage | null {
+      const dimension = byKey.get(input.dimension)
+      const page = listValues(
+        terms
+          .filter((t) => t.key === input.dimension || t.parentKey === input.dimension)
+          .map((t) => (spelled.has(t.key) ? { ...t, writtenAs: spelled.get(t.key) } : t)),
+        usageOf(facts),
+        {
+          dimension: input.dimension,
+          query: input.q ?? '',
+          list: input.list ?? 'named',
+          ...(input.cursor === undefined ? {} : { cursor: input.cursor }),
+          ...(input.limit === undefined ? {} : { limit: input.limit }),
+        },
+      )
+      if (!dimension || !page) return null
+      return {
+        values: page.values.map(({ term, hit, code }) => ({
+          key: term.key,
+          name: term.name,
+          aliases: term.aliases,
+          writtenAs: spelled.get(term.key) ?? [],
+          items: hit.uses,
+          alias: hit.alias,
+          code,
+        })),
+        count: page.count,
+        total: page.total,
+        nextCursor: page.nextCursor,
+        didYouMean: page.didYouMean && { q: page.didYouMean.query, count: page.didYouMean.count },
+      }
     },
   }
 }

@@ -10,7 +10,10 @@ import { go, signInAs } from './go.ts'
 // (slice 3) Market's values table, the add row with a word Email has, a pasted list with lines to
 // fix and its new rows, and columns pasted from a spreadsheet; and (slice 4) as an admin, Email
 // edited in its row, with another value's name said at the word, and Organic about to be merged
-// into Email. Each platform keeps its own baselines (Playwright's default
+// into Email; and (the big values scout, way A) Campaign's 2,400 values search first, in the
+// side panel at 1440 (480 wide) and on its page at 390: what context names and the line for the
+// rest, a search with its matches in bold, and a search that finds nothing. Each platform keeps
+// its own baselines (Playwright's default
 // path ends in the platform's name); where a platform has none yet the check says so and skips,
 // and `npx playwright test tests/e2e/visual-dimension-values.spec.ts --update-snapshots` writes
 // them, for review by eye in a pull request.
@@ -45,6 +48,18 @@ async function paidInChannel(page: Page, theme: string, wide: boolean) {
   return page.getByRole('dialog', { name: 'Applies to' })
 }
 
+/** Campaign's values: in the side panel beside Definitions on a desktop, on its page on a phone. */
+async function campaign(page: Page, theme: string, wide: boolean) {
+  await page.goto(
+    wide
+      ? `/definitions?show=dimensions&dock=def.Campaign&theme=${theme}`
+      : `/definitions/Campaign?theme=${theme}`,
+  )
+  const values = page.getByRole('region', { name: /^Values/ })
+  await expect(values.getByText(/more values are not named/)).toBeVisible()
+  return values
+}
+
 const shots: Record<string, (page: Page, theme: string, wide: boolean) => Promise<unknown>> = {
   'picker-row': (page, theme, wide) => paidInChannel(page, theme, wide),
   'picker-form': async (page, theme, wide) => {
@@ -76,8 +91,23 @@ const shots: Record<string, (page: Page, theme: string, wide: boolean) => Promis
   'values-table': async (page, theme) => {
     await page.goto(`/definitions/Market?theme=${theme}`)
     const table = page.getByRole('table', { name: 'Values of Market' })
-    await expect(table.locator('tr[data-value]')).toHaveCount(12)
+    await expect(table.getByText(/^5 more values are not named/)).toBeVisible()
     return table
+  },
+  'big-values': (page, theme, wide) => campaign(page, theme, wide),
+  'big-values-search': async (page, theme, wide) => {
+    const values = await campaign(page, theme, wide)
+    await values
+      .getByRole('textbox', { name: 'Search the values of Campaign' })
+      .fill('norway black 2025')
+    await expect(values.locator('tr[data-value]')).toHaveCount(5)
+    return values
+  },
+  'big-values-nothing': async (page, theme, wide) => {
+    const values = await campaign(page, theme, wide)
+    await values.getByRole('textbox', { name: 'Search the values of Campaign' }).fill('norwy black')
+    await expect(values.getByText(/^Did you mean/)).toBeVisible()
+    return values
   },
   'add-row-clash': async (page, theme) => {
     await page.goto(`/definitions/Channel?theme=${theme}`)

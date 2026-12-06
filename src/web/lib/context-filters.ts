@@ -89,10 +89,8 @@ export function lexiconOf(vocabulary: Vocabulary): Lexicon {
     return {
       key,
       name: d.name,
-      values: d.valueNames.map((name, i) => ({
-        key: `val:${d.id}/${d.valueIds[i] ?? valuePart(name)}`,
-        name,
-      })),
+      // The values context names: the filters list the values items name.
+      values: d.values.map((v) => ({ key: `val:${d.id}/${v.id}`, name: v.name })),
     }
   })
   const byName = new Map(dimensions.map((d) => [d.name, d]))

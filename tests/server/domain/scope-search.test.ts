@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { searchScope, type ScopeUsage } from '../../../src/domain/scope-search.ts'
+import {
+  listValues,
+  namesFit,
+  searchScope,
+  type ScopeUsage,
+} from '../../../src/domain/scope-search.ts'
 import type { Term } from '../../../src/domain/vocabulary.ts'
 import { terms as base } from './fixtures.ts'
 
@@ -164,5 +169,82 @@ describe('the recent terms before anything is typed', () => {
   it('offers at most six', () => {
     const recent = campaigns.slice(0, 10).map((c) => c.key)
     expect(searchScope(terms, { recent, uses: {} }, { query: '' }).recent).toHaveLength(6)
+  })
+})
+
+describe("a dimension's values a page at a time (the dimension's page)", () => {
+  const market = [
+    term('dim:market', 'dimension', 'Market'),
+    { ...term('val:market/norway', 'dimension_value', 'Norway', 'dim:market'), aliases: ['Norge'] },
+    {
+      ...term('val:market/united_kingdom', 'dimension_value', 'United Kingdom', 'dim:market'),
+      writtenAs: ['GB'],
+    },
+    term('val:market/spain', 'dimension_value', 'Spain', 'dim:market'),
+    term('val:market/sweden', 'dimension_value', 'Sweden', 'dim:market'),
+  ]
+  const uses: ScopeUsage = { recent: [], uses: { 'val:market/spain': 4, 'val:market/norway': 9 } }
+  const page = (input: Partial<Parameters<typeof listValues>[2]>) =>
+    listValues(market, uses, { dimension: 'dim:market', query: '', list: 'named', ...input })!
+  const names = (input: Partial<Parameters<typeof listValues>[2]>) =>
+    page(input).values.map((v) => v.term.name)
+
+  it('lists the values context names, most named first, then the rest A to Z', () => {
+    expect(names({})).toEqual(['Norway', 'Spain'])
+    expect(page({})).toMatchObject({ count: 2, total: 4, nextCursor: null, didYouMean: null })
+    expect(page({}).values.map((v) => v.hit.uses)).toEqual([9, 4])
+    expect(names({ list: 'rest' })).toEqual(['Sweden', 'United Kingdom'])
+  })
+
+  it('finds a value by its name, another name or its code in your data, and says which', () => {
+    expect(names({ query: 'swe' })).toEqual(['Sweden'])
+    // Words search every value, whichever list was asked for.
+    expect(names({ query: 'swe', list: 'rest' })).toEqual(['Sweden'])
+    expect(page({ query: 'norge' }).values[0]!.hit.alias).toBe('Norge')
+    expect(page({ query: 'gb' }).values[0]).toMatchObject({
+      term: { name: 'United Kingdom' },
+      code: 'GB',
+    })
+    // An exact name first, then the most named.
+    expect(names({ query: 's' })).toEqual(['Spain', 'Sweden'])
+  })
+
+  it('pages 50 at a time, whatever the dimension holds', () => {
+    const big = listValues(terms, none, {
+      dimension: 'dim:campaign',
+      query: '',
+      list: 'rest',
+    })!
+    expect(big.values).toHaveLength(50)
+    expect(big).toMatchObject({ count: 3000, total: 3000, nextCursor: '50' })
+    const next = listValues(terms, none, {
+      dimension: 'dim:campaign',
+      query: '',
+      list: 'rest',
+      cursor: big.nextCursor!,
+    })!
+    expect(next.values[0]!.term.name > big.values.at(-1)!.term.name).toBe(true)
+    expect(
+      listValues(terms, none, { dimension: 'dim:campaign', query: 'spring', list: 'named' })!,
+    ).toMatchObject({ count: 1500, nextCursor: '50' })
+  })
+
+  it('offers the words a near miss probably meant, written as the names write them', () => {
+    expect(page({ query: 'norwy' })).toMatchObject({
+      count: 0,
+      didYouMean: { query: 'Norway', count: 1 },
+    })
+    expect(page({ query: 'atlantis' }).didYouMean).toBeNull()
+  })
+
+  it('is no list for a dimension the vocabulary does not have', () => {
+    expect(listValues(market, uses, { dimension: 'dim:gone', query: '', list: 'named' })).toBeNull()
+  })
+
+  it('matches names as the search does, for the values that wait', () => {
+    expect(namesFit(['Norway', 'Norge'], 'nor')).toBe(true)
+    expect(namesFit(['United Kingdom'], 'king unit')).toBe(true)
+    expect(namesFit(['Norway'], 'way')).toBe(false)
+    expect(namesFit(['Norway'], ' ')).toBe(true)
   })
 })

@@ -186,7 +186,9 @@ export function describeFootnoteApi(
       },
     )
 
-    it.skipIf(lacks('signIn', 'getWorkspace', 'getDefinitions', 'addValues', 'getNames'))(
+    it.skipIf(
+      lacks('signIn', 'getWorkspace', 'getDefinitions', 'addValues', 'getNames', 'getValuePage'),
+    )(
       'adds a value to a dimension: a word one of its values has is refused, and a new one is published or waits for an owner',
       async () => {
         const live = await signedIn()
@@ -208,11 +210,15 @@ export function describeFootnoteApi(
           outcome: publishes ? 'published' : 'waiting',
           values: [{ name }],
         })
-        const listed = (await live.getDefinitions())
-          .find((d) => d.name === 'Market')!
-          .values!.find((v) => v.name === name)
+        // No context item names it yet: Definitions counts it, and the service lists it.
+        const after = (await live.getDefinitions()).find((d) => d.name === 'Market')!
+        expect(after.values!.some((v) => v.name === name)).toBe(false)
+        expect(after.valueCount).toBe((market.valueCount ?? 0) + (publishes ? 1 : 0))
+        const listed = (await live.getValuePage({ dimension: 'dim:market', q: name })).values.find(
+          (v) => v.name === name,
+        )
         if (publishes) {
-          expect(listed).toEqual({ name, aliases: ['Conformia'], writtenAs: ['CI'] })
+          expect(listed).toMatchObject({ name, aliases: ['Conformia'], writtenAs: ['CI'] })
           // Published, its words belong to it: the same value again is refused.
           await expect(
             live.addValues({ dimension: market.name, values: [{ name: 'Conformia' }] }),
@@ -1778,14 +1784,58 @@ export function describeFootnoteApi(
     )
 
     it.skipIf(lacks('signIn', 'getVocabulary'))(
-      'lists the metrics, and the dimensions with the values questions name',
+      'lists the metrics, and the dimensions with their counts and the values context names',
       async () => {
         const vocabulary = await (await signedIn()).getVocabulary()
         expect(vocabulary.metrics.map((m) => m.name)).toContain('Orders')
-        const values = vocabulary.dimensions.flatMap((d) => d.valueNames)
+        const values = vocabulary.dimensions.flatMap((d) => d.values.map((v) => v.name))
         expect(values).toContain('Norway')
-        for (const d of vocabulary.dimensions)
-          expect(new Set(d.valueNames).size).toBe(d.valueNames.length)
+        for (const d of vocabulary.dimensions) {
+          expect(new Set(d.values.map((v) => v.id)).size).toBe(d.values.length)
+          expect(d.count).toBeGreaterThanOrEqual(d.values.length)
+        }
+        // Campaign's 2,400 values stay on the service: only the ones context names are sent.
+        const campaign = vocabulary.dimensions.find((d) => d.name === 'Campaign')!
+        expect(campaign.count).toBe(2400)
+        expect(campaign.values.length).toBeLessThan(100)
+      },
+    )
+
+    it.skipIf(lacks('signIn', 'getValuePage', 'getHeldValues'))(
+      "pages a dimension's values: by words, the named ones, and the rest A to Z",
+      async () => {
+        const live = await signedIn()
+        const found = await live.getValuePage({ dimension: 'dim:campaign', q: 'norway black 2025' })
+        expect(found.total).toBe(2400)
+        expect(found.count).toBe(5)
+        expect(found.values.map((v) => v.name)).toContain('Norway Black Friday 2025 Email')
+        expect(found.nextCursor).toBeNull()
+        const rest = await live.getValuePage({ dimension: 'dim:campaign', list: 'rest' })
+        expect(rest.values).toHaveLength(50)
+        expect(rest.nextCursor).toBe('50')
+        const names = rest.values.map((v) => v.name)
+        expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')))
+        expect(rest.values.every((v) => v.items === 0)).toBe(true)
+        const next = await live.getValuePage({
+          dimension: 'dim:campaign',
+          list: 'rest',
+          cursor: '50',
+        })
+        expect(next.values[0]!.name.localeCompare(names.at(-1)!, 'en')).toBeGreaterThan(0)
+        const named = await live.getValuePage({ dimension: 'dim:market', list: 'named' })
+        expect(named.values.length).toBeGreaterThan(0)
+        const counts = named.values.map((v) => v.items)
+        expect(counts.every((n) => n > 0)).toBe(true)
+        expect(counts).toEqual([...counts].sort((a, b) => b - a))
+        // Another name finds a value, and says which one did.
+        const norge = await live.getValuePage({ dimension: 'dim:market', q: 'norge' })
+        expect(norge.values[0]).toMatchObject({ name: 'Norway', alias: 'Norge' })
+        // What a value being written may not repeat: the value of that name, or of that other name.
+        const held = await live.getHeldValues({
+          dimension: 'dim:market',
+          values: [{ name: 'Norge', aliases: [], writtenAs: [] }],
+        })
+        expect(held.map((h) => h.name)).toEqual(['Norway'])
       },
     )
 

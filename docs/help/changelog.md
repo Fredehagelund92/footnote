@@ -1,8 +1,14 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-05
+reviewed: 2026-12-06
 ---
+
+## Search a dimension's values
+
+2026-12-06
+
+A dimension's values open on a search, by name, other name or code in your data. Values that wait and the ones context names come first; Browse A to Z goes through the rest, 50 at a time. A dimension with 100,000 values opens as fast as one with ten. See [Definitions](definitions.md).
 
 ## Answer lines name what the answer cites
 

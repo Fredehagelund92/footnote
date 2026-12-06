@@ -144,8 +144,13 @@ export type Definition = {
   domain?: DomainId
   /** Its tool's group, for metrics and dimensions. */
   group?: string
-  /** A dimension's values, by name: the ones people and owners published. */
+  /**
+   * A dimension's values that context names, by name; the rest stay on the service (a dimension
+   * can hold 100,000), a page at a time.
+   */
   values?: DefinitionValue[]
+  /** How many values a dimension has. */
+  valueCount?: number
   /** A metric that is a family of variants, one entry for them all (FR-142). */
   family?: Family
   /** Its tool changed it at the last sync. */
