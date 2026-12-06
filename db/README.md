@@ -323,7 +323,8 @@ After the demo's library and quality history, the demo's present (`loadStory`,
 `db/seed/story.ts`) is made through the service's own API and MCP server with the real clock, as
 the people and agents who do it would: Maria Lindqvist suggests "Online sales to Norway stopped on
 4 August 2026" and Jon Abara publishes it (which covers the gap agents raised about it: she wrote it for that gap), Jon and
-Sofia Brandt publish two United Kingdom items that disagree, three suggestions wait for the owners
+Sofia Brandt publish two United Kingdom items that disagree, the owners of the domains publish the
+thirteen drivers of the demo (`db/seed/fixtures/drivers.ts`), three suggestions wait for the owners
 of Sales, Jon saves two questions, and agents call the MCP server about 160 times a week over the
 eight weeks before this one. The seed moves each call's records to the hour it stands for, raises
 the conflict alert once, and marks the setup checklist's Ask step, so the owner of Sales opens on a

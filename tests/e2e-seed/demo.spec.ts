@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readmeQuestion } from './readme-question.ts'
+import { norwayStop } from '../../db/seed/story.ts'
 import { PRODUCT } from '../../src/web/lib/brand.ts'
 
 /*
@@ -72,9 +73,10 @@ test('a new install of the demo: sign in, and every main screen draws on its dat
   await drawn(page, 'Context')
   // The demo library: 1,500 items, some archived and hidden from the list at first.
   await expect(page.getByText(/of 1,\d{3} context items/)).toBeVisible()
-  const first = page.getByRole('main').getByRole('row').nth(1)
-  const title = (await first.getByRole('button').nth(0).textContent())!.trim()
-  await first.getByRole('button', { name: title, exact: true }).click()
+  // Newest checks first, so the demo's drivers lead the list beside the Norway story: open the
+  // story's item, which is a regular one.
+  const title = norwayStop.title
+  await page.getByRole('main').getByRole('button', { name: title, exact: true }).click()
   // It opens in the panel beside the list, and from there on its own page.
   const panel = page.getByRole('region', { name: 'Context' })
   await expect(panel.getByRole('heading', { level: 2, name: title })).toBeVisible()

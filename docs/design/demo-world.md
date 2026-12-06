@@ -469,6 +469,33 @@ the owners of each.
   none of them: load the demo again (`loadDemo`) into a new database, make a new snapshot and
   restore that.
 
+### 10.4 Drivers (13, `demoDrivers`)
+
+What moves the demo's metrics, as their owners wrote it, so the Beta tree on a metric's page has
+something to show. `db/seed/fixtures/drivers.ts` holds them, and the demo's present (section 14)
+publishes each through the service as an owner of the domain of the metric it moves. The mock's
+`?demo=drivers` tells the same 13, and Jon Abara's draft of New customers moving Orders besides;
+`tests/web/mock/demo-drivers.test.ts` holds the two alike. A driver says which way and never how
+much, so no figure stands in a summary, and no agent gets one.
+
+| Metric that moves, and the metric it moves              | Way                      | Part | Domain         | Owner | Holds in                   |
+| ------------------------------------------------------- | ------------------------ | ---- | -------------- | ----- | -------------------------- |
+| On-time shipping rate moves Orders                      | same                     |      | Sales          | Jon   | every market               |
+| Conversion rate moves Orders                            | same                     | yes  | Sales          | Jon   | every market               |
+| Discount cost moves Orders                              | same                     |      | Sales          | Jon   | Norway from 1 January 2025 |
+| Gross sales, Returns and Discount cost move Net revenue | same, opposite, opposite | yes  | Sales          | Jon   | every market               |
+| Net revenue moves Gross margin                          | same                     | yes  | Sales          | Jon   | every market               |
+| Discount cost moves Gross margin                        | opposite                 |      | Sales          | Jon   | Sweden                     |
+| Net revenue and Marketing spend move Return on ad spend | same, opposite           | yes  | Paid media     | Priya | every market               |
+| Marketing spend moves New customers                     | same                     |      | Customer value | Noor  | every market               |
+| On-time shipping rate moves Repeat purchase rate        | same                     |      | Customer value | Noor  | every market               |
+| On-time shipping rate moves Support contacts            | opposite                 |      | Sales          | Jon   | every market               |
+
+The tree reads two steps deep from Net revenue: it is moved by Gross sales, Returns and Discount
+cost, and it moves Gross margin and Return on ad spend, which have drivers of their own. Orders has
+three, one of them only in Norway. Every driver publishes with a check date 90 days on, as the
+service counts it from the day of publishing: none starts past due. The mock's Norway driver does, to show what Needs a recheck looks like.
+
 ## 11. The story facts on the show's path
 
 `db/seed/fixtures/story-facts.ts` holds 24 facts written by hand. Each replaces the words of a
@@ -658,6 +685,8 @@ the service's own API and MCP server, so a new install opens as the README shows
   Marketing before anything answers it, so after Jon's publish it has changed. Jon saves "How are
   orders counted in the United Kingdom?" while his item answers it, so after Sofia's item it needs
   a look, and its alert card is raised once. One check runs at the end, as the check job would.
+- **What moves the metrics.** The 13 drivers of section 10.4, each published by the owner of the
+  domain of the metric it moves. Net revenue's page shows its tree, Beta, from the first start.
 - **What agents asked.** About 160 calls a week over the eight whole weeks before this one, and
   this week so far, from Claude Code, the Claude app, Cursor and ChatGPT: the Norway, Germany,
   United Kingdom and Spain orders questions most, and two about 2023, before the library starts,

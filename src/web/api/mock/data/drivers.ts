@@ -7,7 +7,8 @@ import { withWhen, type Fact, type StoredFact } from '@/model/items'
  * moves each metric as its owner says, with a source. Most are published; one in Norway needs a
  * recheck, and one is Jon Abara's draft. Net revenue moves Gross margin and Return on ad spend and
  * has drivers of its own, so its page's What moves it opens a step deeper there. Invented, as the
- * rest of the demo.
+ * rest of the demo. The service's demo says the same, minus the draft (db/seed/fixtures/drivers.ts);
+ * tests/web/mock/demo-drivers.test.ts holds the two alike.
  */
 type Written = {
   id: string
@@ -159,11 +160,11 @@ const written: Written[] = [
     from: 'Marketing spend',
     to: 'New customers',
     way: 'same',
-    domain: 'marketing',
+    domain: 'customer_value',
     why: 'The spring hold-out test showed that paid campaigns bring new customers within two weeks.',
     source: 'https://wiki.example/marketing/spring-holdout-2026',
     quote: 'Markets with paid campaigns gained 18 percent more new customers than the hold-out.',
-    checkedBy: 'Tomas Eriksen',
+    checkedBy: 'Noor Haddad',
   },
   {
     id: 'itm_drv_shipping_repeat',
