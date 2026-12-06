@@ -40,6 +40,7 @@ import { liveSeq, standingSplits } from '../../db/family-splits.ts'
 import { undoOffer } from '../../db/undo.ts'
 import { liveServingBundle, type BundleCache } from '../answer/index.ts'
 import { conflictsOfItem } from '../conflicts/index.ts'
+import { lockReleases } from '../editions/index.ts'
 import { createGapsService } from '../gaps/index.ts'
 import type { LibraryService } from '../library/index.ts'
 import { draftVocabulary } from '../../mcp/draft-session.ts'
@@ -297,6 +298,8 @@ export function createContextService(
    * version with `patch`, submitted, checked and published. Returns the decision it made.
    */
   async function publishChange(itemId: string, patch: Draft): Promise<string> {
+    // Whole, before the change's first history entry (lockReleases).
+    await lockReleases(tx)
     const created = await proposals.create({ itemId, draft: patch })
     const submitted = await proposals.submit(created.id, created.revision)
     await review.checkSubmitted(submitted.id)
@@ -374,6 +377,9 @@ export function createContextService(
    * owners.
    */
   async function publishDraft(row: BulkRow, mine: BulkPerson, undo: UndoRecord) {
+    // Whole, before the first history entry (lockReleases): submit's share of it, taken first,
+    // could not become the whole lock the publish needs while another submit shares it.
+    await lockReleases(tx)
     const [draft] = await tx.query<{ revision: number }>(
       'select revision from proposals where id = $1',
       [row.id],
@@ -1061,6 +1067,9 @@ export function createContextService(
     gapId?: string | undefined
     relations?: { itemId: string; relation: ClashRelation }[] | undefined
   }): Promise<PublishItemResult> {
+    // Whole, before the draft's first history entry (lockReleases): a source read or a review
+    // that publishes holds it while it writes its own.
+    await lockReleases(tx)
     if (input.gapId) await createGapsService(tx).linkable(input.gapId)
     const created = input.draftId
       ? await finish(input.draftId, input.draft, input.reason, input.newValues)
