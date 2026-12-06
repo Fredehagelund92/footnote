@@ -3,7 +3,7 @@ title: Definitions
 line: Metrics, dimensions and terms, a definition's page, and the values of a dimension.
 group: Definitions
 order: 1
-minutes: 9
+minutes: 10
 reviewed: 2026-12-06
 open:
   label: Open Definitions

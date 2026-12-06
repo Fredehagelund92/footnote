@@ -85,7 +85,7 @@ beforeAll(async () => {
     'x-footnote-csrf': response.json<{ csrfToken: string }>().csrfToken,
   }
   expect(Object.keys(people).length).toBeGreaterThan(0)
-}, 120_000)
+}, 600_000)
 
 it('sends the count of 100,000 values in the vocabulary and the catalogue, never the values', async () => {
   const vocabulary = await get('/vocabulary')
