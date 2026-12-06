@@ -23,7 +23,8 @@ test('a dbt definition names its dbt ref and links to no file', async ({ page })
   await dbtList(page)
   await go(page, definition(SPEND))
   const main = page.getByRole('main')
-  await expect(main).toContainText('Read from dbt. Change it there.')
+  await expect(main).toContainText('From dbt, read-only.')
+  await expect(main).toContainText('Change it there.')
   await expect(
     main.getByRole('button', { name: 'Where it comes from', exact: true }),
   ).toHaveAccessibleDescription('Marketing, read from dbt')
