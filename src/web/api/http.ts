@@ -586,6 +586,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         operation === 'vocabulary.decideValues' ||
         operation === 'vocabulary.changeValue' ||
         operation === 'vocabulary.mergeValues' ||
+        // A draft's values are named by the vocabulary only once a draft of theirs applies to them.
+        operation === 'drafts.save' ||
+        operation === 'drafts.fromText' ||
+        operation === 'writingHelp.start' ||
         operation === 'items.publish' ||
         operation === 'review.publish' ||
         operation === 'review.publishRead' ||
@@ -1665,7 +1669,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         (turn, signal) =>
           readPosted((o) => client.writingHelp.turn(turn, { ...o, ...(signal ? { signal } : {}) })),
         shared.changed,
-      )
+      ).finally(() => {
+        // The turn wrote the draft's scope on the service: the values it names are new words here.
+        words = undefined
+      })
       if (!reply) throw new ApiError('unanswered', 'Writing help stopped before it finished.')
       return reply
     },
