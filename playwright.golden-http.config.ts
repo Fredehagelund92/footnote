@@ -44,6 +44,8 @@ export default defineConfig({
     /\/visual-review-comparison\.spec\.ts$/,
     // And adding a dimension's value: the mock's Channel and its values.
     /\/visual-dimension-values\.spec\.ts$/,
+    // And What moves it's, of the mock's drivers (?demo=drivers).
+    /\/visual-drivers\.spec\.ts$/,
     // And the Docs area's, of the mock build's pages.
     /\/visual-docs\.spec\.ts$/,
     // The loop answers' baselines are the mock's examples, opened by their address.

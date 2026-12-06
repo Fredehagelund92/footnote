@@ -67,6 +67,9 @@ const places = [
   '/definitions',
   '/definitions?dock=def.Orders',
   '/definitions/Orders',
+  // The demo's What moves it tree, a step deeper: Net revenue's parts, and Gross margin through them.
+  '/definitions/Net%20revenue?demo=drivers',
+  '/definitions/Gross%20margin?demo=drivers',
   // A dimension's page, with its values.
   '/definitions/Market',
   '/definitions/Webshop/edit',
