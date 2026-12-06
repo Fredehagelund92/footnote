@@ -77,10 +77,12 @@ import {
   draftOf,
   draftTryOf,
   newValuesOf,
+  draftValueKeys,
   factOfDraft,
   factOfWaiting,
   factOfReadDraft,
   itemPageOf,
+  keyedScope,
   sessionOf,
   linksOfRelated,
   logOf,
@@ -586,10 +588,6 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         operation === 'vocabulary.decideValues' ||
         operation === 'vocabulary.changeValue' ||
         operation === 'vocabulary.mergeValues' ||
-        // A draft's values are named by the vocabulary only once a draft of theirs applies to them.
-        operation === 'drafts.save' ||
-        operation === 'drafts.fromText' ||
-        operation === 'writingHelp.start' ||
         operation === 'items.publish' ||
         operation === 'review.publish' ||
         operation === 'review.publishRead' ||
@@ -757,6 +755,24 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         throw error
       }))
 
+  /** Value keys a fresh read of the words had no name for: they are not read for again. */
+  const unnamed = new Set<string>()
+
+  /**
+   * The words, read again when they have no name for a value one of these keys names. The
+   * vocabulary carries only the values context names, as of its read: a draft saved since, by
+   * writing help or anyone else's suggestion, can name a value it had no word for then.
+   */
+  async function readWordsFor(keys: Iterable<string>) {
+    const known = await readWords()
+    const missing = [...keys].filter((key) => !known.knows(key) && !unnamed.has(key))
+    if (!missing.length) return known
+    words = undefined
+    const fresh = await readWords()
+    for (const key of missing) if (!fresh.knows(key)) unnamed.add(key)
+    return fresh
+  }
+
   /** Every proposal of a context item in one state that the person may read. */
   async function readProposals(state: 'draft' | 'submitted' | 'in_review') {
     const rows: ProposalRecord[] = []
@@ -773,7 +789,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
    * A change waiting for review shows on its item's page instead: the item is in the list already.
    */
   async function contextRows() {
-    const [index, drafts, sent, reviewing, names, vocabulary] = await Promise.all([
+    const [index, drafts, sent, reviewing, names] = await Promise.all([
       read(() => client.library.index()),
       readProposals('draft'),
       readProposals('submitted'),
@@ -784,6 +800,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     calendar = { today: index.today, shift: dayShiftOf(index) }
     setToday(index.today)
     const waiting = [...sent, ...reviewing].filter((p) => p.action === 'create')
+    const vocabulary = await readWordsFor([...drafts, ...waiting].flatMap(draftValueKeys))
     return {
       index,
       names,
@@ -802,20 +819,23 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
    */
   async function itemPage(id: string) {
     if (isItemId(id)) {
-      const [page, names, vocabulary] = await Promise.all([
+      const [page, names] = await Promise.all([
         orNull(() => read(() => client.items.page({ id }))),
         readNames(),
         readWords(),
       ])
-      return page ? itemPageOf(page, names, vocabulary, calendar.shift) : null
+      if (!page) return null
+      const keys = keyedScope(page.item.scope).dimensionValues.map((v) => v.value)
+      return itemPageOf(page, names, await readWordsFor(keys), calendar.shift)
     }
     if (!isUuid(id)) return null
-    const [proposal, names, vocabulary] = await Promise.all([
+    const [proposal, names] = await Promise.all([
       orNull(() => read(() => client.proposals.get({ id }))),
       readNames(),
       readWords(),
     ])
     if (proposal?.subject !== 'item') return null
+    const vocabulary = await readWordsFor(draftValueKeys(proposal))
     if (editable(proposal.state))
       return {
         item: {
@@ -1498,7 +1518,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     // One read of the proposal: who the person is and the words a scope names are read already.
     draftNow: async ({ id }) => {
       if (!isUuid(id)) return null
-      const [proposal, who, vocabulary] = await Promise.all([
+      const [proposal, who] = await Promise.all([
         orNull(() => read(() => client.proposals.get({ id }))),
         signedIn(),
         readWords(),
@@ -1510,6 +1530,8 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       )
         return null
       const names = { person: () => who.name, domainOwners: () => [] }
+      // Writing help or the person's agent may have named a value since the words were read.
+      const vocabulary = await readWordsFor(draftValueKeys(proposal))
       return { ...factOfDraft(proposal, names, vocabulary), session: sessionOf(proposal) }
     },
     conflicts: async ({ whose }) =>
@@ -1669,10 +1691,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         (turn, signal) =>
           readPosted((o) => client.writingHelp.turn(turn, { ...o, ...(signal ? { signal } : {}) })),
         shared.changed,
-      ).finally(() => {
-        // The turn wrote the draft's scope on the service: the values it names are new words here.
-        words = undefined
-      })
+      )
       if (!reply) throw new ApiError('unanswered', 'Writing help stopped before it finished.')
       return reply
     },
