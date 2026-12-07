@@ -77,7 +77,7 @@ export const ANSWER_LINES: {
 export const WORDS: [string, string][] = [
   [
     'Context item',
-    'One thing agents should know about the numbers: an event, a warning, a rule or a guide. A driver says what moves a metric. Each has a check date, and each but a driver has a source.',
+    'One thing agents should know about the numbers: an event, a warning, a rule or a guide. A driver says what moves a metric. Each has a check date; only a driver has no source.',
   ],
   [
     'Domain',
