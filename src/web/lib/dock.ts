@@ -292,3 +292,45 @@ export function useTyped(): Typed | null {
     () => typed,
   )
 }
+
+/*
+  A person's own words from Ask, handed to writing help: Write context under an answer to what
+  they wrote opens the editor, whose writing help box then holds those words, for them to say or
+  change. Held in memory, never in the address, which history and logs keep, and only for the page
+  the link opens: once no editor holds them, they are let go. A link opened in another tab gets none.
+*/
+let handed: { words: string; to: string } | null = null
+let holders = 0
+
+/** An address as the page it opens, whichever panel is open beside it. */
+const pageOf = (address: string) => {
+  const url = new URL(address, 'http://x')
+  url.searchParams.delete('dock')
+  url.searchParams.sort()
+  return `${url.pathname}?${url.searchParams}`
+}
+
+/** Hands the person's words to the editor the link `to` opens next, or none. */
+export function handToWritingHelp(words: string, to: string) {
+  handed = words ? { words, to: pageOf(to) } : null
+}
+
+/** The words handed to the editor at `address`, if they were handed to that page. */
+export const handedWords = (address: string) =>
+  handed && handed.to === pageOf(address) ? handed.words : ''
+
+/**
+ * The editor holds the handed words while it is open, and lets go of them as it leaves. A page that
+ * is only drawn again holds them once more by the time the page has settled, so they stay; so do
+ * words handed since, to the next editor.
+ */
+export function holdHandedWords() {
+  const held = handed
+  holders += 1
+  return () => {
+    holders -= 1
+    setTimeout(() => {
+      if (!holders && handed === held) handed = null
+    }, 0)
+  }
+}

@@ -4,7 +4,7 @@ line: Paste a message or a link beside the editor, and writing help writes your 
 group: Context
 order: 4
 minutes: 6
-reviewed: 2026-11-28
+reviewed: 2026-12-07
 open:
   label: Write context
   href: /context/new
@@ -35,6 +35,10 @@ When it is done, a line above the title says how many fields it filled in, with 
 ## From Ask and the Inbox
 
 When Ask finds nothing written about a question, Write context under the answer opens the editor with what the question was about filled in, and writing help says so at the top of its panel: From Ask: nothing is published about Orders in Poland yet. Say what happened there.
+
+When what you wrote to Ask says what happened, such as "Orders are not being processed due to a vendor issue. Let's write that down", Write context under the answer brings your words along. They wait in the box at the panel's foot, without the request to write them.
+
+Nothing is sent until you say them, and you can change them first. A question is never brought along, and your words are not in the page's address: they stay in your browser for that page only.
 
 Under an Outdated answer, Update it opens that item's editor, and writing help asks what changed since it was last checked. A Nothing written yet card in the Inbox, and Update it on a Needs a recheck card, open the same way.
 

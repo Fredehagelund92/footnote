@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-07
 ---
 
+## Write context brings what you told Ask
+
+2026-12-07
+
+When you tell Ask what happened and ask to write it down, such as "Orders are not being processed due to a vendor issue. Let's write that down", Write context under the answer now brings your words to the editor.
+
+They wait in the writing help box, or Draft from text's where no AI model is connected, without the request to write them. Say them as they are, or change them first, and the draft fills in for you to check. A question is never brought along, and your words stay out of the page's address. See [Writing help](writing-help.md#from-ask-and-the-inbox).
+
 ## Ask's empty page is shorter
 
 2026-12-07

@@ -279,6 +279,25 @@ const cases: Case[] = [
     }),
   },
   {
+    // The captain's message: what is happening, then a request to write it down. Ask answers from
+    // the help, on the metric the words name, and its Write context hands what happened on to
+    // writing help's box in the editor (FR-148).
+    id: 'loop-help-write-said',
+    question:
+      'Orders are currently not being processed due to a vendor issue. lets create context around that',
+    calls: [
+      { toolName: 'help', input: { words: 'add a context item' } },
+      { toolName: 'definitions', input: { names: ['orders'] } },
+    ],
+    write: (p) => {
+      const d = arr(readOf(p, 'definitions').definitions)[0]!
+      const id = `metric:${String(d.id)}`
+      return {
+        text: `Ask doesn't write context itself. To write down what is happening to ${mention(id)}, choose Write context: the editor opens on a new item, which you check before it is published. [do:write_context]`,
+      }
+    },
+  },
+  {
     id: 'loop-help-invite',
     question: 'How do I invite a colleague?',
     calls: [{ toolName: 'help', input: { words: 'invite a colleague' } }],
@@ -628,6 +647,13 @@ describe("Ask's loop answers, as the page draws them", () => {
     // A how-to reads no subject: the page opens the editor on the metric the words name.
     expect(loop.subject).toBeNull()
     expect(runsOf(loop.body)).toContainEqual({ t: 'noun', id: 'metric:churn_rate' })
+  })
+
+  it('offers Write context on what the person wrote, its words naming the metric', async () => {
+    const loop = await ask(cases.find((c) => c.id === 'loop-help-write-said')!)
+    expect(loop.actions).toEqual([{ id: 'write_context' }])
+    expect(loop.subject).toBeNull()
+    expect(runsOf(loop.body)).toContainEqual({ t: 'noun', id: 'metric:orders' })
   })
 
   it('names the period chosen on the read line first, by code, and reads the subject at it', async () => {

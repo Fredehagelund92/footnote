@@ -4620,6 +4620,105 @@
       "checks": []
     }
   },
+  "loop-help-write-said": {
+    "question": "Orders are currently not being processed due to a vendor issue. lets create context around that",
+    "turn": {
+      "kind": "answer",
+      "text": "Ask doesn't write context itself. To write down what is happening to Orders, choose Write context: the editor opens on a new item, which you check before it is published.",
+      "sources": [],
+      "state": null,
+      "footer": {
+        "denominator": null,
+        "notSeen": null,
+        "stale": null
+      },
+      "read": [
+        "Read the help for “add a context item”: 3 parts.",
+        "Read Definitions for orders: 1 found."
+      ],
+      "subject": null,
+      "nearby": [],
+      "conflict": [],
+      "definitions": [],
+      "help": [
+        {
+          "slug": "write-context",
+          "id": "add-a-context-item",
+          "title": "Write context",
+          "heading": "Add a context item"
+        }
+      ],
+      "actions": [
+        {
+          "id": "write_context"
+        }
+      ],
+      "choices": [],
+      "reads": [
+        {
+          "tool": "help",
+          "input": {
+            "words": "add a context item"
+          },
+          "step": 0
+        },
+        {
+          "tool": "definitions",
+          "input": {
+            "names": ["orders"],
+            "limit": 10
+          },
+          "step": 0
+        }
+      ],
+      "stopped": null,
+      "body": [
+        {
+          "t": "p",
+          "runs": [
+            {
+              "t": "text",
+              "text": "Ask doesn't write context itself. To write down what is happening to "
+            },
+            {
+              "t": "noun",
+              "id": "metric:orders"
+            },
+            {
+              "t": "text",
+              "text": ", choose Write context: the editor opens on a new item, which you check before it is published."
+            }
+          ]
+        }
+      ],
+      "said": "Ask doesn't write context itself. To write down what is happening to Orders, choose Write context: the editor opens on a new item, which you check before it is published.",
+      "nouns": [
+        {
+          "id": "metric:orders",
+          "name": "Orders",
+          "of": null,
+          "type": null
+        },
+        {
+          "id": "metric:returns",
+          "name": "Returns",
+          "of": null,
+          "type": null
+        },
+        {
+          "id": "domain:area_sales",
+          "name": "Sales",
+          "of": null,
+          "type": null
+        }
+      ],
+      "items": [],
+      "closest": null,
+      "owners": [],
+      "overview": null,
+      "checks": []
+    }
+  },
   "loop-period": {
     "question": "What should I know about orders in Norway?",
     "period": "last month",

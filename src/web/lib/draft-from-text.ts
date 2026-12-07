@@ -23,6 +23,8 @@ export type RuleDesk = {
   undo: (change: AgentChange) => void
   /** What the page knew when the person came from a card, said at the top of the chat. */
   opening?: HelpOpening | null
+  /** What the person wrote to Ask, handed on by its Write context: it waits in the box. */
+  said?: string
 }
 
 type State = {
@@ -124,6 +126,8 @@ export function useRule() {
     /** Whether a page is there to fill in: the dock says so when it is not. */
     there: !!now.desk,
     opening: now.desk?.opening ?? null,
+    /** The words the box starts with: what the person wrote to Ask, until the chat has a turn. */
+    said: turns.length ? '' : (now.desk?.said ?? ''),
     turns,
     busy: turns.at(-1)?.state === 'reading',
     /** What the latest message filled in, for the strip, its Undo and the marks. */

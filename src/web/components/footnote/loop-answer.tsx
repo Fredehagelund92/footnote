@@ -35,6 +35,7 @@ import { useReveal } from '@/lib/ask-motion'
 import type { Answer, QuestionPart } from '@/model/ask'
 import type { Turn } from '@/model/ask-turn'
 import type { Fact } from '@/model/items'
+import { wordsToWrite } from '@/model/words-to-write'
 
 /*
   An answer of Ask's loop, as direction C draws it (FR-349, FR-718 to FR-720): the working line
@@ -1396,7 +1397,10 @@ function GapCard({
                   nativeButton={false}
                   aria-label={`Write context for ${said}`}
                   render={
-                    <a href={P.href('/context/new', writeSearch(loop, about, nouns, question))} />
+                    <a
+                      href={P.href('/context/new', writeSearch(loop, about, nouns, question))}
+                      onClick={handsOn(P, question)}
+                    />
                   }
                 >
                   <P.PencilIcon data-icon="inline-start" />
@@ -1432,7 +1436,10 @@ function GapCard({
                   nativeButton={false}
                   aria-label={`I know what happened to ${said}`}
                   render={
-                    <a href={P.href('/context/new', writeSearch(loop, about, nouns, question))} />
+                    <a
+                      href={P.href('/context/new', writeSearch(loop, about, nouns, question))}
+                      onClick={handsOn(P, question)}
+                    />
                   }
                 >
                   <P.PencilIcon data-icon="inline-start" />I know what happened
@@ -1656,6 +1663,16 @@ const writeSearch = (loop: LoopTurn, about: readonly string[], nouns: Nouns, que
 }
 
 /**
+ * Write context's link under an answer: a plain click hands what of the person's message is
+ * something to write down to writing help's box in the editor it opens. A question hands nothing
+ * on, nor does a click that opens the link in another tab.
+ */
+const handsOn = (P: LoopParts, question: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const plain = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+  P.handToWritingHelp(plain ? wordsToWrite(question) : '', e.currentTarget.getAttribute('href')!)
+}
+
+/**
  * What an agent writes about from a gap card: what is missing, in plain words, and the days the
  * question was read on when its words gave some. Never the question itself.
  */
@@ -1707,7 +1724,12 @@ function Next({
         variant="outline"
         className="w-fit"
         nativeButton={false}
-        render={<a href={P.href('/context/new', writeSearch(loop, about, nouns, question))} />}
+        render={
+          <a
+            href={P.href('/context/new', writeSearch(loop, about, nouns, question))}
+            onClick={handsOn(P, question)}
+          />
+        }
       >
         <P.PencilIcon data-icon="inline-start" />
         Write context for <Subject ids={about} nouns={nouns} still />
@@ -2406,7 +2428,12 @@ function QuickActions({
                 key={o.id}
                 variant="outline"
                 nativeButton={false}
-                render={<a href={P.href(to.path, to.search ?? {})} />}
+                render={
+                  <a
+                    href={P.href(to.path, to.search ?? {})}
+                    {...(o.id === 'write_context' ? { onClick: handsOn(P, question) } : {})}
+                  />
+                }
               >
                 <Icon data-icon="inline-start" />
                 {label}

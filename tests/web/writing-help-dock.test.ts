@@ -260,6 +260,29 @@ describe('the dock as a new item opens', () => {
     expect(document.body.textContent).toContain(opening.ask)
     expect(document.body.textContent).not.toContain('Writing help fills in the draft.')
   })
+
+  it('holds what the person wrote to Ask in its box, with the cursor after it, sent only when they say it', async () => {
+    const said = 'Orders are currently not being processed due to a vendor issue.'
+    const ask = vi.fn(() => Promise.resolve(reply()))
+    await mount({ ...deskOf('from-ask', ask), said })
+    expect(composer().value).toBe(said)
+    expect(document.activeElement).toBe(composer())
+    expect(composer().selectionStart).toBe(said.length)
+    // Nothing is sent for them: the words wait until they say them.
+    expect(ask).not.toHaveBeenCalled()
+    await step(() =>
+      composer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    )
+    expect(ask).toHaveBeenCalledWith(
+      expect.objectContaining({ draftId: 'from-ask', message: said }),
+      expect.anything(),
+    )
+    // Once the chat has a turn, the box starts empty again.
+    expect(composer().value).toBe('')
+    act(() => root?.unmount())
+    await mount({ ...deskOf('from-ask', ask), said })
+    expect(composer().value).toBe('')
+  })
 })
 
 describe('the dock where writing help is off', () => {
@@ -322,6 +345,18 @@ describe('the dock with no model: Draft from text', () => {
     expect(ruleBox().placeholder).toBe('Paste a message or a link, or say what happened')
     expect(document.activeElement).toBe(ruleBox())
     expect(composer()).toBeNull()
+  })
+
+  it('holds what the person wrote to Ask in its box, filled in only when they say it', async () => {
+    const said = 'Orders are currently not being processed due to a vendor issue.'
+    const fill = vi.fn(() => Promise.resolve({ change: filled }))
+    await mountRule({ fill, said })
+    expect(ruleBox().value).toBe(said)
+    expect(fill).not.toHaveBeenCalled()
+    await step(() =>
+      ruleBox().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    )
+    expect(fill).toHaveBeenCalledWith(said)
   })
 
   it('tells a member who can connect a model, with no link', async () => {
