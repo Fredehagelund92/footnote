@@ -3,7 +3,13 @@ import { standingSplits } from '../../db/family-splits.ts'
 import type pg from 'pg'
 import { settingSchemas } from '../../../contract/admin.ts'
 import { termDomain } from '../../../domain/catalogue.ts'
-import type { CheckFlag, ClaimLevel, ContextKind, RiskLevel } from '../../../domain/item.ts'
+import type {
+  CheckFlag,
+  ClaimLevel,
+  ContextKind,
+  DriverWay,
+  RiskLevel,
+} from '../../../domain/item.ts'
 import type { AcceptedAs } from '../../../domain/served-review.ts'
 import { servedWords, type WrittenTerm } from '../../../domain/served-terms.ts'
 import type { Term } from '../../../domain/vocabulary.ts'
@@ -15,6 +21,7 @@ import type {
   EditionSource,
   McpRates,
   ServingBundle,
+  ServingDriver,
   ServingItem,
   ServingPolicy,
 } from './types.ts'
@@ -60,6 +67,27 @@ type WrittenRow = {
   written_as: WrittenTerm['writtenAs']
   conflict: boolean
   also_means: string[]
+}
+type DriverRow = ReviewRow & {
+  version_no: number
+  title: string
+  summary: string
+  area_id: string
+  audience_groups: string[] | null
+  moves_from: string
+  moves_to: string
+  moves_way: DriverWay
+  moves_part: boolean
+  valid_from: string
+  valid_until: string | null
+  value_keys: string[]
+  dimension_keys: string[]
+  conflicts: string[]
+  risk: RiskLevel
+  claim: ClaimLevel
+  review_date: string | null
+  evidence: { url: string | null; quote: string; read_on: string }[]
+  not_to_conclude: string
 }
 type ReviewRow = {
   item_id: string
@@ -121,8 +149,16 @@ export async function loadServingPolicy(tx: Queryable, label: string): Promise<S
   }
 }
 
-/** Pointer checks stay outside the cache: a failed database check must never serve a stale stop switch. */
-export function createEditionSource(pool: pg.Pool, capacity = 4): EditionSource {
+/**
+ * Pointer checks stay outside the cache: a failed database check must never serve a stale stop
+ * switch. With `drivers` (the lab switch FOOTNOTE_LAB_DRIVERS, which production refuses), each
+ * bundle also holds the edition's published drivers; without it, none is read.
+ */
+export function createEditionSource(
+  pool: pg.Pool,
+  capacity = 4,
+  { drivers = false }: { drivers?: boolean } = {},
+): EditionSource {
   const cache = new Map<string, { bundle: ServingBundle; expires: number }>()
   return {
     policy(label) {
@@ -160,13 +196,14 @@ export function createEditionSource(pool: pg.Pool, capacity = 4): EditionSource 
           await client.query('commit')
           return cached.bundle
         }
-        const bundle = await loadServingBundle(
-          {
-            query: async <Row extends pg.QueryResultRow>(sql: string, values?: unknown[]) =>
-              (await client.query<Row>(sql, values)).rows,
-          },
-          head,
-        )
+        const tx = {
+          query: async <Row extends pg.QueryResultRow>(sql: string, values?: unknown[]) =>
+            (await client.query<Row>(sql, values)).rows,
+        }
+        const served = await loadServingBundle(tx, head)
+        const bundle = drivers
+          ? { ...served, drivers: await loadServingDrivers(tx, served) }
+          : served
         await client.query('commit')
         cache.set(key, { bundle, expires: Date.now() + 15000 })
         while (cache.size > capacity) cache.delete(cache.keys().next().value!)
@@ -385,6 +422,71 @@ export async function loadServingBundle(
     }),
   }
   return bundle
+}
+
+/**
+ * The published drivers of a bundle's edition (FR-150), as the drivers part of a reply reads them:
+ * each as a served item says it, with what it moves, its check flag as it is now and its domain's
+ * team. Read only while the lab switch is on; serving_items never holds one.
+ */
+export async function loadServingDrivers(
+  tx: Queryable,
+  bundle: Pick<ServingBundle, 'seq' | 'areas'>,
+): Promise<ServingDriver[]> {
+  const rows = await tx.query<DriverRow>(
+    `select item_id,version_no,title,summary,area_id,audience_groups,moves_from,moves_to,moves_way,
+            moves_part,valid_from,valid_until,value_keys,dimension_keys,conflicts,risk,claim,
+            review_date,evidence,not_to_conclude,to_char(accepted_on,'YYYY-MM-DD') as accepted_on,
+            accepted_as,accepted_area,first_edition,without_review
+       from serving_drivers($1) order by item_id`,
+    [bundle.seq],
+  )
+  if (!rows.length) return []
+  const flags = await tx.query<{ item_id: string; flag: CheckFlag }>(
+    `select item_id,flag from v_overlay_on where kind = 'flag_on' and item_id = any($1::text[])`,
+    [rows.map((row) => row.item_id)],
+  )
+  return rows.map((row) => {
+    const own = flags.filter((f) => f.item_id === row.item_id).map((f) => f.flag)
+    return {
+      id: row.item_id,
+      version: row.version_no,
+      areaId: row.area_id,
+      kind: 'driver',
+      title: row.title,
+      summary: row.summary,
+      moves: { from: row.moves_from, to: row.moves_to, way: row.moves_way, part: row.moves_part },
+      riskLevel: row.risk,
+      claim: row.claim,
+      audience:
+        row.audience_groups === null
+          ? { kind: 'everyone' }
+          : { kind: 'groups', groups: row.audience_groups },
+      validity: { start: row.valid_from, end: row.valid_until },
+      reviewDate: row.review_date,
+      checkFlag: own.includes('source_missing')
+        ? 'source_missing'
+        : own.includes('needs_check')
+          ? 'needs_check'
+          : null,
+      status: 'accepted',
+      proposerId: '',
+      conflicts: row.conflicts,
+      evidence: row.evidence,
+      notToConclude: row.not_to_conclude,
+      // Its two metrics are what it moves, never its scope: the place it holds in only.
+      scope: {
+        metrics: [],
+        dimensions: row.dimension_keys,
+        dimensionValues: row.value_keys.map((value) => ({
+          dimension: `dim:${value.slice(4).split('/')[0]}`,
+          value,
+        })),
+      },
+      owner: { team: bundle.areas.find((a) => a.id === row.area_id)?.team ?? null },
+      review: servedReview(row, row.area_id),
+    }
+  })
 }
 
 /** A version's acceptance as served; null only for a version with no acceptance on record. */

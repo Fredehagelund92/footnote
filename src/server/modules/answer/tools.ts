@@ -1,5 +1,10 @@
 import { tool, type Tool } from 'ai'
-import { familyShownSchema, notToldSchema, type FamilyShown } from '../../../contract/answer.ts'
+import {
+  driversToldSchema,
+  familyShownSchema,
+  notToldSchema,
+  type FamilyShown,
+} from '../../../contract/answer.ts'
 import type { Catalogue } from '../../../contract/index.ts'
 import * as z from 'zod'
 import type { Answer } from '../../../domain/answer.ts'
@@ -37,7 +42,14 @@ import { searchHelp } from './help.ts'
 import type { ResolvedScope } from '../../../domain/scope.ts'
 import { productName } from '../../brand.ts'
 import { closest, quoted } from '../../mcp/outcomes.ts'
-import { contextEntry, createToolService } from '../../mcp/service.ts'
+import {
+  contextEntry,
+  createToolService,
+  driversPart,
+  itemUrl,
+  tellableDrivers,
+} from '../../mcp/service.ts'
+import { readDrivers } from '../../../domain/driver-read.ts'
 import { DEFAULT_MCP_RATES, type ServingBundle, type ServingItem } from '../editions/index.ts'
 import type { PendingItem, ToolArea, ToolReads } from './tool-reads.ts'
 import { auditInput, queryAudit } from './tool-audit.ts'
@@ -232,8 +244,14 @@ async function viewOf(reads: ToolReads): Promise<View> {
   const catalogue = await reads.catalogue()
   const areas = await reads.areas()
   const people = await reads.people()
+  // The drivers the person may read, only while the lab switch reads them (FR-150).
+  const drivers = reads.drivers ? await reads.drivers() : undefined
   const readable = new Set(listed.map((i) => i.id))
-  const mine: ServingBundle = { ...bundle, items: bundle.items.filter((i) => readable.has(i.id)) }
+  const mine: ServingBundle = {
+    ...bundle,
+    items: bundle.items.filter((i) => readable.has(i.id)),
+    ...(drivers ? { drivers } : {}),
+  }
   const names = new Map(people.map((p) => [p.id, p.name]))
   const area = (id: string | null | undefined) => areas.find((a) => a.id === id)
   const types = new Map(
@@ -1031,6 +1049,12 @@ const getOutput = z.object({
    * as `notTold` is: what an answer carries that cites no two of them that disagree.
    */
   withoutConflict: z.optional(z.enum(answerStates)),
+  /**
+   * What moves the metrics read and what they move, as get_context gives it to agents (FR-150):
+   * published drivers, apart from the items, never setting the state. Only while the lab switch is
+   * on, and drawn under the answer by code.
+   */
+  drivers: z.optional(driversToldSchema),
   notCovered: z.array(z.string()),
   /** The same, by id, as `names` gives them. */
   uncovered: z.array(z.string()),
@@ -1237,6 +1261,13 @@ function eventAnchor(
     datesRead: `${windowWords(days, { upTo: true })} (${lead} “${eventName(item.title)}”, ${dayWords(start)}; ${calendar.timeZone})`,
   }
 }
+
+/**
+ * What Ask's model does with the drivers a read tells: the page draws them under the answer, so it
+ * says what bears on the question in its owner's words and cites none of them.
+ */
+const askDriversNext =
+  'The page shows these drivers under the answer, each opening its own page: never cite one by its id. Where one bears on the question, say it as what its owner wrote and how they know it. Say "caused" only where how is shown by its source; where how is part of the calculation, say it is part of how the metric is calculated.'
 
 /** The most items past the first 20 a read names by title. */
 const REST_NAMED = 50
@@ -1466,8 +1497,32 @@ function getContext(
           }))
       : null
   const state = coveredState(counted)
+  // FR-150: what moves the metrics read, while the lab switch put drivers in the view. The page
+  // draws them in a frame of their own: they are never a source the answer cites (Ask's prompt).
+  const tellable = tellableDrivers(view.bundle)
+  const told =
+    scope && tellable.length
+      ? readDrivers(view.bundle, tellable, scope, {
+          today,
+          given: new Set(counted.items.map((i) => i.id)),
+        })
+      : null
+  const drivers = told
+    ? {
+        ...driversPart(
+          view.bundle,
+          tellable,
+          told,
+          scope!.metrics.map(named),
+          (id) => itemUrl(null, id),
+          false,
+        ),
+        next: askDriversNext,
+      }
+    : null
   return {
     state,
+    ...(drivers ? { drivers } : {}),
     ...(state === 'conflict'
       ? { withoutConflict: coveredState({ ...counted, status: 'matched' }) }
       : {}),

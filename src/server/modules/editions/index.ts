@@ -5,6 +5,7 @@ export {
   enabledTools,
   loadLiveBundle,
   loadServingBundle,
+  loadServingDrivers,
   loadServingPolicy,
 } from './repository.ts'
 export {
@@ -24,6 +25,7 @@ export type {
   ClientPolicy,
   EditionSource,
   ServingBundle,
+  ServingDriver,
   ServingItem,
   ServingPolicy,
   ServingTerm,

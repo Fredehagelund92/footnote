@@ -237,7 +237,8 @@ export const hostingGroups = [
   {
     id: 'product',
     title: 'The product',
-    description: "Its name, this install's label, where support mail goes, and two test switches.",
+    description:
+      "Its name, this install's label, where support mail goes, and three test switches.",
     doc: 'configuration',
     guide: 'Service settings',
     variables: [
@@ -268,6 +269,11 @@ export const hostingGroups = [
       {
         key: 'FOOTNOTE_WEB_READ_LOOPBACK',
         name: 'Read pages on this computer, for tests',
+        hint: 'Refused in production.',
+      },
+      {
+        key: 'FOOTNOTE_LAB_DRIVERS',
+        name: 'Tell agents drivers, for the drivers test',
         hint: 'Refused in production.',
       },
     ],

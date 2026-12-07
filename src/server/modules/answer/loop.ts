@@ -14,6 +14,7 @@ import {
   familyShownSchema,
   type ChatTurnInput,
   type DefinitionCard,
+  type DriversTold,
   type FamilyShown,
   type LookupEvent,
   type LoopBlock,
@@ -2554,7 +2555,12 @@ function evidenceOf(
     read && isObj(read.result) && isObj(read.result.notTold)
       ? (read.result.notTold as NotTold)
       : undefined
-  return { items, about, state, subject, notTold, fromEarlier, aside }
+  // What moves the subject's metrics, as its read told it (FR-150): drawn in a frame of its own.
+  const drivers =
+    read && isObj(read.result) && isObj(read.result.drivers)
+      ? (read.result.drivers as DriversTold)
+      : undefined
+  return { items, about, state, subject, notTold, drivers, fromEarlier, aside }
 }
 
 /**
@@ -2637,6 +2643,7 @@ export function turnOf(
   const state = fromHelp ? null : evidence.state
   const subject = fromHelp ? null : evidence.subject
   const notTold = fromHelp ? undefined : evidence.notTold
+  const drivers = fromHelp ? undefined : evidence.drivers
   const missing = state === 'missing'
   // Under Not found the words cite only what does not apply: nearby, not used, and no source.
   const stripped: LoopBlock[] = missing
@@ -2702,6 +2709,7 @@ export function turnOf(
     subject: replyOnly ? null : subject,
     nearby: missing ? [...new Set([...words.cited, ...nearbyOf(about)])] : [],
     ...(notTold && !replyOnly ? { notTold } : {}),
+    ...(drivers && !replyOnly ? { drivers } : {}),
     conflict: state === 'conflict' ? disagreeing(about, sources) : [],
     definitions:
       replyOnly || fromHelp

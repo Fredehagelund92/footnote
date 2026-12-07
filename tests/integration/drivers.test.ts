@@ -10,7 +10,9 @@ import { systemClock } from '../../src/server/clock.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
-import { apiDatabase, testDatabase, transaction } from './support.ts'
+import { createEditionSource } from '../../src/server/modules/editions/index.ts'
+import { createToolService } from '../../src/server/mcp/service.ts'
+import { apiDatabase, servingPool, testDatabase, transaction } from './support.ts'
 
 /*
   A driver (FR-150): what moves a metric, as its owner's dated claim. It comes in through an item
@@ -265,6 +267,49 @@ describe('a published driver', () => {
     expect(await ids('serving_links', 'from_item')).not.toContain(first)
     expect(await ids('serving_reviews')).not.toContain(first)
     expect(await ids('serving_drivers')).toEqual([first])
+  })
+
+  it('is told to agents beside their context only by an edition source the lab switch made', async () => {
+    const pool = servingPool(url)
+    try {
+      // As the service reads without FOOTNOTE_LAB_DRIVERS, and in production: no driver is read.
+      expect((await createEditionSource(pool).bundle()).drivers).toBeUndefined()
+      const source = createEditionSource(pool, undefined, { drivers: true })
+      const bundle = await source.bundle()
+      expect(bundle.items.map((i) => i.id)).not.toContain(first)
+      expect(bundle.drivers).toMatchObject([
+        {
+          id: first,
+          kind: 'driver',
+          title: 'Higher Sessions, higher Orders',
+          moves: { from: 'metric:sessions', to: 'metric:orders', way: 'same', part: false },
+          validity: { start: '1900-01-01', end: null },
+          scope: {
+            metrics: [],
+            dimensionValues: [{ dimension: 'dim:market', value: 'val:market/norway' }],
+          },
+          evidence: [{ url: 'https://wiki.example/visits' }],
+          review: { acceptedAs: 'owner', withoutReview: false },
+        },
+      ])
+      const execute = createToolService(
+        source,
+        { write: () => Promise.resolve(), reportGap: () => Promise.resolve(null) } as never,
+        () => new Date('2026-10-08T12:00:00Z'),
+      )
+      const reply = await execute(
+        'get_context',
+        { question: 'Orders in Norway in October 2026' },
+        { client: 'test', scopes: ['read'], caller: 'agent', canSelectEdition: false },
+        100000,
+        () => {},
+      )
+      expect(reply.structuredContent).toMatchObject({
+        drivers: { moved_by: [{ id: first, metric: 'Sessions', how: 'believed' }], moves: [] },
+      })
+    } finally {
+      await pool.end()
+    }
   })
 
   it('holds another driver about the same two metrics until its owner says how they relate', async () => {

@@ -1136,3 +1136,84 @@ describe('read_context in Ask', () => {
     expect(result.item.linkedFrom.map((l) => l.id)).toEqual(mentions.slice(0, 20))
   })
 })
+
+describe("Ask's get_context and drivers (FR-150)", () => {
+  const edition = bundle()
+  const orders = edition.terms[0]!
+  edition.terms.push({ ...orders, key: 'metric:on_time', name: 'On-time shipping rate' })
+  const driver = {
+    ...edition.items[0]!,
+    id: 'itm_driver01',
+    kind: 'driver' as const,
+    title: 'Higher On-time shipping rate, higher Orders',
+    summary: 'When parcels arrive late, fewer people order again within the month.',
+    moves: { from: 'metric:on_time', to: 'metric:orders', way: 'same' as const, part: false },
+    scope: { metrics: [], dimensions: [], dimensionValues: [] },
+    validity: { start: '1900-01-01', end: null },
+  }
+  const catalogued = (key: string, name: string, kind: string) => ({
+    key,
+    kind,
+    name,
+    aliases: [],
+    group: null,
+    domain: { areaId: 'finance', source: 'vocabulary' },
+    definition: null,
+  })
+  const readsWith = (drivers?: (typeof driver)[]) =>
+    ({
+      ...noReads,
+      today: '2026-08-20',
+      bundle: () => Promise.resolve(edition),
+      readable: () => Promise.resolve(edition.items.map((i) => ({ ...i, status: 'accepted' }))),
+      ...(drivers ? { drivers: () => Promise.resolve(drivers) } : {}),
+      areas: () => Promise.resolve([{ id: 'finance', name: 'Finance', ownerIds: [] }]),
+      people: () => Promise.resolve([]),
+      glossary: () => Promise.resolve({ terms: [] }),
+      catalogue: () =>
+        Promise.resolve({
+          terms: [
+            catalogued('metric:orders', 'Orders', 'metric'),
+            catalogued('metric:on_time', 'On-time shipping rate', 'metric'),
+            catalogued('dim:market', 'Market', 'dimension'),
+          ],
+        }),
+    }) as unknown as ToolReads
+  const about = 'Orders in Norway in August 2026'
+
+  it('tells no driver unless the lab switch reads them', async () => {
+    const result = await createAskTools(readsWith()).run('get_context', { about })
+    expect(result).not.toHaveProperty('drivers')
+  })
+
+  it('tells what moves the metric read apart from its items, and never as a source', async () => {
+    const plain = (await createAskTools(readsWith()).run('get_context', { about })) as Record<
+      string,
+      unknown
+    >
+    const result = (await createAskTools(readsWith([driver])).run('get_context', {
+      about,
+    })) as Record<string, unknown>
+    expect(result.state).toBe(plain.state)
+    expect(result.items).toEqual(plain.items)
+    expect(result.ids).toEqual(plain.ids)
+    expect(result.drivers).toMatchObject({
+      say: expect.stringContaining(
+        'People wrote what moves Orders: On-time shipping rate.',
+      ) as unknown,
+      next: expect.stringContaining('never cite one by its id') as unknown,
+      moved_by: [
+        {
+          id: 'itm_driver01',
+          metric: 'On-time shipping rate',
+          way: 'same',
+          how: 'believed',
+          when: 'Always',
+          applies: 'Everywhere.',
+        },
+      ],
+      moves: [],
+      more: 0,
+    })
+  })
+})

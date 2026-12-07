@@ -1866,3 +1866,138 @@ describe('the period a get_context reads (R11)', () => {
     ).toMatchObject({ from: '2025-11-01', to: '2025-11-30', note: 'year not given' })
   })
 })
+
+describe('the drivers part of get_context (FR-150)', () => {
+  /** The fixture with On-time shipping rate, a strike written about it, and a driver of Orders. */
+  function withDriver(s: ReturnType<typeof setup>) {
+    const orders = s.data.terms[0]!
+    s.data.terms.push({
+      ...orders,
+      key: 'metric:on_time',
+      name: 'On-time shipping rate',
+      definitionRefs: ['cube:ops.on_time_shipping_rate'],
+      definitions: [],
+      described: null,
+    })
+    const item = s.data.items[0]!
+    s.data.items.push({
+      ...item,
+      id: 'itm_strike01',
+      title: 'Carrier strike delayed deliveries in Norway',
+      scope: { ...item.scope, metrics: ['metric:on_time'] },
+      validity: { start: '2026-08-10', end: '2026-08-20' },
+    })
+    s.data.drivers = [
+      {
+        ...item,
+        id: 'itm_driver01',
+        kind: 'driver',
+        title: 'Higher On-time shipping rate, higher Orders',
+        summary:
+          'When parcels arrive late, fewer people order again within the month. Repeat orders fell after each late week.',
+        moves: { from: 'metric:on_time', to: 'metric:orders', way: 'same', part: false },
+        scope: { metrics: [], dimensions: [], dimensionValues: [] },
+        validity: { start: '1900-01-01', end: null },
+        reviewDate: '2027-02-23',
+        notToConclude: 'cause not proven',
+        evidence: [
+          {
+            url: 'https://wiki.example/ops/late-parcels',
+            quote: 'Repeat orders fell in the four weeks after each late delivery.',
+            read_on: '2026-08-01',
+          },
+        ],
+      },
+    ]
+    return s
+  }
+  const status = async (s: ReturnType<typeof setup>, input: Record<string, unknown>) =>
+    (await s.call('get_context', input)).structuredContent
+
+  it('tells nothing of a driver unless the lab switch put the drivers in the bundle', async () => {
+    const s = withDriver(setup())
+    delete s.data.drivers
+    const reply = await s.call('get_context', { question, response_format: 'full' })
+    expect(reply.structuredContent).not.toHaveProperty('drivers')
+    expect(JSON.stringify(reply)).not.toMatch(/itm_driver01|On-time shipping rate, higher/)
+  })
+
+  it('tells what moves the asked metric apart from its context, and keeps the answer state', async () => {
+    const s = setup()
+    const before = await status(s, { question })
+    withDriver(s)
+    const reply = await status(s, { question })
+    expect(reply.status).toBe(before.status)
+    expect(reply.context).toEqual(before.context)
+    expect(reply.drivers).toEqual({
+      say: "People wrote what moves Orders: On-time shipping rate. Something is written about 1 of them for these dates and this place. A driver is its owner's checked claim, not proof of what caused a move.",
+      next: expect.stringMatching(
+        /^If you hold figures, read each metric under moved_by/,
+      ) as unknown,
+      moved_by: [
+        {
+          id: 'itm_driver01',
+          title: 'Higher On-time shipping rate, higher Orders',
+          metric: 'On-time shipping rate',
+          member: 'ops.on_time_shipping_rate',
+          way: 'same',
+          how: 'believed',
+          why: 'When parcels arrive late, fewer people order again within the month.',
+          source: 'https://wiki.example/ops/late-parcels',
+          when: 'Always',
+          applies: 'Everywhere.',
+          checked: { role: 'the owner of Finance', date: '2026-08-04' },
+          written: {
+            count: 1,
+            items: [
+              {
+                id: 'itm_strike01',
+                kind: 'event',
+                title: 'Carrier strike delayed deliveries in Norway',
+              },
+            ],
+          },
+          further: 0,
+          url: '/context/itm_driver01',
+        },
+      ],
+      moves: [],
+      more: 0,
+    })
+    // A full reply gives why whole and the source with its quote.
+    const full = await status(s, { question, response_format: 'full' })
+    expect((full.drivers as { moved_by: Record<string, unknown>[] }).moved_by[0]).toMatchObject({
+      why: 'When parcels arrive late, fewer people order again within the month. Repeat orders fell after each late week.',
+      source: {
+        url: 'https://wiki.example/ops/late-parcels',
+        quote: 'Repeat orders fell in the four weeks after each late delivery.',
+      },
+    })
+  })
+
+  it('tells a driver past its check date as possibly out of date, and never one that ended', async () => {
+    const s = withDriver(setup())
+    s.data.drivers = [{ ...s.data.drivers![0]!, reviewDate: '2026-09-01' }]
+    const due = await status(s, { question })
+    expect(due.drivers).toMatchObject({ moved_by: [{ may_be_out_of_date: true }] })
+    s.data.drivers = [
+      { ...s.data.drivers[0]!, validity: { start: '1900-01-01', end: '2026-08-01' } },
+    ]
+    expect(await status(s, { question })).not.toHaveProperty('drivers')
+  })
+
+  it('tells nothing of drivers for a question that names no metric', async () => {
+    const s = withDriver(setup())
+    expect(await status(s, { question: 'Norway August 2026' })).not.toHaveProperty('drivers')
+  })
+
+  it('leaves the drivers part out before any item when the reply cannot fit it', async () => {
+    const s = withDriver(setup())
+    const whole = await s.call('get_context', { question })
+    const limit = byteSize(whole) - 200
+    const cut = await s.call('get_context', { question, max_bytes: limit })
+    expect(byteSize(cut)).toBeLessThanOrEqual(limit)
+    expect(cut.structuredContent).not.toHaveProperty('drivers')
+    expect(cut.structuredContent).toMatchObject({ context: [{ id: 'itm_norway01' }] })
+  })
+})

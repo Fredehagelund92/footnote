@@ -153,11 +153,16 @@ export async function devPorts(
  */
 const OWN =
   /^(PG|DATABASE_URL|MCP_|CUBE_|SEED_|E2E_|ANTHROPIC_|OPENAI_|VERCEL_AI_GATEWAY_|VITE_)|^(TEST_DATABASE_URL|MODELS|NODE_ENV|HOST|PORT)$/
-/** footnote's own settings it passes on: the product's name and the install's label. */
+/**
+ * footnote's own settings it passes on: the product's name and the install's label, and the lab
+ * switch that tells agents drivers, which the demo is where it is tried (the service runs as
+ * development here, so it is never refused).
+ */
 const PASSED = new Set([
   'FOOTNOTE_PRODUCT_NAME',
   'FOOTNOTE_PROFILE_LABEL',
   'FOOTNOTE_SUPPORT_EMAIL',
+  'FOOTNOTE_LAB_DRIVERS',
 ])
 
 function passedOn(env: Record<string, string | undefined>): Record<string, string> {

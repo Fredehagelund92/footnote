@@ -103,6 +103,8 @@ export interface AppDependencies {
   profileLabel?: string | undefined
   /** What Settings, Hosting shows an Admin: the configuration's values, never a secret's. None by default. */
   hosting?: readonly HostingValue[]
+  /** FOOTNOTE_LAB_DRIVERS: Ask's get_context tells the published drivers too. Off by default. */
+  labDrivers?: boolean
 }
 
 /**
@@ -143,6 +145,7 @@ export function buildApp({
   modelChecks,
   profileLabel,
   hosting,
+  labDrivers = false,
 }: AppDependencies): FastifyInstance {
   const app = Fastify({
     loggerInstance: logger,
@@ -227,6 +230,7 @@ export function buildApp({
     ...(modelChecks ? { modelChecks } : {}),
     profileLabel: profileLabel ?? null,
     ...(hosting ? { hosting } : {}),
+    labDrivers,
   })
 
   app.addHook('onClose', async () => {

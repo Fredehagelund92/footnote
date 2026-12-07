@@ -77,7 +77,8 @@ export async function createMcpDependencies(
       (await pool.query<Row>(sql, values)).rows,
   }
   return {
-    source: createEditionSource(pool),
+    // Drivers are read only in the lab (FOOTNOTE_LAB_DRIVERS), which production refuses.
+    source: createEditionSource(pool, undefined, { drivers: config.labDrivers }),
     store: createAnonymousStore(pool),
     verifier: withAccessKeys(
       withAgents(createIssuerVerifier(verifiers), servingAgentCheck(serving)),

@@ -13,7 +13,7 @@ import { chosenPeriodNames } from '../domain/dates.ts'
 import { marks } from '../domain/markdown-blocks.ts'
 import { calendarDateSchema } from '../domain/validity.ts'
 import { CHAT_LINE, CHAT_SOURCES, CHAT_TURNS, LOOP_READS, LOOP_REPLY } from '../domain/ask-chat.ts'
-import { itemKinds } from '../domain/item.ts'
+import { driverWays, itemKinds } from '../domain/item.ts'
 import { footerSchema } from '../domain/records-answer.ts'
 
 /** The resolver's status, as get_context gives it. */
@@ -355,6 +355,59 @@ export const notToldSchema = z.object({
 export type NotTold = z.infer<typeof notToldSchema>
 
 /**
+ * One driver as a read tells it (FR-150): its sentence, its other metric by name, which way, how
+ * its owner knows, why, when and where it holds, who checked it, whether it may be out of date,
+ * and the dated items written about its other metric for the same dates and place.
+ */
+export const toldDriverSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  metric: z.string(),
+  /** The other metric's own name in the data tool, when the source names one. */
+  member: z.optional(z.string()),
+  /** Both its metrics were asked. */
+  between: z.optional(z.boolean()),
+  /** A second step: the metric it moves, which is part of how an asked one is calculated. */
+  through: z.optional(z.string()),
+  way: z.enum(driverWays),
+  how: z.enum(['part of the calculation', 'shown by its source', 'believed']),
+  why: z.string(),
+  source: z.optional(z.unknown()),
+  when: z.string(),
+  applies: z.string(),
+  /** It holds only in a place the question did not name: "Holds for Norway only." */
+  applies_note: z.optional(z.string()),
+  checked: z.optional(z.object({ role: z.string(), date: z.string() })),
+  published_without_review: z.optional(z.object({ permission_of: z.string(), date: z.string() })),
+  may_be_out_of_date: z.optional(z.boolean()),
+  disagrees_with: z.optional(z.array(z.string())),
+  not_to_conclude: z.optional(z.string()),
+  written: z.object({
+    count: z.number(),
+    items: z.array(
+      z.object({ id: z.string(), kind: z.enum(['event', 'warning']), title: z.string() }),
+    ),
+  }),
+  further: z.number(),
+  url: z.string(),
+})
+export type ToldDriver = z.infer<typeof toldDriverSchema>
+
+/**
+ * The drivers part of a read (FR-150), apart from its items: what moves the metrics read
+ * (`moved_by`) and what they move (`moves`), with the sentences that say them. Told only while the
+ * lab switch FOOTNOTE_LAB_DRIVERS is on, which production refuses.
+ */
+export const driversToldSchema = z.object({
+  say: z.string(),
+  next: z.string(),
+  moved_by: z.array(toldDriverSchema),
+  moves: z.array(toldDriverSchema),
+  more: z.number(),
+})
+export type DriversTold = z.infer<typeof driversToldSchema>
+
+/**
  * A turn of Ask's loop once it is done (FR-719, FR-720): the model's words, or one question back
  * with the readings it sees as choices, or a fixed sentence when the turn stopped at a limit or
  * its model failed. Everything else is written by code from the reads: the sources (the context
@@ -396,6 +449,11 @@ export const loopTurnSchema = z.object({
   nearby: z.array(z.string()),
   /** What the read about the subject did not tell, and why; left out when it told everything. */
   notTold: z.optional(notToldSchema),
+  /**
+   * What moves the subject's metrics and what they move, as its read told it (FR-150): drawn under
+   * the answer in a frame of its own, never a source. Only while the lab switch is on.
+   */
+  drivers: z.optional(driversToldSchema),
   /** Under Conflict, two of its sources that disagree, by id, as the reads mark them. */
   conflict: z.array(z.string()),
   /**

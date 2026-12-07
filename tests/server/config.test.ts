@@ -47,6 +47,7 @@ describe('loadConfig', () => {
       domainOverridesFile: undefined,
       cubeCompile: {},
       webReadLoopback: false,
+      labDrivers: false,
       hosting: expect.any(Array) as unknown,
     })
   })
@@ -336,6 +337,40 @@ describe('loadConfig', () => {
     ).toThrow(
       /FOOTNOTE_WEB_READ_LOOPBACK: Reading pages on this machine is refused when NODE_ENV=production/,
     )
+  })
+
+  it('tells agents drivers only in the lab, never in production', () => {
+    expect(loadConfig({ DATABASE_URL: databaseUrl }).labDrivers).toBe(false)
+    expect(loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_LAB_DRIVERS: 'on' }).labDrivers).toBe(
+      true,
+    )
+    expect(
+      loadConfig({ DATABASE_URL: databaseUrl, NODE_ENV: 'test', FOOTNOTE_LAB_DRIVERS: 'on' })
+        .labDrivers,
+    ).toBe(true)
+    // Whatever else is set, production refuses it: the service does not start.
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: 'production',
+        FOOTNOTE_AUTH: 'oidc',
+        FOOTNOTE_OIDC_ISSUER: 'https://login.example.com',
+        FOOTNOTE_OIDC_CLIENT_ID: 'footnote',
+        FOOTNOTE_LAB_DRIVERS: 'on',
+      }),
+    ).toThrow(
+      /FOOTNOTE_LAB_DRIVERS: Telling agents drivers is a lab switch, refused when NODE_ENV=production/,
+    )
+    expect(
+      loadConfig({
+        DATABASE_URL: databaseUrl,
+        NODE_ENV: 'production',
+        FOOTNOTE_AUTH: 'oidc',
+        FOOTNOTE_OIDC_ISSUER: 'https://login.example.com',
+        FOOTNOTE_OIDC_CLIENT_ID: 'footnote',
+        FOOTNOTE_LAB_DRIVERS: 'off',
+      }).labDrivers,
+    ).toBe(false)
   })
 
   it('accepts only the sign-in modes the local build has', () => {
