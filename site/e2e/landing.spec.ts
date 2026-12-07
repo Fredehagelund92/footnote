@@ -7,10 +7,12 @@ import { releaseWords } from '../landing/release.ts'
   The landing page on the built site: the first screen's four questions by mouse, keyboard and
   typing, what a reader with reduced motion gets, the leaders ending on their marks, the week
   picked along the Orders line by keys and by a drag, the definitions window and the tour, the
-  two chats with Claude finished and played, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
-  its own baselines (Playwright's default path ends in the platform's name). Where a platform has
-  none yet the check says so and skips; `npm run test:smoke -- e2e/landing.spec.ts
-  --update-snapshots` on that platform writes them, for review by eye in a pull request.
+  Slack thread and its leader, the two chats with Claude finished and played, the release switch
+  as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little
+  differently on each system, so each platform keeps its own baselines (Playwright's default path
+  ends in the platform's name). Where a platform has none yet the check says so and skips; `npm
+  run test:smoke -- e2e/landing.spec.ts --update-snapshots` on that platform writes them, for
+  review by eye in a pull request.
 */
 
 const themes = ['dark', 'light'] as const
@@ -146,23 +148,16 @@ test('with motion, the opening asks Norway and its leader ends on its number', a
   for (const gap of gaps) expect(gap).toBeLessThanOrEqual(3)
 })
 
-test('with motion, the thread plays once into its answer, and a door picked plays its draft again', async ({
+test('with motion, the Slack thread plays once into its note, and its leader ends on both marks', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page)
   const said = page.locator('#said-demo')
-  await said.locator('.flow').scrollIntoViewIfNeeded()
-  await expect(said.locator('.viaagent')).toHaveClass(/\bon\b/, { timeout: 15_000 })
+  await said.locator('.sd-win').scrollIntoViewIfNeeded()
+  await expect(said.locator('.sd-ans')).toHaveClass(/\bon\b/, { timeout: 15_000 })
   await expect(said.locator('[data-at]:not(.on)')).toHaveCount(0)
-  await said.getByRole('tab', { name: /Hand it to your agent/ }).click()
-  const lead = said.locator('#lead-agent')
-  await expect(lead).toBeVisible()
-  // The draft's pane starts again and finishes; the answer's pane stays as it was.
-  await expect(said.locator('.p-draft [data-at]:not(.on)').first()).toBeAttached()
-  await expect(said.locator('.p-answer [data-at]:not(.on)')).toHaveCount(0)
-  await expect(said.locator('.p-draft .dfoot')).toHaveClass(/\bon\b/, { timeout: 15_000 })
-  await expect(said.locator('[data-at]:not(.on)')).toHaveCount(0)
+  for (const gap of await saidGaps(page)) expect(gap).toBeLessThanOrEqual(3)
 })
 
 test.describe('the first screen', () => {
@@ -321,52 +316,78 @@ test.describe('below the first screen', () => {
   })
 })
 
-test.describe('the thread that becomes a note', () => {
+/** How far the thread's leader starts and ends from beside its two marks, in pixels. */
+async function saidGaps(page: Page) {
+  return page.evaluate(() => {
+    const box = document.querySelector('#said-demo .sd-win')!.getBoundingClientRect()
+    const d = document.querySelector('#said-lead')!.getAttribute('d')!
+    const [x0, y0] = /^M(-?\d+),(-?\d+)/.exec(d)!.slice(1).map(Number)
+    const y1 = Number(/ V(-?\d+)/.exec(d)![1])
+    const x1 = Number(/H(-?\d+)$/.exec(d)![1])
+    const from = document.querySelector('#said-from')!.getBoundingClientRect()
+    const to = document.querySelector('#said-to')!.getBoundingClientRect()
+    return [
+      Math.abs(x0! - (from.right + 8 - box.left)),
+      Math.abs(y0! - (from.top + from.height / 2 - box.top)),
+      Math.abs(x1 - (to.left - 8 - box.left)),
+      Math.abs(y1 - (to.top + to.height / 2 - box.top)),
+    ]
+  })
+}
+
+test.describe('the Slack thread that becomes a note', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('shows each door, by mouse and with the arrow keys, finished and still', async ({
+  test('is there finished, the reply marked, its leader to the note, the source the message', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await open(page)
     const said = page.locator('#said-demo')
-    const paste = said.getByRole('tab', { name: /Paste it into Footnote/ })
-    const agent = said.getByRole('tab', { name: /Hand it to your agent/ })
-    await expect(paste).toHaveAttribute('aria-selected', 'true')
-    await expect(said.getByRole('tabpanel')).toHaveCount(1)
-    await expect(said.getByRole('tabpanel')).toContainText(
-      'The fields fill in from it, with no AI model.',
-    )
+    await said.scrollIntoViewIfNeeded()
     await expect(said.getByRole('heading', { level: 3 })).toHaveText([
-      '1A thread in your team chat',
-      '2Your draft. Only you see it',
-      '3The owner checks it. Agents answer from it',
+      /^Slack\s*·\s*# webshop-spain\s*Thread$/,
+      /^Footnote\s*·\s*Context item\s*Checked$/,
     ])
-    await agent.click()
-    await expect(agent).toHaveAttribute('aria-selected', 'true')
-    await expect(said.getByRole('tabpanel')).toContainText('"status": "draft_saved"')
-    await expect(said.locator('#lead-paste')).toBeHidden()
-    await page.keyboard.press('ArrowLeft')
-    await expect(paste).toBeFocused()
-    await expect(paste).toHaveAttribute('aria-selected', 'true')
-    await expect(said.locator('#lead-agent')).toBeHidden()
-    await page.keyboard.press('End')
-    await expect(agent).toBeFocused()
-    // Finished at once, the guess struck and the checked answer there.
-    await expect(said.locator('.ans')).toBeVisible()
+    for (const part of await said.locator('[data-at]').all()) await expect(part).toBeVisible()
+    const mark = said.locator('#said-1 svg.sd-slack')
+    await expect(mark).toBeVisible()
+    await expect(mark.locator('use')).toHaveAttribute('href', '#l-slack')
+    const box = await mark.boundingBox()
+    expect(box!.width).toBeGreaterThan(8)
+    expect(box!.height).toBeGreaterThan(8)
+    await expect(page.locator('symbol#l-slack')).toHaveAttribute('viewBox', '0 0 54 54')
+    await expect(page.locator('symbol#l-slack path')).toHaveCount(8)
+    await expect(said.locator('mark')).toContainText('No, a price error.')
+    for (const gap of await saidGaps(page)) expect(gap).toBeLessThanOrEqual(3)
+    await expect(said.locator('.note cite')).toHaveText(
+      'your-team.slack.com/archives/C08SPAIN/p1763284812',
+    )
+    await expect(said.getByText("Back to Elena's message in Slack")).toBeVisible()
     await expect(said.getByText('Checked by Jon Abara, owner of Sales, 16 Nov 2026')).toBeVisible()
     await expectAxeClean(page)
   })
 
-  test('says it is a demonstration, and names no chat app but to say Footnote has none', async ({
+  test('on a phone it stacks, and the leader is left out', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page)
+    await expect(page.locator('#said-lead')).toHaveAttribute('d', '')
+    await expect(page.locator('#said-to')).toBeVisible()
+  })
+
+  test('says it is a demonstration, that Footnote never reads Slack, and names no other chat app', async ({
     page,
   }) => {
     await open(page)
     const said = page.locator('#said')
     await expect(said.locator('figcaption')).toHaveText(
-      'A demonstration the page plays, not a recording. The thread, the company and the people are invented. Footnote has no Slack app: you copy the thread.',
+      'A demonstration the page plays, not a recording. The thread, the company and the people are invented. Footnote has no Slack app: you copy the message and its link, and Footnote never reads Slack.',
+    )
+    await expect(said.getByRole('heading', { level: 2 })).toHaveText(
+      'What someone said in a Slack thread becomes a note',
     )
     const words = await said.evaluate((el) => el.textContent ?? '')
-    expect(words.match(/Slack|Teams|Google Chat/g)).toEqual(['Slack'])
+    expect(words).not.toMatch(/Teams|Google Chat|integrat/i)
   })
 })
 

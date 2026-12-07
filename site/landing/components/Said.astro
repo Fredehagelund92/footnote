@@ -1,117 +1,134 @@
 ---
-import { agentDoor, caption, checked, doors, draft, firstBox, pasted, thread } from '../said.ts'
+import { caption, checked, note, steps, thread } from '../said.ts'
 
-/* The section's demonstration (landing/said.ts): a thread, the two ways it becomes a person's
-   draft today, and the owner's check, in one window of three panes. Everything is drawn finished,
-   so the page shows it whole without a script and with reduced motion. With motion, landing/page.ts
-   plays it once as it scrolls into view: each part arrives at its `data-at`, ms from the start, a
-   button is pressed at its `data-press`, and a door picked plays its draft again. */
+/* The section's demonstration (landing/said.ts): a Slack thread and, beside it, the note its reply
+   became. The reply carries the note's mark, a dotted leader runs from it to the note's (drawn by
+   landing/page.ts), and the note's source runs back to the message. Three steps under the window
+   say how it got there. Everything is drawn finished, so the page shows it whole without a script
+   and with reduced motion. With motion, page.ts plays it once as it scrolls into view: each part
+   arrives at its `data-at`, ms from the start. The Slack mark never moves: Slack's terms ask it. */
 
-const [first] = doors
-const short = (text: string, words: number) => `${text.split(' ').slice(0, words).join(' ')}...`
+const replies = thread.messages.length - 1
+const host = note.source.replace(/^https:\/\//, '').split('/')
 ---
 
-<div class="said rv" id="said-demo" style="--d:120ms">
-  <div class="doors" role="tablist" aria-label="Two ways in">
-    {
-      doors.map((door) => (
-        <button
-          type="button"
-          role="tab"
-          id={`door-${door.key}`}
-          aria-controls={`lead-${door.key}`}
-          aria-selected={door === first ? 'true' : 'false'}
-          tabindex={door === first ? undefined : '-1'}
-          data-door={door.key}
-        >
-          <b>{door.name}</b>
-          <span>{door.how}</span>
-        </button>
-      ))
-    }
-  </div>
-  <figure>
-    <div class="flow glow">
-      <i class="gl" aria-hidden="true"></i>
+<figure class="said rv" id="said-demo" style="--d:120ms">
+  <div class="sd-win glow">
+    <i class="gl" aria-hidden="true"></i>
 
-      <section class="pane p-thread" aria-labelledby="said-1">
-        <h3 class="ph" id="said-1"><i class="n" aria-hidden="true">1</i>A thread in your team chat</h3>
-        <div class="pb">
-          <p class="chan" data-at="0">{thread.channel}</p>
-          <ol class="msgs">
-            {
-              thread.messages.map((m, i) => (
-                <li class:list={{ copied: m.copied }} data-at={150 + i * 300}>
-                  {m.copied && <i class="mk" data-at="1200" aria-hidden="true" />}
-                  <i class="av" style={`--c:${m.color}`} aria-hidden="true">{m.initials}</i>
+    <section class="sd-pane sd-chat" aria-labelledby="said-1">
+      <h3 class="ph" id="said-1">
+        <svg class="sd-slack" aria-hidden="true"><use href="#l-slack"></use></svg><b>Slack</b>
+        <span class="sep" aria-hidden="true">·</span><span>{thread.channel}</span>
+        <span class="end">{thread.kind}</span>
+      </h3>
+      <div class="pb">
+        <p class="sd-day" data-at="0">{thread.day}</p>
+        <ol class="sd-msgs">
+          {
+            thread.messages.map((m, i) => (
+              <>
+                {i === 1 && (
+                  <li class="sd-replies" data-at="300">
+                    {replies} replies
+                  </li>
+                )}
+                <li class="sd-msg" data-at={150 + i * 350}>
+                  <i class="av" style={`--c:${m.color}`} aria-hidden="true">
+                    {m.initials}
+                  </i>
                   <div>
-                    <p class="who"><b>{m.name}</b><time>{m.time}</time></p>
-                    <p>{m.text}</p>
-                  </div>
-                </li>
-              ))
-            }
-          </ol>
-          <p class="hint" data-at="1500">{thread.copied}</p>
-        </div>
-      </section>
-
-      <section class="pane p-draft" aria-labelledby="said-2">
-        <h3 class="ph" id="said-2"><i class="n" aria-hidden="true">2</i>Your draft. Only you see it</h3>
-        <div class="pb">
-          <div class="lead" data-at="1900" id="lead-paste" role="tabpanel" aria-labelledby="door-paste">
-            <p class="lbl">{firstBox.page}</p>
-            <p class="big">{firstBox.question}</p>
-            <p class="box"><span>{pasted}</span></p>
-            <p class="row"><span class="b-main" data-press="2400">{firstBox.button}</span><span class="muted">{firstBox.note}</span></p>
-          </div>
-          <div class="lead term" data-at="1900" id="lead-agent" role="tabpanel" aria-labelledby="door-agent" hidden>
-            <p class="q">{agentDoor.ask} "{short(pasted, 8)}"</p>
-            <p>called <b>{agentDoor.tool}</b> <span class="k">"status":</span> <span class="v">"{agentDoor.status}"</span></p>
-            <p class="says"><small>the agent then says</small>{agentDoor.says}</p>
-          </div>
-          <div class="draft" data-at="2600">
-            <p class="title" data-at="2700">{draft.title}</p>
-            <dl>
-              {
-                draft.fields.map((field, i) => (
-                  <div data-at={2820 + i * 120}>
-                    <dt>{field.label}</dt>
-                    {field.chips ? (
-                      <dd>{field.chips.map((chip) => <span class="chipx">{chip}</span>)}</dd>
+                    <p class="who">
+                      <b>{m.name}</b>
+                      <time>{m.time}</time>
+                    </p>
+                    {m.noted ? (
+                      <p>
+                        <mark data-at="1300">{m.text}</mark>
+                        <span class="ref" id="said-from" data-at="1700" role="img" aria-label="Note 1">
+                          1
+                        </span>
+                      </p>
                     ) : (
-                      <dd class:list={{ src: field.label === 'Source' }}>{field.text}</dd>
+                      <p>{m.text}</p>
+                    )}
+                    {m.reactions && (
+                      <p class="sd-rx">
+                        {m.reactions.map((r) => (
+                          <span class:list={{ mine: r.mine }} role="img" aria-label={`${r.count} ${r.label}`}>
+                            {r.emoji} {r.count}
+                          </span>
+                        ))}
+                      </p>
                     )}
                   </div>
-                ))
-              }
-            </dl>
-            <p class="dfoot" data-at="3500"><span><i class="dot"></i>{draft.ready}</span><span class="b-main" data-press="4000">{draft.send}</span></p>
-          </div>
-        </div>
-      </section>
+                </li>
+              </>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
 
-      <section class="pane p-answer" aria-labelledby="said-3">
-        <h3 class="ph" id="said-3"><i class="n" aria-hidden="true">3</i>The owner checks it. Agents answer from it</h3>
-        <div class="pb">
-          <p class="checked" data-at="4300">
-            <i class="av" style={`--c:${checked.owner.color}`} aria-hidden="true">{checked.owner.initials}</i>
-            <span>Checked by <b>{checked.owner.name}</b>, {checked.owner.role}, {checked.on}</span>
+    <section class="sd-pane sd-note" aria-labelledby="said-2">
+      <h3 class="ph" id="said-2">
+        <svg class="sd-logo" aria-hidden="true"><use href="#i-logo"></use></svg><b>Footnote</b>
+        <span class="sd-kind"><span class="sep" aria-hidden="true">·</span>Context item</span>
+        <span class="end badge" data-at="3000"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{checked.line}</span>
+      </h3>
+      <div class="pb">
+        <article class="note">
+          <div class="head" data-at="2000">
+            <span class="ref" id="said-to">1</span>
+            <h4>{note.title}</h4>
+          </div>
+          <p class="scope" data-at="2150">{note.chips.map((chip) => <span>{chip}</span>)}</p>
+          <blockquote data-at="2300">
+            "{note.quote}"
+            <cite>
+              <svg class="sd-slack" aria-hidden="true"><use href="#l-slack"></use></svg>
+              <span><span class="nowrap">{host[0]}</span>{host.slice(1).map((part) => <>/<wbr />{part}</>)}</span>
+            </cite>
+          </blockquote>
+          <p class="sd-back" data-at="2450">
+            <svg class="ic" aria-hidden="true"><use href="#i-back"></use></svg>{note.back}
           </p>
-          <div class="ask">
-            <p class="lbl" data-at="4600">In Ask</p>
-            <p class="qb" data-at="4600">{checked.question}</p>
-            <p class="guess" data-at="4900"><span>an agent on its own</span><s>{checked.guess}</s></p>
-            <p data-at="5600"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{checked.line}</span></p>
-            <p class="ans" data-at="5800">{checked.answer}<span class="ref" role="img" aria-label="Footnote 1">1</span></p>
+          <div class="who" data-at="2600">
+            <p>
+              <i class="av" style={`--c:${note.writer.color}`} aria-hidden="true">{note.writer.initials}</i>
+              <span>Written by <b>{note.writer.name}</b></span>
+            </p>
+            <p data-at="3000">
+              <i class="av" style={`--c:${checked.owner.color}`} aria-hidden="true">{checked.owner.initials}</i>
+              <span>Checked by <b>{checked.owner.name}</b>, {checked.owner.role}, {checked.on}</span>
+            </p>
           </div>
-          <div class="viaagent" data-at="6300">
-            <p class="lbl">In your agent</p>
-            <p class="mono">called <b>{checked.tool}</b> <span class="st">{checked.line}.</span> {checked.say}</p>
-          </div>
+          <p class="dont" data-at="2750"><b>Don't conclude:</b> {note.dont}</p>
+        </article>
+        <div class="sd-ans" data-at="3500">
+          <p class="lbl">{checked.where}</p>
+          <p class="ans">
+            <span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>{checked.line}</span>
+            {checked.answer}<span class="ref" role="img" aria-label="Note 1">1</span>
+          </p>
         </div>
-      </section>
-    </div>
-    <figcaption class="cap">{caption}</figcaption>
-  </figure>
-</div>
+      </div>
+    </section>
+
+    <svg class="sd-wire" aria-hidden="true" data-at="1900"><path id="said-lead" class="leader" d=""></path></svg>
+  </div>
+  <ol class="sd-steps">
+    {
+      steps.map((step, i) => (
+        <li>
+          <i class="n" aria-hidden="true">{i + 1}</i>
+          <span>
+            <b>{step.title}</b>
+            {step.text}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption class="cap">{caption}</figcaption>
+</figure>

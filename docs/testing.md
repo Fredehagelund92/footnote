@@ -46,7 +46,7 @@ tests that need PostgreSQL 18, against `TEST_DATABASE_URL` (default
   design ([the site](../site/README.md)). `site/e2e/landing.spec.ts` opens the landing
   page's four questions by mouse, keyboard and typing, and checks the finished state with reduced
   motion, axe at WCAG 2.2 AA, the dotted leaders starting at their numbers with motion, the
-  definitions window and the tour, the thread section's two doors by mouse and keyboard and its
+  definitions window and the tour, the Slack thread section's finished state, its phone layout and its
   play with motion, the meaning section's question following a drag along the line, the agent section's two chats (with
   and without Footnote) finished, stacked on a phone and played on scroll with a replay, the install
   words before the release, and screenshots. `site/e2e/docs-home.spec.ts` opens

@@ -5,7 +5,7 @@ import { demoDefinitions } from '../../db/seed/fixtures/cube-model.ts'
 import { storyFacts } from '../../db/seed/fixtures/story-facts.ts'
 import { ANSWER_LINES } from '../../src/domain/answer-state.ts'
 import { toolNames } from '../../src/server/mcp/tools.ts'
-import { contextOutput, writeDraftOutput } from '../../src/server/mcp/schemas.ts'
+import { contextOutput } from '../../src/server/mcp/schemas.ts'
 import { ownerRole } from '../../src/domain/served-review.ts'
 import { contextSaid, contextVoice, scopeWords } from '../../src/domain/say.ts'
 import * as agents from '../landing/agents.ts'
@@ -15,7 +15,7 @@ import withoutFootnote from '../landing/runs/norway-without-footnote.json'
 import { answers, lines } from '../landing/demo.ts'
 import { metrics } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
-import { agentDoor, caption, checked, draft, pasted, thread } from '../landing/said.ts'
+import { caption, checked, note, steps, thread } from '../landing/said.ts'
 import { repoRoot } from '../lib/pages.ts'
 
 /*
@@ -33,8 +33,9 @@ import { repoRoot } from '../lib/pages.ts'
   pacing is the runs' own. The reply they show is held to the agent contract: its say line and
   what was asked to get_context's own words, who checked as the role an agent gets, and the tools
   to the server's.
-  The section on a thread that becomes a note (landing/said.ts) is a demonstration with an invented
-  story, so it is held to the app's own words instead: the tool names and the write_draft status, and the sentence get_context says.
+  The section on a Slack thread that becomes a note (landing/said.ts) is a demonstration with an
+  invented story, so it is held to the app's own words instead: the answer line, and a source that
+  is a link and a sentence copied from it.
 */
 
 const read = (path: string) => readFileSync(join(repoRoot, path), 'utf8')
@@ -136,52 +137,32 @@ describe('the meaning section', () => {
   })
 })
 
-describe('the thread that becomes a note', () => {
-  it('names tools and a status the agent contract has, and the people who own Sales', () => {
-    expect(writeDraftOutput.shape.status.options).toContain(agentDoor.status)
-    for (const tool of [agentDoor.tool, checked.tool]) expect(toolNames, tool).toContain(tool)
+describe('the Slack thread that becomes a note', () => {
+  it('names the people who own Sales, and an answer line the app has', () => {
     expect(world).toContain(`${checked.owner.name} (owner of Sales`)
-  })
-
-  it('says what get_context says for one checked item', () => {
-    const said = contextSaid(
-      {
-        terms: [
-          { key: 'orders', name: 'Orders' },
-          { key: 'spain', name: 'Spain' },
-        ],
-      },
-      {
-        status: 'matched',
-        scope: {
-          metrics: ['orders'],
-          filters: { market: ['spain'] },
-          window: { start: '2026-11-14', end: '2026-11-15' },
-        },
-        issues: [],
-        question: checked.question,
-        delivered: 1,
-        partial: 0,
-        cut: 0,
-        withheld: [],
-        assumed: null,
-      },
-      contextVoice,
-    )
-    expect(said.say).toBe(`${checked.line}. ${checked.say}`)
     expect(ANSWER_LINES.some((line) => line.label === checked.line)).toBe(true)
   })
 
-  it('says it is a demonstration with invented people, and shows no chat app control', () => {
+  it("quotes its sentence as copied from the message, with the message's link as its source", () => {
+    const noted = thread.messages.filter((m) => m.noted)
+    expect(noted).toHaveLength(1)
+    expect(noted[0]!.text.startsWith(note.quote)).toBe(true)
+    const link = new URL(note.source)
+    expect(link.protocol).toBe('https:')
+    expect(link.hostname.endsWith('.slack.com')).toBe(true)
+    expect(link.pathname).toMatch(/^\/archives\/C[A-Z0-9]+\/p\d+$/)
+  })
+
+  it('says it is a demonstration with invented people, and that Footnote never reads Slack', () => {
     expect(caption).toContain('A demonstration the page plays, not a recording.')
     expect(caption).toContain('invented')
-    expect(caption).toContain('Footnote has no Slack app: you copy the thread.')
+    expect(caption).toContain(
+      'Footnote has no Slack app: you copy the message and its link, and Footnote never reads Slack.',
+    )
+    expect(steps[0].title).toBe('Copy the message and its link')
     // Elena Ruiz and the Spain story are the section's own, not the demo's.
     expect(world).not.toContain('Elena Ruiz')
-    expect(world).not.toContain(draft.title)
-    const copied = thread.messages.filter((m) => m.copied)
-    expect(copied).toHaveLength(1)
-    expect(copied[0]!.text.startsWith(pasted)).toBe(true)
+    expect(world).not.toContain(note.title)
   })
 })
 
