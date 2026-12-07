@@ -53,7 +53,7 @@ const byProposer = (p: Pick<LoadedProposal, 'proposerId'>, decider: string) =>
   p.proposerId === decider ? { byProposer: true } : {}
 
 /** Sent from a question link without a source: its owner adds or confirms one before publishing. */
-export function refuseWithoutSource(version: Pick<ItemVersion, 'evidence'>) {
+export function refuseWithoutSource(version: Pick<ItemVersion, 'evidence' | 'kind'>) {
   if (!publishable(version))
     throw new ORPCError('UNPROCESSABLE_CONTENT', {
       message:

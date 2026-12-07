@@ -402,3 +402,38 @@ describe('a published driver', () => {
     expect(errors(report)[1]).toEqual(['item_reference'])
   })
 })
+
+describe('a driver with no source', () => {
+  it("is taken and published as its owner's claim: its summary says why (FR-150)", async () => {
+    // Spain in 2025, where and when no published driver about the same two metrics holds.
+    const entry = driver({
+      evidence: [],
+      validity: { start: '2025-01-01', end: '2026-01-01' },
+      scope: {
+        metrics: [],
+        dimensions: [],
+        dimensionValues: [{ dimension: 'dim:market', value: 'val:market/spain' }],
+      },
+    })
+    expect(errors(await importFile([entry]))).toEqual([[]])
+    const p = await suggest(entry)
+    await ok('POST', `/review/${p.id}/publish`, 'owner', { id: p.id, revision: p.revision })
+    const library = await ok<LibraryIndex>('GET', '/library', 'owner')
+    expect(library.items.find((i) => i.id === p.itemId)).toMatchObject({
+      kind: 'driver',
+      status: 'accepted',
+    })
+    // Any other kind still needs one.
+    const note = await importFile([
+      {
+        kind: 'note',
+        areaId: 'finance',
+        summary: 'Orders are counted when paid.',
+        scope: { metrics: ['metric:orders'], dimensions: [], dimensionValues: [] },
+        validity: { start: '2026-01-01', end: null },
+        evidence: [],
+      },
+    ])
+    expect(errors(note)).toEqual([['format']])
+  })
+})

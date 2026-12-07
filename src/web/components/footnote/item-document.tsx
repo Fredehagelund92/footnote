@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { DriverMoves } from '@/components/footnote/driver-way'
 import { MentionText } from '@/components/footnote/mention-chip'
 import { NameWord, PeopleWords } from '@/components/footnote/name-card'
 import { ContextText } from '@/components/footnote/context-text'
@@ -50,6 +51,12 @@ export function ItemDocument({
           </Badge>
         )}
       </div>
+      {/* A driver names its two metrics, which its title says as a sentence (FR-150). */}
+      {fact.moves && (
+        <div className="-mt-2 mb-5 flex sm:mb-6">
+          <DriverMoves moves={fact.moves} />
+        </div>
+      )}
       <div className={cn('flex flex-col gap-3 text-base leading-7 text-pretty', prose)}>
         <p>
           <MentionText text={fact.summary} />

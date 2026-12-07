@@ -48,6 +48,8 @@ const places = [
   '/context?metric=Orders&d.market=norway&kind=issue',
   // A driver (src/web/api/mock/data/drivers.ts) open in the side panel beside its metric's page.
   '/definitions/Orders?demo=drivers&dock=context.itm_drv_discount_orders_norway',
+  // The same driver as its compact form, as Edit turns the panel into.
+  '/definitions/Orders?demo=drivers&dock=context.itm_drv_discount_orders_norway&tab=edit',
   // Context by time, and an item of it open in the side panel.
   '/context?view=time',
   '/context?view=time&dock=context.itm_za26xpzv',

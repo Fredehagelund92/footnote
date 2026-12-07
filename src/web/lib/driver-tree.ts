@@ -61,6 +61,23 @@ export const movedBy = (metric: string, drivers: readonly Driver[]) =>
   drivers.filter((d) => same(d.moves.from, metric)).sort(byState)
 
 /**
+ * What the driver form says beside a metric it offers to move `to`: the driver that already says
+ * so, which picking it opens instead of writing it twice, and whether `to` already moves it the
+ * other way round. `except` is the driver being changed, which never counts.
+ */
+export function pickHint(
+  from: string,
+  to: string,
+  drivers: readonly Driver[],
+  except?: string,
+): { already?: Driver; loop: boolean } {
+  const others = drivers.filter((d) => d.id !== except)
+  const already = others.find((d) => same(d.moves.from, from) && same(d.moves.to, to))
+  const loop = others.some((d) => same(d.moves.from, to) && same(d.moves.to, from))
+  return { ...(already ? { already } : {}), loop }
+}
+
+/**
  * The rows the tree shows, top down. `toggled` holds the rows the person opened or folded against
  * how the tree opens by itself.
  */

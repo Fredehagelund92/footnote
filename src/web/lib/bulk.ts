@@ -183,17 +183,18 @@ export function missingSource(
 /**
  * Whether a draft can be published as it is, by the editor's own checks: a domain, a title, the
  * text, where it applies, and a source: a link with a sentence copied from it, or with no link the
- * line that says who or what says so; a link that is a link, and
- * a first paragraph agents read whole.
+ * line that says who or what says so (a driver needs neither a place nor a source); a link that is
+ * a link, and a first paragraph agents read whole.
  */
 export function draftReadiness(f: Fact, domains: Domains): Readiness {
   const missing = [
     !domains[f.domain] && 'a domain',
     !f.title.trim() && 'a title',
     !`${f.summary}${f.body ?? ''}`.trim() && 'what agents should know',
-    // A driver names its two metrics, never a scope: none is every market (FR-150).
+    // A driver names its two metrics, never a scope: none is every market. It is its owner's
+    // claim, with no source (FR-150).
     f.kind !== 'driver' && !f.where.length && 'where it applies',
-    ...missingSource(f),
+    ...(f.kind === 'driver' ? [] : missingSource(f)),
   ].filter(Boolean) as string[]
   return readinessOf({
     missing,

@@ -41,7 +41,7 @@ Each one belongs to a [domain](what-it-is.md#domain), and its [owner](what-it-is
 
 A new context item starts as an Event. Pick another kind under Kind when it is one.
 
-A fifth kind, the Driver, says what moves a metric, as its owner says, with a source: "Higher Sessions, higher Orders".
+A fifth kind, the Driver, says what moves a metric, as its owner says: "Higher Sessions, higher Orders".
 
 It names the metric that moves, the metric it moves and which way, and its title is that sentence. It holds everywhere and always unless you narrow it, and it always has a check date.
 

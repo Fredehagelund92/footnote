@@ -269,6 +269,11 @@ export function FactPage({ id }: { id: string }) {
   const decides = waiting && owner && !sentByMe
   // A draft's writer edits it, and sends or publishes it from the editor: it has no change to suggest.
   const writesDraft = fact.status === 'Draft' && fact.by === me.name
+  // A published driver is edited, or a change suggested, in its panel's compact form (FR-150). A
+  // suggestion waiting for review is decided in the editor, as any other.
+  const driverEdit = { dock: `context.${fact.id}`, tab: 'edit' }
+  const editPath = (path: string) =>
+    fact.kind === 'driver' ? href(`/context/${fact.id}`, driverEdit) : href(path)
   const editHref = `/context/${fact.id}${owner ? '/edit' : '/suggest'}`
   const canCheck = owner && fact.status === 'Needs a recheck'
   const canEdit = !waiting && !(isMobile && (owner || writesDraft || !pending))
@@ -309,7 +314,7 @@ export function FactPage({ id }: { id: string }) {
             </DropdownMenuItem>
           )}
           {canEdit && (
-            <DropdownMenuItem onClick={() => navigate(editHref)}>
+            <DropdownMenuItem onClick={() => navigate(editPath(editHref))}>
               {owner || writesDraft ? 'Edit' : 'Suggest a change'}
             </DropdownMenuItem>
           )}
@@ -453,7 +458,7 @@ export function FactPage({ id }: { id: string }) {
               <Button
                 variant={other || writesDraft ? 'outline' : 'default'}
                 nativeButton={false}
-                render={<a href={href(editHref)} />}
+                render={<a href={editPath(editHref)} />}
               >
                 Edit
               </Button>
@@ -462,7 +467,7 @@ export function FactPage({ id }: { id: string }) {
                 <Button
                   variant={other ? 'outline' : 'default'}
                   nativeButton={false}
-                  render={<a href={href(`/context/${fact.id}/suggest`)} />}
+                  render={<a href={editPath(`/context/${fact.id}/suggest`)} />}
                 >
                   Suggest a change
                 </Button>

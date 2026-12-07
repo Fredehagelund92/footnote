@@ -1,10 +1,11 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, go, signInAs, test } from './go.ts'
 
 // J210, what moves a metric (FR-150): a metric's page, and its quick view, show the drivers people
-// wrote as an indented tree under "What moves it", where the add row writes one as a sentence with
-// two blanks. Enter keeps it as the writer's draft and opens its panel for a source; an owner then
-// publishes it, with Undo, and anyone else sends it to the owner. The same at 1440 and 390 wide,
+// wrote as an indented tree under "What moves it". The add row is the driver's compact form, a
+// sentence with two blanks and why: an owner publishes it in one step, anyone else sends it to the
+// owner, and either may keep it as a draft. A driver needs no source. Its panel shows what the form
+// set and whose claim it is, and Edit turns it into the same form. The same at 1440 and 390 wide,
 // never scrolling sideways.
 
 const widths = [
@@ -12,8 +13,18 @@ const widths = [
   { name: '390', width: 390, height: 844 },
 ] as const
 
-/** Writes a driver of `to` from its page's add row, by keyboard: A, the metric, the way, why. */
-async function addDriver(page: Page, to: string, from: string, way: string, why: string) {
+/**
+ * Writes a driver of `to` from its page's add row, by keyboard: A, the metric, the way, why, then
+ * Enter to publish or send it, or Save as draft.
+ */
+async function addDriver(
+  page: Page,
+  to: string,
+  from: string,
+  way: 'higher' | 'lower',
+  why: string,
+  keep: 'send' | 'draft' = 'send',
+) {
   await expect(page.getByRole('button', { name: `Add what moves ${to}` })).toBeVisible()
   await page.keyboard.press('a')
   const add = page.getByRole('group', { name: `Add what moves ${to}` })
@@ -21,17 +32,22 @@ async function addDriver(page: Page, to: string, from: string, way: string, why:
   await page.keyboard.type(from.slice(0, 7))
   await page.keyboard.press('Enter')
   await expect(add).toContainText(from)
-  await expect(add.getByRole('radio', { name: /is higher/ })).toBeFocused()
-  if (way === 'is lower') await page.keyboard.press('ArrowRight')
-  await expect(add.getByRole('radio', { name: new RegExp(way) })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
-  await page.keyboard.press('Enter')
+  const ways = add.getByRole('combobox', { name: `What ${to} does` })
+  await expect(ways).toBeFocused()
+  if (way === 'lower') await pickWay(page, ways, 'lower')
+  else await page.keyboard.press('Tab')
   await expect(add.getByRole('textbox', { name: 'Why people believe it' })).toBeFocused()
   await page.keyboard.type(why)
-  await page.keyboard.press('Enter')
+  if (keep === 'draft') await add.getByRole('button', { name: 'Save as draft' }).click()
+  else await page.keyboard.press('Enter')
   await expect(add).toHaveCount(0)
+}
+
+/** Chooses which way from the way's menu. */
+async function pickWay(page: Page, ways: Locator, way: 'higher' | 'lower') {
+  await ways.click()
+  await page.getByRole('option', { name: way }).click()
+  await expect(ways).toContainText(way)
 }
 
 const toasts = (page: Page) => page.locator('[data-sonner-toast]')
@@ -43,7 +59,7 @@ for (const { name, width, height } of widths) {
   test.describe(name, () => {
     test.use({ viewport: { width, height } })
 
-    test('an owner writes what moves a metric, publishes it, and can take it back', async ({
+    test('an owner writes what moves a metric, publishes it in one step, and changes it in its panel', async ({
       page,
     }) => {
       await go(page, '/definitions/Orders')
@@ -54,61 +70,89 @@ for (const { name, width, height } of widths) {
         page,
         'Orders',
         'On-time shipping rate',
-        'is higher',
+        'higher',
         'When parcels arrive late, fewer people order again within the month.',
       )
-      // Kept as a draft, shown in the tree, and its panel opens with the cursor in Source.
+      // Published at once, with no source, and its panel opens on the published driver.
+      await expect(toasts(page).filter({ hasText: 'Published' })).toBeVisible()
       const tree = moves.getByRole('tree', { name: 'What moves Orders' })
       const row = tree.getByRole('treeitem', { name: /On-time shipping rate/ })
-      await expect(row).toContainText('Draft')
+      await expect(row.getByTitle(/^Live/)).toBeVisible()
       await expect(page).toHaveURL(/dock=context\./)
       const panel = page.getByRole('region', { name: 'Driver' })
       await expect(
         panel.getByRole('heading', { name: 'Higher On-time shipping rate, higher Orders' }),
       ).toBeVisible()
-      await expect(panel.getByRole('textbox', { name: 'A link to the source' })).toBeFocused()
-      await expect(panel.getByRole('button', { name: /^Publish/ })).toBeDisabled()
-      await page.keyboard.type('https://wiki.example/ops/late-parcels')
-      await panel
-        .getByRole('textbox', { name: 'A sentence copied from the source' })
-        .fill('Repeat orders fell in the four weeks after each late delivery.')
-      await page.keyboard.press('ControlOrMeta+Enter')
-
-      const toast = toasts(page).filter({ hasText: 'Published' })
-      await expect(toast).toBeVisible()
-      await expect(row).not.toContainText('Draft')
-      await expect(row.getByTitle(/^Live/)).toBeVisible()
+      // What the form set and whose claim it is, nothing else.
+      await expect(panel.getByRole('region', { name: 'Whose claim it is' })).toContainText('Sales')
+      await expect(panel).not.toContainText('Source')
+      await expect(panel).not.toContainText('Written about')
       expect(await sideways(page)).toBe(0)
 
-      // Undo takes the publish back: it is a draft again.
-      await toast.getByRole('button', { name: 'Undo' }).click()
-      await expect(row).toContainText('Draft')
+      // Edit turns the panel into the same form: the way changes, and so does the sentence.
+      await panel.getByRole('button', { name: 'Edit' }).click()
+      const form = panel.getByRole('group', { name: 'Change what it says' })
+      await pickWay(page, form.getByRole('combobox', { name: 'What Orders does' }), 'lower')
+      await page.keyboard.press('ControlOrMeta+Enter')
+      await expect(form).toHaveCount(0)
+      await expect(
+        panel.getByRole('heading', { name: 'Higher On-time shipping rate, lower Orders' }),
+      ).toBeVisible()
+      await expect(row.getByTitle(/^Live/)).toBeVisible()
     })
   })
 }
 
-test('someone who owns no domain sends what moves a metric to its owner', async ({ page }) => {
-  await signInAs(page, 'Ines Duarte')
+test('a draft published from its panel stays open as the published driver', async ({ page }) => {
   await go(page, '/definitions/Orders')
   await addDriver(
     page,
     'Orders',
+    'Marketing spend',
+    'higher',
+    'Paid campaigns bring orders within the week.',
+    'draft',
+  )
+  const row = page
+    .getByRole('tree', { name: 'What moves Orders' })
+    .getByRole('treeitem', { name: /Marketing spend/ })
+  await expect(row).toContainText('Draft')
+  const panel = page.getByRole('region', { name: 'Driver' })
+  await expect(panel).toContainText('a draft by')
+  await panel.getByRole('button', { name: /^Publish/ }).click()
+  await expect(toasts(page).filter({ hasText: 'Published' })).toBeVisible()
+  await expect(row.getByTitle(/^Live/)).toBeVisible()
+  // Published, the driver has an id of its own: the panel follows it, and never says it is gone.
+  await expect(
+    panel.getByRole('heading', { name: 'Higher Marketing spend, higher Orders' }),
+  ).toBeVisible()
+  await expect(panel).toContainText('owned by')
+  await expect(page.getByText("isn't in Context any more")).toHaveCount(0)
+})
+
+test('someone who owns no domain sends what moves a metric to its owner', async ({ page }) => {
+  await signInAs(page, 'Ines Duarte')
+  await go(page, '/definitions/Orders')
+  await expect(page.getByRole('main').getByRole('region', { name: 'What moves it' })).toBeVisible()
+  await page.keyboard.press('a')
+  await expect(
+    page
+      .getByRole('group', { name: 'Add what moves Orders' })
+      .getByRole('button', { name: /^Send to Sales/ }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await addDriver(
+    page,
+    'Orders',
     'Support contacts',
-    'is lower',
+    'lower',
     'People who wait for a refund do not order again.',
   )
+  await expect(toasts(page).filter({ hasText: /^Sent to .+, owner of Sales/ })).toBeVisible()
   const panel = page.getByRole('region', { name: 'Driver' })
   await expect(
     panel.getByRole('heading', { name: 'Higher Support contacts, lower Orders' }),
   ).toBeVisible()
-  await panel
-    .getByRole('textbox', { name: 'A link to the source' })
-    .fill('https://wiki.example/support/refund-waits')
-  await panel
-    .getByRole('textbox', { name: 'A sentence copied from the source' })
-    .fill('Half of the people who waited over a week for a refund never ordered again.')
-  await panel.getByRole('button', { name: /^Send to the owner/ }).click()
-  await expect(toasts(page).filter({ hasText: 'Sent to the owners of Sales' })).toBeVisible()
   const row = page
     .getByRole('tree', { name: 'What moves Orders' })
     .getByRole('treeitem', { name: /Support contacts/ })
@@ -124,7 +168,7 @@ test('the quick view shows what moves the metric at every depth, and the tree mo
     page,
     'Orders',
     'New customers',
-    'is higher',
+    'higher',
     'First orders are a third of all orders.',
   )
   await go(page, '/definitions/New%20customers')
@@ -132,7 +176,7 @@ test('the quick view shows what moves the metric at every depth, and the tree mo
     page,
     'New customers',
     'Marketing spend',
-    'is higher',
+    'higher',
     'Paid campaigns bring most first-time buyers.',
   )
   // On the page of the metric a driver starts from, it is under What it moves.
@@ -160,5 +204,5 @@ test('the quick view shows what moves the metric at every depth, and the tree mo
   await expect(
     driver.getByRole('heading', { name: 'Higher Marketing spend, higher New customers' }),
   ).toBeVisible()
-  await expect(driver).toContainText("Agents don't get drivers yet.")
+  await expect(driver.getByRole('button', { name: 'Edit' })).toBeVisible()
 })

@@ -5,6 +5,7 @@ import {
   movedBy,
   OPEN_WHOLE,
   parentRow,
+  pickHint,
   shownDriver,
   type Driver,
 } from '@/lib/driver-tree'
@@ -104,5 +105,24 @@ describe('what moves a metric', () => {
     const note: Fact = { ...driver('Sessions', 'Orders'), kind: 'note' }
     const archived = driver('Returns', 'Orders', 'Archived')
     expect([note, archived, driver('Sessions', 'Orders')].filter(shownDriver)).toHaveLength(1)
+  })
+})
+
+describe('what the driver form says beside a metric it offers', () => {
+  const sessions = driver('Sessions', 'Orders')
+  const orders = driver('Orders', 'Net revenue')
+  const drivers = [sessions, orders]
+
+  it('names the driver that says so already, whatever the case, and nothing for a new pair', () => {
+    expect(pickHint('sessions', 'orders', drivers)).toEqual({ already: sessions, loop: false })
+    expect(pickHint('Discount cost', 'Orders', drivers)).toEqual({ loop: false })
+  })
+
+  it('says when the metric it moves moves the other already', () => {
+    expect(pickHint('Net revenue', 'Orders', drivers)).toEqual({ loop: true })
+  })
+
+  it('never counts the driver being changed', () => {
+    expect(pickHint('Sessions', 'Orders', drivers, sessions.id)).toEqual({ loop: false })
   })
 })

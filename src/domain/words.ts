@@ -58,7 +58,7 @@ export const concepts = {
   driver: {
     name: 'driver',
     definition:
-      'A context item that says what moves a metric, and which way, as its owner says with a source. Agents do not get it yet.',
+      'A context item that says what moves a metric, and which way, as its owner says. Agents do not get it yet.',
     internal: [],
   },
   definition: {
@@ -254,7 +254,7 @@ export const kinds = {
     hint: 'A fixed way to read the numbers, like a house rule.',
   },
   guide: { label: 'Guide', hint: 'What to check before you explain a change.' },
-  driver: { label: 'Driver', hint: 'What moves a metric, as its owner says, with a source.' },
+  driver: { label: 'Driver', hint: 'What moves a metric, as its owner says.' },
 } as const satisfies Record<string, KindWords>
 
 export type Kind = keyof typeof kinds

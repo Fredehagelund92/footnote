@@ -60,7 +60,8 @@ test('Orders has three drivers, one only in Norway, and a driver opens beside th
   await expect(
     panel.getByRole('heading', { name: 'Higher Discount cost, higher Orders' }),
   ).toBeVisible()
-  await expect(panel).toContainText('wiki.example/sales/norway-promotions')
+  // It holds in one market, which the panel says beside its two metrics.
+  await expect(panel).toContainText('Norway only')
 })
 
 test('Context lists none of the drivers, and Kind does not offer Driver', async ({ page }) => {

@@ -22,7 +22,8 @@
 #                  a date, or ended on one.
 #   reviewDate     its check date. A driver always has one, even with an end date: 90 days after
 #                  it is written when left out.
-#   evidence       at least one source: a link and a sentence from it, or who says so.
+#   evidence       optional: a driver is its owner's claim, and its summary says why. A link and a
+#                  sentence from it, or who says so, when there is one.
 #   areaId         the domain of the metric it moves: its owner answers for it.
 #
 # A driver about the same two metrics as a published one, with dates and place that overlap, waits

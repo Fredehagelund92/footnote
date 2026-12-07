@@ -18,15 +18,24 @@ import { kindLabel, type Fact } from '@/model/items'
 
 /** The closed Details row's muted words: what is set, the values and not their names. */
 export const detailsSummary = (fact: Fact) =>
-  [kindLabel[fact.kind], fact.where.join(', ') || 'Read from the text', fact.when].join(' - ')
+  [kindLabel[fact.kind], fact.where.join(', ') || whereNot(fact), fact.when].join(' - ')
 
-/** Agents use a Live item; an unpublished one's use is still to come and an archived item's is over. */
+/** Where an item with no place holds: what its text says, or for a driver every market (FR-150). */
+const whereNot = (fact: Pick<Fact, 'kind'>) =>
+  fact.kind === 'driver' ? 'Every market' : 'Read from the text'
+
+/**
+ * Agents use a Live item; an unpublished one's use is still to come and an archived item's is over.
+ * No agent gets a driver: it says where it holds (FR-150).
+ */
 const useWords = (fact: Fact) =>
-  fact.status === 'Draft' || fact.status === 'Waiting'
-    ? 'Agents will use it for'
-    : fact.status === 'Archived'
-      ? 'Agents used it for'
-      : 'Agents use it for'
+  fact.kind === 'driver'
+    ? 'It holds in'
+    : fact.status === 'Draft' || fact.status === 'Waiting'
+      ? 'Agents will use it for'
+      : fact.status === 'Archived'
+        ? 'Agents used it for'
+        : 'Agents use it for'
 
 function Line({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
@@ -89,7 +98,11 @@ export function DetailsBody({
         <Line icon={MapPinIcon}>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className="text-muted-foreground">{useWords(fact)}</span>
-            {fact.where.length ? <ScopeChips fact={fact} /> : <span>what the text says</span>}
+            {fact.where.length ? (
+              <ScopeChips fact={fact} />
+            ) : (
+              <span>{fact.kind === 'driver' ? 'every market' : 'what the text says'}</span>
+            )}
           </div>
         </Line>
         <Line icon={CalendarIcon}>
