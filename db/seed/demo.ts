@@ -18,7 +18,7 @@ import { createModelPort } from '../../src/server/modules/models/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { dimensionConflicts, dimensionReplaces } from './fixtures/dimension-items.ts'
 import { DEFAULT_ITEM_COUNT, generateItems, regression } from './fixtures/items.ts'
-import { areas, demoTerms } from './fixtures/reference-data.ts'
+import { areas, checkDateOn, demoTerms } from './fixtures/reference-data.ts'
 import { bulkSeed, seedPersonId, type LibraryExtras } from './bulk.ts'
 import { seedGaps } from './gaps.ts'
 import { demoTestQuestions } from './test-questions.ts'
@@ -350,12 +350,22 @@ export const demoLibrary = (count?: number): { items: ContextItem[]; extras: Lib
  * unless another is given; golden-fixtures.ts has the other), then its quality
  * history and gaps (`seedDemo`). Each step is one transaction; a failed second step leaves the
  * library, which a rerun refuses, so start again from an empty database.
+ *
+ * Given the day the demo is installed (`today`), its items fall due for a check as long after
+ * that day as they do after FIXTURE_TODAY (`checkDateOn`), so a new install reads as the story
+ * tells it whatever the calendar says. Without it, the check dates stay as written.
  */
 export async function loadDemo(
   client: pg.Client,
   library: { items: ContextItem[]; extras?: LibraryExtras } = demoLibrary(),
+  today?: string,
 ): Promise<DemoCounts> {
-  const items = await bulkSeed(client, library.items, library.extras)
+  const due = today
+    ? library.items.map((item) =>
+        item.reviewDate ? { ...item, reviewDate: checkDateOn(item.reviewDate, today) } : item,
+      )
+    : library.items
+  const items = await bulkSeed(client, due, library.extras)
   await seedDemo(client)
   // Writing help is on in the demo, so a visitor sees its dock without touching Settings; a new
   // install has it off until an admin turns it on.

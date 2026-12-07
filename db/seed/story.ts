@@ -23,6 +23,7 @@ import { createLogger } from '../../src/server/observability/logger.ts'
 import { seedPersonId } from './bulk.ts'
 import { demoDrivers } from './fixtures/drivers.ts'
 import { gapFixtures } from './fixtures/gaps.ts'
+import { checkDateOn } from './fixtures/reference-data.ts'
 
 /*
   The demo's present, on top of its library and quality history (demo.ts), so a new install looks
@@ -91,6 +92,8 @@ function salesDraft(d: {
   notToConclude: string
   body?: string
   conflicts?: string[]
+  /** The day the demo is installed, which its check date moves with (`checkDateOn`). */
+  today: string
 }): Draft {
   return {
     areaId: 'area_sales',
@@ -104,7 +107,7 @@ function salesDraft(d: {
       dimensionValues: d.markets.map(market),
     },
     validity: { start: d.from, end: d.until ?? null },
-    reviewDate: '2027-03-01',
+    reviewDate: checkDateOn('2027-03-01', d.today),
     evidence: [{ url: d.source, quote: d.quote, date: '2026-10-05' }],
     notToConclude: d.notToConclude,
     ...(d.conflicts ? { conflicts: d.conflicts } : {}),
@@ -254,9 +257,11 @@ function publishItem(call: Call, who: string, draft: Draft, disagrees: string[] 
 async function tellStory(
   call: Call,
   database: Database,
+  today: string,
 ): Promise<{ norway: string; conflict: [string, string] }> {
   // 1. Maria suggests the Norway item; Jon publishes it.
   const norwayDraft = salesDraft({
+    today,
     kind: 'event',
     ...norwayStop,
     body: 'There are no stores in Norway, so the webshop was the only way to buy there.\n\n- Parcels already on their way still arrived.\n- Compare orders in Norway with itself before or after the stop, never across it.',
@@ -298,6 +303,7 @@ async function tellStory(
   // 2. Two Sales items that disagree, each published by an owner of Sales.
   const ukDraft = (title: string, summary: string, conflicts?: string[]) =>
     salesDraft({
+      today,
       kind: 'note',
       title,
       summary,
@@ -371,6 +377,7 @@ async function tellStory(
     call,
     'maria',
     salesDraft({
+      today,
       kind: 'event',
       title: 'Card payments in Spain failed from 14 to 16 October 2026',
       summary:
@@ -769,15 +776,17 @@ export type StoryCounts = { items: number; suggestions: number; calls: number }
  * `seedUrl`. Not idempotent: it publishes and suggests anew, so it runs once, right after the demo.
  * `now` is the present: the agents' calls reach back from it, and the service, the saved
  * questions' check and the alerts take today from it, so which items are past their check date
- * depends on `now` alone, never on the day the story is told.
+ * depends on `now` alone, never on the day the story is told. Its items fall due as long after
+ * `now` as the library's do when loadDemo is given the same day (`checkDateOn`).
  */
 export async function loadStory(seedUrl: string, now = new Date()): Promise<StoryCounts> {
-  const clock = systemClock(now.toISOString().slice(0, 10))
+  const today = now.toISOString().slice(0, 10)
+  const clock = systemClock(today)
   const api = await openApi(seedUrl, clock)
   const client = new pg.Client({ connectionString: seedUrl })
   await client.connect()
   try {
-    const { norway } = await tellStory(api.call, databaseFromPool(api.pool))
+    const { norway } = await tellStory(api.call, databaseFromPool(api.pool), today)
     const drivers = await tellDrivers(api.call)
     await client.query('begin')
     const calls = await askAgents(api.pool, client, norway, now)

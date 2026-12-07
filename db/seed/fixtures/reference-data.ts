@@ -14,6 +14,17 @@ const productName = productNameFrom(
 /** The date every fixture treats as "today". Fixed so screenshots and tests never drift. */
 export const FIXTURE_TODAY = '2026-10-07'
 
+/**
+ * A fixture's check date on a demo installed on `today`: as many days after today as it is after
+ * FIXTURE_TODAY. The library's other dates are its history and stay as written; only when each
+ * item falls due for a check moves, so the demo reads the same mix of Checked and Outdated on any
+ * day it is installed, and the calendar never turns a note Outdated before its time.
+ */
+export const checkDateOn = (day: string, today: string): string =>
+  new Date(Date.parse(day) + Date.parse(today) - Date.parse(FIXTURE_TODAY))
+    .toISOString()
+    .slice(0, 10)
+
 /** Invented people. Maria and Jon are the people in the requirements' worked example. */
 export const people: Person[] = [
   { id: 'per_maria', name: 'Maria Lindqvist', initials: 'ML' },
