@@ -96,6 +96,8 @@ Two read tools, named after Cube's own REST API:
   ```
 
   gives Cube's rows, keyed by member name, with each measure's unit.
+  The same query wrapped as Cube's REST API sends it, `{"query": ...}` with the query as an
+  object or a JSON string, gives the same rows: agents often send that shape first.
 
 Every answer starts with "Invented figures for the demo company. Not real data." and carries
 `invented: true`.

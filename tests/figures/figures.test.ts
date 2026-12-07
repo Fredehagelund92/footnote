@@ -298,6 +298,39 @@ describe('the MCP', () => {
     await agent.close()
   })
 
+  it('takes the query wrapped as Cube’s REST API sends it, as a JSON string or an object', async () => {
+    // Real agents sent this shape first in 7 of 18 runs, and got "Name at least one measure".
+    const agent = await connect()
+    const query = {
+      measures: ['orders.orders'],
+      filters: market('orders', 'norway'),
+      timeDimensions: days('orders.order_day', '2026-07-01', '2026-10-22', 'month'),
+    }
+    const direct = answerText(await agent.callTool({ name: 'load', arguments: query }))
+    const asString = await agent.callTool({
+      name: 'load',
+      arguments: { query: JSON.stringify(query) },
+    })
+    const asObject = await agent.callTool({ name: 'load', arguments: { query } })
+    expect(asString.isError).toBeFalsy()
+    expect(answerText(asString)).toBe(direct)
+    expect(answerText(asObject)).toBe(direct)
+    const refusals = [
+      await agent.callTool({ name: 'load', arguments: { query: '{"measures": [' } }),
+      await agent.callTool({
+        name: 'load',
+        arguments: { query, measures: ['orders.returns'] },
+      }),
+    ]
+    for (const refusal of refusals) {
+      expect(refusal.isError).toBe(true)
+      expect(answerText(refusal).split('\n')[0]).toBe(LABEL)
+    }
+    expect(answerText(refusals[0])).toMatch(/not a Cube query/)
+    expect(answerText(refusals[1])).toMatch(/inside query or at the top level/)
+    await agent.close()
+  })
+
   it('runs on stdio, as an agent starts it', async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
