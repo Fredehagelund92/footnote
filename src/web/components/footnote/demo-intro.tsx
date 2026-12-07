@@ -1,15 +1,13 @@
 import * as React from 'react'
 import { signInMethodQuery } from '@/api/queries'
 import { InfoIcon, XIcon } from '@/components/icons'
-import { Answering, suggestionClass } from '@/components/footnote/suggestions'
 import { Button } from '@/components/ui/button'
 import { storageKey } from '@/lib/brand'
 import { demoFirstScreen } from '@/lib/demo-profiles'
 import { useQuery } from '@tanstack/react-query'
 
 // What a visitor to the hosted demo meets first: a line saying it is a demo with invented data and
-// where to start, and two questions to try on Ask. Only the demo shows either; an install with its
-// own data never does.
+// where to start. Only the demo shows it; an install with its own data never does.
 
 const KEY = storageKey('demo-note-closed')
 
@@ -63,35 +61,6 @@ export function DemoNote({ hidden }: { hidden?: boolean }) {
           <XIcon />
         </Button>
       </div>
-    </div>
-  )
-}
-
-/**
- * Under the badges line on Ask, on the demo: the two questions to try, one that has an answer and
- * one nobody wrote about. A click asks the question, as typing it would.
- */
-export function DemoTry({ onPick }: { onPick: (q: string) => void }) {
-  const demo = useDemo()
-  const answering = React.use(Answering)
-  if (!demo) return null
-  const chips = [
-    { lead: demoFirstScreen.tryFirst, question: demoFirstScreen.question },
-    { lead: demoFirstScreen.trySecond, question: demoFirstScreen.second },
-  ]
-  return (
-    <div role="group" aria-label="Questions to try" className="flex flex-wrap justify-center gap-2">
-      {chips.map(({ lead, question }) => (
-        <button
-          key={question}
-          type="button"
-          aria-disabled={answering || undefined}
-          onClick={() => !answering && onPick(question)}
-          className={suggestionClass}
-        >
-          {lead} <span className="text-foreground">{question}</span>
-        </button>
-      ))}
     </div>
   )
 }

@@ -263,7 +263,7 @@ export function reportOutcomeWords(kind: ReportOutcomeKind, at: Date) {
 }
 
 /** How many topics show at first; the rest open in place under More asked this week. */
-export const ASKED_ROWS = 4
+export const ASKED_ROWS = 3
 
 export type AskedRow = {
   /** The topic it is: its id, its domain when it has one, its metric and values as named, its month. */

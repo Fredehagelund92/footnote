@@ -92,7 +92,7 @@ import { composerSurface } from '@/lib/surfaces'
 import { useThreadActions, useThreads, type Day, type Thread } from '@/lib/threads'
 import { TruncatedText } from '@/components/footnote/truncated'
 import { AskedThisWeek, StateLegend } from '@/components/footnote/asked-week'
-import { DemoNote, DemoTry } from '@/components/footnote/demo-intro'
+import { DemoNote } from '@/components/footnote/demo-intro'
 import { Answering, Suggestions } from '@/components/footnote/suggestions'
 import { useToastFloor } from '@/lib/toast-floor'
 import { arriveRef, leaveThen, useLeaving } from '@/lib/presence'
@@ -139,10 +139,13 @@ const FOLLOW_SLACK = 24
 /** How wide, in pixels, a pane holds the box under the question until the first question. */
 const LIFT_MIN = 640
 
-/** What the empty Ask says of who answers: one line in the Ask column. */
+/**
+ * What the empty Ask says of who answers: one line in the Ask column, only when no model words the
+ * answer. With one, the states' legend under the box says what an answer stands on.
+ */
 const answeredBySaid: Record<ReturnType<typeof useSession>['answeredBy'], string | null> = {
-  model: 'Answers come from what your team wrote and an owner checked.',
-  reader: 'No AI model is connected, so answers list what your team wrote and an owner checked.',
+  model: null,
+  reader: 'No AI model is connected, so answers list what is written.',
   preview: null,
 }
 
@@ -564,11 +567,10 @@ export function AskChat({
     : 'Ask what is written about a number, or why it moved'
 
   // What agents asked this week; a new workspace, with nothing asked yet, gets its starters instead.
-  // Under them, on the Ask page itself, the way to ask the same from the person's own AI.
+  // Under them, on the Ask page itself, the way to ask the same from the person's own AI: kept short
+  // enough above it that a laptop shows it without a scroll.
   const start = (
     <div className="flex flex-col gap-5">
-      {/* On the demo, two questions to try, under the badges line. */}
-      {!compact && turns.length === 0 && <DemoTry onPick={(q) => void add(q)} />}
       {fresh || (week && !week.rows.length) ? (
         <Suggestions grid items={starters.slice(0, 4)} onPick={(q) => void add(q)} />
       ) : (
@@ -615,19 +617,19 @@ export function AskChat({
                   <h2 className="text-2xl font-medium tracking-tight text-balance">
                     What do you want to know about your metrics?
                   </h2>
+                  {/* Whoever hosts the app connects a model where it runs. On a trial that is the
+                      admin reading this, so the same line ends with the way to it. */}
                   {answeredBySaid[answeredBy] && (
                     <p className="mt-2 text-sm text-balance text-muted-foreground">
                       {answeredBySaid[answeredBy]}
-                    </p>
-                  )}
-                  {/* Whoever hosts the app connects a model where it runs. On a trial that is the
-                      admin reading this, so a line of its own leads to how; the line above stays
-                      one line. */}
-                  {answeredBy === 'reader' && me.admin && (
-                    <p className="mt-1">
-                      <PublicGuideLink slug="model-providers">
-                        How to connect a model
-                      </PublicGuideLink>
+                      {answeredBy === 'reader' && me.admin && (
+                        <>
+                          {' '}
+                          <PublicGuideLink slug="model-providers" className="min-h-0 gap-0.5">
+                            Connect a model
+                          </PublicGuideLink>
+                        </>
+                      )}
                     </p>
                   )}
                 </div>

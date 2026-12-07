@@ -92,7 +92,8 @@ export default function WeekList({
   const { ArrowUpRightIcon, ASKED_ROWS, Card, ChevronDownIcon, cn, EyeOffIcon, seesObservability } =
     parts
   const me = parts.useMe()
-  // The four most asked; the rest open in place, so the empty page stays calm.
+  // The three most asked; the rest open in place, so the empty page stays calm and the way to
+  // connect your own AI under it shows without a scroll.
   const [all, setAll] = React.useState(false)
   const more = w.rows.length - ASKED_ROWS
   const rows = all ? w.rows : w.rows.slice(0, ASKED_ROWS)

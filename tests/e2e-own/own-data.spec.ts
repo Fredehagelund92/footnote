@@ -363,10 +363,10 @@ test('from an own semantic manifest to a Checked answer', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Ask a question' })).toBeVisible()
   expect(await demoWords(page), 'Ask').toEqual([])
   // No model is connected, and whoever hosts the app connects one: on a trial that is this
-  // admin, so the line leads to how.
+  // admin, so the line ends with the way to it.
   await expect(page.getByText(/^No AI model is connected/)).toBeVisible()
   expect(refused, 'Asked this week before anything is shared').toEqual([])
-  await expect(page.getByRole('link', { name: /^How to connect a model/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^Connect a model/ })).toHaveAttribute(
     'href',
     /\/docs\/model-providers\/$/,
   )
