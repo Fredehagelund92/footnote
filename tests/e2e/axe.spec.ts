@@ -46,9 +46,8 @@ const places = [
   // Context filtered by its chips, and filtered to nothing, with what each chip keeps out.
   '/context?metric=Orders&d.market=norway,sweden',
   '/context?metric=Orders&d.market=norway&kind=issue',
-  // Context's drivers (src/web/api/mock/data/drivers.ts), and a driver open in the side panel.
-  '/context?demo=drivers&kind=driver',
-  '/context?demo=drivers&kind=driver&dock=context.itm_drv_discount_orders_norway',
+  // A driver (src/web/api/mock/data/drivers.ts) open in the side panel beside its metric's page.
+  '/definitions/Orders?demo=drivers&dock=context.itm_drv_discount_orders_norway',
   // Context by time, and an item of it open in the side panel.
   '/context?view=time',
   '/context?view=time&dock=context.itm_za26xpzv',

@@ -73,8 +73,7 @@ test('a new install of the demo: sign in, and every main screen draws on its dat
   await drawn(page, 'Context')
   // The demo library: 1,500 items, some archived and hidden from the list at first.
   await expect(page.getByText(/of 1,\d{3} context items/)).toBeVisible()
-  // Newest checks first, so the demo's drivers lead the list beside the Norway story: open the
-  // story's item, which is a regular one.
+  // Open the Norway story's item.
   const title = norwayStop.title
   await page.getByRole('main').getByRole('button', { name: title, exact: true }).click()
   // It opens in the panel beside the list, and from there on its own page.

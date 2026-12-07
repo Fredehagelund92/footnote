@@ -326,6 +326,7 @@ function ScopePicker({
   inputRef,
   adds,
   nothingPublished,
+  metrics,
 }: {
   label: string
   value: ScopeTerm[]
@@ -334,6 +335,7 @@ function ScopePicker({
   inputRef: React.RefObject<HTMLInputElement | null>
   adds: ValueAdds
   nothingPublished?: boolean
+  metrics: boolean
 }) {
   const ids = React.useId()
   const listId = `${ids}-list`
@@ -364,7 +366,13 @@ function ScopePicker({
   })
   // The dimensions, as the picker opens on them: what a new value may be added to.
   const opening = useQuery({ ...scopeSearchQuery({ q: '' }), enabled: !within && !!q })
-  const result = within ? undefined : found.data
+  // A driver names its metrics in what it moves, so its picker offers dimensions and values only.
+  const result = React.useMemo(() => {
+    const read = within ? undefined : found.data
+    return !read || metrics
+      ? read
+      : { ...read, metrics: [], recent: read.recent.filter((hit) => hit.kind !== 'metric') }
+  }, [within, found.data, metrics])
   // The answer for these very words is in.
   const settled = !within && !!q && q === typed && !!result && !found.isFetching
   const nothing = settled && !result.metrics.length && !result.groups.length
@@ -770,7 +778,9 @@ function ScopePicker({
               ? total
                 ? `Search ${count(total, 'value')} of ${within.name}`
                 : `Search the values of ${within.name}`
-              : 'Search metrics, dimensions and values'
+              : metrics
+                ? 'Search metrics, dimensions and values'
+                : 'Search dimensions and values'
           }
           onChange={(e) => {
             setQuery(e.target.value)
@@ -996,13 +1006,16 @@ function ScopePicker({
                   Nothing called “<span className="break-all">{typed}</span>”
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  You can only pick metrics, dimensions and values that are published in
-                  Definitions.
+                  {metrics
+                    ? 'You can only pick metrics, dimensions and values that are published in Definitions.'
+                    : 'You can only pick dimensions and values that are published in Definitions.'}
                 </p>
               </>
             ) : (
               <p className="text-muted-foreground">
-                Type to find a metric, a dimension or one of its values.
+                {metrics
+                  ? 'Type to find a metric, a dimension or one of its values.'
+                  : 'Type to find a dimension or one of its values.'}
               </p>
             )}
           </div>
@@ -1050,6 +1063,7 @@ export function ScopeField({
   placeholder,
   adds,
   nothingPublished,
+  metrics = true,
 }: {
   labelId: string
   label: string
@@ -1060,6 +1074,8 @@ export function ScopeField({
   adds: ValueAdds
   /** No metric or dimension is published yet, so the list says where their names wait. */
   nothingPublished?: boolean
+  /** Whether the picker offers metrics. A driver names its two metrics in what it moves, not here. */
+  metrics?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const [announcement, setAnnouncement] = React.useState('')
@@ -1091,6 +1107,7 @@ export function ScopeField({
       inputRef={input}
       adds={adds}
       nothingPublished={nothingPublished}
+      metrics={metrics}
     />
   )
 

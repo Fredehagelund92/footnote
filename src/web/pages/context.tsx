@@ -85,7 +85,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { servedToAgents, writtenKinds, type Fact } from '@/model/items'
+import { inContext, servedToAgents, writtenKinds, type Fact } from '@/model/items'
 import { waitingLine } from '@/model/waiting'
 import { today } from '@/lib/today'
 import { closeDock, openDock, openFromRow, useDock } from '@/lib/dock'
@@ -248,6 +248,9 @@ const sentenceOf = (c: Chip, words: (key: FilterKey, v: string) => string) => {
   return `${keyWords(c.key)} ${opWords(c)} ${typeof values === 'string' ? values : values.join(', ')}`
 }
 const NO_FACTS: Fact[] = []
+/** What Context lists of a read: a driver is read on its metrics' pages, never here (FR-150). */
+const useListed = (read: Fact[] | undefined) =>
+  React.useMemo(() => (read ?? NO_FACTS).filter(inContext), [read])
 const NO_LINES: Line[] = []
 const COLS = 8
 /**
@@ -327,6 +330,7 @@ function ContextHeader({ view }: { view: 'list' | 'time' }) {
 /** Context by time: the same read as the list, drawn by its own code. */
 function ContextByTime() {
   const load = useQuery({ ...contextPageQuery(), placeholderData: heldRows(useFacts()) })
+  const listed = useListed(load.data)
   const { phase, refreshFailed } = useLoadPhase(load)
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -337,7 +341,7 @@ function ContextByTime() {
         <>
           {refreshFailed && <RefreshError what="the context" onRetry={() => void load.refetch()} />}
           <React.Suspense fallback={null}>
-            <ContextTime facts={load.data ?? NO_FACTS} ready={phase === 'content'} />
+            <ContextTime facts={listed} ready={phase === 'content'} />
           </React.Suspense>
         </>
       )}
@@ -349,7 +353,7 @@ function ContextList() {
   // The shell's shared read holds these rows, so a visit draws them at once; the page's read is that
   // same library, read again only once it is stale (api/queries.ts).
   const load = useQuery({ ...contextPageQuery(), placeholderData: heldRows(useFacts()) })
-  const facts = load.data ?? NO_FACTS
+  const facts = useListed(load.data)
   const showRows = useRowsAfterFirstFrame()
   // The pairs the person may read, most asked first: each item's conflict, and the Conflicts filter.
   const conflicts = useQuery(conflictsQuery('all'))

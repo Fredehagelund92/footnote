@@ -39,8 +39,14 @@ export const kindLabel: Record<Kind, string> = {
   driver: kinds.driver.label,
 }
 
-/** Every kind, as Context's Kind filter offers them: the four the editor writes, then a driver. */
-export const allKinds = Object.keys(kindLabel) as Kind[]
+/**
+ * The kinds Context lists and its Kind filter offers: the four the editor writes. Context has no
+ * view of its own for a driver (FR-150): people meet one on its metrics' pages.
+ */
+export const contextKinds: readonly Kind[] = writtenKinds
+
+/** Whether Context lists an item: everything but a driver. */
+export const inContext = (f: { kind: Kind }) => f.kind !== 'driver'
 
 /** A kind by the label people read, as a review's fields give it; none for a label it doesn't know. */
 export const kindOfLabel = (label: string) =>

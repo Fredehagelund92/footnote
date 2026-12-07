@@ -16,7 +16,7 @@ import {
 } from '@/lib/context-filters'
 import { chipsFrom, chipsTo, CONTEXT_FIELD_KEYS, type Chip, type Filters } from '@/lib/obs-chips'
 import { nameOf } from '@/lib/obs-names'
-import type { Fact } from '@/model/items'
+import { inContext, type Fact } from '@/model/items'
 
 // Context's chips over the library in the browser: what each chip lets through, what each value
 // counts without its own chip, the address they keep, and the ways in from a row's Applies to.
@@ -279,39 +279,24 @@ describe('groupByMetric', () => {
   })
 })
 
-describe('a driver in the filters (FR-150)', () => {
-  // Its two metrics are never its scope: it holds in Norway, and moves Orders.
+describe('a driver in Context (FR-150)', () => {
   const driver = fact('drv', ['Norway'], [['Market', 'Norway']], {
     kind: 'driver',
     moves: { from: 'Gross sales', to: 'Orders', way: 'same', part: false },
   })
-  const all = filterRowsOf([...facts, driver], lexicon)
-  const shown = (chips: Filters) =>
-    all.filter((r) => passes(r, narrow(chips))).map((r) => r.fact.id)
 
-  it('is found by either of its two metrics and by its place', () => {
-    expect(shown([{ key: 'metric', values: ['Orders'] }])).toContain('drv')
-    expect(shown([{ key: 'metric', values: ['Gross sales'] }])).toContain('drv')
-    expect(shown([{ key: 'metric', values: ['Returns'] }])).not.toContain('drv')
-    expect(shown([{ key: 'dim:market', values: ['val:market/norway'] }])).toContain('drv')
+  it('is not listed: people read it on its metrics pages', () => {
+    expect([...facts, driver].filter(inContext).map((f) => f.id)).toEqual(facts.map((f) => f.id))
   })
 
-  it('is a kind the Kind filter offers and the address keeps', () => {
+  it('is not a kind the Kind filter offers, and the address drops it', () => {
+    const all = filterRowsOf(facts, lexicon)
     expect(facetOf(all, narrow([]), 'kind', []).map((v) => [v.value, v.topics])).toEqual([
       ['event', 4],
       ['issue', 1],
       ['note', 0],
       ['guide', 0],
-      ['driver', 1],
     ])
-    expect(shown([{ key: 'kind', values: ['driver'] }])).toEqual(['drv'])
-    expect(chipsFrom(new URLSearchParams('kind=driver'), CONTEXT_FIELD_KEYS)).toEqual([
-      { key: 'kind', values: ['driver'] },
-    ])
-  })
-
-  it('sits under both its metrics when grouped by metric, the one it moves first', () => {
-    const metrics = new Set(['Orders', 'Returns', 'Gross sales'])
-    expect(groupByMetric([driver], metrics).map((g) => g.key)).toEqual(['Gross sales', 'Orders'])
+    expect(chipsFrom(new URLSearchParams('kind=driver'), CONTEXT_FIELD_KEYS)).toEqual([])
   })
 })

@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 /*
   What a person trying the demo meets of drivers (FR-150), on the demo's own data
   (playwright.seed.config.ts): the 13 drivers its present publishes (db/seed/fixtures/drivers.ts)
-  under What moves it on a metric's page, as a tree that reads a step deeper from Net revenue, and
-  as one more kind in Context. The tree says Beta beside its heading, and nothing else does.
+  under What moves it on a metric's page, as a tree that reads a step deeper from Net revenue. Context
+  does not list them. The tree says Beta beside its heading, and nothing else does.
 */
 
 /** A first visit lands in the app as the invented administrator; from there any address opens. */
@@ -63,11 +63,16 @@ test('Orders has three drivers, one only in Norway, and a driver opens beside th
   await expect(panel).toContainText('wiki.example/sales/norway-promotions')
 })
 
-test('Context lists the 13 drivers under Kind', async ({ page }) => {
-  await open(page, '/context?kind=driver')
+test('Context lists none of the drivers, and Kind does not offer Driver', async ({ page }) => {
+  await open(page, '/context')
   await expect(main(page).getByRole('heading', { name: 'Context', exact: true })).toBeVisible()
-  await expect(main(page).locator('tbody [data-row-open]')).toHaveCount(13)
+  await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
+  await page.getByRole('option', { name: /^Kind/ }).click()
+  await expect(page.getByRole('option', { name: /^Event/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /^Driver/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await main(page).getByRole('textbox', { name: 'Search context' }).fill('Higher Gross sales')
   await expect(
     main(page).getByRole('button', { name: 'Higher Gross sales, higher Net revenue', exact: true }),
-  ).toBeVisible()
+  ).toHaveCount(0)
 })
