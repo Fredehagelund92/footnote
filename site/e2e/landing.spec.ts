@@ -7,10 +7,12 @@ import { releaseWords } from '../landing/release.ts'
   The landing page on the built site: the first screen's four questions by mouse, keyboard and
   typing, what a reader with reduced motion gets, the leaders ending on their marks, the week
   picked along the Orders line by keys and by a drag, the definitions window and the tour, the
-  the Slack thread and its leader, the two chats with Claude finished and played, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little differently on each system, so each platform keeps
-  its own baselines (Playwright's default path ends in the platform's name). Where a platform has
-  none yet the check says so and skips; `npm run test:smoke -- e2e/landing.spec.ts
-  --update-snapshots` on that platform writes them, for review by eye in a pull request.
+  Slack thread and its leader, the two chats with Claude finished and played, the release switch
+  as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little
+  differently on each system, so each platform keeps its own baselines (Playwright's default path
+  ends in the platform's name). Where a platform has none yet the check says so and skips; `npm
+  run test:smoke -- e2e/landing.spec.ts --update-snapshots` on that platform writes them, for
+  review by eye in a pull request.
 */
 
 const themes = ['dark', 'light'] as const
