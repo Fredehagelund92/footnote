@@ -74,6 +74,9 @@ export default defineConfig({
     // J231 reads the mock's drivers (?demo=drivers); the service lists, reviews and checks drivers
     // in tests/integration/drivers.test.ts.
     /\/j231-context-drivers\.spec\.ts$/,
+    // J243 opens the mock's Ask example of a message to write down (?example=loop-help-write-said);
+    // the service's answer to it is tests/web/integration/ask-loop-shapes.test.ts.
+    /\/j243-ask-carries-message\.spec\.ts$/,
     // J153 opens the mock's item that names the Webshop in its words, by its id; the service's demo
     // week keeps its items under ids of its own.
     /\/j153-panel-way-back\.spec\.ts$/,

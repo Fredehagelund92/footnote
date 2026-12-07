@@ -4,7 +4,7 @@ line: How to add a context item, what to put in it, its writing checks, trying i
 group: Context
 order: 2
 minutes: 8
-reviewed: 2026-12-04
+reviewed: 2026-12-07
 open:
   label: Write context
   href: /context/new
@@ -30,7 +30,7 @@ Where no model is connected, Draft from text is the panel beside the editor, the
 
 To write it with Claude or another agent of yours instead, see [Write with your agent](write-with-your-agent.md).
 
-When Ask finds nothing written about a question, an owner of its domain, or an admin, can choose Write context under the answer. The same editor opens, with what the question was about filled in.
+When Ask finds nothing written about a question, an owner of its domain, or an admin, can choose Write context under the answer. The same editor opens, with what the question was about filled in. When what you wrote to Ask says what happened, your words wait in the panel's box, ready to say: see [From Ask and the Inbox](writing-help.md#from-ask-and-the-inbox).
 
 ## What to put in it
 

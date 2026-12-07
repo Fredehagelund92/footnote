@@ -10,7 +10,7 @@ import { dimensionHue } from '@domain/ask-nouns'
 import { answerLines } from '@domain/words'
 import examples from '@/api/mock/data/loop-examples.json'
 import { usedTurn } from '@/api/mock/loop-used'
-import { openDock } from '@/lib/dock'
+import { handToWritingHelp, openDock } from '@/lib/dock'
 
 /*
   Ask's loop answers as the page draws them (direction C, FR-349, FR-718 to FR-720), in every state
@@ -81,6 +81,7 @@ vi.mock('@/lib/dock', () => ({
   openFromButton: vi.fn(),
   closeDock: vi.fn(),
   useDock: () => null,
+  handToWritingHelp: vi.fn(),
 }))
 // Reading items ahead needs the app's query cache, which a static drawing has not.
 vi.mock('@/lib/read-ahead', () => ({ useReadAhead: () => () => ({}), useReadCitedAhead: () => {} }))
@@ -1263,6 +1264,46 @@ describe("Ask's loop answer, state by state", () => {
   it('An overview of the records: by status, what needs a check first', () => {
     const el = render(example('loop-overview-domain'))
     expect(el.querySelector('h3')?.textContent).toMatch(/^needs a recheck/)
+  })
+})
+
+describe('Write context hands on what the person wrote, never a question', () => {
+  const wrote =
+    'Orders are currently not being processed due to a vendor issue. lets create context around that'
+  /** Presses a link as a person does, with the keys given; the page itself never moves here. */
+  const press = (link: Element, keys: MouseEventInit = {}) =>
+    act(() => {
+      link.addEventListener('click', (e) => e.preventDefault(), { once: true })
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...keys }))
+    })
+  const handed = () => vi.mocked(handToWritingHelp).mock.calls.at(-1)?.[0]
+  afterEach(() => vi.mocked(handToWritingHelp).mockClear())
+
+  it('under a quick action, the sentence that says what happened, without the request to write it', () => {
+    const row = render(example('loop-help-write'), wrote).querySelector('[data-actions]')!
+    const [write] = buttons(row, /^Write context$/)
+    // Nothing of the words goes in the address.
+    expect(write!.getAttribute('href')).toBe('/context/new')
+    press(write!)
+    expect(handed()).toBe('Orders are currently not being processed due to a vendor issue.')
+  })
+
+  it('under a gap card, what was said; a question hands nothing on', () => {
+    const said = 'Orders in Poland dropped because the courier went on strike.'
+    const gap = render(example('loop-missing'), said).querySelector('[data-gap]')!
+    press(buttons(gap, /^Write context for Orders in Poland$/)[0]!)
+    expect(handed()).toBe(said)
+    act(() => root?.unmount())
+    host?.remove()
+    const asked = render(example('loop-missing'), 'How many orders did Poland have last week?')
+    press(buttons(asked.querySelector('[data-gap]')!, /^Write context for Orders in Poland$/)[0]!)
+    expect(handed()).toBe('')
+  })
+
+  it('a click that opens the link in another tab hands nothing on', () => {
+    const row = render(example('loop-help-write'), wrote).querySelector('[data-actions]')!
+    press(buttons(row, /^Write context$/)[0]!, { metaKey: true })
+    expect(handed()).toBe('')
   })
 })
 

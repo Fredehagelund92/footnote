@@ -147,7 +147,7 @@ import { missingSource, planFacts, publishParts } from '@/lib/bulk'
 import { useUndo } from '@/lib/undo'
 import { today } from '@/lib/today'
 import { dateLabel, type Validity } from '@/model/validity'
-import { closeDock, openDock, useDock } from '@/lib/dock'
+import { closeDock, handedWords, holdHandedWords, openDock, useDock } from '@/lib/dock'
 import { useReadAhead } from '@/lib/read-ahead'
 import { HeaderMore, SaveStatus } from '@/components/footnote/editor-header'
 import { Panel, PanelGroup } from '@/components/footnote/panel'
@@ -1257,7 +1257,13 @@ function Editor({
   // A card that asks the person to write (Ask's, the Inbox's, a definition's) says where they came
   // from, and the chat opens with what it knew.
   const from = query.get('from')
-  const handedOver = from === 'ask' || from === 'inbox'
+  // What the person wrote to Ask, when Write context under its answer handed it on: it waits in
+  // the dock's box, for them to say or change. The page holds it while it is open.
+  const [said] = React.useState(() =>
+    mode === 'new' ? handedWords(`${window.location.pathname}${window.location.search}`) : '',
+  )
+  React.useEffect(() => holdHandedWords(), [])
+  const handedOver = from === 'ask' || from === 'inbox' || !!said
   const [opening] = React.useState(() =>
     from === 'ask' || from === 'inbox' || from === 'definition'
       ? openingLine({
@@ -1356,16 +1362,17 @@ function Editor({
       refresh: () => desk.current!.refresh(),
       revert: (change) => desk.current!.revert(change),
       opening,
+      said,
     })
     return () => setHelpDesk(null)
-  }, [helpThere, helpDraft, helpPage, opening])
+  }, [helpThere, helpDraft, helpPage, opening, said])
 
   // Draft from text, in the dock: what the person gives it fills the fields of an empty draft by
   // rule, as the More menu's does, where they are still empty, and is one Undo from the form as it
   // was. The draft's writer stays the person: they filled it in.
   const rule = useRule()
   const formNow = React.useRef(form)
-  const ruleDesk = React.useRef<Omit<RuleDesk, 'page' | 'opening'>>(null)
+  const ruleDesk = React.useRef<Omit<RuleDesk, 'page' | 'opening' | 'said'>>(null)
   React.useLayoutEffect(() => {
     formNow.current = form
     ruleDesk.current = {
@@ -1408,9 +1415,10 @@ function Editor({
       fill: (text) => ruleDesk.current!.fill(text),
       undo: (change) => ruleDesk.current!.undo(change),
       opening,
+      said,
     })
     return () => setRuleDesk(null)
-  }, [ruleThere, rulePage, opening])
+  }, [ruleThere, rulePage, opening, said])
   const ruleChange = rule.latest?.change ?? null
   const [ruleChangeHidden, setRuleChangeHidden] = React.useState<string | null>(null)
   /** A field the rule filled in that still holds what it wrote: marked for the person to check. */

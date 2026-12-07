@@ -938,7 +938,16 @@ describe('review and release', () => {
     )
     const parallel = await Promise.all([
       submitted({ title: 'Parallel one' }),
-      submitted({ title: 'Parallel two' }),
+      // Another scope, so neither publish can clash with the other: a clash found before the
+      // other lands would be a 422 asking for an answer, not the serialization under test.
+      submitted({
+        title: 'Parallel two',
+        scope: {
+          metrics: ['metric:revenue'],
+          dimensions: [],
+          dimensionValues: [{ dimension: 'dim:market', value: 'val:market/spain' }],
+        },
+      }),
     ])
     const accepted = await Promise.all(parallel.map((p) => decide(p.id, 'accept')))
     expect(accepted.map((r) => r.statusCode)).toEqual([200, 200])

@@ -33,6 +33,7 @@ vi.mock('@/lib/dock', () => ({
   openFromButton: vi.fn(),
   closeDock: vi.fn(),
   useDock: () => null,
+  handToWritingHelp: vi.fn(),
 }))
 vi.mock('@/lib/read-ahead', () => ({ useReadAhead: () => () => ({}), useReadCitedAhead: () => {} }))
 vi.mock('@/lib/shown-answers', () => ({

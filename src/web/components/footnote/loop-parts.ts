@@ -47,7 +47,7 @@ import { useWrite } from '@/api/queries'
 import { PRODUCT } from '@/lib/brand'
 import { useDefinitions } from '@/lib/definitions'
 import { docHref, docTitle } from '@/lib/doc-links'
-import { closeDock, openDock, openFromButton, useDock } from '@/lib/dock'
+import { closeDock, handToWritingHelp, openDock, openFromButton, useDock } from '@/lib/dock'
 import { open as openOverlay } from '@/lib/events'
 import { ANSWER_LINES } from '@/lib/help-content'
 import { href } from '@/lib/router'
@@ -122,6 +122,7 @@ export const loopParts = {
   openFromButton,
   closeDock,
   useDock,
+  handToWritingHelp,
   openOverlay,
   useReadAhead,
   useReadCitedAhead,

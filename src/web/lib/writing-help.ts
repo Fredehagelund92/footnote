@@ -45,6 +45,8 @@ export type HelpDesk = {
   revert: (change: AgentChange) => void
   /** What the page knew when the person came from a card, said at the top of the chat. */
   opening?: HelpOpening | null
+  /** What the person wrote to Ask, handed on by its Write context: it waits in the box. */
+  said?: string
 }
 
 /** A chat's opening line: what the card the person came from knew, and what it asks of them. */
@@ -342,6 +344,8 @@ function viewOf(now: State) {
     /** Whether a page is there to write in: the dock says so when it is not. */
     there: !!now.desk,
     opening: now.openings.get(draft) ?? null,
+    /** The words the box starts with: what the person wrote to Ask, until the chat has a turn. */
+    said: turns.length ? '' : (now.desk?.said ?? ''),
     turns,
     /** A turn is running, or waits for its draft's page. */
     busy,

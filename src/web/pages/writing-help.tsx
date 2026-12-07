@@ -323,6 +323,7 @@ function Composer({
   box,
   label,
   placeholder,
+  said,
   onSay,
   onStop,
 }: {
@@ -330,10 +331,12 @@ function Composer({
   box: React.RefObject<HTMLTextAreaElement | null>
   label: string
   placeholder: string
+  /** What the box starts with: what the person wrote to Ask, for them to say or change. */
+  said: string
   onSay: (text: string) => void
   onStop?: () => void
 }) {
-  const [text, setText] = React.useState('')
+  const [text, setText] = React.useState(said)
   // A touch screen gets no automatic focus: the keyboard would cover the draft before anyone asked.
   const [touch] = React.useState(() => window.matchMedia('(pointer: coarse)').matches)
   // Nor does it take the keyboard from a field of the draft: the dock opens a moment after Write
@@ -342,7 +345,11 @@ function Composer({
   React.useEffect(() => {
     const held = document.activeElement
     const menu = held instanceof Element && held.matches('[aria-expanded="true"]')
-    if (!touch && !menu && !isTyping(held)) box.current?.focus()
+    if (touch || menu || isTyping(held) || !box.current) return
+    // The cursor goes after the words the box starts with, where the person goes on.
+    const end = box.current.value.length
+    box.current.focus()
+    box.current.setSelectionRange(end, end)
   }, [touch, box])
   const send = () => {
     if (busy || !text.trim()) return
@@ -524,6 +531,7 @@ function RuleDock() {
             box={box}
             label="Paste or say what happened"
             placeholder="Paste a message or a link, or say what happened"
+            said={rule.said}
             onSay={(text) => void askRule(text)}
           />
         </div>
@@ -618,6 +626,7 @@ export function WritingHelpDock() {
                 ? 'Paste a message or a link, or say what happened'
                 : 'Tell me what to change'
             }
+            said={help.said}
             onSay={(text) => void askHelp(text)}
             onStop={stopHelp}
           />
