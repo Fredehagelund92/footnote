@@ -103,6 +103,7 @@ export function logConfiguration(config: Config, logger: Logger): void {
       secretStore: config.secretsDir === undefined ? 'off' : 'local',
       metrics: config.metricsToken === undefined ? 'off' : 'on',
       webReadLoopback: config.webReadLoopback ? 'on' : 'off',
+      labDrivers: config.labDrivers ? 'on' : 'off',
       loginServer: config.loginServer.kind,
       mcpApps: config.mcpApps ? 'on' : 'off',
       trustedProxies: config.trustedProxies,
@@ -313,6 +314,7 @@ async function compose(
     ...(checks ? { modelChecks: checks } : {}),
     profileLabel: config.profileLabel,
     hosting: config.hosting,
+    labDrivers: config.labDrivers,
     readPage: pageReaderOf(config),
     login,
   })

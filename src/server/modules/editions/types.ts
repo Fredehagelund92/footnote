@@ -1,4 +1,4 @@
-import type { ClaimLevel, ContextKind } from '../../../domain/item.ts'
+import type { ClaimLevel, ContextKind, Moves } from '../../../domain/item.ts'
 import type { EditionBundle, ResolverItem } from '../../../domain/resolver.ts'
 import type { LinkTerm, RawLink, RetiredItem } from '../../../domain/links.ts'
 import type { ServedReview } from '../../../domain/served-review.ts'
@@ -18,6 +18,11 @@ export type ServingItem = ResolverItem & {
   /** What the contributor said not to conclude (FR-104); "cause not proven" by default. */
   notToConclude: string
 }
+/**
+ * A published driver as the drivers part of a reply reads it (FR-150): what a served item says,
+ * and what it moves. Only an edition source made with the lab switch on reads them.
+ */
+export type ServingDriver = Omit<ServingItem, 'kind'> & { kind: 'driver'; moves: Moves }
 export type { DefinitionState, RawLink } from '../../../domain/links.ts'
 /**
  * What a definition source says about a term, as Footnote last read it: the source's own words
@@ -52,6 +57,11 @@ export type ServingBundle = Omit<EditionBundle, 'items'> & {
   areas: { id: string; name: string; team: string | null; summary: string; description: string }[]
   refMarks: Record<string, Record<string, string>>
   retired: RetiredItem[]
+  /**
+   * The published drivers of the edition, apart from its items: only while the lab switch
+   * FOOTNOTE_LAB_DRIVERS is on, which production refuses. Without it, no reply tells a driver.
+   */
+  drivers?: readonly ServingDriver[]
 }
 export type ClientPolicy = {
   client_label: string

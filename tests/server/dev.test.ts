@@ -72,6 +72,7 @@ describe('what the parts are given', () => {
     FOOTNOTE_SERVER_FOLDERS: '{"dbt-metricflow":"/mine"}',
     CUBE_MODEL_DIR: '/my/model',
     FOOTNOTE_PRODUCT_NAME: 'Acme Facts',
+    FOOTNOTE_LAB_DRIVERS: 'on',
     PORT: '9999',
     NODE_ENV: 'production',
   }
@@ -91,6 +92,8 @@ describe('what the parts are given', () => {
       MODELS: 'mock',
       CUBE_MODEL_DIR: '/work/footnote/db/seed/cube',
       FOOTNOTE_PRODUCT_NAME: 'Acme Facts',
+      // The drivers lab is tried on the demo, which runs as development.
+      FOOTNOTE_LAB_DRIVERS: 'on',
       FOOTNOTE_SECRETS_DIR: '/work/footnote/.footnote/dev/secrets',
     })
     // Nothing of the shell's points it at another database, provider, sign-in or definitions.

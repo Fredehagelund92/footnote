@@ -3,7 +3,7 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { DefinitionCard, LoopTurn } from '@contract/answer'
+import type { DefinitionCard, DriversTold, LoopTurn, ToldDriver } from '@contract/answer'
 import type { Answer } from '@/model/ask'
 import type { Turn } from '@/model/ask-turn'
 import { dimensionHue } from '@domain/ask-nouns'
@@ -1907,5 +1907,87 @@ describe('the read line under a question', () => {
       ),
     )
     expect(said()).toEqual(['Asked again at', '5 Oct 2026 to 11 Oct 2026'])
+  })
+})
+
+describe('What moves it, under the answer (FR-150, the lab switch only)', () => {
+  const told = (id: string, extra: Partial<ToldDriver> = {}): ToldDriver => ({
+    id,
+    title: 'Higher On-time shipping rate, higher Orders',
+    metric: 'On-time shipping rate',
+    way: 'same',
+    how: 'believed',
+    why: 'When parcels arrive late, fewer people order again within the month.',
+    when: 'Always',
+    applies: 'Everywhere.',
+    written: { count: 0, items: [] },
+    further: 0,
+    url: `/context/${id}`,
+    ...extra,
+  })
+  const drivers: DriversTold = {
+    say: 'People wrote what moves Orders.',
+    next: 'Never cite one.',
+    moved_by: [
+      told('itm_driver01', {
+        written: {
+          count: 1,
+          items: [
+            { id: 'itm_strike01', kind: 'event', title: 'Carrier strike delayed deliveries' },
+          ],
+        },
+      }),
+      told('itm_driver02', {
+        title: 'Higher Discount cost, higher Orders',
+        metric: 'Discount cost',
+        applies: 'Poland.',
+        may_be_out_of_date: true,
+      }),
+    ],
+    moves: [
+      told('itm_driver03', {
+        title: 'Higher Orders, higher Net revenue',
+        how: 'part of the calculation',
+      }),
+    ],
+    more: 1,
+  }
+
+  it('draws the drivers its read told apart from the evidence, and keeps the state', () => {
+    const plain = text(render(example('loop-missing')))
+    act(() => root?.unmount())
+    host?.remove()
+    const el = render({ ...example('loop-missing'), drivers })
+    const frame = el.querySelector('[aria-label="What moves Orders"]')!
+    expect(frame).not.toBeNull()
+    expect(text(frame)).toMatch(/^What moves Orders3People wrote these drivers/)
+    expect(text(frame)).toContain('Higher On-time shipping rate, higher Orders.')
+    expect(text(frame)).toContain('Believed')
+    expect(text(frame)).toContain('Poland only')
+    expect(text(frame)).toContain('Needs a recheck')
+    expect(text(frame)).toContain(
+      'Written about On-time shipping rate, for these dates and this place',
+    )
+    expect(text(frame)).toContain('1 more applies')
+    expect(text(frame)).toContain('What Orders moves1')
+    // A live driver is a quiet dot; only one that needs a recheck says so.
+    expect(text(frame)).not.toContain('Live')
+    expect(text(frame)).toContain('Part of the calculation')
+    // The answer's own state and sentence stay as they were without it.
+    expect(text(el)).toContain('Nothing published about this yet.')
+    expect(text(el).replace(text(frame), '')).toBe(plain)
+  })
+
+  it('opens a driver, and an item written about its other metric, in the side panel', () => {
+    const el = render({ ...example('loop-missing'), drivers })
+    vi.mocked(openDock).mockClear()
+    act(() => (buttons(el, /^Higher Discount cost/)[0] as HTMLElement).click())
+    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('context', 'itm_driver02')
+    act(() => (buttons(el, /^Carrier strike/)[0] as HTMLElement).click())
+    expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('context', 'itm_strike01')
+  })
+
+  it('draws nothing of drivers when the read told none', () => {
+    expect(render(example('loop-missing')).querySelector('[aria-label^="What moves"]')).toBeNull()
   })
 })

@@ -113174,6 +113174,335 @@
                                         "asked"
                                       ]
                                     },
+                                    "drivers": {
+                                      "type": "object",
+                                      "properties": {
+                                        "say": {
+                                          "type": "string"
+                                        },
+                                        "next": {
+                                          "type": "string"
+                                        },
+                                        "moved_by": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "metric": {
+                                                "type": "string"
+                                              },
+                                              "member": {
+                                                "type": "string"
+                                              },
+                                              "between": {
+                                                "type": "boolean"
+                                              },
+                                              "through": {
+                                                "type": "string"
+                                              },
+                                              "way": {
+                                                "enum": [
+                                                  "same",
+                                                  "opposite",
+                                                  "either"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "how": {
+                                                "enum": [
+                                                  "part of the calculation",
+                                                  "shown by its source",
+                                                  "believed"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "why": {
+                                                "type": "string"
+                                              },
+                                              "source": {},
+                                              "when": {
+                                                "type": "string"
+                                              },
+                                              "applies": {
+                                                "type": "string"
+                                              },
+                                              "applies_note": {
+                                                "type": "string"
+                                              },
+                                              "checked": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "role": {
+                                                    "type": "string"
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "role",
+                                                  "date"
+                                                ]
+                                              },
+                                              "published_without_review": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "permission_of": {
+                                                    "type": "string"
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "permission_of",
+                                                  "date"
+                                                ]
+                                              },
+                                              "may_be_out_of_date": {
+                                                "type": "boolean"
+                                              },
+                                              "disagrees_with": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "not_to_conclude": {
+                                                "type": "string"
+                                              },
+                                              "written": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "count": {
+                                                    "type": "number"
+                                                  },
+                                                  "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "kind": {
+                                                          "enum": [
+                                                            "event",
+                                                            "warning"
+                                                          ],
+                                                          "type": "string"
+                                                        },
+                                                        "title": {
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "id",
+                                                        "kind",
+                                                        "title"
+                                                      ]
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "count",
+                                                  "items"
+                                                ]
+                                              },
+                                              "further": {
+                                                "type": "number"
+                                              },
+                                              "url": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "title",
+                                              "metric",
+                                              "way",
+                                              "how",
+                                              "why",
+                                              "when",
+                                              "applies",
+                                              "written",
+                                              "further",
+                                              "url"
+                                            ]
+                                          }
+                                        },
+                                        "moves": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string"
+                                              },
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "metric": {
+                                                "type": "string"
+                                              },
+                                              "member": {
+                                                "type": "string"
+                                              },
+                                              "between": {
+                                                "type": "boolean"
+                                              },
+                                              "through": {
+                                                "type": "string"
+                                              },
+                                              "way": {
+                                                "enum": [
+                                                  "same",
+                                                  "opposite",
+                                                  "either"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "how": {
+                                                "enum": [
+                                                  "part of the calculation",
+                                                  "shown by its source",
+                                                  "believed"
+                                                ],
+                                                "type": "string"
+                                              },
+                                              "why": {
+                                                "type": "string"
+                                              },
+                                              "source": {},
+                                              "when": {
+                                                "type": "string"
+                                              },
+                                              "applies": {
+                                                "type": "string"
+                                              },
+                                              "applies_note": {
+                                                "type": "string"
+                                              },
+                                              "checked": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "role": {
+                                                    "type": "string"
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "role",
+                                                  "date"
+                                                ]
+                                              },
+                                              "published_without_review": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "permission_of": {
+                                                    "type": "string"
+                                                  },
+                                                  "date": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "permission_of",
+                                                  "date"
+                                                ]
+                                              },
+                                              "may_be_out_of_date": {
+                                                "type": "boolean"
+                                              },
+                                              "disagrees_with": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "not_to_conclude": {
+                                                "type": "string"
+                                              },
+                                              "written": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "count": {
+                                                    "type": "number"
+                                                  },
+                                                  "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "id": {
+                                                          "type": "string"
+                                                        },
+                                                        "kind": {
+                                                          "enum": [
+                                                            "event",
+                                                            "warning"
+                                                          ],
+                                                          "type": "string"
+                                                        },
+                                                        "title": {
+                                                          "type": "string"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "id",
+                                                        "kind",
+                                                        "title"
+                                                      ]
+                                                    }
+                                                  }
+                                                },
+                                                "required": [
+                                                  "count",
+                                                  "items"
+                                                ]
+                                              },
+                                              "further": {
+                                                "type": "number"
+                                              },
+                                              "url": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "title",
+                                              "metric",
+                                              "way",
+                                              "how",
+                                              "why",
+                                              "when",
+                                              "applies",
+                                              "written",
+                                              "further",
+                                              "url"
+                                            ]
+                                          }
+                                        },
+                                        "more": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "say",
+                                        "next",
+                                        "moved_by",
+                                        "moves",
+                                        "more"
+                                      ]
+                                    },
                                     "conflict": {
                                       "type": "array",
                                       "items": {
@@ -115409,6 +115738,335 @@
                                             "rows",
                                             "span",
                                             "asked"
+                                          ]
+                                        },
+                                        "drivers": {
+                                          "type": "object",
+                                          "properties": {
+                                            "say": {
+                                              "type": "string"
+                                            },
+                                            "next": {
+                                              "type": "string"
+                                            },
+                                            "moved_by": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "title": {
+                                                    "type": "string"
+                                                  },
+                                                  "metric": {
+                                                    "type": "string"
+                                                  },
+                                                  "member": {
+                                                    "type": "string"
+                                                  },
+                                                  "between": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "through": {
+                                                    "type": "string"
+                                                  },
+                                                  "way": {
+                                                    "enum": [
+                                                      "same",
+                                                      "opposite",
+                                                      "either"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "how": {
+                                                    "enum": [
+                                                      "part of the calculation",
+                                                      "shown by its source",
+                                                      "believed"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "why": {
+                                                    "type": "string"
+                                                  },
+                                                  "source": {},
+                                                  "when": {
+                                                    "type": "string"
+                                                  },
+                                                  "applies": {
+                                                    "type": "string"
+                                                  },
+                                                  "applies_note": {
+                                                    "type": "string"
+                                                  },
+                                                  "checked": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "role": {
+                                                        "type": "string"
+                                                      },
+                                                      "date": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "role",
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "published_without_review": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "permission_of": {
+                                                        "type": "string"
+                                                      },
+                                                      "date": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "permission_of",
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "may_be_out_of_date": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "disagrees_with": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "not_to_conclude": {
+                                                    "type": "string"
+                                                  },
+                                                  "written": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "count": {
+                                                        "type": "number"
+                                                      },
+                                                      "items": {
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "id": {
+                                                              "type": "string"
+                                                            },
+                                                            "kind": {
+                                                              "enum": [
+                                                                "event",
+                                                                "warning"
+                                                              ],
+                                                              "type": "string"
+                                                            },
+                                                            "title": {
+                                                              "type": "string"
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "title"
+                                                          ]
+                                                        }
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "count",
+                                                      "items"
+                                                    ]
+                                                  },
+                                                  "further": {
+                                                    "type": "number"
+                                                  },
+                                                  "url": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "title",
+                                                  "metric",
+                                                  "way",
+                                                  "how",
+                                                  "why",
+                                                  "when",
+                                                  "applies",
+                                                  "written",
+                                                  "further",
+                                                  "url"
+                                                ]
+                                              }
+                                            },
+                                            "moves": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "id": {
+                                                    "type": "string"
+                                                  },
+                                                  "title": {
+                                                    "type": "string"
+                                                  },
+                                                  "metric": {
+                                                    "type": "string"
+                                                  },
+                                                  "member": {
+                                                    "type": "string"
+                                                  },
+                                                  "between": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "through": {
+                                                    "type": "string"
+                                                  },
+                                                  "way": {
+                                                    "enum": [
+                                                      "same",
+                                                      "opposite",
+                                                      "either"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "how": {
+                                                    "enum": [
+                                                      "part of the calculation",
+                                                      "shown by its source",
+                                                      "believed"
+                                                    ],
+                                                    "type": "string"
+                                                  },
+                                                  "why": {
+                                                    "type": "string"
+                                                  },
+                                                  "source": {},
+                                                  "when": {
+                                                    "type": "string"
+                                                  },
+                                                  "applies": {
+                                                    "type": "string"
+                                                  },
+                                                  "applies_note": {
+                                                    "type": "string"
+                                                  },
+                                                  "checked": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "role": {
+                                                        "type": "string"
+                                                      },
+                                                      "date": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "role",
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "published_without_review": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "permission_of": {
+                                                        "type": "string"
+                                                      },
+                                                      "date": {
+                                                        "type": "string"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "permission_of",
+                                                      "date"
+                                                    ]
+                                                  },
+                                                  "may_be_out_of_date": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "disagrees_with": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "not_to_conclude": {
+                                                    "type": "string"
+                                                  },
+                                                  "written": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "count": {
+                                                        "type": "number"
+                                                      },
+                                                      "items": {
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "object",
+                                                          "properties": {
+                                                            "id": {
+                                                              "type": "string"
+                                                            },
+                                                            "kind": {
+                                                              "enum": [
+                                                                "event",
+                                                                "warning"
+                                                              ],
+                                                              "type": "string"
+                                                            },
+                                                            "title": {
+                                                              "type": "string"
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "id",
+                                                            "kind",
+                                                            "title"
+                                                          ]
+                                                        }
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "count",
+                                                      "items"
+                                                    ]
+                                                  },
+                                                  "further": {
+                                                    "type": "number"
+                                                  },
+                                                  "url": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "id",
+                                                  "title",
+                                                  "metric",
+                                                  "way",
+                                                  "how",
+                                                  "why",
+                                                  "when",
+                                                  "applies",
+                                                  "written",
+                                                  "further",
+                                                  "url"
+                                                ]
+                                              }
+                                            },
+                                            "more": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "required": [
+                                            "say",
+                                            "next",
+                                            "moved_by",
+                                            "moves",
+                                            "more"
                                           ]
                                         },
                                         "conflict": {

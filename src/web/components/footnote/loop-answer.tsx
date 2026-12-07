@@ -28,6 +28,7 @@ import {
   type Nouns,
 } from '@/components/footnote/loop-nouns'
 import { NotToldLine } from '@/components/footnote/not-told'
+import { DriversToldFrame } from '@/components/footnote/drivers-told'
 import { SourcePassages, SourceText } from '@/components/footnote/source-text'
 import { WriteWithButton } from '@/components/footnote/write-with-agent'
 import { writePrompt } from '@/lib/agents'
@@ -2859,6 +2860,15 @@ function Finished({
                 {!cardsStandIn(loop) && <DefinitionCards loop={loop} maps={maps} />}
                 {loop.state === 'conflict' && <Disagree loop={loop} maps={maps} />}
                 {shownUsed.length > 0 && <Sources items={shownUsed} owns={owns} />}
+                {loop.drivers && (
+                  <DriversToldFrame
+                    drivers={loop.drivers}
+                    about={(loop.subject?.about ?? []).flatMap((id) => {
+                      const name = maps.nouns.get(id)?.name
+                      return name && /^(metric|group):/.test(id) ? [name] : []
+                    })}
+                  />
+                )}
                 {gap && (
                   <GapCard
                     loop={loop}

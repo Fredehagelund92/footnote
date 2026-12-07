@@ -15,7 +15,16 @@ import {
   type Resolution,
 } from '../../domain/resolver.ts'
 import { findArea, readQuery } from '../../domain/context-search.ts'
-import { normalizeName } from '../../domain/vocabulary.ts'
+import { memberOf, normalizeName } from '../../domain/vocabulary.ts'
+import {
+  driversSaid,
+  driverWhen,
+  driverWhere,
+  howWords,
+  readDrivers,
+  type DriversRead,
+  type ToldDriver,
+} from '../../domain/driver-read.ts'
 import { questionWords } from '../../domain/question-order.ts'
 import { noteFindings, topicFor } from '../../domain/gap-reports.ts'
 import {
@@ -58,6 +67,7 @@ import {
 import type {
   EditionSource,
   ServingBundle,
+  ServingDriver,
   ServingItem,
   ServingTerm,
 } from '../modules/editions/index.ts'
@@ -463,7 +473,7 @@ export const sourceOutput = (source: { url: string | null; quote: string }) =>
  * Who checked an item before agents got it, as a role, and on which day (FR-326). One published
  * under a permission was checked by nobody: it says whose permission published it (FR-421).
  */
-function checkedOutput(item: ServingItem, bundle: ServingBundle) {
+function checkedOutput(item: Pick<ServingItem, 'review'>, bundle: ServingBundle) {
   const review = item.review
   if (!review) return {}
   const role = acceptedByRole(review.acceptedAs, domainName(bundle, review.areaId))
@@ -504,6 +514,91 @@ export function contextEntry(
     url,
   }
 }
+/**
+ * The published drivers a reply may tell (FR-150): only while the lab switch put them in the
+ * bundle, and only those whose two metrics an agent may see.
+ */
+export function tellableDrivers(bundle: ServingBundle): readonly ServingDriver[] {
+  return (bundle.drivers ?? []).filter((driver) =>
+    [driver.moves.from, driver.moves.to].every((key) => {
+      const term = bundle.terms.find((t) => t.key === key)
+      return term !== undefined && termShown(bundle, term)
+    }),
+  )
+}
+
+/**
+ * The drivers part of a reply (FR-150), apart from its context: what moves each asked metric
+ * (`moved_by`) and what it moves (`moves`), each a published driver with its other metric by name
+ * and by the data tool's own name for it, which way, how its owner knows, why, its source, when
+ * and where it holds, who checked it, whether it may be out of date, and what is written about
+ * its other metric for the same dates and place. A concise reply gives the first sentence of why
+ * and a source's link only. get_context and Ask's get_context give the same part.
+ */
+export function driversPart(
+  bundle: ServingBundle,
+  drivers: readonly ServingDriver[],
+  read: DriversRead,
+  metrics: readonly string[],
+  urlOf: (id: string) => string,
+  concise: boolean,
+) {
+  const byId = new Map(drivers.map((driver) => [driver.id, driver]))
+  const termOf = (key: string) => bundle.terms.find((t) => t.key === key)
+  const name = (key: string) => termOf(key)?.name ?? key
+  const entry = (told: ToldDriver) => {
+    const driver = byId.get(told.id)!
+    const term = termOf(told.metric)
+    const ref = term?.kind === 'metric' ? term.definitionRefs[0] : undefined
+    const source = driver.evidence[0]
+    const why = concise
+      ? (driver.summary.split(/\n|(?<=[.!?])\s/)[0] ?? driver.summary)
+      : driver.summary
+    return {
+      id: driver.id,
+      title: driver.title,
+      metric: name(told.metric),
+      ...(ref ? { member: memberOf(ref) } : {}),
+      ...(told.role === 'between' ? { between: true } : {}),
+      ...(told.through ? { through: name(told.through) } : {}),
+      way: told.way,
+      how: howWords[told.how],
+      why,
+      ...(source ? { source: concise ? (source.url ?? source.quote) : sourceOutput(source) } : {}),
+      when: driverWhen(driver.validity),
+      applies: driverWhere(bundle, driver.scope),
+      ...(told.restrictions.length
+        ? {
+            applies_note: told.restrictions
+              .map(
+                (r) =>
+                  `Holds for ${appliesWords(bundle, { metrics: [], dimensionValues: r.values.map((value) => ({ dimension: r.dimension, value })) }).slice(0, -1)} only.`,
+              )
+              .join(' '),
+          }
+        : {}),
+      ...checkedOutput(driver, bundle),
+      ...(told.unverified ? { may_be_out_of_date: true } : {}),
+      ...(told.disagreesWith.length ? { disagrees_with: told.disagreesWith } : {}),
+      ...(!concise && ownCaveat(driver.notToConclude)
+        ? { not_to_conclude: ownCaveat(driver.notToConclude)! }
+        : {}),
+      written: {
+        count: told.written.count,
+        items: told.written.items.map((item) => ({ ...item, kind: agentKinds[item.kind] })),
+      },
+      further: told.further,
+      url: urlOf(driver.id),
+    }
+  }
+  return {
+    ...driversSaid(read, { metrics }, name),
+    moved_by: read.movedBy.map(entry),
+    moves: read.moves.map(entry),
+    more: read.more,
+  }
+}
+
 /** The fields a full reply's item has beside the entry: what the entry already says, it leaves out. */
 const entryKeys = new Set(['id', 'title', 'summary', 'kind', 'not_to_conclude', 'url'])
 /** Added to the instructions when a reply gives the definitions a question asks for. */
@@ -1395,6 +1490,27 @@ export function createToolService(
               : {}),
           }
         })
+        // FR-150: what moves the asked metrics, apart from context, while the lab switch put the
+        // drivers in the bundle. It never changes the status, never takes an item's place, and a
+        // later page leaves it out: the first page told it.
+        const tellable = tellableDrivers(bundle)
+        const told =
+          resolution.scope && tellable.length && !offset
+            ? readDrivers(bundle, tellable, resolution.scope, {
+                today,
+                given: new Set(resolution.items.map((match) => match.id)),
+              })
+            : null
+        let drivers = told
+          ? driversPart(
+              bundle,
+              tellable,
+              told,
+              resolution.scope!.metrics,
+              urlOf,
+              scoped.response_format === 'concise',
+            )
+          : null
         // A definition question gets the definitions first: the source's words, where they come
         // from and what Footnote adds, as find_context gives them (FR-338). A cut never takes them.
         const defined =
@@ -1582,6 +1698,7 @@ export function createToolService(
             ? resultFor({
                 ...head,
                 context: entries(false),
+                ...(drivers ? { drivers } : {}),
                 ...(terms.length ? { terms } : {}),
                 ...(definitions.length ? { definitions } : {}),
                 // Which one a word means is the person's to say: the agent needs what to pass back.
@@ -1592,6 +1709,7 @@ export function createToolService(
             : resultFor({
                 ...head,
                 context: entries(true),
+                ...(drivers ? { drivers } : {}),
                 ...(terms.length ? { terms } : {}),
                 reply_id: delivery,
                 ...common,
@@ -1611,6 +1729,8 @@ export function createToolService(
         }
         // Items past max_items go first, so their links never cost the delivered items theirs.
         while (items.length > scoped.max_items) cutItem()
+        // The drivers part goes before anything of the context: it never costs an item its place.
+        if (drivers && byteSize(render()) > limit) drivers = null
         // What a domain is, in full, is background: it goes before any link or item; its summary
         // line stays (FR-321).
         if (byteSize(render()) > limit) for (const domain of domains) delete domain.description
