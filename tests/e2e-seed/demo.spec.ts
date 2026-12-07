@@ -118,7 +118,7 @@ test('a new install of the demo: sign in, and every main screen draws on its dat
   expect(failed).toEqual([])
 })
 
-test("the demo's first screen says it is a demo, and Ask gives two questions to try", async ({
+test("the demo's first screen says it is a demo, and Ask names no questions of its own", async ({
   page,
 }) => {
   await page.goto('/')
@@ -130,17 +130,9 @@ test("the demo's first screen says it is a demo, and Ask gives two questions to 
   )
   await page.goto('/ask')
   await drawn(page, 'Ask')
-  await expect(note).toBeVisible()
-  // The question with an answer, pressed: it is asked, and Checked comes first.
-  const chips = page.getByRole('group', { name: 'Questions to try' })
-  await expect(chips.getByRole('button')).toHaveCount(2)
-  await chips.getByRole('button', { name: `Try: ${readmeQuestion}` }).click()
-  await expect(
-    page
-      .getByRole('main')
-      .getByText(/^Checked$/)
-      .first(),
-  ).toBeVisible()
+  // The note names the question to start with; Ask itself offers none under the box.
+  await expect(note).toContainText(readmeQuestion)
+  await expect(page.getByRole('group', { name: 'Questions to try' })).toHaveCount(0)
   await note.getByRole('button', { name: 'Close this note' }).click()
   await page.goto('/inbox')
   await drawn(page, 'Inbox')
@@ -158,9 +150,7 @@ test("the demo's Ask says no AI model answers, and its scripted reader reads sen
   await page.goto('/ask')
   await drawn(page, 'Ask')
   await expect(
-    page.getByText(
-      'No AI model is connected, so answers list what your team wrote and an owner checked.',
-    ),
+    page.getByText(/^No AI model is connected, so answers list what is written\./),
   ).toBeVisible()
   const box = page.getByRole('textbox', { name: 'Ask a question' })
   const turn = (n: number) => page.locator(`[data-turn="${n}"]`)

@@ -30,11 +30,11 @@ test('Asked this week: topics with the state Ask gives now and a count; an owner
   const week = page.getByRole('region', { name: 'Asked this week' })
   await expect(week).toContainText('142 times · counts only, never the words')
   const rows = week.getByRole('listitem')
-  // The four most asked; the rest open in place.
-  await expect(rows).toHaveCount(4)
+  // The three most asked; the rest open in place.
+  await expect(rows).toHaveCount(3)
   await expect(rows.first()).toContainText('Orders in Norway')
   await expect(rows.first()).toContainText('31 times')
-  const more = week.getByRole('button', { name: 'Show 9 more' })
+  const more = week.getByRole('button', { name: 'Show 10 more' })
   await more.click()
   await expect(rows).toHaveCount(13)
   const spain = rows.filter({ hasText: 'Orders in Spain' })
@@ -44,7 +44,7 @@ test('Asked this week: topics with the state Ask gives now and a count; an owner
     `/context/new?gap=${card('gap-spain')}`,
   )
   await week.getByRole('button', { name: 'Show fewer' }).click()
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(3)
 
   // Asking a row asks its question: Ask's loop answers it, with a state of its own reads.
   await rows.first().getByRole('button').click()
@@ -130,10 +130,10 @@ test('Asked this week: one line per topic, the state in its own column, the coun
   await go(page, '/ask')
   const week = page.getByRole('region', { name: 'Asked this week' })
   const rows = week.getByRole('listitem')
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(3)
   await page.evaluate(() => document.fonts.ready)
   const boxes = await rows.evaluateAll((li) => li.map((l) => l.getBoundingClientRect().height))
-  expect(boxes).toEqual([52, 52, 52, 52])
+  expect(boxes).toEqual([52, 52, 52])
   const counts = await rows.evaluateAll((li) =>
     li.map((l) => l.querySelector('[id$="-count"]')!.getBoundingClientRect().right),
   )
@@ -159,9 +159,7 @@ test('Asked this week: one line per topic, the state in its own column, the coun
   // The subline is one line in the Ask column, the caption one line in the card. The service here
   // has no AI model, and says so; the mock build's Ask says nothing of who answers.
   if (mode === 'http') {
-    const subline = page.getByText(
-      'No AI model is connected, so answers list what your team wrote and an owner checked.',
-    )
+    const subline = page.getByText(/^No AI model is connected, so answers list what is written\./)
     expect(await subline.evaluate((p) => p.getBoundingClientRect().height)).toBe(20)
   }
   const caption = week.getByText(/times · counts only, never the words$/)
@@ -212,7 +210,7 @@ test('Asked this week on a phone: the whole card above the box, its rows lined u
   await go(page, '/ask')
   const week = page.getByRole('region', { name: 'Asked this week' })
   const rows = week.getByRole('listitem')
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(3)
   const hint = page.locator('[data-placeholder]')
   await expect(hint).toHaveAttribute('data-placeholder', /^Ask what is written about a number/)
   // A short placeholder, whole on a phone, and it follows the width.
@@ -222,12 +220,12 @@ test('Asked this week on a phone: the whole card above the box, its rows lined u
   await expect(hint).toHaveAttribute('data-placeholder', /^Ask what is written about a number/)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(hint).toHaveAttribute('data-placeholder', 'Ask about a number')
-  // On the demo (the service's workspace is), the note and the two questions to try sit above the
-  // card, which then scrolls above the box: it is whole once scrolled to.
+  // On the demo (the service's workspace is), the note sits above the card, which then scrolls
+  // above the box: it is whole once scrolled to.
   if (await page.locator('[data-demo-note]').count())
-    await week.getByRole('button', { name: 'Show 9 more' }).scrollIntoViewIfNeeded()
+    await week.getByRole('button', { name: 'Show 10 more' }).scrollIntoViewIfNeeded()
   const composer = (await page.getByRole('textbox', { name: 'Ask a question' }).boundingBox())!
-  const footer = (await week.getByRole('button', { name: 'Show 9 more' }).boundingBox())!
+  const footer = (await week.getByRole('button', { name: 'Show 10 more' }).boundingBox())!
   const last = (await rows.last().boundingBox())!
   expect(last.y + last.height).toBeLessThanOrEqual(composer.y)
   expect(footer.y + footer.height).toBeLessThanOrEqual(composer.y)
@@ -249,7 +247,7 @@ for (const size of [
       const week = page.getByRole('region', { name: 'Asked this week' })
       await expect(week.getByRole('status', { name: 'Loading' })).toBeVisible()
       const skeletons = week.locator('[data-skeleton-row]')
-      await expect(skeletons).toHaveCount(4)
+      await expect(skeletons).toHaveCount(3)
       await page.evaluate(() => document.fonts.ready)
       const top = async () => (await week.boundingBox())!.y
       const held = await skeletons.evaluateAll((els) =>
@@ -261,7 +259,7 @@ for (const size of [
       const cardTop = await top()
       await moveTo(page, '/ask')
       const rows = week.getByRole('listitem')
-      await expect(rows).toHaveCount(4)
+      await expect(rows).toHaveCount(3)
       const shown = await rows.evaluateAll((els) =>
         els.map((e) => {
           const r = e.getBoundingClientRect()
@@ -278,7 +276,7 @@ for (const size of [
       const alert = week.getByRole('alert')
       await expect(alert).toHaveText(/Couldn't load this week's counts\./)
       await alert.getByRole('button', { name: 'Try again' }).click()
-      await expect(rows).toHaveCount(4)
+      await expect(rows).toHaveCount(3)
     })
   })
 }
@@ -393,7 +391,7 @@ test("Asked this week: a bar of the week's topics by state, its counts the rows'
   await go(page, '/ask')
   const week = page.getByRole('region', { name: 'Asked this week' })
   const more = week.getByRole('button', { name: /^Show \d+ more$/ })
-  const topics = Number((await more.textContent())!.match(/\d+/)![0]) + 4
+  const topics = Number((await more.textContent())!.match(/\d+/)![0]) + 3
   await more.click()
   const rows = week.getByRole('listitem')
   await expect(rows).toHaveCount(topics)

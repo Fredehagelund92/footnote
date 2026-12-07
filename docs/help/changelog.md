@@ -1,8 +1,14 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-06
+reviewed: 2026-12-07
 ---
+
+## Ask's empty page is shorter
+
+2026-12-07
+
+With no AI model connected, as on the demo, Ask's empty page says so in one line, and an admin gets Connect a model at its end. Asked this week shows three topics, with the rest under More, and the demo's two questions to try are gone: the note under the header names the first. The way to connect your own AI now shows without a scroll.
 
 ## Drivers leave the Context list
 

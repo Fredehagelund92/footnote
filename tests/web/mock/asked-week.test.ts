@@ -10,7 +10,7 @@ import { HIDE_UNDER, total } from '@/api/mock/obs-engine'
 describe('asked this week', () => {
   const w = askedThisWeek()
   it('shows the most asked topics from the one count, and never one asked fewer than 5 times', () => {
-    expect(ASKED_ROWS).toBe(4)
+    expect(ASKED_ROWS).toBe(3)
     expect(w.rows.length).toBeGreaterThan(ASKED_ROWS)
     expect(w.asked).toBe(TOPICS.reduce((n, t) => n + total(t.week), 0))
     for (const r of w.rows) expect(r.times).toBeGreaterThanOrEqual(HIDE_UNDER)
