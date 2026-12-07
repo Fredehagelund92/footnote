@@ -77,6 +77,8 @@ test('an owner edits a live value in place, and a waiting one on the Names card'
   await expect(page.getByText('Affiliate is published')).toBeVisible()
   await go(page, '/definitions/Channel')
   await expect(values.getByRole('heading', { name: 'Values 5' })).toBeVisible()
+  // No item names it yet: its search finds it.
+  await values.getByRole('textbox', { name: 'Search the values of Channel' }).fill('affiliate')
   await expect(table.locator('tr[data-value="Affiliate"]')).toContainText('Partners')
   await expect(table.locator('tr[data-value="Affiliate"]')).not.toContainText('Waits')
 })

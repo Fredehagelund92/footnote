@@ -39,6 +39,10 @@ import type {
   DecideValuesResult,
   MergeValues,
   MergeValuesResult,
+  HeldValues,
+  HeldValuesInput,
+  ValuePage,
+  ValuePageInput,
   WaitingValues,
   WrittenValueInput,
 } from '@contract/values'
@@ -114,18 +118,22 @@ export type Workspace = {
 
 /**
  * The vocabulary the definitions source names: its metrics and its dimensions, each with its id
- * (`channel`, as its keys name it: `dim:channel`) and its values, listed and in words.
+ * (`channel`, as its keys name it: `dim:channel`), how many values it has and the ones context
+ * names.
  */
 export type Vocabulary = {
   metrics: Metric[]
   dimensions: {
     id: string
     name: string
-    /** Its values' names in a line: "Email, Web shop". */
-    values: string
-    valueNames: string[]
-    /** Each value's id, as its key names it (`norway` in `val:market/norway`), in the same order. */
-    valueIds: string[]
+    /** How many live values it has. */
+    count: number
+    /**
+     * The values context names, each by name and by its id as its key names it (`norway` in
+     * `val:market/norway`). A dimension can hold 100,000 values: the rest stay on the service, a
+     * page at a time (`getValuePage`). Look them up through `lib/value-lookup.ts`.
+     */
+    values: { id: string; name: string }[]
     definition: string
   }[]
 }
@@ -709,6 +717,16 @@ export interface FootnoteApi {
    * ones the person may publish. Nobody else sees them.
    */
   getWaitingValues: (input: { dimension: string }) => Promise<WaitingValues['values']>
+  /**
+   * A page of a dimension's values, by its key (`dim:campaign`): the ones some words find, or the
+   * ones context names, most named first, or the rest, A to Z. The whole list is never read.
+   */
+  getValuePage: (input: ValuePageInput) => Promise<ValuePage>
+  /**
+   * The values of a dimension, by its key, live or waiting, that hold a word or a code of values
+   * being written: what they may not repeat.
+   */
+  getHeldValues: (input: HeldValuesInput) => Promise<HeldValues['values']>
   /** Publishes waiting values and leaves others out, by suggestion, on the dimension's page. */
   decideValues: (input: DecideValues) => Promise<DecideValuesResult>
   /**
@@ -1169,6 +1187,8 @@ export const footnoteApiMethods = [
   'getAskedMarks',
   'addValues',
   'getWaitingValues',
+  'getValuePage',
+  'getHeldValues',
   'decideValues',
   'changeValue',
   'mergeValues',
@@ -1309,6 +1329,8 @@ export const readMethods = [
   'getKeptApart',
   'getAskedMarks',
   'getWaitingValues',
+  'getValuePage',
+  'getHeldValues',
   'getInbox',
   'inboxPage',
   'getReviews',

@@ -2,6 +2,7 @@ import * as React from 'react'
 import type { Vocabulary } from '@/api/client'
 import type { NameCardParts } from '@/components/footnote/name-card'
 import type { Filters } from '@/lib/obs-chips'
+import type { ValueLookup } from '@/lib/value-lookup'
 import type { NameRef } from '@/lib/names'
 import type { Fact } from '@/model/items'
 
@@ -38,7 +39,12 @@ export function itemsOf(ref: NameRef, facts: readonly Fact[]): Fact[] {
  * The filter a name makes on Context: a metric, a value, a dimension with any value (`any`, the
  * filters' word for it), a domain. None for a name the vocabulary does not hold.
  */
-export function filterOf(ref: NameRef, vocabulary: Vocabulary, any: string): Filters | null {
+export function filterOf(
+  ref: NameRef,
+  vocabulary: Vocabulary,
+  any: string,
+  values: ValueLookup,
+): Filters | null {
   switch (ref.kind) {
     case 'metric':
       return [{ key: 'metric', values: [ref.name] }]
@@ -47,12 +53,8 @@ export function filterOf(ref: NameRef, vocabulary: Vocabulary, any: string): Fil
       return d ? [{ key: `dim:${d.id}`, values: [any] }] : null
     }
     case 'value': {
-      const d = ref.of
-        ? vocabulary.dimensions.find((x) => x.name === ref.of)
-        : vocabulary.dimensions.find((x) => x.valueNames.includes(ref.name))
-      const i = d ? d.valueNames.indexOf(ref.name) : -1
-      if (!d || i < 0) return null
-      return [{ key: `dim:${d.id}`, values: [`val:${d.id}/${d.valueIds[i]}`] }]
+      const value = values.find(ref.name, ref.of)
+      return value ? [{ key: `dim:${value.dimension.id}`, values: [value.key] }] : null
     }
     case 'domain':
       return [{ key: 'domain', values: [ref.id] }]
@@ -87,7 +89,7 @@ function useSaid(of: NameRef, P: NameCardParts): Said {
       const d = all.find((x) => x.name === of.name)
       const means = d && P.meaningOf(all, d)
       const domain = means?.domain ? domains[means.domain]?.name : undefined
-      const values = vocabulary.dimensions.find((x) => x.name === of.name)?.valueNames.length
+      const values = vocabulary.dimensions.find((x) => x.name === of.name)?.count
       const kind =
         of.kind === 'metric'
           ? domain
@@ -168,7 +170,7 @@ export default function NameCardBody({
   const counted = of.kind !== 'person' && of.kind !== 'term'
   // Counted once per name and library, not on every render while the card is open.
   const n = React.useMemo(() => (counted ? itemsOf(of, facts).length : 0), [counted, of, facts])
-  const chips = counted && n > 0 ? filterOf(of, vocabulary, P.ANY) : null
+  const chips = counted && n > 0 ? filterOf(of, vocabulary, P.ANY, P.valueLookup(vocabulary)) : null
   const context = chips && P.href('/context', P.chipsTo(chips, undefined, P.CONTEXT_FIELD_KEYS))
   const go = (to: () => void) => {
     done()

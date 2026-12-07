@@ -10,7 +10,7 @@ import type { Database, Queryable } from '../../src/server/db/database.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
-import { apiDatabase, testDatabase, transaction } from './support.ts'
+import { apiDatabase, besideEditionLock, testDatabase, transaction } from './support.ts'
 
 /*
   Conflicts over authenticated HTTP (FR-220, the conflict view): the pairs an owner said disagree,
@@ -324,6 +324,24 @@ describe('settling a conflict', () => {
     ).toBe(200)
     expect((await view('owner', second, first)).holder.version).toBe(1)
   })
+
+  it.each(['whole', 'shared'] as const)(
+    'not a conflict: publishes the item without its flag beside a %s edition lock',
+    async (mode) => {
+      const { first, second } = await pair()
+      const r = await besideEditionLock(url, mode, () =>
+        settle('owner', {
+          holderId: second,
+          otherId: first,
+          outcome: 'not_conflict',
+          reason: 'They apply to different weeks.',
+          versions: { holder: 1, other: 1 },
+        }),
+      )
+      expect(r.statusCode, r.body).toBe(200)
+      expect((await call('GET', `/conflicts/${second}/${first}`, 'owner')).statusCode).toBe(404)
+    },
+  )
 
   it('keeps both: agents keep saying Conflict, and the pair is off the list until either changes', async () => {
     const { first, second } = await pair()

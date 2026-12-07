@@ -21,6 +21,7 @@ const vocabulary = {
     {
       id: 'market',
       name: 'Market',
+      count: 2,
       values: [
         { id: 'norway', name: 'Norway', aliases: [] },
         { id: 'spain', name: 'Spain', aliases: [] },

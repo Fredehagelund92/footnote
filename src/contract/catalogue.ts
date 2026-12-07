@@ -209,8 +209,14 @@ export const catalogueTermSchema = z.object({
       declared: z.nullable(z.string()),
     }),
   ),
-  /** A dimension's values, by name; empty for a metric and a family. */
+  /**
+   * A dimension's values that context names, by name (`vocabulary.get` says which): a dimension can
+   * hold 100,000, and the rest stay on the service (`vocabulary.valuePage`). Empty for a metric and
+   * a family.
+   */
   values: z.array(catalogueValueSchema),
+  /** How many live values a dimension has; 0 for a metric and a family. */
+  valueCount: z._default(z.number(), 0),
   /** The vocabulary's area first, the source's hint second, no domain third. */
   domain: z.object({ areaId: z.nullable(z.string()), source: z.enum(termDomainSources) }),
   /**

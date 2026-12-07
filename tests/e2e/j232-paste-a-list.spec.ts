@@ -3,8 +3,8 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, go, test } from './go.ts'
 
 // J232, Paste a list, redrawn (the dimension values scout, slice 3): what Jon, an admin, pastes
-// shows as the table's new rows, marked New, before anything is published; a value Channel has
-// already says it is in your list. The lines that can't go in wait above the table, each with its
+// shows as the table's rows, marked New, before anything is published; a value Channel has
+// already says it is in your list, as the service finds it (a dimension can hold 100,000). The lines that can't go in wait above the table, each with its
 // reason in plain words and a way to fix it: leave out the other name another value has, or skip
 // the line. A line being fixed stays there, ready, until Done. One bar says what goes in and who
 // publishes it. Columns copied from a spreadsheet are read as the code in your data, then the
@@ -45,15 +45,7 @@ test('a pasted list shows as the table it makes, with the lines to fix above it'
   await expect(fixes).toContainText('Referral is in your list twice.')
   await expect
     .poll(() => shown(values))
-    .toEqual([
-      'Affiliate (new)',
-      'Display (new)',
-      'Email',
-      'Marketplace',
-      'Organic',
-      'Paid search',
-      'Referral (new)',
-    ])
+    .toEqual(['Affiliate (new)', 'Display (new)', 'Organic', 'Referral (new)'])
   await expect(values.locator('tr[data-value="Organic"]')).toContainText('in your list')
   const bar = values.getByRole('group', { name: 'What goes in' })
   await expect(bar).toContainText('3 new values')
@@ -79,6 +71,7 @@ test('a pasted list shows as the table it makes, with the lines to fix above it'
   await expect(page.getByText('4 values are published')).toBeVisible()
   await expect(values.getByRole('heading', { name: 'Values 8' })).toBeVisible()
   await expect(values.getByRole('textbox', { name: 'Values to add, one per line' })).toBeHidden()
+  await values.getByRole('textbox', { name: 'Search the values of Channel' }).fill('partners')
   await expect(values.locator('tr[data-value="Affiliate"]')).toContainText('Partners')
 })
 
@@ -115,6 +108,7 @@ test('columns from a spreadsheet are read as the code in your data, then the nam
 
   await values.getByRole('button', { name: 'Publish 2 values' }).click()
   await expect(page.getByText('2 values are published')).toBeVisible()
+  await values.getByRole('textbox', { name: 'Search the values of Platform' }).fill('mac')
   const mac = values.locator('tr[data-value="macOS"]')
   await expect(mac).toContainText('Mac')
   await expect(mac.getByRole('cell').nth(2)).toHaveText('mac')

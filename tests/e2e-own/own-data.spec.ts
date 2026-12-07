@@ -714,10 +714,15 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await values.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(page.getByText('Partner is published')).toBeVisible()
   await values.getByRole('button', { name: 'Done' }).click()
+  // No item names it yet: one line counts it, and the search finds it, by its code too.
+  await expect(values.getByText('1 more value is not named by any context item yet.')).toBeVisible()
+  const field = values.getByRole('textbox', { name: 'Search the values of Channel' })
+  await field.fill('ptr')
   const partner = values.locator('tr[data-value="Partner"]')
   await expect(partner).toContainText('Partners')
   await expect(partner.getByRole('cell').nth(2)).toHaveText('PTR')
   await shot('20-values-added')
+  await field.fill('')
 
   // Where an item is written: a channel nobody added yet, added in Applies to.
   await moveTo(page, '/context/new')
@@ -755,9 +760,10 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await page.keyboard.press('Escape')
   await button(page, 'Publish').click()
   await expect(page.getByText(/^Published just now by you/)).toBeVisible()
-  // The value went live with the item, and an agent's filter on it gets the item.
+  // The value went live with the item, named by it, and an agent's filter on it gets the item.
   await moveTo(page, '/definitions/Channel')
-  await expect(values.locator('tr[data-value]')).toHaveCount(2)
+  await expect(values.getByRole('rowheader', { name: 'Named by context 1' })).toBeVisible()
+  await expect(values.locator('tr[data-value]')).toHaveCount(1)
   await expect(values.locator('tr[data-value="Direct"]')).toBeVisible()
   const scoped = await getContext(page, key, asked(['Direct']))
   expect(JSON.stringify(scoped)).toContain('Direct sales paused for a week')
@@ -777,8 +783,8 @@ test('values people write, on an install that has none', async ({ browser }) => 
   )
   await hers.getByRole('button', { name: /^(Send|Suggest) 2 values/ }).click()
   await expect(maria.getByText(/^2 values wait for /)).toBeVisible()
-  // In the table for her, waiting, beside the two live ones.
-  await expect(hers.locator('tr[data-value]')).toHaveCount(4)
+  // In the table for her, waiting, above the one an item names.
+  await expect(hers.locator('tr[data-value]')).toHaveCount(3)
   await expect(hers.locator('tr[data-value="Retail"]')).toContainText('Waits for')
   await shot('21-values-waiting', maria)
   // She writes an item about a channel nobody added yet: it goes to the owners with its value.
@@ -852,8 +858,14 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await pane.getByRole('button', { name: 'Publish 2 values' }).click()
   await expect(page.getByText('2 values are published')).toBeVisible()
   await moveTo(page, '/definitions/Channel')
-  await expect(values.locator('tr[data-value]')).toHaveCount(5)
+  // Items name Direct and Online; Partner, Retail and Wholesale wait for a search.
+  await expect(values.getByRole('heading', { name: 'Values 5' })).toBeVisible()
+  await expect(values.locator('tr[data-value]')).toHaveCount(2)
   await expect(values.locator('tr[data-value="Online"]')).toContainText('Web shop')
+  await expect(
+    values.getByText('3 more values are not named by any context item yet.'),
+  ).toBeVisible()
+  await values.getByRole('button', { name: 'Browse A to Z' }).click()
   await expect(values.locator('tr[data-value="Retail"]')).toContainText('Shops')
   await shot('25-values-all')
 
@@ -863,6 +875,7 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await page.getByRole('menuitem', { name: 'Merge into…' }).click()
   const merge = values.getByRole('group', { name: /^Merge Direct/ })
   await merge.getByRole('combobox', { name: 'Find the value to merge Direct into' }).fill('onl')
+  await expect(merge.getByRole('option')).toHaveText([/^Online/])
   await page.keyboard.press('Enter')
   await expect(merge).toContainText(
     'Direct becomes another name of Online. The context item that applies to Direct will apply to Online.',
@@ -871,7 +884,8 @@ test('values people write, on an install that has none', async ({ browser }) => 
   await shot('26-values-merge')
   await merge.getByRole('button', { name: 'Merge into Online' }).click()
   await expect(page.getByText('Direct is merged into Online')).toBeVisible()
-  await expect(values.locator('tr[data-value]')).toHaveCount(4)
+  await expect(values.getByRole('heading', { name: 'Values 4' })).toBeVisible()
+  await expect(values.locator('tr[data-value="Direct"]')).toHaveCount(0)
   await expect(values.locator('tr[data-value="Online"]')).toContainText('Direct')
   const merged = await getContext(page, key, asked(['Direct']))
   expect(JSON.stringify(merged)).toContain('Direct sales paused for a week')

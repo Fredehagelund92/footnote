@@ -106,6 +106,7 @@ import {
   dimensionTermOf,
   dropValue,
   heldValuesOf,
+  namedValueKeys,
   publishValues,
   valueTermOf,
   withScope,
@@ -113,7 +114,14 @@ import {
 } from './scope'
 import { textFindings } from '@domain/draft'
 import { normalizeName } from '@domain/normalize-name'
-import { dimensionOfValue, otherNames, valueKeyOf, valueLimits, valueRefusal } from '@domain/values'
+import {
+  dimensionOfValue,
+  heldBy,
+  otherNames,
+  valueKeyOf,
+  valueLimits,
+  valueRefusal,
+} from '@domain/values'
 import { factsOf, reduce, start, type Action, type State } from './store'
 import { familyFacts } from './data/variants'
 import { IMPORTED, backlogDrafts, importedDrafts } from './data/imported'
@@ -181,6 +189,20 @@ export function createMockApi() {
   const alerts = createAlerts()
   const chats = createChats()
   const scope = createScopeSearch()
+  /** A dimension's values, live and waiting, by the words and codes each is written with. */
+  const heldIn = (dimensionKey: string) => [
+    ...heldValuesOf(dimensionKey),
+    ...names
+      .waitingValues()
+      .filter((v) => v.dimension.key === dimensionKey)
+      .map((v) => ({
+        key: v.key,
+        name: v.name,
+        words: [v.name, ...v.aliases],
+        codes: v.writtenAs,
+        waiting: true,
+      })),
+  ]
   const settings = createSettings()
   // A value that waited for an owner is published with its other names and how the data writes it.
   // The domains names may go under, as the service offers them: never the sandbox.
@@ -251,7 +273,10 @@ export function createMockApi() {
         oneOnWords(connectorById(on)?.label ?? on, connectorById(id)?.label ?? id),
       )
   }
-  const definitions = createDefinitions((connector) => definitionsOn() === connector)
+  const definitions = createDefinitions(
+    (connector) => definitionsOn() === connector,
+    () => namedValueKeys(factsOf(state)),
+  )
   let views: SavedView[] = []
   readDefinitionsFrom(definitions.list)
   let state: State = start
@@ -846,7 +871,12 @@ export function createMockApi() {
             .map((d) => ({ name: d.name, group: '', facts: 0, definition: '' })),
           ...metrics,
         ],
-        dimensions: dimensions.map((d) => ({ ...d, ...dimensionOf(d.name) })),
+        // Each dimension's count and the values context names, as the service sends them.
+        dimensions: dimensions.map((d) => ({
+          name: d.name,
+          definition: d.definition,
+          ...dimensionOf(d.name, namedValueKeys(factsOf(state))),
+        })),
       })),
     getActivity: ({ name }) => now(() => workspace.activityOf(name, seedFacts)),
     setAbout: ({ text }) => now(() => dispatch({ type: 'about', text })),
@@ -1708,19 +1738,7 @@ export function createMockApi() {
       now(() => {
         const of = dimensionTermOf(dimension)
         if (!of) throw new ApiError('not-found', `“${dimension}” isn't in Definitions any more.`)
-        const held = [
-          ...heldValuesOf(of.key),
-          ...names
-            .waitingValues()
-            .filter((v) => v.dimension.key === of.key)
-            .map((v) => ({
-              key: v.key,
-              name: v.name,
-              words: [v.name, ...v.aliases],
-              codes: v.writtenAs,
-              waiting: true,
-            })),
-        ]
+        const held = heldIn(of.key)
         const added: { key: string; name: string; aliases: string[]; writtenAs: string[] }[] = []
         for (const written of values) {
           const name = written.name.trim()
@@ -1773,6 +1791,24 @@ export function createMockApi() {
         )
         return { outcome: 'waiting' as const, values: listed, edition: null }
       }),
+    getValuePage: (input) =>
+      now(() => {
+        const page = scope.values(input, factsOf(state))
+        if (!page) throw new ApiError('not-found', 'This dimension isn’t in Definitions any more.')
+        return page
+      }),
+    getHeldValues: ({ dimension, values }) =>
+      now(() =>
+        heldBy(
+          dimension,
+          values.map((v) => ({
+            name: v.name,
+            aliases: v.aliases ?? [],
+            writtenAs: v.writtenAs ?? [],
+          })),
+          heldIn(dimension),
+        ).map((h) => ({ ...h, codes: h.codes ?? [] })),
+      ),
     getWaitingValues: ({ dimension }) =>
       now(() => {
         const of = dimensionTermOf(dimension)
@@ -1795,19 +1831,7 @@ export function createMockApi() {
           throw new ApiError('invalid', `“${name}” has no letter or digit to name a value with.`)
         const written = { name, aliases, writtenAs }
         const others = (dimensionKey: string, key: string) =>
-          [
-            ...heldValuesOf(dimensionKey),
-            ...names
-              .waitingValues()
-              .filter((v) => v.dimension.key === dimensionKey)
-              .map((v) => ({
-                key: v.key,
-                name: v.name,
-                words: [v.name, ...v.aliases],
-                codes: v.writtenAs,
-                waiting: true,
-              })),
-          ].filter((held) => held.key !== key)
+          heldIn(dimensionKey).filter((held) => held.key !== key)
         const refuse = (dimensionKey: string, dimension: string, key: string) => {
           const refusal = valueRefusal(
             { name: dimension, types: [] },

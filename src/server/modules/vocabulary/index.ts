@@ -1,1 +1,1 @@
-export { createVocabularyService, type VocabularyService } from './service.ts'
+export { createVocabularyService, namedValueKeys, type VocabularyService } from './service.ts'
