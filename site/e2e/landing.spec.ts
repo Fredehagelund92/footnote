@@ -348,6 +348,14 @@ test.describe('the Slack thread that becomes a note', () => {
       /^Footnote\s*·\s*Context item\s*Checked$/,
     ])
     for (const part of await said.locator('[data-at]').all()) await expect(part).toBeVisible()
+    const mark = said.locator('#said-1 svg.sd-slack')
+    await expect(mark).toBeVisible()
+    await expect(mark.locator('use')).toHaveAttribute('href', '#l-slack')
+    const box = await mark.boundingBox()
+    expect(box!.width).toBeGreaterThan(8)
+    expect(box!.height).toBeGreaterThan(8)
+    await expect(page.locator('symbol#l-slack')).toHaveAttribute('viewBox', '0 0 54 54')
+    await expect(page.locator('symbol#l-slack path')).toHaveCount(8)
     await expect(said.locator('mark')).toContainText('No, a price error.')
     for (const gap of await saidGaps(page)) expect(gap).toBeLessThanOrEqual(3)
     await expect(said.locator('.note cite')).toHaveText(

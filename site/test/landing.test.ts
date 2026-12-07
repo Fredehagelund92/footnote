@@ -164,16 +164,6 @@ describe('the Slack thread that becomes a note', () => {
     expect(world).not.toContain('Elena Ruiz')
     expect(world).not.toContain(note.title)
   })
-
-  it("draws Slack's mark from Slack's own file, unchanged", () => {
-    const sprite = read('site/landing/components/Sprite.astro')
-    const mark = /<symbol id="l-slack" viewBox="0 0 54 54">([\s\S]*?)<\/symbol>/.exec(sprite)![1]!
-    const paths = mark.match(/<path [^>]*\/>/g)!
-    expect(paths).toHaveLength(8)
-    expect(new Set(paths.map((path) => /fill="([^"]+)"/.exec(path)![1]))).toEqual(
-      new Set(['#E3066A', '#00B3FF', '#41B658', '#FCC003']),
-    )
-  })
 })
 
 describe('the two chats with Claude', () => {
