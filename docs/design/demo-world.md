@@ -701,6 +701,13 @@ the service's own API and MCP server, so a new install opens as the README shows
 The sign-in page offers the people in `db/seed/people.local.yml`, the administrator Ravi Kapoor
 first.
 
+The fixtures date every item as on 7 October 2026 (`FIXTURE_TODAY`). A demo installed on another
+day moves each item's check date, in the library and in the present alike, by the days from that
+day to the install day, so it falls due as long after the install as after 7 October. The same
+mix of Checked and Outdated answers shows on any day: the Norway question is Checked and
+Germany's last day is Outdated. Every other date stays as written, and the golden set's library
+keeps its check dates.
+
 ## 15. Figures for the demo
 
 `tests/figures` is a small MCP server, `larchwood-figures`, that stands in for the demo's Cube with
