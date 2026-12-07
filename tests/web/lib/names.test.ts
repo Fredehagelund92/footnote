@@ -67,10 +67,11 @@ describe('where a name opens', () => {
     expect(openerOf({ kind: 'value', name: 'Norway' }, member)).toBeNull()
   })
 
-  it("opens a domain's page and a person's sheet only for those Settings lets in", () => {
+  it("opens a domain's page for everyone and a person's sheet only for those Settings lets in", () => {
     openerOf({ kind: 'domain', id: 'sales' }, owner)!()
     expect(navigate).toHaveBeenLastCalledWith('/settings/domains/sales')
-    expect(openerOf({ kind: 'domain', id: 'sales' }, member)).toBeNull()
+    openerOf({ kind: 'domain', id: 'sales' }, member)!()
+    expect(navigate).toHaveBeenLastCalledWith('/settings/domains/sales')
     openerOf({ kind: 'person', name: 'Jon Abara' }, admin)!()
     expect(navigate).toHaveBeenLastCalledWith('/settings/people', { person: 'Jon Abara' })
     expect(openerOf({ kind: 'person', name: 'Jon Abara' }, owner)).toBeNull()

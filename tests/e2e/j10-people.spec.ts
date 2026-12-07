@@ -222,16 +222,12 @@ test("an owner who isn't an admin adds owners to their own domain only", async (
   await signInAs(page, 'Tomas Eriksen')
   await go(page, '/settings/people')
   await expect(page.getByRole('button', { name: 'Invite people' })).toBeDisabled()
+  // Another domain's owners are read, with nothing to open; their own are a picker.
   await go(page, '/settings/domains/sales')
-  await expect(page.getByRole('button', { name: /Owners/ })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  await expect(page.getByRole('button', { name: /Owners/ })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Owners' })).toBeVisible()
   await go(page, '/settings/domains/marketing')
-  await expect(page.getByRole('button', { name: /Owners/ })).not.toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  await expect(page.getByRole('button', { name: /Owners/ })).toBeEnabled()
 })
 
 test('ownership is the same on the domain page and in People', async ({ page }) => {

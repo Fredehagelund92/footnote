@@ -9,9 +9,12 @@ export const settingsSectionIds = [
   'advanced',
 ] as const
 
-/** The sections of Settings someone who isn't an admin may open: an owner's domains and people, and everyone's agents. */
+/**
+ * The sections of Settings someone who isn't an admin may open: everyone's domains, read only for
+ * anyone who owns none, and agents, and an owner's people.
+ */
 export const memberSections = (owner: boolean): readonly string[] =>
-  owner ? ['domains', 'people', 'agents'] : ['agents']
+  owner ? ['domains', 'people', 'agents'] : ['domains', 'agents']
 
 /** Where Settings opens for someone who isn't an admin: an owner's domains, else their agents. */
 export const landingOf = (owner: boolean) => (owner ? 'domains' : 'agents')
@@ -22,8 +25,8 @@ export const settingsHref = (me: { admin: boolean; owns: readonly string[] }) =>
 
 /**
  * Whether someone may open a Settings address: an admin any, anyone else only the sections that
- * are theirs, where only an admin adds a domain. Settings itself opens for everyone, on their own
- * section, and an address outside Settings is not this rule's.
+ * are theirs, where only an admin adds a domain and only an owner sees people. Settings itself
+ * opens for everyone, on their own section, and an address outside Settings is not this rule's.
  */
 export function mayOpenSettings(path: string, me: { admin: boolean; owns: readonly string[] }) {
   if (me.admin) return true

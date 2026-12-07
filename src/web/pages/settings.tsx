@@ -68,8 +68,8 @@ import { landingOf, mayOpenSettings } from '@/lib/settings-access'
 import { useRoute } from '@/lib/router'
 
 // Settings: seven sections under the settings navigation (General, Domains and owners, People,
-// Agents and access, Integrations, Hosting, Advanced). Someone who isn't an admin has their agents, and an owner
-// also the domains and the people list. No tabs anywhere.
+// Agents and access, Integrations, Hosting, Advanced). Someone who isn't an admin has the domains, read only
+// unless they own one, and their agents, and an owner also the people list. No tabs anywhere.
 
 /* ---------- Domains and owners ---------- */
 
@@ -1052,8 +1052,8 @@ export function SettingsPage({
     .map((p) => p.name)
   const current =
     section && TITLES[section] ? section : me.admin ? 'general' : landingOf(me.owns.length > 0)
-  // Someone who isn't an admin uses their agents here, and an owner also the domains and the
-  // people list: any other section says who to ask, and leads to their own.
+  // Someone who isn't an admin reads the domains and uses their agents here, and an owner also
+  // has the people list: any other section says who to ask, and leads to their own.
   const owner = me.owns.length > 0
   if (!mayOpenSettings(`/settings/${current}/${sub ?? ''}`, me))
     return (

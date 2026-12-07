@@ -4,7 +4,7 @@ line: What each section of Settings holds, who can open it, Observability, and t
 group: Settings
 order: 1
 minutes: 2
-reviewed: 2026-11-30
+reviewed: 2026-12-07
 open:
   label: Open Settings
   href: /settings
@@ -18,14 +18,14 @@ Settings is where admins set up the workspace, its connections and what agents m
 
 Settings opens from the foot of the sidebar, in seven sections in three groups: Workspace, Connections and System. It holds what is set once for the whole workspace, such as the tools definitions come from, rather than the context people write.
 
-> **Who sees what.** An admin sees every section. Anyone else sees Agents and access, where they see and disconnect the agents they connected, and an owner also sees Domains and owners and People.
+> **Who sees what.** An admin sees every section. Anyone else sees Domains and owners, to read, and Agents and access, where they see and disconnect the agents they connected. An owner also sees People.
 
 ## What is in Settings
 
 | Section            | What it holds                                                                                      |
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | General            | What the business is about, which Ask and agents read with every question                          |
-| Domains and owners | The domains, who owns each, and the sandbox                                                        |
+| Domains and owners | The domains, who owns each and how much context each holds, and the sandbox                        |
 | People             | Who is in the workspace, and inviting someone                                                      |
 | Agents and access  | Connecting an agent, the agents connected, their tools, and access keys                            |
 | Integrations       | The tool where metrics are defined, and the sources where documents live                           |

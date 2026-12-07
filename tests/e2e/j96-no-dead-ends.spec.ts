@@ -130,8 +130,8 @@ test('an owner reads a sync of their domain without a link to Integrations', asy
 test('a member is never sent to Settings are for admins', async ({ page }) => {
   await signInAs(page, 'Ines Duarte')
 
-  // Settings for a member is their agents, and any other section leads back to it.
-  await go(page, '/settings/domains')
+  // Settings for a member is their agents, and any section that is not theirs leads back to it.
+  await go(page, '/settings/people')
   await expect(page.getByText('Settings are for admins')).toBeVisible()
   await expect(page.getByText(/^Ask .+ if something here needs changing\.$/)).toBeVisible()
   await page.getByRole('link', { name: 'Open Agents and access' }).click()

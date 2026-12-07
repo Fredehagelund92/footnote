@@ -22,6 +22,7 @@ import { DocFooter, Paper } from '@/components/footnote/doc'
 import { HeaderMore, SaveStatus } from '@/components/footnote/editor-header'
 import {
   PeopleField,
+  PersonChip,
   PropertyGroup,
   PropertyList,
   PropertyRow,
@@ -58,13 +59,15 @@ import { href, navigate } from '@/lib/router'
 import { useSideChoice } from '@/lib/side-panel'
 import { useAutosave } from '@/lib/autosave'
 import { useDomains, useFacts, useInvites, useMe, usePeople } from '@/lib/workspace'
+import { seesObservability } from '@/lib/obs'
 import { InviteDialog } from '@/pages/people'
 import { DomainPoliciesField } from '@/pages/agent-policies'
 
 // A domain as its own document, the way a context item and About our business are written: the name
 // as the large title, its owners and quiet counts as properties, then its text in the shared editor
 // (what it covers, then its house rules). It saves itself. A new domain is created with one button.
-// Only an empty domain can be deleted; the sandbox, which never reaches agents, can't be.
+// Only an empty domain can be deleted; the sandbox, which never reaches agents, can't be. Anyone
+// else in the workspace reads it: the controls, the invites and the writing help are not drawn.
 
 /** What an edit changes: the name, the owners or the text. */
 type Patch = { name?: string; owners?: string[]; text?: string }
@@ -96,7 +99,9 @@ export function DomainPage({
   const [paneRef, wide] = useWide<HTMLDivElement>()
   const [helpChoice, setHelp] = useSideChoice('domain-side')
   const savedAll = useSavedQuestions()
-  const helpOpen = helpChoice ?? false
+  // Its owners and admins change a domain; everyone else reads it.
+  const canEdit = isNew || me.admin || (d?.owners.includes(me.name) ?? false)
+  const helpOpen = canEdit && (helpChoice ?? false)
   const ids = React.useId()
   const fieldId = (n: string) => `${ids}-${n}`
   usePrimaryKey()
@@ -113,8 +118,6 @@ export function DomainPage({
     if (!isNew) autosave.change(patch)
   }
 
-  // Its owners and admins change a domain; everyone else reads it.
-  const canEdit = isNew || me.admin || (d?.owners.includes(me.name) ?? false)
   const editor = useEditor({
     editable: canEdit,
     immediatelyRender: true,
@@ -216,29 +219,31 @@ export function DomainPage({
               <span className="max-sm:sr-only">Its owners and admins change it</span>
             </span>
           )}
-          <HeaderMore>
-            <DropdownMenuItem onClick={() => setHelp(!helpOpen)}>
-              <PanelRightIcon />
-              {helpOpen ? 'Hide what to put here' : 'Show what to put here'}
-            </DropdownMenuItem>
-            {!isNew && !sandbox && me.admin && (
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={!empty}
-                onClick={() => setDeleting(true)}
-              >
-                <Trash2Icon />
-                <span className="flex flex-col">
-                  Delete the domain
-                  {!empty && (
-                    <span className="text-xs text-muted-foreground">
-                      Move its context and terms first
-                    </span>
-                  )}
-                </span>
+          {canEdit && (
+            <HeaderMore>
+              <DropdownMenuItem onClick={() => setHelp(!helpOpen)}>
+                <PanelRightIcon />
+                {helpOpen ? 'Hide what to put here' : 'Show what to put here'}
               </DropdownMenuItem>
-            )}
-          </HeaderMore>
+              {!isNew && !sandbox && me.admin && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={!empty}
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2Icon />
+                  <span className="flex flex-col">
+                    Delete the domain
+                    {!empty && (
+                      <span className="text-xs text-muted-foreground">
+                        Move its context and terms first
+                      </span>
+                    )}
+                  </span>
+                </DropdownMenuItem>
+              )}
+            </HeaderMore>
+          )}
         </SiteHeader>
       }
       aside={
@@ -298,45 +303,57 @@ export function DomainPage({
         <PropertyList label="Properties">
           <PropertyGroup>
             <PropertyRow id={fieldId('owners')} label="Owners" icon={<UserIcon />}>
-              <PeopleField
-                labelId={fieldId('owners')}
-                label="Owners"
-                values={owners}
-                people={people}
-                me={me.name}
-                lockedReason={canEdit ? undefined : 'Only its owners and admins add owners'}
-                onChange={(v) => {
-                  // A domain always keeps one owner.
-                  if (!v.length && !isNew) {
-                    toast('A domain needs an owner', {
-                      description: 'Add another owner first, then take this one off.',
-                    })
-                    return
+              {canEdit ? (
+                <PeopleField
+                  labelId={fieldId('owners')}
+                  label="Owners"
+                  values={owners}
+                  people={people}
+                  me={me.name}
+                  onChange={(v) => {
+                    // A domain always keeps one owner.
+                    if (!v.length && !isNew) {
+                      toast('A domain needs an owner', {
+                        description: 'Add another owner first, then take this one off.',
+                      })
+                      return
+                    }
+                    setOwners(v)
+                    save({ owners: v })
+                  }}
+                  note="An owner publishes and checks the context in this domain."
+                  footer={
+                    isNew
+                      ? undefined
+                      : (close) => (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              close()
+                              setInviting(true)
+                            }}
+                            className="flex min-h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+                          >
+                            <UserPlusIcon aria-hidden className="size-4 text-muted-foreground" />
+                            Invite someone as an owner
+                          </button>
+                        )
                   }
-                  setOwners(v)
-                  save({ owners: v })
-                }}
-                note="An owner publishes and checks the context in this domain."
-                footer={
-                  isNew
-                    ? undefined
-                    : (close) => (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close()
-                            setInviting(true)
-                          }}
-                          className="flex min-h-9 w-full items-center gap-2 rounded-sm px-2 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
-                        >
-                          <UserPlusIcon aria-hidden className="size-4 text-muted-foreground" />
-                          Invite someone as an owner
-                        </button>
-                      )
-                }
-              />
+                />
+              ) : (
+                // Read only: who they are, with nothing to open.
+                <div
+                  role="group"
+                  aria-labelledby={fieldId('owners')}
+                  className="flex min-h-8 min-w-0 flex-wrap items-center gap-1.5 text-sm"
+                >
+                  {owners.map((n) => (
+                    <PersonChip key={n} name={n} you={n === me.name} />
+                  ))}
+                </div>
+              )}
             </PropertyRow>
-            {invited.length > 0 && (
+            {canEdit && invited.length > 0 && (
               <PropertyRow id={fieldId('invited')} label="Invited" icon={<MailIcon />}>
                 {/* Not owners yet: each owns it once they sign in with their invite. */}
                 <StaticField>
@@ -377,7 +394,7 @@ export function DomainPage({
                   icon={<ListChecksIcon />}
                 >
                   <StaticField>
-                    {saved.total ? (
+                    {saved.total && seesObservability(me) ? (
                       <a
                         href={href('/observability/quality', { domain: id })}
                         className="text-foreground underline-offset-4 hover:underline"
@@ -386,6 +403,10 @@ export function DomainPage({
                         {saved.same} same - {saved.changed} changed - {saved.look}{' '}
                         {saved.look === 1 ? 'needs' : 'need'} a look
                       </a>
+                    ) : saved.total ? (
+                      <span>
+                        {saved.total} saved {saved.total === 1 ? 'question' : 'questions'}
+                      </span>
                     ) : (
                       <span className="text-muted-foreground">
                         None yet. Save one from an answer in Ask.
@@ -430,7 +451,7 @@ export function DomainPage({
         <RichTextEditor.Content className="text-base [&_.ProseMirror]:min-h-48! [&_.ProseMirror]:max-w-reading [&_.ProseMirror]:p-0!" />
       </Paper>
       {helpOpen && !wide && <div className="border-t bg-background">{help}</div>}
-      {!isNew && <InviteDialog open={inviting} onOpenChange={setInviting} preset={id} />}
+      {!isNew && canEdit && <InviteDialog open={inviting} onOpenChange={setInviting} preset={id} />}
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>
           <DialogHeader>

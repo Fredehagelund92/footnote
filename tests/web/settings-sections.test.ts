@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { settingsSections } from '@/components/settings-nav'
-import { mayOpenSettings, settingsSectionIds } from '@/lib/settings-access'
+import {
+  landingOf,
+  mayOpenSettings,
+  memberSections,
+  settingsHref,
+  settingsSectionIds,
+} from '@/lib/settings-access'
 
 // The settings navigation lists every section of Settings, in the order the sections are named once.
 // A link into Settings is drawn only for someone the section opens for.
@@ -47,16 +53,34 @@ describe('who may open a Settings address', () => {
       expect(mayOpenSettings(path, owner)).toBe(false)
   })
 
-  it('opens only Agents and access to a member', () => {
-    expect(mayOpenSettings('/settings/agents', member)).toBe(true)
-    expect(mayOpenSettings('/settings', member)).toBe(true)
+  it('opens the domains and agents to a member, to read, but no new domain and no people', () => {
     for (const path of [
+      '/settings',
+      '/settings/agents',
       '/settings/domains',
+      '/settings/domains/sales',
+    ])
+      expect(mayOpenSettings(path, member)).toBe(true)
+    for (const path of [
+      '/settings/domains/new',
+      '/settings/domains/new?setup=1',
       '/settings/people',
+      '/settings/general',
       '/settings/integrations',
       '/settings/hosting',
+      '/settings/advanced',
     ])
       expect(mayOpenSettings(path, member)).toBe(false)
+  })
+
+  it('lists the sections each kind of person has, and where Settings opens for them', () => {
+    expect(memberSections(true)).toEqual(['domains', 'people', 'agents'])
+    expect(memberSections(false)).toEqual(['domains', 'agents'])
+    expect(landingOf(true)).toBe('domains')
+    expect(landingOf(false)).toBe('agents')
+    expect(settingsHref(admin)).toBe('/settings')
+    expect(settingsHref(owner)).toBe('/settings/domains')
+    expect(settingsHref(member)).toBe('/settings/agents')
   })
 
   it('leaves addresses outside Settings to their own pages', () => {

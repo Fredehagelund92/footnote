@@ -4,6 +4,14 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-07
 ---
 
+## Everyone can read the domains
+
+2026-12-07
+
+Domains and owners in Settings now opens for everyone in the workspace, not only owners and admins. A reader sees the domains, who owns each and how much context each holds, and opens a domain's page to read what it covers.
+
+Its owners and admins change it: for anyone else the page has no controls, no invites and no email addresses. People stays with owners and admins, and only an admin adds a domain. See [Domains and owners](domains-and-owners.md).
+
 ## Write context brings what you told Ask
 
 2026-12-07
