@@ -7,7 +7,7 @@ import pg from 'pg'
 import type { Draft } from '../../src/domain/draft.ts'
 import { shiftDate } from '../../src/domain/validity.ts'
 import { buildApp } from '../../src/server/app.ts'
-import { systemClock } from '../../src/server/clock.ts'
+import { systemClock, type Clock } from '../../src/server/clock.ts'
 import { calendarDateTypes, databaseFromPool, type Database } from '../../src/server/db/database.ts'
 import { localRoles } from '../../src/server/db/roles.ts'
 import { createDevVerifier, mintDevToken } from '../../src/server/mcp/auth.ts'
@@ -127,7 +127,7 @@ type Call = (
 ) => Promise<Record<string, unknown>>
 
 /** The service's API on the database, signed in as the demo's people by their email's name. */
-async function openApi(seedUrl: string) {
+async function openApi(seedUrl: string, clock: Clock) {
   const pool = new pg.Pool({
     connectionString: seedUrl,
     max: 2,
@@ -139,7 +139,7 @@ async function openApi(seedUrl: string) {
     database: databaseFromPool(pool),
     jobs: noJobs,
     logger: createLogger({ level: 'silent' }),
-    clock: systemClock(),
+    clock,
     devPeople: await readDevPeople(peopleFile),
   })
   const sessions = new Map<string, Record<string, string>>()
@@ -767,9 +767,13 @@ export type StoryCounts = { items: number; suggestions: number; calls: number }
 /**
  * The demo's present on a database the demo was just loaded into (loadDemo), as a superuser at
  * `seedUrl`. Not idempotent: it publishes and suggests anew, so it runs once, right after the demo.
+ * `now` is the present: the agents' calls reach back from it, and the service, the saved
+ * questions' check and the alerts take today from it, so which items are past their check date
+ * depends on `now` alone, never on the day the story is told.
  */
 export async function loadStory(seedUrl: string, now = new Date()): Promise<StoryCounts> {
-  const api = await openApi(seedUrl)
+  const clock = systemClock(now.toISOString().slice(0, 10))
+  const api = await openApi(seedUrl, clock)
   const client = new pg.Client({ connectionString: seedUrl })
   await client.connect()
   try {
@@ -785,12 +789,12 @@ export async function loadStory(seedUrl: string, now = new Date()): Promise<Stor
     await client.query('commit')
     // The alert job's conflict rule, once, so the owners of Sales find the conflict in their Inbox
     // from the first start; the job raises the rest on its schedule.
-    await raiseAlerts(databaseFromPool(api.pool), systemClock(), createBundleCache(), ['disagree'])
+    await raiseAlerts(databaseFromPool(api.pool), clock, createBundleCache(), ['disagree'])
     // The saved questions checked once on what agents get now, as the check job would on its next
     // minute: Same, Changed and Needs a look; and the card for the one that needs a look, as the
     // alert job would raise it.
     await api.call('POST', '/saved-questions/check', 'ravi', {})
-    await raiseAlerts(databaseFromPool(api.pool), systemClock(), createBundleCache(), ['saved'])
+    await raiseAlerts(databaseFromPool(api.pool), clock, createBundleCache(), ['saved'])
     return { items: 3 + drivers, suggestions: 3, calls }
   } catch (error) {
     await client.query('rollback').catch(() => undefined)
