@@ -1,19 +1,16 @@
 import * as React from 'react'
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon, XIcon } from '@/components/icons'
-import { Command as CommandPrimitive } from 'cmdk'
-import { CommandEmpty, CommandItem, CommandList } from '@/components/ui/command'
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from '@/components/icons'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { TypeTile } from '@/components/footnote/definition'
+import { DriverForm } from '@/components/footnote/driver-form'
 import { WayMark } from '@/components/footnote/driver-way'
 import { StatusDot } from '@/components/footnote/list'
 import { ShowMoreButton } from '@/components/footnote/show-more'
 import { useShowMore } from '@/hooks/use-show-more'
 import { toApiError } from '@/api/errors'
-import { useWrite } from '@/api/queries'
+import { canChange } from '@/lib/bulk'
+import { useSaveDriver, withFields, type DriverFields } from '@/lib/driver-save'
 import { listIndex, useGlossary, type Definition } from '@/lib/definitions'
 import { openDock, useDock } from '@/lib/dock'
 import {
@@ -28,27 +25,17 @@ import {
 import { pageKey } from '@/lib/keys'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
-import { useDomainList, useFacts, useMe } from '@/lib/workspace'
+import { useDomainList, useDomains, useFacts, useMe } from '@/lib/workspace'
 import { homeDomain } from '@/model/people'
-import type { Fact } from '@/model/items'
-import { driverTitle } from '@domain/drivers'
-import type { DriverWay } from '@domain/item'
 
 /*
   What moves a metric (FR-150): the drivers people wrote, as an indented tree of rows under the
   metric, each with which way it moves it, why people believe it, where it holds, how much is
   written about the metric that moves it, and whether it is published. Then what the metric itself
-  moves. The last row adds one: which metric, which way and why, kept as the writer's draft; its
-  panel then takes a source, and publishes it or sends it to the owner. On a metric's page, where A
-  adds one, and in its quick view. No figure is read, and no agent gets a driver yet.
+  moves. The last row adds one in the driver's compact form: which metric, which way and why,
+  published by an owner, sent to them by anyone else, or kept as the writer's draft. On a metric's
+  page, where A adds one, and in its quick view. No figure is read, and no agent gets a driver yet.
 */
-
-/** What the moved metric does when the other is higher, as the add row's choice says it. */
-const wayChoices: { way: DriverWay; label: string }[] = [
-  { way: 'same', label: 'is higher' },
-  { way: 'opposite', label: 'is lower' },
-  { way: 'either', label: 'moves either way' },
-]
 
 const said = (n: number) => n.toLocaleString('en-GB')
 
@@ -382,224 +369,65 @@ function Rails({ row }: { row: DriverRow }) {
 }
 
 /**
- * The add row as a sentence with two blanks: "When [a metric] is higher, Orders [is higher]",
- * then why people believe it. Enter keeps it as the writer's draft, shown in the tree as not
- * published yet, and opens its panel for a source.
+ * The add row: the driver's compact form, published at once by an owner of the moved metric's
+ * domain or sent to them, or kept as the writer's draft. Its panel opens on what it made.
  */
 function AddDriver({ d, onDone }: { d: Definition; onDone: () => void }) {
-  const glossary = useGlossary()
   const me = useMe()
-  const domains = useDomainList()
-  const write = useWrite()
-  const ids = React.useId()
-  const [query, setQuery] = React.useState('')
-  const [from, setFrom] = React.useState<Definition | null>(null)
-  const [way, setWay] = React.useState<DriverWay>('same')
-  const [why, setWhy] = React.useState('')
-  const [part, setPart] = React.useState(false)
+  const domainList = useDomainList()
+  const domains = useDomains()
+  const saveDriver = useSaveDriver()
   const [saving, setSaving] = React.useState(false)
-  const pick = React.useRef<HTMLInputElement>(null)
-  const ways = React.useRef<HTMLDivElement>(null)
-  const whyRef = React.useRef<HTMLInputElement>(null)
-  const metrics = React.useMemo(
-    () =>
-      glossary.all.filter(
-        (x) =>
-          x.synced &&
-          x.type === 'metric' &&
-          !x.sameAs &&
-          x.name.toLowerCase() !== d.name.toLowerCase(),
-      ),
-    [glossary, d.name],
-  )
-  React.useEffect(() => pick.current?.focus(), [])
-
-  const ready = !!from && why.trim().length > 0 && !saving
-  const save = async () => {
-    if (!from || !why.trim() || saving) return
+  const domain = d.domain ?? homeDomain(me, domainList)?.id ?? ''
+  const owner = canChange({ domain }, me, domains)
+  const save = async (fields: DriverFields, asDraft: boolean) => {
     setSaving(true)
-    const fact: Fact = {
-      id: 'new',
-      title: driverTitle(from.name, d.name, way),
-      summary: why.trim(),
-      domain: d.domain ?? homeDomain(me, domains)?.id ?? '',
-      kind: 'driver',
-      where: [],
-      scope: [],
-      valid: {},
-      when: 'Always',
-      status: 'Draft',
-      checkedBy: '',
-      checkedOn: '',
-      source: '',
-      quote: '',
-      dontConclude: '',
-      moves: { from: from.name, to: d.name, way, part },
-    }
+    const fact = withFields(
+      {
+        id: 'new',
+        title: '',
+        summary: '',
+        domain,
+        kind: 'driver',
+        where: [],
+        scope: [],
+        valid: {},
+        when: 'Always',
+        status: 'Draft',
+        checkedBy: '',
+        checkedOn: '',
+        source: '',
+        quote: '',
+        dontConclude: '',
+      },
+      d.name,
+      fields,
+    )
     try {
-      const { id } = await write('saveDraft', { fact, isNew: true })
+      const id = await saveDriver(fact, { isNew: true, asDraft })
       onDone()
       openDock('context', id)
     } catch (error) {
       setSaving(false)
-      toast.error("Couldn't save it", { description: toApiError(error).message })
+      toast.error(
+        asDraft ? "Couldn't save it" : owner ? "Couldn't publish it" : "Couldn't send it",
+        {
+          description: toApiError(error).message,
+        },
+      )
     }
   }
-  const onWayKey = (e: React.KeyboardEvent) => {
-    const at = wayChoices.findIndex((c) => c.way === way)
-    const step =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown'
-        ? 1
-        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-          ? -1
-          : 0
-    if (step) {
-      e.preventDefault()
-      const next = wayChoices[(at + step + wayChoices.length) % wayChoices.length]!
-      setWay(next.way)
-      ways.current?.querySelector<HTMLElement>(`[data-way="${next.way}"]`)?.focus()
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      whyRef.current?.focus()
-    }
-  }
-
   return (
-    <div
-      role="group"
-      aria-label={`Add what moves ${d.name}`}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return
-        e.preventDefault()
-        e.stopPropagation()
-        onDone()
-      }}
-      className="flex flex-col gap-3 rounded-b-frame bg-muted/40 p-3"
-    >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        <span className="text-muted-foreground">When</span>
-        {from ? (
-          <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border bg-background pr-1 pl-2">
-            <TypeTile d={from} />
-            <span className="truncate font-medium">{from.name}</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              aria-label={`Choose another metric than ${from.name}`}
-              onClick={() => {
-                setFrom(null)
-                requestAnimationFrame(() => pick.current?.focus())
-              }}
-            >
-              <XIcon />
-            </Button>
-          </span>
-        ) : (
-          // cmdk's own root: the app's Command clips what it holds, and its list opens below here.
-          <CommandPrimitive label="The metric that moves it" className="relative w-60 max-w-full">
-            {/* A field like any other in the row, not a search box: no icon, no rule under it. */}
-            <CommandPrimitive.Input
-              ref={pick}
-              value={query}
-              onValueChange={setQuery}
-              placeholder="A metric"
-              aria-label="The metric that moves it"
-              className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2.5 py-1 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-            />
-            {query.trim() && (
-              <CommandList className="absolute top-8 z-overlay mt-1 max-h-72 w-full rounded-md border bg-popover p-1 shadow-md">
-                <CommandEmpty>Nothing by that name.</CommandEmpty>
-                {metrics.map((m) => (
-                  <CommandItem
-                    key={m.name}
-                    value={m.name}
-                    onSelect={() => {
-                      setFrom(m)
-                      setQuery('')
-                      requestAnimationFrame(() =>
-                        ways.current?.querySelector<HTMLElement>(`[data-way="${way}"]`)?.focus(),
-                      )
-                    }}
-                  >
-                    <TypeTile d={m} />
-                    <span className="min-w-0 flex-1 truncate">{m.name}</span>
-                  </CommandItem>
-                ))}
-              </CommandList>
-            )}
-          </CommandPrimitive>
-        )}
-        <span className="text-muted-foreground">is higher,</span>
-        <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
-          <TypeTile d={d} />
-          <span className="truncate">{d.name}</span>
-        </span>
-        <div
-          ref={ways}
-          role="radiogroup"
-          aria-label={`What ${d.name} does`}
-          onKeyDown={onWayKey}
-          className="inline-flex flex-wrap rounded-md border bg-background p-0.5"
-        >
-          {wayChoices.map((c) => (
-            <button
-              key={c.way}
-              type="button"
-              role="radio"
-              data-way={c.way}
-              aria-checked={way === c.way}
-              tabIndex={way === c.way ? 0 : -1}
-              onClick={() => setWay(c.way)}
-              className={cn(
-                'inline-flex h-7 items-center gap-1.5 rounded-sm px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                way === c.way
-                  ? 'bg-muted font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <WayMark way={c.way} className="text-current" />
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Input
-          ref={whyRef}
-          id={`${ids}-why`}
-          value={why}
-          maxLength={280}
-          onChange={(e) => setWhy(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
-            e.preventDefault()
-            void save()
-          }}
-          placeholder="Why people believe it, in a sentence"
-          aria-label="Why people believe it"
-          className="min-w-56 flex-1 bg-background"
-        />
-        <label className="inline-flex items-center gap-2 text-muted-foreground">
-          <Checkbox checked={part} onCheckedChange={(on) => setPart(on)} />
-          Part of how it is calculated
-        </label>
-        <span className="flex items-center gap-2">
-          <Button disabled={!ready} onClick={() => void save()}>
-            Save draft
-            <Kbd aria-hidden className="max-sm:hidden">
-              Enter
-            </Kbd>
-          </Button>
-          <Button variant="ghost" onClick={onDone}>
-            Cancel
-          </Button>
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        A draft is yours alone. Its panel takes a source, then you publish it, or send it to the
-        owner of {d.name}.
-      </p>
+    <div className="rounded-b-frame bg-muted/40 p-3">
+      <DriverForm
+        label={`Add what moves ${d.name}`}
+        to={d}
+        verb={owner ? 'Publish' : `Send to ${domains[domain]?.name ?? 'the owner'}`}
+        draft
+        busy={saving}
+        onSave={(fields, asDraft) => void save(fields, asDraft)}
+        onCancel={onDone}
+      />
     </div>
   )
 }

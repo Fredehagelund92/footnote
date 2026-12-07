@@ -26,6 +26,14 @@ They wait in the writing help box, or Draft from text's where no AI model is con
 
 With no AI model connected, as on the demo, Ask's empty page says so in one line, and an admin gets Connect a model at its end. Asked this week shows three topics, with the rest under More, and the demo's two questions to try are gone: the note under the header names the first. The way to connect your own AI now shows without a scroll.
 
+## A lean driver panel, and drivers in one step
+
+2026-12-07
+
+A driver's panel shows what was written: the sentence, its two metrics, why, and whose claim it is. A place or dates show only when it was narrowed. Edit turns the panel into the same form you add one with, so you can change the metric or the way too.
+
+Adding a driver is one step: Enter publishes it if you own the metric's domain, or sends it to the owner. A driver needs no source: it is its owner's claim. See [Definitions](definitions.md#what-moves-a-metric).
+
 ## Drivers leave the Context list
 
 2026-12-06

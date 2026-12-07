@@ -4,7 +4,7 @@ line: Metrics, dimensions and terms, a definition's page, and the values of a di
 group: Definitions
 order: 1
 minutes: 10
-reviewed: 2026-12-06
+reviewed: 2026-12-07
 open:
   label: Open Definitions
   href: /definitions
@@ -51,15 +51,17 @@ Its quick view, the panel that opens beside Context, Ask and the Inbox, shows th
 
 ## What moves a metric
 
-A metric's page, and its view in the side panel, show **What moves it**: the drivers people wrote about it, as a tree. A driver says what moves a metric, such as "Higher Sessions, higher Orders", with why people believe it and a source.
+A metric's page, and its view in the side panel, show **What moves it**: the drivers people wrote about it, as a tree. A driver says what moves a metric, such as "Higher Sessions, higher Orders", with why people believe it. It is its owner's claim, so it needs no source.
 
 Under each driver come the drivers of its own metric. After the tree, What it moves lists the drivers that start from this metric. The heading says Beta: drivers are new, and how they work may still change.
 
 Each row shows which way with two arrows, the metric, why people believe it, where it holds when that is one market, how much is published about that metric, and whether the driver is published. A click opens the driver beside the page.
 
-To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is.
+To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is. The list of metrics says when one already moves this metric, and picking it opens that driver.
 
-Press Enter, or **Save draft**: it is kept as your draft, and its panel opens. Add a link to the source and a sentence copied from it. Then publish it if you own the metric's domain, or send it to the owner. Undo in the message takes it back.
+Press Enter: it is published if you own the metric's domain, or sent to the owner. **Save as draft** keeps it as yours to finish later. Its panel opens beside the page.
+
+The panel shows the sentence, the two metrics, why, and whose claim it is. **Edit** turns it into the same form, to change the metric, the way or why. Anyone else suggests a change there, and it goes to the owner.
 
 A driver starts as always holding and everywhere, with a check date in 90 days. Agents don't get drivers yet.
 

@@ -481,6 +481,20 @@ describe('publishing drafts from the list', () => {
     expect(missingSource({ source: 'https://a.example', quote: '' }, true)).toEqual([])
   })
 
+  it("publishes a driver with no source and no place: it is its owner's claim (FR-150)", () => {
+    const driver = {
+      ...ready,
+      id: 'd_driver',
+      kind: 'driver' as const,
+      where: [],
+      source: '',
+      quote: '',
+      moves: { from: 'Sessions', to: 'Orders', way: 'same' as const, part: false },
+    }
+    expect(draftReadiness(driver, domains)).toEqual({ state: 'ready' })
+    expect(planFacts('publish', [driver], jon, domains).act).toEqual([driver])
+  })
+
   it("publishes at once for an owner or an admin, and sends a writer's own draft to the owners", () => {
     expect(publishesNow(ready, sofia, domains)).toBe(true)
     expect(publishesNow(byInes, jon, domains)).toBe(true)

@@ -6,7 +6,7 @@ import {
   placesOverlap,
   type DriverSide,
 } from '../../../src/domain/drivers.ts'
-import { itemVersionSchema } from '../../../src/domain/item-version.ts'
+import { itemVersionSchema, publishable } from '../../../src/domain/item-version.ts'
 import { version } from './fixtures.ts'
 
 /*
@@ -63,6 +63,13 @@ describe('a driver as a version', () => {
   })
   it('names a family as a metric', () => {
     expect(problems(driver({ moves: { ...moves, from: 'group:revenue' } }))).toEqual([])
+  })
+  it("needs no source: it is its owner's claim, and is published without one", () => {
+    expect(problems(driver({ evidence: [] }))).toEqual([])
+    expect(publishable(driver({ evidence: [] }))).toBe(true)
+    // Any other kind still needs one.
+    expect(problems(version({ evidence: [] }))).toEqual(['An item needs at least one source'])
+    expect(publishable(version({ evidence: [] }))).toBe(false)
   })
 })
 

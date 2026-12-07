@@ -429,9 +429,17 @@ describe('footnote doctor', () => {
   const base = async () => {
     const checkout = await mkdtemp(join(scratch, 'checkout-'))
     await writeFile(join(checkout, '.nvmrc'), '26\n')
+    const cluster = clusterIn(checkout)
+    // Keep a port that is free now, so the port check never depends on what else listens.
+    const holder = createServer()
+    await new Promise<void>((done) => holder.listen(0, '127.0.0.1', done))
+    const port = (holder.address() as { port: number }).port
+    await new Promise((done) => holder.close(done))
+    await mkdir(cluster.home, { recursive: true })
+    await writeFile(cluster.settings, JSON.stringify({ port }))
     return {
       checkout,
-      cluster: clusterIn(checkout),
+      cluster,
       cache: await mkdtemp(join(scratch, 'cache-')),
       node: '26.0.0',
       platform: 'linux',
@@ -539,8 +547,11 @@ describe('footnote doctor', () => {
 
   it('reads only: it makes no folder and keeps no port', async () => {
     const input = await base()
+    const before = await readdir(input.checkout)
+    const home = await readdir(input.cluster.home)
     await doctor(input)
-    expect(await readdir(input.checkout)).toEqual(['.nvmrc'])
+    expect(await readdir(input.checkout)).toEqual(before)
+    expect(await readdir(input.cluster.home)).toEqual(home)
     expect(await readdir(input.cache)).toEqual([])
   })
 })

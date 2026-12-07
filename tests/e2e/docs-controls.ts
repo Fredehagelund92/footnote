@@ -442,7 +442,7 @@ export const docControls: DocControl[] = [
     open: 'Add what moves Orders',
   },
   {
-    phrase: 'Save draft',
+    phrase: 'Save as draft',
     page: 'definitions',
     at: '/definitions/Orders',
     drawn: 'button',

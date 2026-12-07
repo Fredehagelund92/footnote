@@ -115,11 +115,13 @@ export const itemVersionSchema = z
     ),
     // The person who knows what happened often has no link to where it is written: a suggestion
     // from the question page may come without a source, and its owner adds or confirms one before
-    // it is published (publishable, below).
-    z.refine((value) => value.evidence.length > 0 || value.createdVia === 'question', {
-      message: 'An item needs at least one source',
-      path: ['evidence'],
-    }),
+    // it is published (publishable, below). A driver is its owner's claim, and its summary says
+    // why they believe it: it needs no source (FR-150).
+    z.refine(
+      (value) =>
+        value.evidence.length > 0 || value.createdVia === 'question' || value.kind === 'driver',
+      { message: 'An item needs at least one source', path: ['evidence'] },
+    ),
     z.refine(
       (value) => value.validity.end !== null || value.reviewDate !== null,
       'An open-ended item needs a review date',
@@ -189,10 +191,12 @@ export const itemVersionSchema = z
 export type ItemVersion = z.infer<typeof itemVersionSchema>
 
 /**
- * Whether a version may be published: only with a source. A version without one, sent from a
- * question link, waits until its owner adds or confirms one.
+ * Whether a version may be published: only with a source, but a driver, which needs none
+ * (FR-150). A version without one, sent from a question link, waits until its owner adds or
+ * confirms one.
  */
-export const publishable = (version: Pick<ItemVersion, 'evidence'>) => version.evidence.length > 0
+export const publishable = (version: Pick<ItemVersion, 'evidence' | 'kind'>) =>
+  version.kind === 'driver' || version.evidence.length > 0
 
 /**
  * What a version's two digests are taken over: `content` is all of it, with its lists in a
