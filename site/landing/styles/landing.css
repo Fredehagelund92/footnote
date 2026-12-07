@@ -2012,6 +2012,202 @@ button.ref:focus-visible,
   animation: rise 420ms var(--ease) both;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
+/* What moves a metric, as the app's tree: a box per list, a row per driver, indent guides under a
+   driver whose metric has drivers of its own (landing/components/DriverRow.astro). */
+.tile svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dt {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dt-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 510;
+  color: var(--fg);
+}
+.dt-box + .dt-h {
+  margin-top: 12px;
+}
+.dt-n {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+.dt-beta {
+  height: 20px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--fg-3);
+}
+.dt-box {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dt-root {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.dt-root b,
+.dt-row b {
+  font-weight: 510;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.dt-box li + li {
+  border-top: 1px solid var(--line);
+}
+.dt-row {
+  position: relative;
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 calc(8px + var(--d) * 24px);
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-align: left;
+  color: var(--fg-2);
+  transition: background-color 140ms var(--ease);
+}
+.dt-row:hover {
+  background: var(--bg-2);
+}
+.dt-rail {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-2);
+}
+.dt-fold {
+  width: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+}
+.dt-fold .ic {
+  width: 14px;
+  height: 14px;
+}
+/* The way: two arrows, the second amber when the metric moves the opposite way (the app's WayMark) */
+.dt-way {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--fg-3);
+}
+.dt-way .ic {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.dt-way .ic:first-child {
+  margin-right: -4px;
+}
+.dt-way .lo {
+  color: var(--part);
+}
+.dt-why {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+.dt-pub {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.dt-none {
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg-3);
+}
+.dt-vals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0;
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 8px;
+}
+.dt-vals th {
+  padding: 6px 12px;
+  text-align: left;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--fg-4);
+  border-bottom: 1px solid var(--line);
+}
+.dt-vals th:first-child,
+.dt-vals td:first-child {
+  width: 200px;
+  color: var(--fg);
+}
+.dt-vals th:first-child {
+  color: var(--fg-4);
+}
+.dt-vals td {
+  padding: 6px 12px;
+  color: var(--fg-3);
+}
+.dt-vals tr + tr td {
+  border-top: 1px solid var(--line);
+}
+.ctx .dt-t {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.dt-t .ic {
+  margin-top: 2px;
+  color: var(--fg-3);
+}
+.dt-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 26px;
+}
+.chipx.dt-any {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--fg-3);
+}
 
 /* Six lines */
 .lines {
@@ -2700,6 +2896,20 @@ button.ref:focus-visible,
   .win {
     grid-template-columns: 240px minmax(0, 1fr) 304px;
   }
+  /* The definitions window keeps room for a tree's row: the why gives way first. */
+  .def {
+    grid-template-columns: 220px minmax(0, 1fr) 304px;
+  }
+  .dt-why {
+    display: none;
+  }
+  .dt-row .chipx,
+  .dt-row .dt-pub {
+    margin-left: auto;
+  }
+  .dt-row .chipx + .dt-pub {
+    margin-left: 0;
+  }
   .tour {
     grid-template-columns: 280px minmax(0, 1fr);
     gap: 32px;
@@ -2877,6 +3087,17 @@ button.ref:focus-visible,
     min-height: 0;
     padding: 20px 16px;
   }
+  /* Stacked, the window is wide again until a phone: the why comes back. */
+  .dt-why {
+    display: block;
+  }
+  .dt-row {
+    min-height: 44px;
+  }
+  .dt-vals th:first-child,
+  .dt-vals td:first-child {
+    width: 130px;
+  }
   .def .panel::before {
     content: 'Notes about it';
   }
@@ -2898,6 +3119,9 @@ button.ref:focus-visible,
   }
 }
 @media (max-width: 600px) {
+  .dt-why {
+    display: none;
+  }
   .hero .sub {
     font-size: 16px;
     line-height: 24px;

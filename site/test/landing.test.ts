@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { demoDefinitions } from '../../db/seed/fixtures/cube-model.ts'
+import { dimensionItems } from '../../db/seed/fixtures/dimension-items.ts'
+import { demoDrivers } from '../../db/seed/fixtures/drivers.ts'
 import { storyFacts } from '../../db/seed/fixtures/story-facts.ts'
 import { ANSWER_LINES } from '../../src/domain/answer-state.ts'
 import { toolNames } from '../../src/server/mcp/tools.ts'
@@ -13,7 +15,7 @@ import * as chats from '../landing/chats.ts'
 import withFootnote from '../landing/runs/norway-with-footnote.json'
 import withoutFootnote from '../landing/runs/norway-without-footnote.json'
 import { answers, lines } from '../landing/demo.ts'
-import { metrics } from '../landing/definitions.ts'
+import { dimensions, drivers, listed, metrics, notes } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
 import { caption, checked, note, steps, thread } from '../landing/said.ts'
 import { repoRoot } from '../lib/pages.ts'
@@ -33,6 +35,8 @@ import { repoRoot } from '../lib/pages.ts'
   pacing is the runs' own. The reply they show is held to the agent contract: its say line and
   what was asked to get_context's own words, who checked as the role an agent gets, and the tools
   to the server's.
+  The definitions window (landing/definitions.ts) draws the demo's own drivers, held to the ones
+  the demo publishes, and the items about the other dimensions to their fixture, kind and all.
   The section on a Slack thread that becomes a note (landing/said.ts) is a demonstration with an
   invented story, so it is held to the app's own words instead: the answer line, and a source that
   is a link and a sentence copied from it.
@@ -80,12 +84,13 @@ describe('the definitions window', () => {
   const demo = (key: string) =>
     demoDefinitions.find((definition) => definition.name.endsWith(`.${key}`))
 
+  /** A value's id in the demo, from its name: Paid search is paid_search. */
+  const id = (name: string) => name.toLowerCase().replace(/ /g, '_')
+
   it("shows the demo's own metrics: name, group, other name and definition", () => {
     for (const metric of metrics) {
-      expect(
-        world.includes(`${metric.key} ${metric.name} | ${metric.group} | ${metric.definition}`),
-        `${metric.key} ${metric.name} | ${metric.group} | ${metric.definition}`,
-      ).toBe(true)
+      const row = `${metric.key} ${metric.name} | ${metric.group} | ${metric.definition ?? 'No description'}`
+      expect(world.includes(row), row).toBe(true)
       if (metric.aka)
         expect(
           world.includes(`${metric.aka} | ${metric.name} |`),
@@ -99,9 +104,72 @@ describe('the definitions window', () => {
       expect(metric.definition, metric.key).toBe(demo(metric.key)!.descriptionCopy)
   })
 
-  it('names notes the demo holds', () => {
-    for (const metric of metrics)
-      for (const note of metric.notes) expect(world.includes(note.title), note.title).toBe(true)
+  it('draws every driver the demo publishes, as its owner wrote it, and each metric it names opens', () => {
+    expect(
+      drivers.map((d) => ({
+        from: d.from,
+        to: d.to,
+        way: d.way,
+        part: d.part,
+        markets: d.where && [id(d.where)],
+        summary: d.why,
+      })),
+    ).toEqual(
+      demoDrivers.map((d) => ({
+        from: d.from,
+        to: d.to,
+        way: d.way,
+        part: d.part,
+        markets: d.markets,
+        summary: d.summary,
+      })),
+    )
+    const keys = new Set(metrics.map((m) => m.key))
+    for (const d of drivers)
+      expect(
+        [d.from, d.to].filter((k) => !keys.has(k)),
+        d.why,
+      ).toEqual([])
+  })
+
+  it('names notes the demo holds, with their kind and where they apply', () => {
+    for (const note of notes) {
+      const item = dimensionItems.find((i) => i.title === note.title)
+      if (!item) {
+        expect(world.includes(note.title), note.title).toBe(true)
+        continue
+      }
+      expect(item.kind, note.title).toBe(note.kind)
+      expect(item.metrics, note.title).toContain(note.metric)
+      expect(item.values?.map((v) => v.value) ?? [], note.title).toEqual(note.values.map(id))
+      expect(item.dimensions ?? [], note.title).toEqual(note.any ? [id(note.any)] : [])
+    }
+  })
+
+  it("shows each dimension as the Cube model words it, with the demo's values", () => {
+    for (const dimension of dimensions) {
+      expect(dimension.definition, dimension.key).toBe(
+        demoDefinitions.find((d) => d.name === `segments.${dimension.key}`)!.descriptionCopy,
+      )
+      for (const value of dimension.values) {
+        expect(world.includes(value.name), value.name).toBe(true)
+        for (const aka of value.aka?.split(', ') ?? []) expect(world.includes(aka), aka).toBe(true)
+      }
+      for (const title of dimension.notes) {
+        const note = notes.find((n) => n.title === title)
+        expect(note, title).toBeDefined()
+        const names = dimension.values.map((v) => v.name)
+        expect(
+          note!.values.some((v) => names.includes(v)) || note!.any === dimension.name,
+          title,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('lists only metrics and dimensions it can open', () => {
+    for (const key of listed.metrics) expect(metrics.map((m) => m.key)).toContain(key)
+    for (const key of listed.dimensions) expect(dimensions.map((d) => d.key)).toContain(key)
   })
 })
 
