@@ -1,17 +1,12 @@
-import { expect, filterContext, go, test } from './go.ts'
-import type { Page } from '@playwright/test'
+import { expect, go, test } from './go.ts'
 
-// J231: a driver in Context (FR-150) is one more kind in the same list: Kind in Filter offers
-// Driver and the address keeps it, and Context has no view of its own for drivers. A driver is
-// written once and shows on both its metrics' pages: under What moves it on the one it moves, and
-// under What it moves on the one that moves. The tree's heading says Beta, and nothing else does;
-// its rows start where their level does, each with its own why.
-// The picked rows' Confirm again, in More, checks the drivers that were opened, as it does any item.
+// J231: Context does not list drivers (FR-150): Kind in Filter offers the four written kinds, and
+// Context has no view of its own for drivers. A driver is written once and shows on both its
+// metrics' pages: under What moves it on the one it moves, and under What it moves on the one that
+// moves. The tree's heading says Beta, and nothing else does; its rows start where their level
+// does, each with its own why. A driver's Applies to holds a place, never a metric.
 
-const bar = (page: Page) => page.getByRole('region', { name: 'Selected context' })
-const titles = (page: Page) => page.locator('tbody [data-row-open]')
-
-test('a driver is a kind in the Context list, and one record on both its metrics', async ({
+test('Context lists no driver, and a driver is one record on both its metrics', async ({
   page,
 }) => {
   // Jon Abara, who owns Sales: the demo's 13 published drivers and his own draft.
@@ -22,14 +17,16 @@ test('a driver is a kind in the Context list, and one record on both its metrics
     /^Conflicts/,
   ])
   await expect(page.getByText('Beta', { exact: true })).toHaveCount(0)
-  await filterContext(page, 'Kind', /^Driver/)
-  await expect(page).toHaveURL(/kind=driver/)
-  await expect(titles(page)).toHaveCount(14)
-  await titles(page).filter({ hasText: 'Higher Discount cost, higher Orders' }).click()
-  const driver = page.getByRole('region', { name: 'Driver' })
-  await expect(
-    driver.getByRole('heading', { name: 'Higher Discount cost, higher Orders' }),
-  ).toBeVisible()
+  // 61 items with the demo's drivers: the 14 of them are not listed.
+  await expect(page.getByText(/^44 of 47 context items$/)).toBeVisible()
+  await expect(page.locator('tbody [data-row-open]', { hasText: /^Higher / })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Filter(?! by)/ }).click()
+  await page.getByRole('option', { name: /^Kind/ }).click()
+  await expect(page.getByRole('option')).toHaveText([/^Event/, /^Warning/, /^Rule/, /^Guide/])
+  await page.keyboard.press('Escape')
+  // An old link to the driver kind is read as no filter.
+  await go(page, '/context?demo=drivers&kind=driver')
+  await expect(page.getByRole('button', { name: 'Filter by Kind is Driver' })).toHaveCount(0)
 
   // Net revenue is moved by Gross sales, and itself moves Gross margin: one record each, read
   // from both ends.
@@ -104,35 +101,17 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('Confirm again checks the drivers that were opened', async ({ page }) => {
-  await go(page, '/context?demo=drivers')
-  await filterContext(page, 'Kind', /^Driver/)
-  // The one due for a check, read in the quick view: that counts as opening it.
-  const due = titles(page).filter({ hasText: 'Higher Discount cost, higher Orders' })
-  await due.click()
-  await expect(
-    page.getByRole('heading', { name: 'Higher Discount cost, higher Orders' }),
-  ).toBeVisible()
-  await page
-    .getByRole('button', { name: /^Close/ })
-    .last()
-    .click()
-  await expect(page).not.toHaveURL(/dock=/)
-  await page
-    .getByRole('row', { name: /Higher Discount cost, higher Orders/ })
-    .getByRole('checkbox')
-    .click()
-  // And one nobody opened yet.
-  await page
-    .getByRole('row', { name: /Higher Conversion rate, higher Orders/ })
-    .getByRole('checkbox')
-    .click()
-  await expect(bar(page)).toContainText('2 selected')
-  await bar(page).getByRole('button', { name: /^More/ }).click()
-  await page.getByRole('menuitem', { name: /Confirm again/ }).click()
-  await expect(page.getByText('1 checked', { exact: true })).toBeVisible()
-  await expect(page.getByText('1 skipped: not opened yet').first()).toBeVisible()
-  await expect(
-    page.getByRole('row', { name: /Higher Discount cost, higher Orders/ }),
-  ).not.toContainText('Needs a recheck')
+test("a driver's Applies to offers a place, never a metric", async ({ page }) => {
+  await go(page, '/context/itm_drv_discount_orders_norway/edit?demo=drivers')
+  // The Norway driver holds in one market; its place is a chip.
+  await expect(page.getByRole('button', { name: /^Applies to/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Applies to/ }).click()
+  const picker = page.getByRole('combobox', { name: 'Search Applies to' })
+  await expect(picker).toHaveAttribute('aria-controls', /.+/)
+  await expect(page.getByPlaceholder('Search dimensions and values')).toBeVisible()
+  // The dimensions are there and the metrics are not, whatever is typed.
+  await expect(page.getByText('Metrics', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: /^Market/ }).first()).toBeVisible()
+  await picker.fill('Orders')
+  await expect(page.getByRole('option', { name: /^Orders/ })).toHaveCount(0)
 })

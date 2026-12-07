@@ -72,7 +72,7 @@ import {
   PeekMeaning,
   PeekTitle,
 } from '@/components/footnote/peek'
-import { allKinds, kindLabel, type Fact, type Kind } from '@/model/items'
+import { contextKinds, inContext, kindLabel, type Fact, type Kind } from '@/model/items'
 import { ownersOf } from '@/model/people'
 import { useDomainList, useDomains, useFacts } from '@/lib/workspace'
 import type { Domain } from '@/model/people'
@@ -195,7 +195,7 @@ const FIELDS: { key: Exclude<FieldKey, `dim:${string}`>; label: string; group: b
   { key: 'kind', label: 'Kind', group: true },
   { key: 'metric', label: 'Metric', group: true },
 ]
-const KINDS = allKinds
+const KINDS = contextKinds
 
 const count = (n: number) => n.toLocaleString('en-GB')
 const utc = { utc: true }
@@ -1976,7 +1976,8 @@ function alwaysOf(id: string): [GroupBy, string] | null {
 
 /** A group's Always line in full, in the side panel: "N more" opens it. */
 export function AlwaysDock({ id }: { id: string }) {
-  const facts = useFacts()
+  const all = useFacts()
+  const facts = React.useMemo(() => all.filter(inContext), [all])
   const domains = useDomains()
   const { metrics } = useVocabulary()
   const { filters, asked } = useSharedView()
