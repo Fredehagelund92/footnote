@@ -200,7 +200,12 @@ describe('item fixtures', () => {
   it('has valid reference data', () => {
     for (const area of areas) expect(z.safeParse(areaSchema, area).success).toBe(true)
     for (const person of people) expect(z.safeParse(personSchema, person).success).toBe(true)
-    expect(z.safeParse(vocabularySchema, vocabulary).success).toBe(true)
+    // The fixture leaves out each dimension's count: the service counts its live values.
+    const served = {
+      ...vocabulary,
+      dimensions: vocabulary.dimensions.map((d) => ({ ...d, count: d.values.length })),
+    }
+    expect(z.safeParse(vocabularySchema, served).success).toBe(true)
   })
 
   it('can publish a JSON Schema from the same definition (FR-124)', () => {

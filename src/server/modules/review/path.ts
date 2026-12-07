@@ -43,7 +43,12 @@ import type { Queryable } from '../../db/database.ts'
 import { undoOffer } from '../../db/undo.ts'
 import { reachIn, reachOfDraft, type BundleCache } from '../answer/index.ts'
 import { syncedOf } from '../connectors/index.ts'
-import { loadServingBundle, publishEdition, type ServingBundle } from '../editions/index.ts'
+import {
+  loadServingBundle,
+  lockReleases,
+  publishEdition,
+  type ServingBundle,
+} from '../editions/index.ts'
 import { createGapsService } from '../gaps/index.ts'
 import { forReader } from '../library/index.ts'
 import { draftChecks, touchedChecks } from '../saved-questions/index.ts'
@@ -756,6 +761,8 @@ export function createReviewPath(
       policy?: UnderPolicy
     } = {},
   ) {
+    // Whole, before the first history entry (lockReleases): an answer to a clash writes one.
+    await lockReleases(tx)
     let p = await loadProposal(tx, input.id, true)
     if (p.revision !== input.revision)
       throw new ORPCError('CONFLICT', {
@@ -934,6 +941,8 @@ export function createReviewPath(
    * closed one, which changed nothing agents get.
    */
   async function undoDecisions(ids: readonly string[]): Promise<{ edition: string | null }> {
+    // Whole, before the first history entry (lockReleases): a returned note's removal writes one.
+    await lockReleases(tx)
     const rows = await tx.query<{
       id: string
       outcome: string

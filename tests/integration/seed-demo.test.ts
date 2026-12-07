@@ -1,13 +1,29 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { bulkSeed } from '../../db/seed/bulk.ts'
 import { seedDemo } from '../../db/seed/demo.ts'
 import { loadStory, norwayStop } from '../../db/seed/story.ts'
 import { demoTestQuestions } from '../../db/seed/test-questions.ts'
+import { demoDrivers } from '../../db/seed/fixtures/drivers.ts'
+import { FIXTURE_TODAY } from '../../db/seed/fixtures/reference-data.ts'
 import { gapFixtures } from '../../db/seed/fixtures/gaps.ts'
 import { generateItems, regression } from '../../db/seed/fixtures/items.ts'
 import { testDatabase } from './support.ts'
 
 const { client, url } = testDatabase()
+
+/*
+  The present the story is told at: the fixture library's own today. Its items' check dates are
+  fixed days, so on a present read from the wall clock they fall due one by one and change what
+  agents were answered (on 7 December 2026 a Sales note on orders did, and Norway's answer turned
+  Outdated). The process clock is set years after it, so whatever still reads the wall clock
+  instead of the present fails here at once, not on the day the calendar reaches a check date.
+*/
+const storyNow = new Date(`${FIXTURE_TODAY}T15:00:00Z`)
+const wallClock = new Date('2031-06-16T10:00:00Z')
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 /*
   The demo's quality history on the bulk seed (db/seed/demo.ts). The seed checks its own story
@@ -21,6 +37,7 @@ it(
     timeout: 600_000,
   },
   async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: wallClock, shouldAdvanceTime: true })
     await client.query('reset role')
     await expect(seedDemo(client)).rejects.toThrow('bulk seed of the 1,500 fixture items first')
     await bulkSeed(client, generateItems())
@@ -62,7 +79,10 @@ it(
     await expect(seedDemo(client)).rejects.toThrow('never replaces them')
 
     // Its present (db/seed/story.ts), as a new install gets it: what the README shows.
-    expect(await loadStory(url)).toMatchObject({ items: 3, suggestions: 3 })
+    expect(await loadStory(url, storyNow)).toMatchObject({
+      items: 3 + demoDrivers.length,
+      suggestions: 3,
+    })
     const { rows: norway } = await client.query<{ id: string; area: string }>(
       `select id, area_id as area from v_item_list where title = $1 and status = 'accepted'`,
       [norwayStop.title],
@@ -115,16 +135,17 @@ it(
       `select (select array_agg(r.result order by r.result) from saved_questions q
                 cross join lateral (select result from saved_question_results x where x.question_id = q.id
                                      order by x.checked_at desc limit 1) r) as results,
-              (select count(*)::int from reports where created_at > now() - interval '7 days') as reports,
-              (select count(*)::int from feedback where created_hour > now() - interval '7 days') as agents,
+              (select count(*)::int from reports where created_at > $1::timestamptz - interval '7 days') as reports,
+              (select count(*)::int from feedback where created_hour > $1::timestamptz - interval '7 days') as agents,
               (select count(*)::int from assistant_ratings
-                where verdict = 'helpful' and created_hour >= (now() at time zone 'UTC')::date - 7
-                  and created_hour < (now() at time zone 'UTC')::date) as good,
+                where verdict = 'helpful' and created_hour >= ($1::timestamptz at time zone 'UTC')::date - 7
+                  and created_hour < ($1::timestamptz at time zone 'UTC')::date) as good,
               (select count(*)::int from assistant_ratings
-                where verdict = 'wrong' and created_hour >= (now() at time zone 'UTC')::date - 7
-                  and created_hour < (now() at time zone 'UTC')::date) as wrong,
+                where verdict = 'wrong' and created_hour >= ($1::timestamptz at time zone 'UTC')::date - 7
+                  and created_hour < ($1::timestamptz at time zone 'UTC')::date) as wrong,
               (select sum(cost_micros)::int from llm_spend_monthly
-                where month = date_trunc('month', now())::date) as spend`,
+                where month = date_trunc('month', $1::timestamptz at time zone 'UTC')::date) as spend`,
+      [storyNow.toISOString()],
     )
     expect(said[0]!.results).toEqual(['changed', 'look', 'same', 'same'])
     expect(said[0]).toMatchObject({ reports: 2, agents: 6, spend: 5_090_000 })

@@ -9,10 +9,13 @@ import type {
   AddValuesResult,
   ChangeValueResult,
   DecideValuesResult,
+  HeldValues,
   MergeValuesResult,
+  ValuePage,
   WaitingValues,
 } from '../../src/contract/values.ts'
 import type { Draft } from '../../src/domain/draft.ts'
+import type { Vocabulary } from '../../src/domain/item.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { UTC_CALENDAR } from '../../src/domain/dates.ts'
 import { createToolService } from '../../src/server/mcp/service.ts'
@@ -500,20 +503,99 @@ describe('values added in Definitions', () => {
     expect(empty.statusCode, empty.body).toBe(400)
   })
 
-  it('are in the catalogue with the dimension, and in the picker', async () => {
+  it('are counted in the catalogue and the vocabulary, which list only the ones context names', async () => {
+    // Items name Faroe Islands, Norway and Sweden; Denmark stays on the service, a page at a time.
     const catalogue = await ok<Catalogue>(call('GET', '/catalogue', 'author'))
     const market = catalogue.terms.find((term) => term.key === 'dim:market')
-    expect(market?.values.map((v) => v.name)).toEqual([
-      'Denmark',
-      'Faroe Islands',
-      'Norway',
-      'Sweden',
-    ])
-    expect(market?.values.find((v) => v.name === 'Denmark')?.writtenAs).toEqual(['DK'])
+    expect(market?.valueCount).toBe(4)
+    expect(market?.values.map((v) => v.name)).toEqual(['Faroe Islands', 'Norway', 'Sweden'])
+    expect(market?.values[0]).toEqual({
+      key: 'val:market/faroe_islands',
+      name: 'Faroe Islands',
+      aliases: ['Føroyar'],
+      writtenAs: [],
+    })
+    const vocabulary = await ok<Vocabulary>(call('GET', '/vocabulary', 'author'))
+    expect(vocabulary.dimensions.find((d) => d.id === 'market')).toEqual({
+      id: 'market',
+      name: 'Market',
+      count: 4,
+      values: [
+        { id: 'faroe_islands', name: 'Faroe Islands', aliases: ['Føroyar'] },
+        { id: 'norway', name: 'Norway', aliases: [] },
+        { id: 'sweden', name: 'Sweden', aliases: [] },
+      ],
+    })
     const search = await ok<{ groups: { count: number; values: { name: string }[] }[] }>(
       call('GET', '/vocabulary/search?q=norway', 'author'),
     )
     expect(search.groups.flatMap((g) => g.values.map((v) => v.name))).toContain('Norway')
+  })
+
+  it("are listed on the dimension's page a page at a time: named first, the rest A to Z, or by words", async () => {
+    const page = (query: string) =>
+      ok<ValuePage>(call('GET', `/vocabulary/values/page?${query}`, 'author'))
+    const named = await page('dimension=dim:market')
+    expect(named).toMatchObject({ count: 3, total: 4, nextCursor: null, didYouMean: null })
+    expect(named.values.map((v) => [v.name, v.items])).toEqual([
+      ['Faroe Islands', 1],
+      ['Norway', 1],
+      ['Sweden', 1],
+    ])
+    expect(named.values[1]).toEqual({
+      key: 'val:market/norway',
+      name: 'Norway',
+      aliases: [],
+      writtenAs: [],
+      items: 1,
+      alias: null,
+      code: null,
+    })
+    expect((await page('dimension=dim:market&limit=2')).nextCursor).toBe('2')
+    const second = await page('dimension=dim:market&limit=2&cursor=2')
+    expect(second.values.map((v) => v.name)).toEqual(['Sweden'])
+    expect(second.nextCursor).toBeNull()
+    const rest = await page('dimension=dim:market&list=rest')
+    expect(rest.values.map((v) => [v.name, v.items, v.writtenAs])).toEqual([['Denmark', 0, ['DK']]])
+    // By the code in your data, and by another name, saying which found it.
+    expect((await page('dimension=dim:market&q=dk')).values[0]).toMatchObject({
+      name: 'Denmark',
+      code: 'DK',
+    })
+    expect((await page('dimension=dim:market&q=danmark')).values[0]).toMatchObject({
+      name: 'Denmark',
+      alias: 'Danmark',
+    })
+    expect(await page('dimension=dim:market&q=swedn')).toMatchObject({
+      count: 0,
+      didYouMean: { q: 'Sweden', count: 1 },
+    })
+    const gone = await call('GET', '/vocabulary/values/page?dimension=dim:atlantis', 'author')
+    expect(gone.statusCode, gone.body).toBe(404)
+  })
+
+  it('say which values hold the words of a value being written, as adding it would refuse it', async () => {
+    const held = await ok<HeldValues>(
+      call('POST', '/vocabulary/values/held', 'author', {
+        dimension: 'dim:market',
+        values: [
+          { name: 'Danmark' },
+          { name: 'Iceland', writtenAs: ['no_such'] },
+          { name: 'Svea', aliases: [], writtenAs: ['faroe_islands'] },
+        ],
+      }),
+    )
+    expect(held.values.map((v) => [v.name, v.waiting])).toEqual([
+      ['Denmark', false],
+      ['Faroe Islands', false],
+    ])
+    expect(held.values[0]).toEqual({
+      key: 'val:market/denmark',
+      name: 'Denmark',
+      words: ['Denmark', 'Danmark'],
+      codes: ['DK'],
+      waiting: false,
+    })
   })
 
   it('are found by get_context from how the data writes them, as an agent passes it', async () => {

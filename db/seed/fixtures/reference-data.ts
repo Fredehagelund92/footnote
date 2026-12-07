@@ -186,7 +186,10 @@ export const campaigns = markets.flatMap(([, market]) =>
   ),
 )
 
-export const vocabulary: Vocabulary = {
+/** The demo's vocabulary as it is seeded: every value of every dimension. */
+export const vocabulary: Omit<Vocabulary, 'dimensions'> & {
+  dimensions: Omit<Vocabulary['dimensions'][number], 'count'>[]
+} = {
   families: [],
   metrics: [
     { id: 'orders', name: 'Orders', group: 'Payments' },
