@@ -713,8 +713,8 @@ it is in `tests/figures/README.md`.
 
 - **Cube's names and Cube's JSON.** Two read tools named after Cube's own REST API: `meta` lists
   the views with their measures and dimensions, and `load` takes a Cube query (measures,
-  dimensions, one time dimension with a date range and a granularity, filters, order, limit) and
-  gives Cube's rows. The views and measures are the model's (section 7), by their names, titles and
+  dimensions, one time dimension with a date range and a granularity, filters, order, limit, bare
+  or wrapped as Cube's REST API sends it, `{"query": ...}`) and gives Cube's rows. The views and measures are the model's (section 7), by their names, titles and
   descriptions as written. The figures join the splits the model leaves out themselves: market,
   product, channel and platform (none for a store order), and a day per view, such as
   `orders.order_day`. One view of their own, `rates`, gives Poland's crowns to the euro.

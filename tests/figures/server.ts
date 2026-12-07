@@ -26,7 +26,7 @@ const text = (body: unknown) => ({
   content: [{ type: 'text' as const, text: `${LABEL}\n${JSON.stringify(body)}` }],
 })
 
-const loadInput = z.object({
+const cubeQuery = z.object({
   measures: z
     .array(z.string())
     .optional()
@@ -75,6 +75,35 @@ const loadInput = z.object({
   limit: z.number().int().optional(),
 })
 
+/** Cube's REST API wraps the whole query in `query`, as a JSON string or an object; agents send it so. */
+const loadInput = cubeQuery.extend({
+  query: z
+    .union([z.string(), z.record(z.string(), z.unknown())])
+    .optional()
+    .describe('The whole query as Cube REST sends it, instead of the fields above.'),
+})
+
+/** The query an agent sent: the fields at the top level, or the same fields inside `query`. */
+function unwrap({ query, ...fields }: z.infer<typeof loadInput>) {
+  if (query === undefined) return fields
+  if (Object.values(fields).some((value) => value !== undefined))
+    throw new QueryError('Give the query either inside query or at the top level, not both.')
+  let body: unknown = query
+  if (typeof query === 'string') {
+    try {
+      body = JSON.parse(query)
+    } catch {
+      body = undefined
+    }
+  }
+  const parsed = cubeQuery.safeParse(body)
+  if (!parsed.success)
+    throw new QueryError(
+      'The query is not a Cube query: give measures, dimensions, timeDimensions, filters, order and limit.',
+    )
+  return parsed.data
+}
+
 /** The figures server for the day asked on (YYYY-MM-DD): its data ends the day before. */
 export function createFiguresServer(asOf: () => string = today): McpServer {
   const server = new McpServer(
@@ -103,7 +132,7 @@ export function createFiguresServer(asOf: () => string = today): McpServer {
     },
     (query) => {
       try {
-        return text(load(query, asOf()))
+        return text(load(unwrap(query), asOf()))
       } catch (error) {
         if (!(error instanceof QueryError)) throw error
         return { ...text({ error: error.message, invented: true }), isError: true }

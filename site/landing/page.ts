@@ -1,13 +1,14 @@
 import { ring } from '../shared/ground.ts'
 import * as meaning from './meaning.ts'
+import { dot, spark, type SparkState } from './spark.ts'
 
 /*
   The landing page below its first screen (landing/pages/index.astro): the definitions window, the
   tour of real screens, the week picked along the Orders line, the thread that becomes a note, the
-  exchange between an agent and Footnote, what arrives as it scrolls into view, and the light that
-  follows the pointer over a window. With reduced motion nothing arrives, walks or plays:
-  everything is there, the tour and the doors wait for a press, the line waits for a drag or a key,
-  and the exchange's leader is drawn.
+  two chats with Claude, what arrives as it scrolls into view, and the light that follows the
+  pointer over a window. With reduced motion nothing arrives, walks or plays: everything is there,
+  the tour and the doors wait for a press, the line waits for a drag or a key, and the two chats
+  are finished.
 */
 
 export function page() {
@@ -16,7 +17,7 @@ export function page() {
   scrub(moving)
   const tour = walk(moving)
   said(moving)
-  exchange(moving)
+  chats(moving)
   arrive(moving, tour)
   if (moving) glow()
 }
@@ -331,112 +332,265 @@ function parts(scope: HTMLElement, from: number, timers: Map<HTMLElement, number
 }
 
 /**
- * The exchange (#xw, landing/components/Agents.astro). With or without motion, the dotted leader
- * runs from the answer's mark to the note's, and the wire's two tracks sit level with the call
- * going out and the line coming back. Pointing at or focusing a sentence of the answer lights the
- * field it comes from, and the other way round. With motion it plays once as it scrolls into view:
- * the question types itself, the parts arrive at their `data-at`, the marks land with a ring of the
- * wire's own dots, and the three sentences light once each, in turn.
+ * The two chats (#ag, landing/components/Chats.astro): the same question asked of Claude without
+ * Footnote and with it. With motion they play once as they scroll into view, and the replay button
+ * plays them again: the question is typed and sent in both, then each chat runs at the pace of its
+ * real run (`data-ms`), so the one with Footnote finishes first. The Claude mark steps through its
+ * frames (landing/spark.ts) and stays in place; a running tool's name shimmers and its calls count
+ * up; Footnote's reply unfolds, its line lands and the dots between the chats light in a ring; the
+ * answers stream in, and each one's sentence that matters is marked. Without motion it is finished.
  */
-function exchange(moving: boolean) {
-  const root = document.querySelector<HTMLElement>('#xw')
-  if (!root) return
-  const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!
-  const chan = $('.xw-chan')
-  const from = $('#xw-from')
-  const to = $('#xw-to')
-  const wide = matchMedia('(min-width: 901px)')
+function chats(moving: boolean) {
+  const root = document.querySelector<HTMLElement>('#ag')
+  if (!root || !moving) return
+  const $ = (scope: ParentNode, selector: string) => scope.querySelector<HTMLElement>(selector)!
+  const panes = {
+    without: $(root, '[data-pane="without"]'),
+    with: $(root, '[data-pane="with"]'),
+  }
+  type Pane = keyof typeof panes
+  const field = $(root, '.ag-ring')
+  const bodies = [...root.querySelectorAll<HTMLElement>('.ag-body')]
+  const bar = $(root, '.ag-progress i')
+  const replay = $(root, '.ag-replay')
+  const length = Number(root.dataset.length)
+  const thinking = Number(root.dataset.thinking)
+  const question = $(panes.with, '[data-k="ask"]').textContent ?? ''
+  let timers: number[] = []
+  let sparks: Partial<Record<Pane, number>> = {}
+  let playing = false
+  const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms))
+  const on = (el: Element, mark = 'on') => el.classList.add(mark)
 
-  /** A point on an element in the window, by its layout: a part still arriving is where it lands. */
-  function spot(el: HTMLElement, fx = 0.5, fy = 0.5) {
-    let x = 0
-    let y = 0
-    for (
-      let n: HTMLElement | null = el;
-      n && n !== root;
-      n = n.offsetParent as HTMLElement | null
-    ) {
-      x += n.offsetLeft
-      y += n.offsetTop
+  // The answers arrive a word at a time, so each word is its own element.
+  for (const say of root.querySelectorAll<HTMLElement>('[data-stream]')) {
+    const walk = (node: Node) => {
+      // A copy of the list, as the loop replaces its nodes.
+      for (const child of Array.from(node.childNodes)) {
+        if (child.nodeType !== Node.TEXT_NODE) {
+          walk(child)
+          continue
+        }
+        const words = document.createDocumentFragment()
+        for (const part of (child.textContent ?? '').split(/(\s+)/)) {
+          if (!part) continue
+          if (!part.trim()) {
+            words.append(part)
+            continue
+          }
+          const w = document.createElement('span')
+          w.className = 'ag-w'
+          w.textContent = part
+          words.append(w)
+        }
+        child.replaceWith(words)
+      }
     }
-    return { x: x + el.offsetWidth * fx, y: y + el.offsetHeight * fy }
+    walk(say)
   }
-  function place() {
-    if (wide.matches) {
-      chan.style.setProperty('--y1', `${spot($('.xw-call')).y - chan.offsetTop}px`)
-      chan.style.setProperty('--y2', `${spot($('.xw-answer .badge')).y - chan.offsetTop}px`)
-    } else {
-      chan.style.removeProperty('--y1')
-      chan.style.removeProperty('--y2')
-    }
-    // Out of the answer's mark, into the wire, and up just left of the note, crossing no track.
-    const a = spot(from, 1)
-    const b = spot(to, 0)
-    const x = spot($('.item'), 0, 0).x - 12
-    const r = Math.round
-    $('#xw-lead').setAttribute('d', `M${r(a.x + 8)},${r(a.y)} H${r(x)} V${r(b.y)} H${r(b.x - 8)}`)
-  }
-  new ResizeObserver(place).observe(root)
 
-  let turns: number[] = []
-  const light = (key?: string) => {
-    turns.forEach(clearTimeout)
-    turns = []
-    if (key) root.dataset.on = key
-    else delete root.dataset.on
+  /** Both chats keep the height they end at, side by side the taller one's, so nothing jumps. */
+  function fit() {
+    if (playing) return
+    const folds = [...root!.querySelectorAll('.ag-fold')]
+    root!.classList.add('still')
+    for (const el of folds) el.classList.add('open')
+    for (const body of bodies) body.style.minHeight = ''
+    const heights = bodies.map((body) => body.scrollHeight)
+    const side = getComputedStyle($(root!, '.ag-wins')).gridTemplateColumns.split(' ').length > 1
+    bodies.forEach((body, i) => {
+      body.style.minHeight = `${side ? Math.max(...heights) : heights[i]}px`
+    })
+    for (const el of folds) if (!el.closest('.played')) el.classList.remove('open')
+    void root!.offsetWidth
+    root!.classList.remove('still')
   }
-  for (const part of root.querySelectorAll<HTMLElement>('[data-pair]')) {
-    part.addEventListener('pointerenter', () => light(part.dataset.pair))
-    part.addEventListener('pointerleave', () => light())
-    part.addEventListener('focus', () => light(part.dataset.pair))
-    part.addEventListener('blur', () => light())
-  }
-  if (!moving) return
 
-  const question = $('.xw-you .t')
-  const words = question.textContent ?? ''
-  /** The question, a letter at a time. */
-  function type(i = 0) {
-    question.textContent = words.slice(0, i)
-    if (i < words.length) window.setTimeout(() => type(i + 1), 20)
+  /** The Claude mark in a state: its frames, one every few tens of ms; entrance then `then`. */
+  function mark(pane: Pane, state: SparkState, then?: SparkState) {
+    const el = $(panes[pane], '.ag-spark')
+    const path = el.querySelector('path')!
+    const centre = el.querySelector('circle')!
+    window.clearInterval(sparks[pane])
+    on(el)
+    const { ms, once, d } = spark[state]
+    let i = 0
+    const show = () => {
+      path.setAttribute('d', d[i]!)
+      centre.setAttribute('r', dot(state, i))
+    }
+    show()
+    if (!ms) return
+    sparks[pane] = window.setInterval(() => {
+      i += 1
+      if (i === d.length) {
+        if (once) {
+          window.clearInterval(sparks[pane])
+          if (then) mark(pane, then)
+          return
+        }
+        i = 0
+      }
+      show()
+    }, ms)
   }
-  /** The marks land, and the dots of the wire light in a ring level with the note's. */
-  function land() {
-    place()
-    root!.classList.add('landed')
-    const y = spot(to).y - chan.offsetTop
-    for (const dot of ring(chan.clientWidth / 2, y, chan.clientWidth, chan.clientHeight)) {
-      const lit = document.createElement('i')
-      lit.className = 'xw-lit'
-      lit.setAttribute('aria-hidden', 'true')
-      lit.style.left = `${dot.x}px`
-      lit.style.top = `${dot.y}px`
-      lit.style.setProperty('--t', `${dot.delay}ms`)
-      lit.style.setProperty('--a', String(dot.strength))
-      chan.append(lit)
-      lit.addEventListener('animationend', () => lit.remove())
+
+  function type(pane: Pane) {
+    const composer = $(panes[pane], '.ag-composer')
+    const typed = $(composer, '.ag-typed')
+    on(composer, 'focus')
+    $(composer, '.ag-ph').hidden = true
+    let ms = 0
+    for (let i = 1; i <= question.length; i++) {
+      ms += 22 + ((i * 7) % 4) * 6
+      at(ms, () => (typed.textContent = question.slice(0, i)))
     }
   }
+  function send(pane: Pane) {
+    const composer = $(panes[pane], '.ag-composer')
+    const button = $(composer, '.ag-send')
+    button.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(.86)' }, { transform: 'scale(1)' }],
+      {
+        duration: 200,
+        easing: 'cubic-bezier(0.165, 0.84, 0.44, 1)',
+      },
+    )
+    composer.classList.remove('focus')
+    $(composer, '.ag-typed').textContent = ''
+    $(composer, '.ag-ph').hidden = false
+    on(button, 'busy')
+    on($(panes[pane], '[data-k="ask"]'))
+  }
+  /** A tool row runs for `ms`, its calls counting up, then rests with its chevron. */
+  function tool(pane: Pane, key: string, ms: number) {
+    const row = $(panes[pane], `[data-k="${key}"]`)
+    row.classList.add('on', 'run')
+    const count = row.querySelector<HTMLElement>('[data-count]')
+    const n = Number(count?.dataset.count ?? 1)
+    for (let i = 1; i <= n; i++)
+      at(((i - 1) * ms) / n, () => {
+        if (count) count.textContent = `${i} ${i === 1 ? 'call' : 'calls'}`
+      })
+    at(ms, () => {
+      row.classList.remove('run')
+      on(row, 'done')
+    })
+  }
+  /** An answer's words, in uneven bursts as a model writes. */
+  function stream(pane: Pane, key: string) {
+    const say = $(panes[pane], `[data-k="${key}"]`)
+    on(say)
+    mark(pane, 'writing')
+    let ms = 0
+    for (const [i, w] of [...say.querySelectorAll('.ag-w')].entries()) {
+      ms += 52 * (0.6 + ((i * 7) % 5) * 0.2)
+      at(ms, () => on(w))
+    }
+  }
+  /** Footnote's line lands: the dots between the two chats light in a ring beside it. */
+  function land(el: HTMLElement) {
+    const box = field.getBoundingClientRect()
+    const spot = el.getBoundingClientRect()
+    // The field is centred, so its columns sit half a width from its left, not half a pitch.
+    const shift = ((box.width / 2) % 28) - 14
+    for (const lit of ring(
+      spot.left - box.left - shift,
+      spot.top + spot.height / 2 - box.top,
+      box.width,
+      box.height,
+    )) {
+      const dotEl = document.createElement('i')
+      dotEl.className = 'ag-lit'
+      dotEl.style.left = `${lit.x + shift}px`
+      dotEl.style.top = `${lit.y}px`
+      dotEl.style.setProperty('--t', `${lit.delay}ms`)
+      dotEl.style.setProperty('--a', String(lit.strength))
+      field.append(dotEl)
+      dotEl.addEventListener('animationend', () => dotEl.remove())
+    }
+  }
+  function rest(pane: Pane) {
+    $(panes[pane], '.ag-send').classList.remove('busy')
+    mark(pane, 'idle')
+  }
+
+  function reset() {
+    timers.forEach(clearTimeout)
+    timers = []
+    Object.values(sparks).forEach((id) => window.clearInterval(id))
+    sparks = {}
+    root!.classList.add('still')
+    root!.classList.remove('played')
+    for (const el of root!.querySelectorAll('.on, .run, .done, .open, .busy, .focus'))
+      el.classList.remove('on', 'run', 'done', 'open', 'busy', 'focus')
+    for (const el of root!.querySelectorAll<HTMLElement>('.ag-typed')) el.textContent = ''
+    for (const el of root!.querySelectorAll<HTMLElement>('.ag-ph')) el.hidden = false
+    for (const el of root!.querySelectorAll<HTMLElement>('[data-count]')) el.textContent = '1 call'
+    field.replaceChildren()
+    void root!.offsetWidth
+    root!.classList.remove('still')
+  }
+
+  function play() {
+    reset()
+    playing = true
+    const done = (pane: Pane) => thinking + Number(panes[pane].dataset.ms)
+    bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+      duration: length,
+      easing: 'linear',
+      fill: 'forwards',
+    })
+    const steps: [number, () => void][] = [
+      [700, () => (type('without'), type('with'))],
+      [thinking - 400, () => (send('without'), send('with'))],
+      [
+        thinking,
+        () => (mark('without', 'entrance', 'thinking'), mark('with', 'entrance', 'thinking')),
+      ],
+      [
+        thinking + 500,
+        () => (
+          tool('without', 'figs', done('without') - 8200 - thinking - 500),
+          tool('with', 'fn', 1300)
+        ),
+      ],
+      // With Footnote: the reply unfolds, its line lands, then the figures, then the answer.
+      [
+        thinking + 1900,
+        () => (on($(panes.with, '[data-k="fn"]'), 'open'), on($(panes.with, '.ag-fold'), 'open')),
+      ],
+      [thinking + 2300, () => (on($(panes.with, '.ag-check')), land($(panes.with, '.ag-check')))],
+      [thinking + 2800, () => on($(panes.with, '.ag-note'))],
+      [thinking + 3100, () => tool('with', 'figs', 900)],
+      [thinking + 4200, () => stream('with', 'say0')],
+      [done('with') - 900, () => on($(panes.with, '[data-k="say0"] .ag-hl'))],
+      [done('with'), () => rest('with')],
+      // Without it: the figures, many calls, then an answer with no reason in it.
+      [done('without') - 7500, () => stream('without', 'say0')],
+      [done('without') - 5200, () => on($(panes.without, '[data-k="say0"] .ag-hl'))],
+      [done('without') - 4200, () => stream('without', 'say1')],
+      [done('without'), () => rest('without')],
+      [length, () => ((playing = false), root!.classList.add('played'))],
+    ]
+    for (const [ms, fn] of steps) at(ms, fn)
+  }
+
+  fit()
+  // Refit when the width changes; the heights it sets change only the height.
+  let width = root.clientWidth
+  new ResizeObserver(() => {
+    if (root.clientWidth === width) return
+    width = root.clientWidth
+    fit()
+  }).observe(root)
+  reset()
+  replay.addEventListener('click', play)
   const seen = new IntersectionObserver(
     (entries) => {
       if (!entries[0]!.isIntersecting) return
       seen.disconnect()
-      // A beat after the window itself has arrived.
-      const beat = 400
-      parts(root, -beat, new Map())
-      question.textContent = ''
-      window.setTimeout(type, beat + 300)
-      window.setTimeout(wide.matches ? land : () => root.classList.add('landed'), beat + 4700)
-      const keys = ['source', 'checked', 'not_to_conclude']
-      turns = [...keys, undefined].map((key, i) =>
-        window.setTimeout(
-          () => {
-            if (key) root.dataset.on = key
-            else delete root.dataset.on
-          },
-          beat + 5600 + i * 900,
-        ),
-      )
+      play()
     },
     { threshold: 0.3 },
   )
