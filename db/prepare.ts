@@ -10,7 +10,7 @@ import {
   localRoles,
   setRolePasswords,
 } from '../src/server/db/roles.ts'
-import { loadDemo, type DemoCounts } from './seed/demo.ts'
+import { demoLibrary, loadDemo, type DemoCounts } from './seed/demo.ts'
 import { loadStory, norwayStop, type StoryCounts } from './seed/story.ts'
 
 /*
@@ -196,13 +196,16 @@ export async function seedDemoIfEmpty(options: {
   (DemoCounts & { story: StoryCounts }) | 'not-empty' | 'story-missing' | 'not-demo-model'
 > {
   if (!(await isDemoModel(options.cubeModelDir))) return 'not-demo-model'
+  // One present for the library's check dates and the story, so they fall due together.
+  const now = new Date()
   const demo = await withClient(options.seedUrl, async (client) => {
-    if (await isEmpty(client)) return loadDemo(client)
+    if (await isEmpty(client))
+      return loadDemo(client, demoLibrary(), now.toISOString().slice(0, 10))
     return (await isMissingStory(client)) ? 'story-missing' : 'not-empty'
   })
   if (demo === 'not-empty' || demo === 'story-missing') return demo
   try {
-    return { ...demo, story: await loadStory(options.seedUrl) }
+    return { ...demo, story: await loadStory(options.seedUrl, now) }
   } catch (error) {
     throw new PrepareError(
       `The demo is half loaded: its library is in the database but its present (the Norway story, the Inbox and Observability) is not, because ${error instanceof Error ? error.message : String(error)}. ` +

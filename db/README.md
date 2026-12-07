@@ -330,6 +330,13 @@ eight weeks before this one. The seed moves each call's records to the hour it s
 the conflict alert once, and marks the setup checklist's Ask step, so the owner of Sales opens on a
 full Inbox and Observability.
 
+The demo's check dates move with the install day. The fixtures date every item as on
+`FIXTURE_TODAY` (7 October 2026). When it loads the demo, `npm run seed` or the container's start
+moves each check date by the days from that day to the install day (`checkDateOn`), in the library
+and in the present alike. So a demo installed on any day has the same mix of Checked and Outdated
+answers: the Norway question is Checked and Germany's last day is Outdated. Every other date stays
+as written. The golden set's library and `--items-only` keep their check dates as written.
+
 If that present fails after the library committed, both `npm run seed` and the container's start
 stop with `The demo is half loaded` and the cause, and the demo is not retried on a database that
 holds data. Recover by dropping and creating the database, `npm run db:migrate`, then

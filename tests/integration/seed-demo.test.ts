@@ -1,10 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { bulkSeed } from '../../db/seed/bulk.ts'
-import { seedDemo } from '../../db/seed/demo.ts'
+import { loadDemo, seedDemo } from '../../db/seed/demo.ts'
 import { loadStory, norwayStop } from '../../db/seed/story.ts'
 import { demoTestQuestions } from '../../db/seed/test-questions.ts'
 import { demoDrivers } from '../../db/seed/fixtures/drivers.ts'
-import { FIXTURE_TODAY } from '../../db/seed/fixtures/reference-data.ts'
+import { FIXTURE_TODAY, checkDateOn } from '../../db/seed/fixtures/reference-data.ts'
 import { gapFixtures } from '../../db/seed/fixtures/gaps.ts'
 import { generateItems, regression } from '../../db/seed/fixtures/items.ts'
 import { testDatabase } from './support.ts'
@@ -12,13 +11,17 @@ import { testDatabase } from './support.ts'
 const { client, url } = testDatabase()
 
 /*
-  The present the story is told at: the fixture library's own today. Its items' check dates are
-  fixed days, so on a present read from the wall clock they fall due one by one and change what
-  agents were answered (on 7 December 2026 a Sales note on orders did, and Norway's answer turned
-  Outdated). The process clock is set years after it, so whatever still reads the wall clock
-  instead of the present fails here at once, not on the day the calendar reaches a check date.
+  The day the demo is installed, and the present its story is told at: two months after the
+  fixture library's own today (FIXTURE_TODAY), the day after a Sales note on orders falls due as
+  the fixtures write it. The demo must read as it does on FIXTURE_TODAY, so its check dates move
+  with the install day; without that, fresh demos from 6 December 2026 answered every question
+  about orders Outdated, Norway's included. It is a day already past, since the service stamps
+  what people send it (reports from Ask) with the database's clock. The process clock is set years
+  after it, so whatever still reads the wall clock instead of the present fails here at once, not
+  on the day the calendar reaches a check date.
 */
-const storyNow = new Date(`${FIXTURE_TODAY}T15:00:00Z`)
+const installDay = '2026-12-07'
+const storyNow = new Date(`${installDay}T15:00:00Z`)
 const wallClock = new Date('2031-06-16T10:00:00Z')
 
 afterEach(() => {
@@ -40,8 +43,14 @@ it(
     vi.useFakeTimers({ toFake: ['Date'], now: wallClock, shouldAdvanceTime: true })
     await client.query('reset role')
     await expect(seedDemo(client)).rejects.toThrow('bulk seed of the 1,500 fixture items first')
-    await bulkSeed(client, generateItems())
-    await seedDemo(client)
+    await loadDemo(client, { items: generateItems() }, installDay)
+    // The check dates fell due as long after the install day as after FIXTURE_TODAY.
+    const { rows: due } = await client.query<{ day: string }>(
+      `select review_date::text as day from item_versions where item_id = 'itm_ctka1wio'`,
+    )
+    const written = generateItems().find((item) => item.id === 'itm_ctka1wio')!.reviewDate!
+    expect(due).toEqual([{ day: checkDateOn(written, installDay) }])
+    expect(written > FIXTURE_TODAY && written < installDay).toBe(true)
 
     const [counts] = (
       await client.query<{
@@ -154,11 +163,16 @@ it(
     expect(said[0]!.good).toBeGreaterThanOrEqual(5)
     expect(said[0]!.wrong).toBeGreaterThanOrEqual(5)
     // What agents asked: every answer line, from the apps people use, and the
-    // README's question about orders in Norway answered Checked with the Norway item first.
+    // README's question about orders in Norway answered Checked with the Norway item first, on an
+    // install day after a check date as the fixtures write it. The demo still has its Outdated
+    // answers: each call is answered at its own hour, and the newest about Germany's last day is
+    // Outdated, since the note on it was due for a check a month before the install, as it was
+    // before FIXTURE_TODAY.
     const { rows: calls } = await client.query<{
       states: string[]
       families: string[]
       norway: { state: string; first: string }[]
+      germany: string
     }>(
       `select (select array_agg(distinct answer_state order by answer_state) from deliveries
                 where answer_state is not null) as states,
@@ -166,10 +180,16 @@ it(
                 where tool <> 'protocol') as families,
               (select jsonb_agg(distinct jsonb_build_object('state', d.answer_state, 'first', d.delivered->0->>'id'))
                  from deliveries d join topics t on t.id = d.topic_id
-                where t.key = 'area_sales|metric:orders|val:market/norway|2026-10') as norway`,
+                where t.key = 'area_sales|metric:orders|val:market/norway|2026-10') as norway,
+              (select d.answer_state from deliveries d join topics t on t.id = d.topic_id
+                where t.key = 'area_sales|metric:orders|val:market/germany|2026-11'
+                order by d.delivered_hour desc limit 1) as germany`,
     )
-    expect(calls[0]!.states).toEqual(expect.arrayContaining(['conflict', 'grounded', 'missing']))
+    expect(calls[0]!.states).toEqual(
+      expect.arrayContaining(['conflict', 'grounded', 'missing', 'stale']),
+    )
     expect(calls[0]!.families).toEqual(['chatgpt', 'claude_ai', 'claude_code', 'cursor'])
     expect(calls[0]!.norway).toEqual([{ state: 'grounded', first: norway[0]!.id }])
+    expect(calls[0]!.germany).toBe('stale')
   },
 )

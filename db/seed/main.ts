@@ -100,13 +100,20 @@ async function main(args: string[], env: NodeJS.ProcessEnv) {
       const items = await bulkSeed(client, chosen.items, chosen.extras)
       console.log(`Loaded ${items.toLocaleString('en')} items (${name} library)`)
     } else {
-      const added = await loadDemo(client, chosen)
+      // The demo's check dates fall due from the day it is installed, with its present; the golden
+      // set's library keeps its own.
+      const now = new Date()
+      const added = await loadDemo(
+        client,
+        chosen,
+        name === 'demo' ? now.toISOString().slice(0, 10) : undefined,
+      )
       console.log(
         `Loaded ${added.items.toLocaleString('en')} items (${name} library), ${added.questions} test questions, ${added.runs} weekly runs, ${added.passes} retrieval passes and ${added.gaps} gaps`,
       )
       // The demo's present is about the demo library; the golden set's library has none.
       if (name === 'demo') {
-        const story = await loadStory(librarySeedUrl(env)).catch((error: unknown) => {
+        const story = await loadStory(librarySeedUrl(env), now).catch((error: unknown) => {
           throw new UsageError(
             `The demo is half loaded: its library is in the database but its present is not, because ${error instanceof Error ? error.message : String(error)}. ` +
               'Drop and create the database, run npm run db:migrate, then npm run seed again.',
