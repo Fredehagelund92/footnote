@@ -4,11 +4,11 @@ import { dot, spark, type SparkState } from './spark.ts'
 
 /*
   The landing page below its first screen (landing/pages/index.astro): the definitions window, the
-  tour of real screens, the week picked along the Orders line, the thread that becomes a note, the
-  two chats with Claude, what arrives as it scrolls into view, and the light that follows the
+  tour of real screens, the week picked along the Orders line, the Slack thread that becomes a note,
+  the two chats with Claude, what arrives as it scrolls into view, and the light that follows the
   pointer over a window. With reduced motion nothing arrives, walks or plays: everything is there,
-  the tour and the doors wait for a press, the line waits for a drag or a key, and the two chats
-  are finished.
+  the tour waits for a press, the line waits for a drag or a key, the two chats are finished, and
+  the thread's leader is drawn.
 */
 
 export function page() {
@@ -252,54 +252,53 @@ function walk(moving: boolean) {
 }
 
 /**
- * The thread that becomes a note (#said-demo, landing/components/Said.astro): its two doors are
- * tabs, the arrow keys moving between them, and each shows its own way into the draft. With motion
- * the window plays once as it scrolls into view: each part arrives at its `data-at`, in ms, and a
- * button is pressed at its `data-press`. A door picked after that plays the draft's pane again.
+ * The Slack thread that becomes a note (#said-demo, landing/components/Said.astro). With or
+ * without motion, the dotted leader runs from the reply's mark out to the thread's margin, up it,
+ * and into the note's mark; stacked on a phone it is left out. With motion the window plays once as
+ * it scrolls into view: each part arrives at its `data-at`, in ms.
  */
 function said(moving: boolean) {
   const root = document.querySelector<HTMLElement>('#said-demo')
   if (!root) return
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')]
-  const draft = root.querySelector<HTMLElement>('.p-draft')!
-  const timers = new Map<HTMLElement, number>()
-  let played = false
-  const play = (scope: HTMLElement, from: number) => parts(scope, from, timers)
-  function pick(tab: HTMLButtonElement, focus = false) {
-    const changed = tab.getAttribute('aria-selected') !== 'true'
-    for (const t of tabs) {
-      const on = t === tab
-      t.setAttribute('aria-selected', String(on))
-      t.tabIndex = on ? 0 : -1
-      root!.querySelector<HTMLElement>(`#${t.getAttribute('aria-controls')}`)!.hidden = !on
+  const win = root.querySelector<HTMLElement>('.sd-win')!
+  const from = root.querySelector<HTMLElement>('#said-from')!
+  const to = root.querySelector<HTMLElement>('#said-to')!
+  const chat = root.querySelector<HTMLElement>('.sd-chat')!
+  const lead = root.querySelector<SVGPathElement>('#said-lead')!
+  const wide = matchMedia('(min-width: 901px)')
+
+  /** A point on an element in the window, by its layout: a part still arriving is where it lands. */
+  function spot(el: HTMLElement, fx = 0.5, fy = 0.5) {
+    let x = 0
+    let y = 0
+    for (let n: HTMLElement | null = el; n && n !== win; n = n.offsetParent as HTMLElement | null) {
+      x += n.offsetLeft
+      y += n.offsetTop
     }
-    if (focus) tab.focus()
-    if (moving && played && changed)
-      play(draft, Number(draft.querySelector<HTMLElement>('[data-at]')!.dataset.at))
+    return { x: x + el.offsetWidth * fx, y: y + el.offsetHeight * fy }
   }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => pick(tab))
-    tab.addEventListener('keydown', (e) => {
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
-      const to = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : step && i + step
-      if (to === undefined) return
-      e.preventDefault()
-      pick(tabs[(to + tabs.length) % tabs.length]!, true)
-    })
-  })
+  function place() {
+    if (!wide.matches) return lead.setAttribute('d', '')
+    const a = spot(from, 1)
+    const b = spot(to, 0)
+    // The thread's margin, clear of its words: halfway into the room right of the messages.
+    const x = chat.offsetLeft + chat.offsetWidth - 28
+    const r = Math.round
+    lead.setAttribute('d', `M${r(a.x + 8)},${r(a.y)} H${r(x)} V${r(b.y)} H${r(b.x - 8)}`)
+  }
+  new ResizeObserver(place).observe(win)
   if (!moving) return
-  const flow = root.querySelector<HTMLElement>('.flow')!
+  const timers = new Map<HTMLElement, number>()
   const seen = new IntersectionObserver(
     (entries) => {
       if (!entries[0]!.isIntersecting) return
       seen.disconnect()
-      played = true
       // A beat after the window itself has arrived.
-      play(flow, -400)
+      parts(win, -400, timers)
     },
     { threshold: 0.3 },
   )
-  seen.observe(flow)
+  seen.observe(win)
 }
 
 /**
