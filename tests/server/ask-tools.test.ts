@@ -1217,3 +1217,53 @@ describe("Ask's get_context and drivers (FR-150)", () => {
     })
   })
 })
+
+describe("Ask's drivers and what the person may see (FR-150, FR-718.2)", () => {
+  it('tells no driver that names a metric or a place the person may not see', async () => {
+    const edition = bundle()
+    const orders = edition.terms[0]!
+    edition.terms.push({ ...orders, key: 'metric:on_time', name: 'On-time shipping rate' })
+    const driver = {
+      ...edition.items[0]!,
+      id: 'itm_driver01',
+      kind: 'driver' as const,
+      title: 'Higher On-time shipping rate, higher Orders',
+      summary: 'When parcels arrive late, fewer people order again within the month.',
+      moves: { from: 'metric:on_time', to: 'metric:orders', way: 'same' as const, part: false },
+      scope: { metrics: [], dimensions: [], dimensionValues: [] },
+      validity: { start: '1900-01-01', end: null },
+    }
+    const catalogued = (key: string, name: string, kind: string) => ({
+      key,
+      kind,
+      name,
+      aliases: [],
+      group: null,
+      domain: { areaId: 'finance', source: 'vocabulary' },
+      definition: null,
+    })
+    // On-time shipping rate is not in the person's Definitions: their groups may not see it.
+    const reads = {
+      ...noReads,
+      today: '2026-08-20',
+      bundle: () => Promise.resolve(edition),
+      readable: () => Promise.resolve(edition.items.map((i) => ({ ...i, status: 'accepted' }))),
+      drivers: () => Promise.resolve([driver]),
+      areas: () => Promise.resolve([{ id: 'finance', name: 'Finance', ownerIds: [] }]),
+      people: () => Promise.resolve([]),
+      glossary: () => Promise.resolve({ terms: [] }),
+      catalogue: () =>
+        Promise.resolve({
+          terms: [
+            catalogued('metric:orders', 'Orders', 'metric'),
+            catalogued('dim:market', 'Market', 'dimension'),
+          ],
+        }),
+    } as unknown as ToolReads
+    const result = await createAskTools(reads).run('get_context', {
+      about: 'Orders in Norway in August 2026',
+    })
+    expect(result).not.toHaveProperty('drivers')
+    expect(JSON.stringify(result)).not.toContain('On-time shipping rate')
+  })
+})

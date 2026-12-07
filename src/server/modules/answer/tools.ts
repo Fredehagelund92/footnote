@@ -1499,7 +1499,16 @@ function getContext(
   const state = coveredState(counted)
   // FR-150: what moves the metrics read, while the lab switch put drivers in the view. The page
   // draws them in a frame of their own: they are never a source the answer cites (Ask's prompt).
-  const tellable = tellableDrivers(view.bundle)
+  // Only drivers whose two metrics and every place they hold in the person may see: a name hidden
+  // from them is never said, as for an item's.
+  const tellable = tellableDrivers(view.bundle).filter((driver) =>
+    [
+      driver.moves.from,
+      driver.moves.to,
+      ...driver.scope.dimensions,
+      ...driver.scope.dimensionValues.map((row) => row.value),
+    ].every((key) => isShown(view, key)),
+  )
   const told =
     scope && tellable.length
       ? readDrivers(view.bundle, tellable, scope, {
