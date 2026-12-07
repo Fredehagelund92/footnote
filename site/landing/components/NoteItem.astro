@@ -1,0 +1,28 @@
+---
+import { metricOf, type Note } from '../definitions.ts'
+
+/* One note in the definitions window: its kind as the app's icon, its title, and where it applies,
+   values or a dimension with any value. Under a dimension it names its metric first. */
+
+interface Props {
+  note: Note
+  i: number
+  /** Name the metric it is about. */
+  metric?: boolean
+}
+
+const { note, i, metric } = Astro.props
+const kinds = { event: 'Event', issue: 'Warning', note: 'Rule', guide: 'Guide' }
+---
+
+<li class="swapin" style={`--i:${i}`}>
+  <span class="dt-t">
+    <svg class="ic" role="img" aria-label={kinds[note.kind]}><use href={`#k-${note.kind}`}></use></svg>
+    <span>{note.title}</span>
+  </span>
+  <span class="dt-at">
+    {metric && <span class="chipx">{metricOf(note.metric).name}</span>}
+    {note.values.map((v) => <span class="chipx">{v}</span>)}
+    {note.any && <span class="chipx dt-any">Any {note.any.toLowerCase()}</span>}
+  </span>
+</li>

@@ -1,0 +1,34 @@
+---
+import { metricOf, type Driver } from '../definitions.ts'
+
+/* One row of a tree in the definitions window, as the app draws a driver: the fold, which way (two
+   arrows, the second amber when it is the opposite way), the metric at its other end, why its owner
+   believes it, the one market it holds in, and that it is published. Pressing it opens that metric (landing/page.ts). */
+
+interface Props {
+  d: Driver
+  /** The metric at its other end, by key: the one that moves, or in What it moves the one moved. */
+  at: string
+  depth: number
+  /** Its metric has drivers of its own, listed under it. */
+  kids: boolean
+}
+
+const { d, at, depth, kids } = Astro.props
+---
+
+<button type="button" class="dt-row" data-m={at} style={`--d:${depth}`}>
+  {depth > 0 && <i class="dt-rail" aria-hidden="true"></i>}
+  <span class="dt-fold" aria-hidden="true">
+    {kids && <svg class="ic"><use href="#i-fold"></use></svg>}
+  </span>
+  <span class="dt-way" role="img" aria-label={d.way === 'same' ? 'Higher, higher' : 'Higher, lower'}>
+    <svg class="ic"><use href="#i-up"></use></svg>
+    <svg class={d.way === 'same' ? 'ic' : 'ic lo'}><use href={d.way === 'same' ? '#i-up' : '#i-down'}></use></svg>
+  </span>
+  <i class="tile" aria-hidden="true">&Sigma;</i>
+  <b>{metricOf(at).name}</b>
+  <span class="dt-why">{d.why}</span>
+  {d.where && <span class="chipx">{d.where} only</span>}
+  <i class="dt-pub" role="img" aria-label="Published"></i>
+</button>

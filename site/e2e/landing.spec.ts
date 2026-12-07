@@ -289,9 +289,10 @@ test.describe('below the first screen', () => {
   test('the definitions window opens the metric pressed', async ({ page }) => {
     await open(page)
     const def = page.locator('#def')
+    const list = def.getByRole('group', { name: 'Metrics and dimensions' })
     await expect(def.locator('.def-main:not([hidden]) h3')).toHaveText('Orders')
-    await def.getByRole('button', { name: 'Gross margin' }).click()
-    await expect(def.getByRole('button', { name: 'Gross margin' })).toHaveAttribute(
+    await list.getByRole('button', { name: 'Gross margin' }).click()
+    await expect(list.getByRole('button', { name: 'Gross margin' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -299,6 +300,29 @@ test.describe('below the first screen', () => {
     await expect(
       def.getByRole('complementary', { name: 'Notes about Gross margin' }),
     ).toContainText('What to rule out before explaining a jump in Gross margin')
+  })
+
+  test('a metric in a tree of what moves another opens it, and a dimension opens on its values', async ({
+    page,
+  }) => {
+    await open(page)
+    const def = page.locator('#def')
+    const shown = def.locator('.def-main:not([hidden])')
+    const tree = shown.getByRole('list', { name: 'What moves Orders' })
+    await expect(tree.getByRole('button')).toHaveCount(3)
+    await expect(tree.getByRole('button', { name: /Discount cost/ })).toContainText('Norway only')
+    await tree.getByRole('button', { name: /Conversion rate/ }).click()
+    await expect(shown.locator('h3')).toHaveText('Conversion rate')
+    await expect(shown.getByRole('list', { name: 'What Conversion rate moves' })).toContainText(
+      'Orders',
+    )
+    await def
+      .getByRole('group', { name: 'Metrics and dimensions' })
+      .getByRole('button', { name: 'Market' })
+      .click()
+    await expect(shown.locator('h3')).toHaveText('Market')
+    await expect(shown.getByRole('table', { name: 'Values of Market' })).toContainText('Norge')
+    await expectAxeClean(page)
   })
 
   test('the tour shows the screen of the tab picked, by mouse and with the arrow keys', async ({
