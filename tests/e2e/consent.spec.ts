@@ -200,7 +200,7 @@ test('a member finds the agent they connected in Settings, and disconnects it th
   await agent.back(true)
   expect(await agent.reads()).toBe(200)
 
-  // Ines owns no domain and is no admin: Settings has her own agents, and nothing of anyone else's.
+  // Ines owns no domain and is no admin: Settings has her own agents, and the domains to read.
   await open(page, '/inbox')
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agents and access', level: 1 })).toBeVisible()
@@ -213,16 +213,11 @@ test('a member finds the agent they connected in Settings, and disconnects it th
     await expect(page.getByRole('heading', { name: admins })).toHaveCount(0)
   const nav = page.getByRole('navigation', { name: 'Settings' })
   await expect(nav.getByRole('link', { name: 'Agents and access' })).toBeVisible()
-  for (const name of ['Domains and owners', 'People'])
-    await expect(nav.getByRole('link', { name })).toHaveCount(0)
-  for (const { path, title } of [
-    { path: '/settings/people', title: 'People' },
-    { path: '/settings/domains', title: 'Domains and owners' },
-  ]) {
-    await go(page, path)
-    await expect(page.getByText('Settings are for admins')).toBeVisible()
-    await expect(page.getByRole('heading', { name: title, level: 1 })).toHaveCount(0)
-  }
+  await expect(nav.getByRole('link', { name: 'Domains and owners' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'People' })).toHaveCount(0)
+  await go(page, '/settings/people')
+  await expect(page.getByText('Settings are for admins')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'People', level: 1 })).toHaveCount(0)
   await go(page, '/settings/agents')
 
   // A disconnect that fails says so, and the agent stays.

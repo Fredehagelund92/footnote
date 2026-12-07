@@ -334,6 +334,72 @@ describe('areas from settings', () => {
     expect(rows[0]!.areas.find((a) => a.id === 'payments')).toMatchObject(about)
   })
 
+  it("refuses every write to a domain from anyone who doesn't own it and isn't an admin", async () => {
+    // Every domain is read by anyone signed in: that is all a reader of it may do.
+    for (const who of ['member', 'stranger', 'owner'] as const)
+      expect((await call('GET', '/areas', who)).statusCode, who).toBe(200)
+    const before = {
+      areas: (
+        await client.query('select id, name, summary, description, revision from areas order by id')
+      ).rows,
+      owners: (
+        await client.query(
+          "select area_id, person_id::text from area_assignments where role='owner' order by 1, 2",
+        )
+      ).rows,
+      changed: await audit('area.changed'),
+      created: await audit('area.created'),
+    }
+    const revisionOf = async (id: string) =>
+      (await ok<{ id: string; revision: number }[]>('GET', '/areas', 'admin')).find(
+        (a) => a.id === id,
+      )!.revision
+    // Someone who owns nothing, and an owner of other domains only: finance is not marketing's owner's.
+    const writers = [
+      ['member', 'finance'],
+      ['stranger', 'finance'],
+      ['author', 'finance'],
+      ['owner', 'marketing'],
+    ] as const
+    for (const [who, area] of writers) {
+      const revision = await revisionOf(area)
+      // Rename and describe.
+      const described = await call('PUT', `/areas/${area}/description`, who, {
+        revision,
+        name: 'Taken over',
+        summary: 'Changed by a reader',
+        description: 'Changed by a reader',
+      })
+      expect(described.statusCode, `${who} describes ${area}`).toBe(403)
+      // Set its owners, to themselves or to nobody else.
+      const owners = await call('PUT', `/areas/${area}/owners`, who, {
+        personIds: [people[who]],
+      })
+      expect(owners.statusCode, `${who} sets the owners of ${area}`).toBe(403)
+      // Delete it, empty or not, and add one of their own.
+      const deleted = await call('POST', `/areas/${area}/delete`, who, { id: area })
+      expect(deleted.statusCode, `${who} deletes ${area}`).toBe(403)
+      const created = await call('POST', '/areas', who, {
+        ...payments,
+        id: `payments_${who}_${area}`,
+        name: `Payments ${who} ${area}`,
+      })
+      expect(created.statusCode, `${who} adds a domain`).toBe(403)
+    }
+    expect({
+      areas: (
+        await client.query('select id, name, summary, description, revision from areas order by id')
+      ).rows,
+      owners: (
+        await client.query(
+          "select area_id, person_id::text from area_assignments where role='owner' order by 1, 2",
+        )
+      ).rows,
+      changed: await audit('area.changed'),
+      created: await audit('area.created'),
+    }).toEqual(before)
+  })
+
   it('keeps the history log chain whole', async () => {
     expect(await ok('GET', '/audit/verify', 'admin')).toEqual({
       verified: true,

@@ -239,25 +239,23 @@ export function CommandPalette() {
             <GoItem place="Definitions" icon={<BookAIcon />} onGo={run} />
             <GoItem place="Settings" icon={<SettingsIcon />} onGo={run} />
             {me.admin && (
-              <>
-                <CommandItem
-                  value={`Settings Integrations ${toolWords}`}
-                  keywords={[WHOLE]}
-                  onSelect={run(() => navigate('/settings/integrations'))}
-                >
-                  <PlugIcon />
-                  Integrations
-                </CommandItem>
-                <CommandItem
-                  value="Settings Domains and owners"
-                  onSelect={run(() => navigate('/settings/domains'))}
-                >
-                  <SettingsIcon />
-                  Domains and owners
-                </CommandItem>
-              </>
+              <CommandItem
+                value={`Settings Integrations ${toolWords}`}
+                keywords={[WHOLE]}
+                onSelect={run(() => navigate('/settings/integrations'))}
+              >
+                <PlugIcon />
+                Integrations
+              </CommandItem>
             )}
-            {/* Anyone may see and disconnect the agents they connected. */}
+            {/* Anyone reads the domains, and sees and disconnects the agents they connected. */}
+            <CommandItem
+              value="Settings Domains and owners"
+              onSelect={run(() => navigate('/settings/domains'))}
+            >
+              <SettingsIcon />
+              Domains and owners
+            </CommandItem>
             <CommandItem
               value="Settings Agents and access"
               onSelect={run(() => navigate('/settings/agents'))}

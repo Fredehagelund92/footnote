@@ -54,7 +54,7 @@ export const settingsSections = [
 
 export function SettingsNav({ section, close }: { section: string; close: () => void }) {
   const me = useMe()
-  // Someone who isn't an admin sees the places they can use: an owner's domains and people, and their agents.
+  // Someone who isn't an admin sees the places they can open: the domains, their agents, and an owner's people.
   const allowed = memberSections(me.owns.length > 0)
   const sections = me.admin
     ? settingsSections

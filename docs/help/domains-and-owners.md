@@ -4,7 +4,7 @@ line: Who publishes what, how to add a domain, the sandbox, and inviting people.
 group: Context
 order: 5
 minutes: 2
-reviewed: 2026-11-22
+reviewed: 2026-12-07
 open:
   label: Open Domains and owners
   href: /settings/domains
@@ -23,7 +23,7 @@ An area of the business, such as Sales or Marketing. Every context item belongs 
 
 <!-- /include -->
 
-Admins and owners open **Settings**, then **Domains and owners**, to see the domains. Choose one to open its page.
+Anyone in the workspace opens **Settings**, then **Domains and owners**, to see the domains, who owns each and how much context each holds. Choose one to open its page. Only its owners and admins change it: for anyone else its page is read only, with no controls.
 
 ## Add a domain
 
