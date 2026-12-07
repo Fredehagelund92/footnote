@@ -320,7 +320,7 @@ image reads its own copy of the demo model outside production, so `docker compos
 shared folder for the demo.
 
 After the demo's library and quality history, the demo's present (`loadStory`,
-`db/seed/story.ts`) is made through the service's own API and MCP server with the real clock, as
+`db/seed/story.ts`) is made through the service's own API and MCP server with its clock at the present (the day of the install; a test passes its own), as
 the people and agents who do it would: Maria Lindqvist suggests "Online sales to Norway stopped on
 4 August 2026" and Jon Abara publishes it (which covers the gap agents raised about it: she wrote it for that gap), Jon and
 Sofia Brandt publish two United Kingdom items that disagree, the owners of the domains publish the
