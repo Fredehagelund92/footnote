@@ -2161,309 +2161,34 @@ button.ref:focus-visible,
   color: var(--fg);
 }
 
-/* Agents: one exchange between the person's agent and Footnote, over MCP. The agent's side, the
-   wire on the dot field, and what Footnote sends back; each sentence of the answer is marked to
-   the field it comes from (landing/components/Agents.astro). */
-.xw-fig {
-  margin-top: 72px;
+/* Agents: the same question asked of Claude twice, without Footnote and with it
+   (landing/components/Chats.astro). Two of the site's windows on a patch of the dot field, one dot
+   apart, so a column of dots runs between them. Drawn finished; with motion (.anim) each part
+   waits for landing/page.ts to bring it in, in the steps and timings of Claude's own app. */
+#agents {
+  overflow: clip;
 }
-.xw {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 216px minmax(0, 1.08fr);
-  grid-template-rows: 44px auto minmax(0, 1fr);
-  grid-template-areas:
-    'bar bar bar'
-    'ask chan reply'
-    'answer chan reply';
-  background: linear-gradient(var(--lit), transparent 200px), var(--bg-1);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--win-shadow);
-}
-.xw-bar {
-  grid-area: bar;
-  display: grid;
-  grid-template-columns: subgrid;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0;
-}
-.xw-bar > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 0 20px;
-  white-space: nowrap;
-}
-.xw-bar > div + div {
-  border-left: 1px solid var(--line);
-}
-.xw-bar b {
-  font-weight: 510;
-  color: var(--fg);
-}
-.xw-bar span {
-  color: var(--fg-3);
-}
-.xw-bar svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-.xw-bar .mid {
-  justify-content: center;
-  font: 400 12px/16px var(--mono);
-}
-.xw-bar .mid span {
-  color: var(--fg-4);
-}
-
-/* The agent's side */
-.xw-ask {
-  grid-area: ask;
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  padding: 24px 24px 0;
-}
-.xw-file {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0;
-  color: var(--fg-3);
-}
-.xw-file .mono,
-.xw .who {
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0;
-  color: var(--fg-4);
-}
-.xw-you {
-  display: grid;
-  gap: 6px;
-  font-size: 17px;
-  line-height: 26px;
-  color: var(--fg);
-}
-.xw-call {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--bg-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12px;
-  color: var(--fg-3);
-}
-.xw-call b {
-  font-weight: 500;
-  color: var(--fg);
-}
-.xw-call .res {
-  color: var(--ok);
-  white-space: nowrap;
-}
-.xw .spin {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ok);
-}
-/* While the call is out its dot breathes; once the reply is back it is solid. */
-.anim .xw-call:not(:has(.res.on)) .spin {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--fg-4);
-  animation: xw-breathe 900ms var(--ease) infinite alternate;
-}
-@keyframes xw-breathe {
-  to {
-    box-shadow: inset 0 0 0 1.5px var(--accent);
-    transform: scale(1.25);
-  }
-}
-.xw-answer {
-  grid-area: answer;
-  align-self: end;
-  display: grid;
-  gap: 12px;
-  margin: 24px;
-  padding: 20px;
-  border-radius: 10px;
-  background: var(--bg-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.xw-answer .lbl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0;
-  color: var(--fg-3);
-}
-.xw-answer .ans {
-  font-size: 19px;
-  line-height: 30px;
-  letter-spacing: -0.014em;
-  color: var(--fg);
-  text-wrap: pretty;
-}
-.xw-answer .src {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0;
-  color: var(--fg-3);
-  overflow-wrap: anywhere;
-}
-.xw-answer .src .ref {
-  flex: none;
-  margin: 0;
-  vertical-align: 0;
-}
-/* The marks the leader joins: the note's number, lit. */
-.xw #xw-from,
-.xw #xw-to {
+.ag {
+  --ag-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ag-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --ag-clay: #d97757;
   position: relative;
-  background: var(--accent);
-  color: var(--bg);
-  box-shadow: none;
+  margin: 72px 0 0;
 }
-.xw #xw-to {
-  flex: none;
-  margin: 1px 0 0;
-  vertical-align: 0;
+/* The patch of ground, centred so one column of dots runs down the gap */
+.ag::before,
+.ag-ring {
+  position: absolute;
+  inset: -56px -112px -72px;
+  pointer-events: none;
 }
-.xw #xw-from::before,
-.xw #xw-to::before {
+.ag::before {
   content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20px;
-  height: 20px;
-  margin: -10px 0 0 -10px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--accent);
-  opacity: 0;
+  background: radial-gradient(circle, var(--dot) 1.15px, transparent 1.6px) 50% 0 / 28px 28px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
 }
-.anim .xw.landed #xw-from::before,
-.anim .xw.landed #xw-to::before {
-  animation: xw-ping 1200ms var(--ease);
-}
-@keyframes xw-ping {
-  from {
-    opacity: 0.8;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-/* A sentence of the answer, and the field it comes from, lit together. */
-.xw .pr {
-  border-radius: 4px;
-  background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 0 / 0% 100%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: background-size 500ms var(--ease);
-  outline: none;
-}
-.xw .pr:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
-}
-.xw[data-on='source'] .pr[data-pair='source'],
-.xw[data-on='checked'] .pr[data-pair='checked'],
-.xw[data-on='not_to_conclude'] .pr[data-pair='not_to_conclude'] {
-  background-size: 100% 100%;
-}
-
-/* The wire between them, on the dot field */
-.xw-chan {
-  grid-area: chan;
-  position: relative;
-  overflow: hidden;
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  background-image: radial-gradient(circle, var(--dot) 1.15px, transparent 1.6px);
-  background-size: 28px 28px;
-}
-.xw .track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--y);
-  height: 2px;
-  margin-top: -1px;
-  background: radial-gradient(circle, var(--line-2) 1px, transparent 1.5px) 0 0 / 7px 2px repeat-x;
-}
-.xw .t1,
-.xw .pk1 {
-  --y: var(--y1, 30%);
-}
-.xw .t2,
-.xw .pk2 {
-  --y: var(--y2, 55%);
-}
-.xw .pk {
-  position: absolute;
-  top: var(--y);
-  left: 50%;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--bg-1);
-  box-shadow:
-    inset 0 0 0 1px var(--line-2),
-    var(--pop-shadow);
-  font-size: 12px;
-  color: var(--fg);
-  white-space: nowrap;
-  translate: -50% -50%;
-}
-.xw .pk .ok {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ok);
-}
-.xw .keeps {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 20px;
-  padding: 4px 0;
-  background: var(--bg-1);
-  font-size: 12px;
-  line-height: 18px;
-  letter-spacing: 0;
-  color: var(--fg-4);
-  text-align: center;
-  text-wrap: balance;
-}
-/* The ring: the wire's own dots, lit outward where the reply's mark lands (shared/ground.ts). */
-.xw-lit {
+.ag-lit {
   position: absolute;
   width: 5px;
   height: 5px;
@@ -2471,176 +2196,445 @@ button.ref:focus-visible,
   border-radius: 50%;
   background: var(--accent);
   opacity: 0;
-  pointer-events: none;
   animation: sb-lit 1500ms var(--ease) var(--t, 0ms) both;
 }
-
-/* Footnote's side */
-.xw-reply {
-  grid-area: reply;
+.ag-wins {
+  position: relative;
   display: grid;
-  align-content: start;
-  gap: 16px;
-  min-width: 0;
-  padding: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
 }
-.xw .kv {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-}
-.xw .kv > div {
-  display: grid;
-  grid-template-columns: 124px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-}
-.xw .kv dt {
-  font: 400 12px/20px var(--mono);
-  letter-spacing: 0;
-  color: var(--fg-4);
-}
-.xw .kv dd {
-  margin: 0;
+.ag-win {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(var(--lit), transparent 200px), var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--win-shadow);
+}
+.ag-bar {
+  display: flex;
   align-items: center;
   gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0;
+  min-width: 0;
+}
+.ag-bar b {
+  font-weight: 510;
+}
+.ag-logo {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ag-title {
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ag-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 2px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 510;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+.ag-side.with {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.ag-side svg {
+  width: 12px;
+  height: 12px;
+}
+.ag-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 8px;
+}
+.ag-you {
+  align-self: flex-end;
+  max-width: 86%;
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 16px;
+  background: var(--bg-3);
   font-size: 14px;
-  line-height: 22px;
+  line-height: 20px;
+}
+.ag-turn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+}
+.ag-spark {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--ag-clay);
+}
+.ag-spark svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+.ag-spark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+.ag-spark circle {
+  fill: currentColor;
+}
+.ag-stack {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.ag-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--bg-1);
+  font-size: 13px;
+  line-height: 18px;
   color: var(--fg-2);
 }
-.xw .kv .badge {
-  height: 24px;
+.ag-tool svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
-.xw .dim {
-  color: var(--fg-4);
+.ag-tool .ag-fn {
+  color: var(--accent);
 }
-.xw .kv .mono.dim {
-  font-size: 12px;
-}
-.xw .item {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 10px;
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.xw .item .ttl {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 15px;
-  line-height: 22px;
-}
-.xw .item .ttl b {
-  font-weight: 510;
+.ag-label b {
+  font-weight: 600;
   color: var(--fg);
 }
-.xw .item .scope {
+.ag-label .mono,
+.ag-count {
+  margin-left: 6px;
+  font-size: 11.5px;
+  color: var(--fg-3);
+}
+.ag-count {
+  margin-left: 0;
+  font-variant-numeric: tabular-nums;
+}
+.ag-chev {
+  color: var(--fg-3);
+  transition: transform 300ms var(--ag-move);
+}
+.ag-tool[data-k='fn'] .ag-chev {
+  transform: rotate(90deg);
+}
+.ag-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 550ms var(--ag-move);
+}
+.ag-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.ag-reply {
+  margin: 2px 0 2px 8px;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--fg-2);
+  transition:
+    opacity 400ms var(--ag-out) 150ms,
+    transform 400ms var(--ag-out) 150ms;
+}
+.ag-reply p {
+  margin: 0;
+}
+.ag-reply .mono {
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--fg-3);
+}
+.ag-check {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ok);
+  transition:
+    opacity 300ms var(--ag-out),
+    transform 300ms var(--ag-out);
+}
+.ag-say {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+}
+.ag-say.soft {
+  color: var(--fg-2);
+}
+/* The sentence that matters, marked as a highlighter would */
+.ag-hl {
+  margin: 0 -2px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  font-weight: 600;
+  color: var(--fg);
+  background: linear-gradient(var(--ag-hl), var(--ag-hl)) no-repeat 0 0 / 100% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 900ms var(--ag-move);
+}
+.ag-hl.bad {
+  --ag-hl: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+.ag-hl.ok {
+  --ag-hl: color-mix(in srgb, var(--ok) 20%, transparent);
+}
+.ag-hl.ag-note {
+  --ag-hl: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.ag-composer {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.xw .kv.sm > div {
-  /* The note's fields line up with the reply's above it. */
-  grid-template-columns: 108px minmax(0, 1fr);
-  margin: 0 -8px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: background-color 300ms var(--ease);
-}
-.xw .kv.sm dd {
-  display: block;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 16px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
   font-size: 13px;
   line-height: 20px;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
+  color: var(--fg-3);
+  transition: border-color 250ms var(--ag-out);
 }
-.xw[data-on='source'] .kv.sm [data-pair='source'],
-.xw[data-on='checked'] .kv.sm [data-pair='checked'],
-.xw[data-on='not_to_conclude'] .kv.sm [data-pair='not_to_conclude'] {
-  background: var(--mark);
+.ag-composer.focus {
+  border-color: color-mix(in srgb, var(--ag-clay) 60%, var(--line-2));
 }
-.xw .more {
-  padding-left: 136px;
-  font-size: 13px;
-  line-height: 20px;
-  letter-spacing: 0;
-  color: var(--fg-4);
+.ag-field {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-
-/* The leader, from the answer's mark to the note's (landing/page.ts draws its path). */
-.xw-wire {
+.ag-typed {
+  color: var(--fg);
+}
+.ag-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 15px;
+  margin-left: 1px;
+  vertical-align: -3px;
+  background: var(--fg);
+  opacity: 0;
+}
+.ag-composer.focus .ag-caret {
+  animation: ag-caret 1s steps(1) infinite;
+}
+@keyframes ag-caret {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+.ag-send {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ag-clay);
+  color: #fff;
+}
+.ag-send > span {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  z-index: 3;
-}
-.xw-wire .leader {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 0.1 7;
-}
-
-/* With motion the window plays once, a part at a time (landing/page.ts); without, it is all there. */
-.anim .xw [data-at] {
-  opacity: 0;
-  transform: translateY(6px);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
   transition:
-    opacity 420ms var(--ease),
-    transform 420ms var(--ease);
+    opacity 200ms var(--ag-out),
+    transform 200ms var(--ag-out);
 }
-.anim .xw [data-at].on {
+.ag-send .stop,
+.ag-send.busy .up {
+  opacity: 0;
+  transform: scale(0.7);
+}
+.ag-send.busy .stop {
   opacity: 1;
   transform: none;
 }
-.anim .xw .track[data-at],
-.anim .xw .pk[data-at],
-.anim .xw .xw-wire[data-at] {
+.ag-send .stop::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fff;
+}
+.ag-tail {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.ag-progress {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+  overflow: hidden;
+}
+.ag-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+.ag-replay {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-1);
+  color: var(--fg-3);
+  cursor: pointer;
+  transition:
+    color 200ms var(--ag-out),
+    border-color 200ms var(--ag-out);
+}
+.ag-replay svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ag-replay:hover {
+    color: var(--fg);
+    border-color: var(--line-2);
+  }
+}
+/* With motion, each part waits for its moment. Without, all of the above is there, finished. */
+.anim .ag-tail {
+  display: flex;
+}
+.anim .ag-ln {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 400ms var(--ag-out),
+    transform 400ms var(--ag-out);
+}
+.anim .ag-you.ag-ln {
+  transform: translateY(18px) scale(0.98);
+  transform-origin: 100% 100%;
+  transition-duration: 450ms;
+}
+.anim .ag-ln.on {
+  opacity: 1;
   transform: none;
-  transition: none;
 }
-.anim .xw .pk1.on {
-  animation: xw-go 760ms var(--ease) both;
+.anim .ag-spark:not(.on),
+.anim .ag-tool:not(.done) .ag-chev,
+.anim .ag-fold:not(.open) .ag-reply,
+.anim .ag-check:not(.on),
+.anim .ag-w:not(.on) {
+  opacity: 0;
 }
-.anim .xw .pk2.on {
-  animation: xw-back 760ms var(--ease) both;
+.anim .ag-tool[data-k='fn']:not(.open) .ag-chev {
+  transform: none;
 }
-@keyframes xw-go {
-  from {
-    left: -10%;
-    opacity: 0;
+.anim .ag-fold:not(.open) {
+  grid-template-rows: 0fr;
+}
+.anim .ag-fold:not(.open) .ag-reply {
+  transform: translateY(-6px);
+}
+.anim .ag-check:not(.on) {
+  transform: scale(0.9);
+}
+.anim .ag-hl:not(.on) {
+  background-size: 0% 100%;
+}
+.anim .ag-w {
+  transition: opacity 200ms var(--ag-out);
+}
+/* A running tool's name: Claude's shimmer, a narrow band across in the middle of a 3 s loop */
+.anim .ag-tool.run .ag-label,
+.anim .ag-tool.run .ag-label * {
+  color: transparent;
+  background: linear-gradient(120deg, var(--fg-3) 37.5%, var(--fg) 50%, var(--fg-3) 62.5%) 0 0 /
+    600% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ag-shimmer 3s linear infinite;
+}
+@keyframes ag-shimmer {
+  0%,
+  15% {
+    background-position: 83.333% 0;
+    animation-timing-function: cubic-bezier(0.714, 0.121, 0.211, 0.888);
   }
-  30% {
-    opacity: 1;
+  85%,
+  100% {
+    background-position: 16.667% 0;
   }
 }
-@keyframes xw-back {
-  from {
-    left: 110%;
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-}
-.anim .xw-wire.on .leader {
-  animation: xw-draw 900ms var(--ease) both;
-}
-@keyframes xw-draw {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
+.anim .ag.still,
+.anim .ag.still * {
+  transition: none !important;
 }
 
-/* Underneath: the seven tools, and what reads it and what it reads */
 .xw-more {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2830,9 +2824,6 @@ button.ref:focus-visible,
     grid-template-columns: 280px minmax(0, 1fr);
     gap: 32px;
   }
-  .xw {
-    grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1.08fr);
-  }
   .xw-more {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2948,89 +2939,16 @@ button.ref:focus-visible,
     grid-template-columns: 1fr;
     margin-top: 48px;
   }
-  /* The exchange stacks: the question, the wire across, what comes back, then the answer. */
-  .xw-fig {
+  /* The two chats stack, the one without Footnote first */
+  .ag {
     margin-top: 48px;
   }
-  .xw {
+  .ag-wins {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas: 'ask' 'chan' 'reply' 'answer';
   }
-  .xw-bar,
-  .xw-wire,
-  .xw .keeps {
-    display: none;
-  }
-  .xw-ask,
-  .xw-reply {
-    padding: 20px 16px 0;
-  }
-  .xw-ask::before,
-  .xw-reply::before {
-    content: attr(data-title);
-    font-size: 13px;
-    line-height: 20px;
-    letter-spacing: 0;
-    color: var(--fg-4);
-  }
-  .xw-chan {
-    height: 104px;
-    margin-top: 20px;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .xw .track {
-    left: var(--x);
-    right: auto;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    height: auto;
-    margin: 0 0 0 -1px;
-    background: radial-gradient(circle, var(--line-2) 1px, transparent 1.5px) 0 0 / 2px 7px repeat-y;
-  }
-  .xw .t1,
-  .xw .pk1 {
-    --x: 25%;
-  }
-  .xw .t2,
-  .xw .pk2 {
-    --x: 75%;
-  }
-  .xw .pk {
-    top: 50%;
-    left: var(--x);
-  }
-  @keyframes xw-go {
-    from {
-      top: -20%;
-      opacity: 0;
-    }
-    30% {
-      opacity: 1;
-    }
-  }
-  @keyframes xw-back {
-    from {
-      top: 120%;
-      opacity: 0;
-    }
-    30% {
-      opacity: 1;
-    }
-  }
-  .xw-reply {
-    padding-bottom: 20px;
-  }
-  .xw-answer {
-    margin: 0 16px 16px;
-    padding: 16px;
-  }
-  .xw-answer .ans {
-    font-size: 17px;
-    line-height: 27px;
+  .ag::before,
+  .ag-ring {
+    inset: -40px 0 -56px;
   }
   .xw-more {
     gap: 40px 32px;
@@ -3115,18 +3033,6 @@ button.ref:focus-visible,
   }
   .close .cta .btn {
     flex: 1;
-  }
-  .xw .kv > div,
-  .xw .kv.sm > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-  .xw .more {
-    padding-left: 0;
-  }
-  .xw-file,
-  .xw-call .pfx {
-    display: none;
   }
   .xw-more {
     grid-template-columns: minmax(0, 1fr);

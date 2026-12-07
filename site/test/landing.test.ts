@@ -6,10 +6,12 @@ import { storyFacts } from '../../db/seed/fixtures/story-facts.ts'
 import { ANSWER_LINES } from '../../src/domain/answer-state.ts'
 import { toolNames } from '../../src/server/mcp/tools.ts'
 import { contextOutput, writeDraftOutput } from '../../src/server/mcp/schemas.ts'
-import { ownCaveat } from '../../src/domain/proposal-rules.ts'
 import { ownerRole } from '../../src/domain/served-review.ts'
 import { contextSaid, contextVoice, scopeWords } from '../../src/domain/say.ts'
 import * as agents from '../landing/agents.ts'
+import * as chats from '../landing/chats.ts'
+import withFootnote from '../landing/runs/norway-with-footnote.json'
+import withoutFootnote from '../landing/runs/norway-without-footnote.json'
 import { answers, lines } from '../landing/demo.ts'
 import { metrics } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
@@ -26,9 +28,11 @@ import { repoRoot } from '../lib/pages.ts'
   Their quote, source, don't-conclude line and wording are not checked here.
   What the page shows was asked of a fresh install of the demo through get_context on 26 Nov 2026
   (landing/demo.ts).
-  The exchange with an agent (landing/agents.ts) shows a get_context reply, shortened, so it is
-  held to the agent contract: its say line and what was asked to get_context's own words, its
-  fields to the reply's, who checked as the role an agent gets, and the tools to the server's.
+  The two chats with Claude (landing/chats.ts) show two real runs, kept in landing/runs, so they are
+  held to them: every word of an answer is the recorded answer's, cut and never changed, and the
+  pacing is the runs' own. The reply they show is held to the agent contract: its say line and
+  what was asked to get_context's own words, who checked as the role an agent gets, and the tools
+  to the server's.
   The section on a thread that becomes a note (landing/said.ts) is a demonstration with an invented
   story, so it is held to the app's own words instead: the tool names and the write_draft status, and the sentence get_context says.
 */
@@ -181,7 +185,7 @@ describe('the thread that becomes a note', () => {
   })
 })
 
-describe('the exchange with an agent', () => {
+describe('the two chats with Claude', () => {
   const names = {
     terms: [
       { key: 'orders', name: 'Orders' },
@@ -193,52 +197,93 @@ describe('the exchange with an agent', () => {
     filters: { market: ['norway'] },
     window: { start: '2026-10-01', end: '2026-11-01' },
   }
+  /** A recorded answer as a reader sees it: no Markdown marks, one space between words. */
+  const plain = (answer: string) => answer.replace(/\*\*/g, '').replace(/\s+/g, ' ')
 
-  it('says what get_context says for 5 items, 1 of them for only part of the question', () => {
+  it("shows only the recorded answers' words, cut and never changed, in their order", () => {
+    for (const [pane, run] of [
+      [chats.without, withoutFootnote],
+      [chats.withIt, withFootnote],
+    ] as const) {
+      const answer = plain(run.answer)
+      let from = 0
+      for (const paragraph of pane.answer as chats.Paragraph[])
+        for (const piece of paragraph.runs) {
+          const said = chats.words(piece)
+          const at = answer.indexOf(said, from)
+          expect(at, said).toBeGreaterThanOrEqual(from)
+          from = at + said.length
+        }
+    }
+  })
+
+  it('asks the question both runs were asked, and marks one sentence in each answer', () => {
+    expect(withoutFootnote.question).toBe(withFootnote.question)
+    // The first screen's Norway question, and why.
+    const norway = answers.find((answer) => answer.key === 'norway')!.question
+    expect(chats.question).toBe(`${norway.slice(0, -1)}, and why?`)
+    for (const pane of [chats.without, chats.withIt]) {
+      const marks = (pane.answer as chats.Paragraph[]).flatMap((p) =>
+        p.runs.flat().filter((piece) => typeof piece !== 'string'),
+      )
+      expect(marks).toHaveLength(1)
+    }
+  })
+
+  it('shows the first line and first note of the reply get_context sent, as the contract words it', () => {
+    const reply = withFootnote.get_context
     const said = contextSaid(
       names,
       {
-        status: agents.exchange.status,
+        status: reply.status as 'matched',
         scope,
         issues: [],
-        question: agents.exchange.question,
-        delivered: agents.exchange.delivered,
-        partial: agents.exchange.partial,
+        question: withFootnote.question,
+        delivered: 5,
+        partial: 1,
         cut: 0,
         withheld: [],
         assumed: null,
       },
       contextVoice,
     )
-    expect(agents.exchange.say).toBe(said.say)
-    expect(agents.exchange.say.startsWith(`${agents.exchange.line}.`)).toBe(true)
-    expect(agents.exchange.asked).toBe(scopeWords(names, scope))
-    expect(contextOutput.shape.status.options).toContain(agents.exchange.status)
-    expect(agents.exchange.more).toContain(String(agents.exchange.delivered - 1))
+    expect(reply.say).toBe(said.say)
+    expect(reply.asked).toBe(scopeWords(names, scope))
+    expect(contextOutput.shape.status.options).toContain(reply.status)
+    const { footnote } = chats.withIt
+    expect(`${footnote.line}. ${footnote.first}`).toBe(
+      said.say.split('. ').slice(0, 2).join('. ') + '.',
+    )
+    expect(ANSWER_LINES.some((line) => line.label === footnote.line)).toBe(true)
+    expect(world.includes(footnote.title), footnote.title).toBe(true)
+    expect(footnote.title).toBe(answers.find((answer) => answer.key === 'norway')!.notes[0]!.title)
+    expect(footnote.role).toBe(ownerRole('Sales'))
   })
 
-  it('names who checked as the role an agent gets, never the person who checked', () => {
-    expect(agents.item.role).toBe(ownerRole('Sales'))
-    const words = JSON.stringify(agents)
+  it('names the tools each run called, Footnote first, and counts the calls', () => {
+    expect(toolNames).toContain(chats.withIt.footnote.tool)
+    expect(withFootnote.calls[0]!.server).toBe('footnote')
+    expect(withoutFootnote.calls.some((call) => call.server === 'footnote')).toBe(false)
+    expect(chats.withIt.figures).toEqual({ tools: ['load'], calls: 1 })
+    expect(chats.without.figures).toEqual({ tools: ['meta', 'load'], calls: 6 })
+  })
+
+  it('is paced like the runs, so the chat with Footnote finishes first, inside the take', () => {
+    expect(chats.withIt.ms).toBe(withFootnote.duration_ms)
+    expect(chats.without.ms).toBe(withoutFootnote.duration_ms)
+    expect(chats.withIt.ms).toBeLessThan(chats.without.ms)
+    expect(chats.thinking + chats.without.ms).toBeLessThan(chats.length)
+  })
+
+  it('names who checked as the role an agent gets, never a person', () => {
+    const words = JSON.stringify([chats, withFootnote, withoutFootnote])
     for (const answer of answers)
       for (const note of answer.notes)
         for (const who of note.who) if (who.face) expect(words).not.toContain(who.name)
-    const role = agents.item.role
-    expect(agents.answer.find((part) => part.field === 'checked')!.text).toBe(
-      `${role[0]!.toUpperCase()}${role.slice(1)} checked that on ${agents.item.on}.`,
-    )
   })
+})
 
-  it("marks each sentence of the answer to a field of get_context's reply", () => {
-    const fields = Object.keys(contextOutput.shape.context.unwrap().element.shape)
-    // The writer's own don't-conclude line, which the schema leaves loose: the server sends it as
-    // not_to_conclude when it is the writer's and not the default.
-    expect(ownCaveat(agents.item.dont)).toBe(agents.item.dont)
-    for (const part of agents.answer)
-      expect([...fields, 'not_to_conclude'], part.field).toContain(part.field)
-    expect(agents.item.dont).toBeTruthy()
-  })
-
+describe('the lists under the chats', () => {
   it('lists the seven tools the server has, each once', () => {
     const shown = agents.tools.flatMap((group) => [...group.names])
     expect([...shown].sort()).toEqual([...toolNames].sort())
