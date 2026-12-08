@@ -12,10 +12,11 @@ import { heldOf } from '../ask-eval/held.ts'
 import { agreement, judge, judgeDigest, printAgreement, type Verdicts } from '../ask-eval/judge.ts'
 import { judgeSet } from '../ask-eval/judge-set.ts'
 import { recordingModel, replayingModel } from '../ask-eval/loop-steps.ts'
-import { asJson, evaluate, storedKey, type RunWorld } from '../ask-eval/run.ts'
+import { asJson, evaluate, type RunWorld } from '../ask-eval/run.ts'
 import { passed, printReport, stateNotHeld, whyFailed, type Report } from '../ask-eval/score.ts'
 import type { CaseRun } from '../ask-eval/types.ts'
 import { evidenceOfReads, loopAnswerer, replayed } from './ask-answerers.ts'
+import { storedIn } from './ask-stored.ts'
 import { readersOf } from './ask-eval-readers.ts'
 import { askWorld } from './ask-world.ts'
 
@@ -146,27 +147,7 @@ export function askEvalSuite(side: Answering) {
     return Number(rows[0]!.micros) - seeded
   }
 
-  /**
-   * Which messages are in any table: a question's words are kept nowhere (FR-602). Only messages
-   * of 12 characters or more are looked for, so a short one does not match by chance.
-   */
-  async function stored(messages: readonly string[]): Promise<Set<string>> {
-    const wanted = [...new Set(messages.map(storedKey))].filter((m) => m.length >= 12)
-    const { rows: tables } = await world.client.query<{ name: string }>(
-      `select format('%I.%I', table_schema, table_name) as name from information_schema.tables
-        where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')`,
-    )
-    const found = new Set<string>()
-    for (const { name } of tables) {
-      const { rows } = await world.client.query<{ m: string }>(
-        `select m from unnest($1::text[]) m
-          where exists (select 1 from ${name} r where strpos(lower(r::text), m) > 0)`,
-        [wanted],
-      )
-      for (const { m } of rows) found.add(m)
-    }
-    return found
-  }
+  const stored = (messages: readonly string[]) => storedIn(world.client, messages)
 
   const judgeChoice = judgeModels?.choose('judge', JUDGE)
   let judgeMicros = 0

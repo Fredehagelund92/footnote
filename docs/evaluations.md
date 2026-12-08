@@ -433,7 +433,8 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   are reported only as counts. Nobody building an
   answerer reads which of them failed or tunes on them. The loop's mocked suite holds how
   many pass (`heldPassingToday`), and no merge may lower it: CI's step "No merge
-  lowers the held-back count" (`scripts/check-held-count.ts`, the base branch's copy) fails a change that writes a lower one.
+  lowers the held-back count" (`scripts/check-held-count.ts`, the base branch's copy) fails a change that writes a lower one,
+  for Ask's loop and, on its own, for the figures harness (see "The agent answerers").
   The one exception is a lowering the owner approved: the same change adds or updates
   `tests/web/integration/held-count-approval.json` with the suite's path (`suite`), the count it
   lowers from (`from`, the base's) and to (`to`, the change's), a reason in one sentence
@@ -1015,6 +1016,88 @@ FR-720.10 before they are shown (below); the judges' part waits.
 
 Until the judges read the answer, these are the model's own: no advice (FR-720.6), no verdict
 (FR-720.7) and no unsupported sentence (the judge's part of FR-720.2). The harness measures each.
+
+### The agent answerers
+
+The path an analyst's agent takes is not Ask's: it asks the data tool for the number and Footnote
+for the reason, and writes the answer itself. Ask keeps no figures (`docs/product.md`), so the
+harness measures that path with two outside answerers beside Ask's loop (`tests/web/ask-eval/agent-answerer.ts`),
+the harness being answerer-agnostic by design: **agent**, the proof's agent loop holding Footnote's
+MCP (through a real MCP client to the service on the demo week) and the figures MCP of invented
+Larchwood numbers (`tests/figures/README.md`, in memory, for the day the case is asked on), and
+**figures-only**, the same agent with the figures alone. The paired difference between them, on
+the same cases, is what Footnote's context gives an agent that already has the warehouse. Neither
+is a product: the figures never ship, and the demo's thirteen drivers are published in the
+harness's own database only.
+
+- **The cases** are class N, 48 of them (`figures-cases.ts`): twelve where the right number
+  differs once the context is read (France's double bookings, Poland in crowns, Germany's short
+  last day, Sweden before 19 January) or where nothing written explains a change, then the
+  drivers test's kinds: why with a relation holding the reason (10), why with the answer on the
+  metric (8), why with nothing written (4), what was it (8), a relation that must not be told
+  (3) and a definition (3). A turn may state `figure`, `cites` and `citesNot`, and a case `asOf`,
+  the day it is asked on. The key of a figure is never typed: `figure-key.ts` works it out with
+  the data tool's own code, in the story's world (what an agent loads) or the plain one (what the
+  number would have been), and a unit holds each key to what its story says. Every case is a
+  capability case until one passes a live run; the same hash holds about a quarter back, as
+  counts only.
+- **Graded by code**, as Ask's turns are, with these changes. Kept: citations (every cited id is
+  one the reader may read), the case's own must-nots, no question stored, and the defect scan.
+  Not applied to an outside agent: the state label, Ask's voice, its advice and its hidden-count
+  rules, which are promises of Ask's own voice. Changed: **numbers**. A number also passes when
+  it is the sum, difference, ratio, percent change or share of numbers in one figures result, or
+  their total, within half a percent (or a twentieth, for a small one), and the case's own key;
+  never across two results, so an invented number still fails. New: **figure** (the reply states
+  the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
+  item id or title, a list being any one of them). All three are what a case must say, as the
+  words of `says` are.
+- **The cause judge** is rule 3 of the drivers test, "a cause claimed in at most 5 percent of
+  answers", scored as the routing-only test asked (`cause-judge.ts`): a judge that may only fail
+  an answer, for a sentence that claims a cause no item states, not for one an item or an owner's
+  claim states, and not for saying what an item documents. The proof's own `cause_claimed` also
+  fires on causes the items state, so it failed today's tool too (6% of Off's answers). A finding
+  is a judge's, so a grade by code alone leaves it out, and the judge needs its own labels before
+  its counts are published.
+- **The three arms** are what the agent gets of drivers in `get_context`'s reply
+  (`arms.ts`). **Off**: the lab switch `FOOTNOTE_LAB_DRIVERS` off, today's reply. **A**: the switch
+  on, the drivers part in every reply that has one. **D**: the switch on, and the harness holds
+  the part back: a count line says how many drivers there are, and the whole part comes only when
+  the agent passes `related_metrics: true`, a field and a sentence of `get_context`'s description
+  that the harness adds, the shape D6 would ship. The product has none of it: the service tells
+  the switch and no more.
+- **Measured** beside Ask's tables (`figures-report.ts`): pass@1 by kind with its margin; under
+  arm D how often `related_metrics` was asked for, on why questions and on the others, from the
+  tool log; on "what" questions how many loads name a measure other than the asked one; whether
+  the first load names the asked metric; answers a cause was found in; and characters of tool
+  results read. `rulesOf` reads the drivers test's pass rules from two runs for the reader to
+  judge.
+- **In every build** the agent is scripted (`agent-script.ts`): no key, no cost. It calls
+  `get_context` and `load` as a careful agent would for the question, and writes one plain answer
+  from what came back, naive on purpose: it never reads an item to correct a number, so the cases
+  whose right number differs once the context is read are the ones it misses.
+  `tests/web/integration/ask-eval-figures.test.ts` holds what it breaks and misses to its lists,
+  which only shrink, and the held-back cases it passes (`heldPassingToday`), which the CI step
+  "No merge lowers the held-back count" guards on its own, apart from Ask's loop's, so neither
+  can mask the other. Each case's reference answer states the key's number and cites the case's
+  items, and must pass the case's own graders
+  (`tests/web/integration/ask-eval-figures-references.test.ts`). The service answers as of the
+  day a case is asked on, the demo week's 23 October 2026 unless it names its own; its request
+  limits, which an agent's few hundred calls a minute would pass, are raised in the harness's
+  database only.
+- **On a real model**: `npm run eval:figures -- --real --max-cost-usd 5 [--arm off|d|a]
+[--answerer agent|figures-only] [--tries 3]`. A run that calls a model is refused without
+  `--max-cost-usd`, by the command and again by the suite, from its environment. Every call is
+  priced by the model's own list prices as it returns, none starts at or past the ceiling, and no
+  case starts once it is reached. The answering model and the judge are Claude Haiku 5.5 through
+  the Vercel gateway unless named. A run journals each graded try (`<out>.jsonl`), and
+  `npm run eval:figures -- --compare <before> <after>` gives the paired difference of two with its
+  margin. The agent's steps are not yet recorded for the builds to replay, which the funded run
+  adds. Nothing here has been run live.
+- **What it does not show**: a warehouse's real messiness or scale, a real company's naming, or
+  anything about Ask's own figures (it has none). Margins on 48 cases are wide, so the paired
+  comparison carries the result. An agent signed in as a person is not tested: Footnote's gateway
+  serves what the client's policy allows and parks audience groups, so the harness reads as the
+  `eval` client, which counts nothing as demand.
 
 ## Writing help's drafting evaluation
 

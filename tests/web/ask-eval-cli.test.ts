@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { evalCases } from './ask-eval/cases.ts'
+import { figuresCases } from './ask-eval/figures-cases.ts'
 import { compare, printComparison, runsOf } from './ask-eval/compare.ts'
 import { heldOf } from './ask-eval/held.ts'
 import { screeningReport } from './ask-eval/screening.ts'
@@ -29,6 +30,8 @@ describe('the screening report on the cases as they are', () => {
 })
 
 const files = process.env.ASK_EVAL_COMPARE?.split('\n')
+/** The cases the two runs asked: Ask's, or the figures harness's (`npm run eval:figures -- --compare`). */
+const compared = process.env.ASK_EVAL_COMPARE_SET === 'figures' ? figuresCases : evalCases
 
 describe.runIf(!!files)('two runs compared', () => {
   it('gives each difference with its margin, and held-back cases only as counts', () => {
@@ -37,8 +40,8 @@ describe.runIf(!!files)('two runs compared', () => {
       compare(
         runsOf(readFileSync(before!, 'utf8')),
         runsOf(readFileSync(after!, 'utf8')),
-        evalCases,
-        held,
+        compared,
+        heldOf(compared),
       ),
       { before: basename(before!), after: basename(after!) },
     )

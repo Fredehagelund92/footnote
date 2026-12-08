@@ -13,8 +13,14 @@ import { fileURLToPath } from 'node:url'
   cannot loosen the guard that judges it. It needs only git and node: no install.
 */
 
-/** The suites that hold a held-back count: Ask's loop's. */
-export const heldCountFiles = ['tests/web/integration/ask-eval-loop.test.ts']
+/**
+ * The suites that hold a held-back count: Ask's loop's, and the figures harness's, whose own count
+ * is kept apart so neither can mask the other.
+ */
+export const heldCountFiles = [
+  'tests/web/integration/ask-eval-loop.test.ts',
+  'tests/web/integration/ask-eval-figures.test.ts',
+]
 
 /** The owner's approval of one lowering, added or changed by the change that lowers the count. */
 export const heldCountApprovalFile = 'tests/web/integration/held-count-approval.json'

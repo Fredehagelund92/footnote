@@ -273,7 +273,7 @@ type Plan = {
   keep: Record<Split, Set<number>>
 }
 
-function plan(query: CubeQuery, asOf: string): Plan {
+function plan(query: CubeQuery, asOf: string, given?: Table): Plan {
   const named = (name: unknown, what: string) => {
     if (typeof name !== 'string')
       throw new QueryError(`Each ${what} is a member name, such as orders.orders.`)
@@ -335,7 +335,7 @@ function plan(query: CubeQuery, asOf: string): Plan {
       `Members of one view per query: this one names ${[...inViews].join(', ')}. Ask each view on its own.`,
     )
   const view = [...inViews][0]!
-  const table = tableFor(asOf)
+  const table = given ?? tableFor(asOf)
   const granularity = time?.granularity
   if (granularity !== undefined && !(granularities as readonly string[]).includes(granularity))
     throw new QueryError(
@@ -416,8 +416,8 @@ function plan(query: CubeQuery, asOf: string): Plan {
 }
 
 /** Sums each measure's parts per group (a bucket of days by a combination of split values). */
-export function load(query: CubeQuery, asOf: string): LoadResult {
-  const p = plan(query, asOf)
+export function load(query: CubeQuery, asOf: string, given?: Table): LoadResult {
+  const p = plan(query, asOf, given)
   if (p.measures.length === 0) return listing(query, p)
   const { table, measures, dimensions, splits, keep } = p
   const radix = splits.map((s) => splitValues[s].length)

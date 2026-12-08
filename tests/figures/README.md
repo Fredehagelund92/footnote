@@ -121,3 +121,12 @@ effect change together. `figures.test.ts` pins a digest of a fixed set of querie
 purpose, in the same change, so the new world shows in review.
 
 To take the figures out of Claude Code again: `claude mcp remove larchwood-figures`.
+
+## Evaluating an agent on them
+
+The figures are also the data tool of an end-to-end evaluation: an outside agent that holds this
+server and Footnote's asks 48 questions on the demo week and is graded on the number it gives, the
+items it cites and the promises it keeps. Every build runs it on a scripted agent, with no key; a
+real run is `npm run eval:figures -- --real --max-cost-usd 5`, which is refused without its spend
+ceiling. `docs/evaluations.md`, "The agent answerers", says how it grades and what the three arms
+of the drivers test are.
