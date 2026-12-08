@@ -48,8 +48,8 @@ tests that need PostgreSQL 18, against `TEST_DATABASE_URL` (default
   motion, axe at WCAG 2.2 AA, the dotted leaders starting at their numbers with motion, the
   definitions window (a metric opened from its list and from the tree of what moves another, and a
   dimension on its values) and the tour, the Slack thread section's finished state, its phone layout and its
-  play with motion, the meaning section's question following a drag along the line, the agent section's two chats (with
-  and without Footnote) finished, stacked on a phone and played on scroll with a replay, the install
+  play with motion, the meaning section's question following a drag along the line, the two chats that open the
+  page (with and without Footnote, the footnote under the second) finished, stacked on a phone and played as the page opens with a replay, the install
   words before the release, and screenshots. `site/e2e/docs-home.spec.ts` opens
   the docs' home and a page of the docs and checks they have no dot ground and no canvas, and that
   a table keeps the width of the page, with screenshots in light and dark at 390 and 1440 px. The app's `npm test` leaves the site out;
