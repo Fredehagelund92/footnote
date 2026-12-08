@@ -123,7 +123,13 @@ export function SignInPage() {
   // Nothing until the service says how it signs people in, so neither the picker nor the demo's
   // note flashes. A service that does not answer gets the picker, as before.
   if (method.isPending) return null
-  const fallback: SignInMethod = { kind: 'picker', first: false, demo: false, profileLabel: null }
+  const fallback: SignInMethod = {
+    kind: 'picker',
+    first: false,
+    demo: false,
+    drivers: false,
+    profileLabel: null,
+  }
   if (method.data?.kind !== 'oidc') {
     const picker = method.data ?? fallback
     // Nobody is here yet: the first person says who they are, whatever link brought them.

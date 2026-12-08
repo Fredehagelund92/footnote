@@ -94,8 +94,10 @@ describe('the Ready line', () => {
     expect(clashOutcome(driver, { ...all, [card!]: 'disagree', [credit!]: 'replaces' })).toBe(
       'When you publish, 1 published driver is archived and 1 stays. Where you said they disagree, each is marked as disagreeing with the other.',
     )
-    // No agent gets a driver yet: publishing one tells no agent anything.
+    // Publishing a driver tells no agent a thing until a question asks why.
     expect(publishedWords(driver, all)).toBe("Agents don't get drivers yet.")
+    // Told on the demo, which tells agents drivers on questions that ask why.
+    expect(publishedWords(driver, all, true)).toBe('Agents read drivers on why questions.')
   })
 
   it('what may be done follows the same domain rules, with the owner’s answers so far', () => {

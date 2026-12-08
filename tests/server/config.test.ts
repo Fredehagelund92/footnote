@@ -373,6 +373,41 @@ describe('loadConfig', () => {
     ).toBe(false)
   })
 
+  it('tells agents drivers on the demo unless it is switched off, and on no other install', () => {
+    const demo = { DATABASE_URL: databaseUrl, NODE_ENV: 'development', FOOTNOTE_AUTH: 'demo' }
+    expect(loadConfig(demo).labDrivers).toBe(true)
+    expect(loadConfig({ ...demo, FOOTNOTE_LAB_DRIVERS: 'off' }).labDrivers).toBe(false)
+    // Hosting shows what is in use, not only what was set.
+    const shown = (config: ReturnType<typeof loadConfig>) =>
+      config.hosting.find((value) => value.key === 'FOOTNOTE_LAB_DRIVERS')
+    expect(shown(loadConfig(demo))).toMatchObject({ value: 'on', source: 'default' })
+    expect(shown(loadConfig({ ...demo, FOOTNOTE_LAB_DRIVERS: 'off' }))).toMatchObject({
+      value: 'off',
+      source: 'environment',
+    })
+    // The picker of an install on its own data is not the demo.
+    expect(
+      loadConfig({ DATABASE_URL: databaseUrl, NODE_ENV: 'development', FOOTNOTE_AUTH: 'dev' })
+        .labDrivers,
+    ).toBe(false)
+    expect(loadConfig({ DATABASE_URL: databaseUrl }).labDrivers).toBe(false)
+    // Production never does: the demo's sign-in is refused there, and a company's own stays off.
+    expect(() =>
+      loadConfig({ DATABASE_URL: databaseUrl, NODE_ENV: 'production', FOOTNOTE_AUTH: 'demo' }),
+    ).toThrow(/FOOTNOTE_AUTH: Demo sign-in is refused when NODE_ENV=production/)
+    const company = {
+      DATABASE_URL: databaseUrl,
+      NODE_ENV: 'production',
+      FOOTNOTE_AUTH: 'oidc',
+      FOOTNOTE_OIDC_ISSUER: 'https://login.example.com',
+      FOOTNOTE_OIDC_CLIENT_ID: 'footnote',
+    }
+    expect(loadConfig(company).labDrivers).toBe(false)
+    expect(() => loadConfig({ ...company, FOOTNOTE_LAB_DRIVERS: 'on' })).toThrow(
+      /FOOTNOTE_LAB_DRIVERS: Telling agents drivers is a lab switch, refused when NODE_ENV=production/,
+    )
+  })
+
   it('accepts only the sign-in modes the local build has', () => {
     expect(() => loadConfig({ DATABASE_URL: databaseUrl, FOOTNOTE_AUTH: 'oidc' })).toThrow(
       /FOOTNOTE_AUTH/,

@@ -138,12 +138,12 @@ describe('the Ready line', () => {
     expect(needsCare(plain)).toBe(false)
   })
 
-  it('says a ready driver reaches no agent yet (FR-150)', () => {
+  it('says a ready driver is read on both metrics, whether or not agents are told drivers (FR-150)', () => {
     const ready = readiness(input({ diff: docDiff(null, side()) }))
     expect(readinessWords(ready).text).toBe('It reaches the questions it is meant for.')
     expect(readinessWords(ready, { driver: true })).toEqual({
       title: 'Ready',
-      text: "Agents don't get drivers yet. People read it on both metrics.",
+      text: 'People read it on both metrics.',
     })
   })
 

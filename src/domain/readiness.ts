@@ -182,7 +182,7 @@ export function readinessWords(
     clashes?: number
     /** Who sent it, by name. */
     from?: string
-    /** It is a driver, which no agent gets yet (FR-150). */
+    /** It is a driver, which people read on both its metrics (FR-150). */
     driver?: boolean
   } = {},
 ): { title: string; text: string } {
@@ -265,7 +265,7 @@ export function readinessWords(
       }
     case 'ready':
       return context.driver
-        ? { title: 'Ready', text: "Agents don't get drivers yet. People read it on both metrics." }
+        ? { title: 'Ready', text: 'People read it on both metrics.' }
         : { title: 'Ready', text: 'It reaches the questions it is meant for.' }
   }
 }

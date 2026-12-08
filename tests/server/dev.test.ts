@@ -77,6 +77,17 @@ describe('what the parts are given', () => {
     NODE_ENV: 'production',
   }
 
+  it('tells agents drivers on the demo, unless the shell says off', () => {
+    const { FOOTNOTE_LAB_DRIVERS: _on, ...quiet } = shell
+    expect(serviceEnv(quiet, wiring)).toMatchObject({ FOOTNOTE_LAB_DRIVERS: 'on' })
+    expect(serviceEnv({ ...quiet, FOOTNOTE_LAB_DRIVERS: '' }, wiring)).toMatchObject({
+      FOOTNOTE_LAB_DRIVERS: 'on',
+    })
+    expect(serviceEnv({ ...quiet, FOOTNOTE_LAB_DRIVERS: 'off' }, wiring)).toMatchObject({
+      FOOTNOTE_LAB_DRIVERS: 'off',
+    })
+  })
+
   it("runs the service as the demo on this checkout's database, ports and scripted models", () => {
     const env = serviceEnv(shell, wiring)
     expect(env).toMatchObject({
@@ -92,7 +103,7 @@ describe('what the parts are given', () => {
       MODELS: 'mock',
       CUBE_MODEL_DIR: '/work/footnote/db/seed/cube',
       FOOTNOTE_PRODUCT_NAME: 'Acme Facts',
-      // The drivers lab is tried on the demo, which runs as development.
+      // The drivers lab is on in the demo, which runs as development.
       FOOTNOTE_LAB_DRIVERS: 'on',
       FOOTNOTE_SECRETS_DIR: '/work/footnote/.footnote/dev/secrets',
     })

@@ -274,7 +274,7 @@ export const hostingGroups = [
       {
         key: 'FOOTNOTE_LAB_DRIVERS',
         name: 'Tell agents drivers, for the drivers test',
-        hint: 'Refused in production.',
+        hint: 'On for the demo unless off. Refused in production.',
       },
     ],
   },

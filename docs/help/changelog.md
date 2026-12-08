@@ -1,8 +1,16 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-07
+reviewed: 2026-12-08
 ---
+
+## The demo's agents read drivers
+
+2026-12-08
+
+On the demo, agents and Ask now read drivers when a question asks why. Ask for what moves Orders and the answer can name the drivers people wrote, each as its owner's claim and never as proof of a cause. A question that asks what a figure is, or what it was, gets no drivers.
+
+Your own workspace is unchanged: agents don't get drivers there yet. See [Definitions](definitions.md#what-moves-a-metric).
 
 ## Everyone can read the domains
 

@@ -31,6 +31,7 @@ async function show(demo: boolean) {
     kind: 'picker',
     first: false,
     demo,
+    drivers: demo,
     profileLabel: null,
   })
   root = createRoot(host)

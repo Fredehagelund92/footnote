@@ -3,6 +3,7 @@ import {
   infiniteQueryOptions,
   queryOptions,
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
   type QueryClient,
@@ -130,6 +131,12 @@ export const signInMethodQuery = () =>
     queryFn: () => api.getSignInMethod(),
     staleTime: Infinity,
   })
+
+/**
+ * Whether agents and Ask are told drivers here, which the demo does and a real install does not
+ * yet. False until the service has said, so a page says "not yet" before it says more.
+ */
+export const useDriversTold = () => !!useQuery(signInMethodQuery()).data?.drivers
 
 /** What an invite link's token opens, for the sign-in screen. */
 export const inviteQuery = (token: string) =>

@@ -1401,7 +1401,11 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       ),
     getSignInMethod: async () => {
       const method = await read(() => client.auth.methods())
-      const install = { demo: method.demo, profileLabel: method.profileLabel }
+      const install = {
+        demo: method.demo,
+        drivers: method.drivers,
+        profileLabel: method.profileLabel,
+      }
       return method.method === 'oidc' && method.start
         ? {
             kind: 'oidc' as const,

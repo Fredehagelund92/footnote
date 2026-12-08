@@ -18,7 +18,12 @@ import { apiDatabase, testDatabase } from './support.ts'
 const { client, url } = testDatabase()
 const person = { name: 'Ada', email: 'ada@example.test', roles: [] }
 const install = (
-  options: { method?: 'dev' | 'demo'; profileLabel?: string; live?: boolean } = {},
+  options: {
+    method?: 'dev' | 'demo'
+    profileLabel?: string
+    live?: boolean
+    labDrivers?: boolean
+  } = {},
 ) =>
   buildApp({
     database: apiDatabase(url),
@@ -26,12 +31,18 @@ const install = (
     jobs: idleJobs(),
     signIn: createDevSignIn([person], 'test', { method: options.method ?? 'dev' }),
     ...(options.profileLabel ? { profileLabel: options.profileLabel } : {}),
+    ...(options.labDrivers ? { labDrivers: true } : {}),
     ...(options.live ? { models: { ...createModelPort({ mode: 'mock' }), mode: 'live' } } : {}),
   })
 const methods = async (options?: Parameters<typeof install>[0]) => {
   const response = await install(options).inject({ method: 'GET', url: '/api/v1/auth/methods' })
   expect(response.statusCode, response.body).toBe(200)
-  return response.json<{ method: string; demo: boolean; profileLabel: string | null }>()
+  return response.json<{
+    method: string
+    demo: boolean
+    drivers: boolean
+    profileLabel: string | null
+  }>()
 }
 
 describe('what the sign-in method says of the install', () => {
@@ -45,6 +56,16 @@ describe('what the sign-in method says of the install', () => {
 
   it("on the demo's picker: the demo, whatever the data", async () => {
     expect(await methods({ method: 'demo' })).toMatchObject({ method: 'demo', demo: true })
+  })
+
+  it('says whether agents are told drivers, as the service was started', async () => {
+    expect(await methods()).toMatchObject({ drivers: false })
+    expect(await methods({ method: 'demo' })).toMatchObject({ drivers: false })
+    expect(await methods({ method: 'demo', labDrivers: true })).toMatchObject({
+      method: 'demo',
+      demo: true,
+      drivers: true,
+    })
   })
 
   it("with the demo loaded: the demo, by the sandbox domain only the demo's seed makes", async () => {

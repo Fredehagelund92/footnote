@@ -58,7 +58,7 @@ export const concepts = {
   driver: {
     name: 'driver',
     definition:
-      'A context item that says what moves a metric, and which way, as its owner says. Agents do not get it yet.',
+      'A context item that says what moves a metric, and which way, as its owner says. Agents read it on the demo only, for now.',
     internal: [],
   },
   definition: {

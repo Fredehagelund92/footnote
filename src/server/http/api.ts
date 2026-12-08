@@ -805,6 +805,7 @@ export function createRouter({
         // seed makes (db/seed). An install with its own data on the dev picker is not the demo.
         const install = {
           demo: signIn.method === 'demo' || (await holdsDemo(context.tx)),
+          drivers: labDrivers,
           profileLabel,
           first: await signIn.first(context.tx),
         }
