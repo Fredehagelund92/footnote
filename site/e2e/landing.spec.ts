@@ -4,11 +4,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { releaseWords } from '../landing/release.ts'
 
 /*
-  The landing page on the built site: the first screen's four questions by mouse, keyboard and
-  typing, what a reader with reduced motion gets, the leaders ending on their marks, the week
-  picked along the Orders line by keys and by a drag, the definitions window and the tour, the
-  Slack thread and its leader, the two chats with Claude finished and played, the release switch
-  as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little
+  The landing page on the built site: the first screen's two chats with Claude and their footnote,
+  finished and played, the window's four questions by mouse, keyboard and typing, what a reader
+  with reduced motion gets, the leaders ending on their marks, the week picked along the Orders
+  line by keys and by a drag, the definitions window and the tour, the Slack thread and its
+  leader, the release switch as it is built, an axe pass at WCAG AA, and screenshot baselines. Fonts render a little
   differently on each system, so each platform keeps its own baselines (Playwright's default path
   ends in the platform's name). Where a platform has none yet the check says so and skips; `npm
   run test:smoke -- e2e/landing.spec.ts --update-snapshots` on that platform writes them, for
@@ -35,6 +35,9 @@ async function expectAxeClean(page: Page) {
   ).toEqual([])
 }
 
+/** The first screen's two chats with Claude, and one of them by its name. */
+const chats = (page: Page) => page.locator('#ag')
+const pane = (page: Page, name: string) => chats(page).getByRole('group', { name, exact: true })
 const win = (page: Page) => page.locator('#win')
 const question = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Questions to try' }).getByRole('button', { name })
@@ -81,12 +84,18 @@ test('opens dark without a pick, and light once the reader picked light', async 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test("opens on Norway's answer, finished, with no canvas and nothing moving", async ({
+  test("opens finished, the window on Norway's answer, with no canvas and nothing moving", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await open(page)
     await expect(page.locator('html')).not.toHaveClass(/\banim\b/)
+    // The first screen is the two chats, and the footnote under them is inside the window's height.
+    await expect(page.locator('#hero #ag')).toHaveCount(1)
+    const foot = await chats(page)
+      .getByRole('note', { name: 'Footnote 1' })
+      .evaluate((el) => el.getBoundingClientRect().bottom)
+    expect(foot).toBeLessThanOrEqual(900)
     await expect(page.locator('canvas')).toHaveCount(0)
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
     await expectAnswer(page, asked[0])
@@ -114,11 +123,15 @@ test.describe('with reduced motion', () => {
       })
 })
 
-test('with motion, the opening asks Norway and its leader ends on its number', async ({ page }) => {
+test('with motion, a question picked in the window plays, and its leaders end on their numbers', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page)
   await expect(page.locator('html')).toHaveClass(/\banim\b/)
+  // The first screen's dot field answers round the two chats.
   await expect(page.locator('#hero canvas.field')).toHaveCount(1)
+  await win(page).scrollIntoViewIfNeeded()
   await expect(win(page)).toHaveClass(/\bwired\b/, { timeout: 15_000 })
   await expectAnswer(page, asked[0])
   await question(page, asked[2].q).click()
@@ -160,7 +173,7 @@ test('with motion, the Slack thread plays once into its note, and its leader end
   for (const gap of await saidGaps(page)) expect(gap).toBeLessThanOrEqual(3)
 })
 
-test.describe('the first screen', () => {
+test.describe('the window of four questions', () => {
   test.use({ reducedMotion: 'reduce' })
 
   test('answers each of its four questions, by mouse and by keyboard', async ({ page }) => {
@@ -415,9 +428,6 @@ test.describe('the Slack thread that becomes a note', () => {
   })
 })
 
-const chats = (page: Page) => page.locator('#ag')
-const pane = (page: Page, name: string) => chats(page).getByRole('group', { name, exact: true })
-
 test.describe('the two chats with Claude', () => {
   test.use({ reducedMotion: 'reduce' })
 
@@ -446,24 +456,46 @@ test.describe('the two chats with Claude', () => {
       await expect(part).toBeVisible()
     // Nothing plays, so there is nothing to play again.
     await expect(chats(page).locator('.ag-tail')).toBeHidden()
-    // An agent gets who checked as a role: the person's name is only for people in the app.
-    await expect(page.locator('#agents')).not.toContainText('Jon Abara')
-    await expect(page.locator('#agents')).not.toContainText('Notion')
+    // The note the reply named, numbered 1 in the reply, as people see it in the app.
+    await expect(withIt.locator('.ag-reply .ref')).toHaveText('1')
+    const note = chats(page).getByRole('note', { name: 'Footnote 1' })
+    await expect(note).toContainText('Online sales to Norway stopped on 4 August 2026')
+    await expect(note).toContainText('Written by Maria Lindqvist')
+    await expect(note).toContainText('Checked by Jon Abara, owner of Sales')
+    await expect(note).toContainText('customs.example/norway/notices/2026-08-04')
+    // An agent gets who checked as a role: the person's name is only for people, in the footnote.
+    for (const name of ['Without Footnote', 'With Footnote'])
+      await expect(pane(page, name)).not.toContainText('Jon Abara')
+    for (const part of [chats(page), page.locator('#agents')])
+      await expect(part).not.toContainText('Notion')
+    // The section about agents keeps its tools and lists, and no second pair of chats.
+    await expect(page.locator('#agents .ag-win')).toHaveCount(0)
     await expectAxeClean(page)
   })
 
-  test('stack on a phone, with nothing wider than the screen', async ({ page }) => {
+  test('stack on a phone, the footnote after the chat with Footnote, with nothing wider than the screen', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await open(page)
     const [a, b] = await chats(page)
       .locator('.ag-win')
       .evaluateAll((wins) => wins.map((w) => w.getBoundingClientRect()))
     expect(b!.top).toBeGreaterThan(a!.bottom)
+    const note = await chats(page)
+      .getByRole('note', { name: 'Footnote 1' })
+      .evaluate((el) => el.getBoundingClientRect())
+    expect(note.top).toBeGreaterThanOrEqual(b!.bottom)
+    // The chat without Footnote keeps its question and the line that matters.
+    await expect(pane(page, 'Without Footnote')).toContainText(
+      "I can't tell you why from this data.",
+    )
+    await expect(pane(page, 'Without Footnote').locator('.ag-say.soft')).toBeHidden()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   })
 })
 
-test('with motion, the chats play as they scroll into view, Footnote first, and play again', async ({
+test('with motion, the chats play as the page opens, Footnote first, its footnote lands, and they play again', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -471,10 +503,12 @@ test('with motion, the chats play as they scroll into view, Footnote first, and 
   const root = chats(page)
   const withIt = pane(page, 'With Footnote')
   const without = pane(page, 'Without Footnote')
-  // Before it is in view, nothing of the chats has arrived.
-  await expect(withIt.locator('[data-k="ask"]')).toHaveCSS('opacity', '0')
-  await root.scrollIntoViewIfNeeded()
+  const note = root.getByRole('note', { name: 'Footnote 1' })
+  // The footnote waits for the reply that names its note.
+  await expect(note).not.toHaveClass(/\bon\b/)
   await expect(withIt.locator('.ag-send')).toHaveClass(/\bbusy\b/, { timeout: 5_000 })
+  await expect(note).toHaveClass(/\bon\b/, { timeout: 10_000 })
+  await expect(withIt.locator('.ag-reply .ref')).toHaveClass(/\bon\b/)
   // The chat with Footnote is done while the one without is still at work.
   await expect(withIt.locator('.ag-send')).not.toHaveClass(/\bbusy\b/, { timeout: 15_000 })
   await expect(without.locator('.ag-send')).toHaveClass(/\bbusy\b/)
@@ -491,6 +525,7 @@ test('with motion, the chats play as they scroll into view, Footnote first, and 
   await root.getByRole('button', { name: 'Play the two chats again' }).click()
   await expect(root).not.toHaveClass(/\bplayed\b/)
   await expect(withIt.locator('.ag-w.on')).toHaveCount(0)
+  await expect(note).not.toHaveClass(/\bon\b/)
 })
 
 test('the build before the release carries only its words, not the release words', async ({

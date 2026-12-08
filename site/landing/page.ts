@@ -1,14 +1,14 @@
-import { ring } from '../shared/ground.ts'
+import { field, ring, type Field } from '../shared/ground.ts'
 import * as meaning from './meaning.ts'
 import { dot, spark, type SparkState } from './spark.ts'
 
 /*
-  The landing page below its first screen (landing/pages/index.astro): the definitions window, the
-  tour of real screens, the week picked along the Orders line, the Slack thread that becomes a note,
-  the two chats with Claude, what arrives as it scrolls into view, and the light that follows the
-  pointer over a window. With reduced motion nothing arrives, walks or plays: everything is there,
-  the tour waits for a press, the line waits for a drag or a key, the two chats are finished, and
-  the thread's leader is drawn.
+  The landing page (landing/pages/index.astro): the first screen's two chats with Claude on its dot
+  field, and below it the definitions window, the tour of real screens, the week picked along the
+  Orders line, the Slack thread that becomes a note, what arrives as it scrolls into view, and the
+  light that follows the pointer over a window. With reduced motion nothing arrives, walks or
+  plays: everything is there, the two chats and their footnote are finished, the tour waits for a
+  press, the line waits for a drag or a key, and the thread's leader is drawn.
 */
 
 export function page() {
@@ -17,9 +17,20 @@ export function page() {
   scrub(moving)
   const tour = walk(moving)
   said(moving)
-  chats(moving)
+  chats(moving, ground(moving))
   arrive(moving, tour)
   if (moving) glow()
+}
+
+/**
+ * The first screen's dot field (shared/ground.ts): it answers the pointer, now and then a mark
+ * lands beside the two chats and points at them, and a wave runs from the footnote when it lands.
+ */
+function ground(moving: boolean): Field | undefined {
+  const hero = document.querySelector<HTMLElement>('#hero')
+  const wins = hero?.querySelector<HTMLElement>('.ag-wins')
+  const note = hero?.querySelector<HTMLElement>('.ag-cite')
+  return moving && hero && wins && note ? field(hero, { target: wins, panel: note }) : undefined
 }
 
 /** Pressing a metric, in the list or in a tree, opens it. */
@@ -331,15 +342,17 @@ function parts(scope: HTMLElement, from: number, timers: Map<HTMLElement, number
 }
 
 /**
- * The two chats (#ag, landing/components/Chats.astro): the same question asked of Claude without
- * Footnote and with it. With motion they play once as they scroll into view, and the replay button
- * plays them again: the question is typed and sent in both, then each chat runs at the pace of its
- * real run (`data-ms`), so the one with Footnote finishes first. The Claude mark steps through its
- * frames (landing/spark.ts) and stays in place; a running tool's name shimmers and its calls count
- * up; Footnote's reply unfolds, its line lands and the dots between the chats light in a ring; the
- * answers stream in, and each one's sentence that matters is marked. Without motion it is finished.
+ * The two chats (#ag, landing/components/Chats.astro), the first screen: the same question asked
+ * of Claude without Footnote and with it. With motion they play once as the page opens, and the
+ * replay button plays them again: the question is typed and sent in both, then each chat runs at
+ * the pace of its real run (`data-ms`), so the one with Footnote finishes first. The Claude mark
+ * steps through its frames (landing/spark.ts) and stays in place; a running tool's name shimmers
+ * and its calls count up; Footnote's reply unfolds and its line lands; as the reply names its note,
+ * its number lights, the footnote under the chats lands and a wave runs over the dot field from it;
+ * the answers stream in, and each one's sentence that matters is marked. Without motion it is
+ * finished.
  */
-function chats(moving: boolean) {
+function chats(moving: boolean, ground: Field | undefined) {
   const root = document.querySelector<HTMLElement>('#ag')
   if (!root || !moving) return
   const $ = (scope: ParentNode, selector: string) => scope.querySelector<HTMLElement>(selector)!
@@ -348,7 +361,6 @@ function chats(moving: boolean) {
     with: $(root, '[data-pane="with"]'),
   }
   type Pane = keyof typeof panes
-  const field = $(root, '.ag-ring')
   const bodies = [...root.querySelectorAll<HTMLElement>('.ag-body')]
   const bar = $(root, '.ag-progress i')
   const replay = $(root, '.ag-replay')
@@ -487,28 +499,6 @@ function chats(moving: boolean) {
       at(ms, () => on(w))
     }
   }
-  /** Footnote's line lands: the dots between the two chats light in a ring beside it. */
-  function land(el: HTMLElement) {
-    const box = field.getBoundingClientRect()
-    const spot = el.getBoundingClientRect()
-    // The field is centred, so its columns sit half a width from its left, not half a pitch.
-    const shift = ((box.width / 2) % 28) - 14
-    for (const lit of ring(
-      spot.left - box.left - shift,
-      spot.top + spot.height / 2 - box.top,
-      box.width,
-      box.height,
-    )) {
-      const dotEl = document.createElement('i')
-      dotEl.className = 'ag-lit'
-      dotEl.style.left = `${lit.x + shift}px`
-      dotEl.style.top = `${lit.y}px`
-      dotEl.style.setProperty('--t', `${lit.delay}ms`)
-      dotEl.style.setProperty('--a', String(lit.strength))
-      field.append(dotEl)
-      dotEl.addEventListener('animationend', () => dotEl.remove())
-    }
-  }
   function rest(pane: Pane) {
     $(panes[pane], '.ag-send').classList.remove('busy')
     mark(pane, 'idle')
@@ -526,7 +516,6 @@ function chats(moving: boolean) {
     for (const el of root!.querySelectorAll<HTMLElement>('.ag-typed')) el.textContent = ''
     for (const el of root!.querySelectorAll<HTMLElement>('.ag-ph')) el.hidden = false
     for (const el of root!.querySelectorAll<HTMLElement>('[data-count]')) el.textContent = '1 call'
-    field.replaceChildren()
     void root!.offsetWidth
     root!.classList.remove('still')
   }
@@ -559,8 +548,17 @@ function chats(moving: boolean) {
         thinking + 1900,
         () => (on($(panes.with, '[data-k="fn"]'), 'open'), on($(panes.with, '.ag-fold'), 'open')),
       ],
-      [thinking + 2300, () => (on($(panes.with, '.ag-check')), land($(panes.with, '.ag-check')))],
-      [thinking + 2800, () => on($(panes.with, '.ag-note'))],
+      [thinking + 2300, () => on($(panes.with, '.ag-check'))],
+      // The reply names its note: its number lights, and the footnote lands under the chats.
+      [
+        thinking + 2800,
+        () => (
+          on($(panes.with, '.ag-note')),
+          on($(panes.with, '.ag-reply .ref')),
+          on($(root!, '.ag-cite')),
+          ground?.changed(false)
+        ),
+      ],
       [thinking + 3100, () => tool('with', 'figs', 900)],
       [thinking + 4200, () => stream('with', 'say0')],
       [done('with') - 900, () => on($(panes.with, '[data-k="say0"] .ag-hl'))],

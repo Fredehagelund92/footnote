@@ -51,7 +51,7 @@ const words = (path: string) =>
 
 const world = words('docs/design/demo-world.md')
 
-describe("the first screen's questions", () => {
+describe("the window's four questions", () => {
   it('name notes and people the demo holds', () => {
     for (const answer of answers)
       for (const note of answer.notes) {
@@ -268,7 +268,7 @@ describe('the two chats with Claude', () => {
 
   it('asks the question both runs were asked, and marks one sentence in each answer', () => {
     expect(withoutFootnote.question).toBe(withFootnote.question)
-    // The first screen's Norway question, and why.
+    // The window's Norway question, and why.
     const norway = answers.find((answer) => answer.key === 'norway')!.question
     expect(chats.question).toBe(`${norway.slice(0, -1)}, and why?`)
     for (const pane of [chats.without, chats.withIt]) {
@@ -325,10 +325,19 @@ describe('the two chats with Claude', () => {
   })
 
   it('names who checked as the role an agent gets, never a person', () => {
-    const words = JSON.stringify([chats, withFootnote, withoutFootnote])
+    // Only the footnote under the chats names people: it is the note as people see it in the app.
+    const { footnote, ...shown } = chats
+    const words = JSON.stringify([shown, withFootnote, withoutFootnote])
     for (const answer of answers)
       for (const note of answer.notes)
         for (const who of note.who) if (who.face) expect(words).not.toContain(who.name)
+    expect(footnote.who.map((who) => who.name)).toEqual(['Maria Lindqvist', 'Jon Abara'])
+  })
+
+  it('puts under them the note the reply named first, as the demo holds it', () => {
+    const norway = answers.find((answer) => answer.key === 'norway')!.notes[0]!
+    expect(chats.footnote.title).toBe(withFootnote.get_context.first_item.title)
+    expect(chats.footnote).toEqual({ title: norway.title, quote: norway.quote, who: norway.who })
   })
 })
 

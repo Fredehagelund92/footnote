@@ -187,12 +187,11 @@ export function ring(x: number, y: number, width: number, height: number): RingD
 }
 
 /*
-  The landing page's first screen draws the ground itself (landing/hero.ts): one canvas holds the
-  dots of the dark ground around the window, so they can answer. Under the pointer the dots swell
+  The landing page's first screen draws the ground itself (landing/page.ts): one canvas holds the
+  dots of the dark ground around its two chats, so they can answer. Under the pointer the dots swell
   and turn blue, and a dotted leader with a moving bead runs along the grid from the pointer to the
-  window; when a note lands or changes, a wave runs out from the window's note, fainter when
-  nothing is written; a press on an empty spot sends a small ring; and now and then a numbered mark
-  lands and points at the window, as above. No dot is lit behind text. It draws only while
+  chats; when the footnote lands, a wave runs out from it, fainter when nothing is written; a press on an empty spot sends a small ring; and now and then a numbered mark
+  lands and points at the chats, as above. No dot is lit behind text. It draws only while
   something moves, rests while the tab is hidden, and is never made with reduced motion, so the
   still dots of the stylesheet stay.
 */
@@ -281,7 +280,7 @@ export function field(hero: HTMLElement, { target, panel }: FieldOptions): Field
           r.bottom - box.top + py,
         ])
     }
-    hero.querySelectorAll('h1 .w, .sub, .status, .win-cap').forEach((el) => {
+    hero.querySelectorAll('h1 .w, .sub, .need, .status, .win-cap, .ag-cite').forEach((el) => {
       range.selectNodeContents(el)
       for (const r of range.getClientRects()) add(r, 12, 7)
     })

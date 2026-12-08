@@ -1,13 +1,11 @@
-import { field, type Field } from '../shared/ground.ts'
-
 /*
-  The landing page's first screen (landing/components/AskWindow.astro). Once, when the fonts are
-  in, the Norway question types itself into the box and sends itself: the agent's own guess shows
-  and is struck, get_context is called, the checked answer arrives, and a dotted leader runs from
-  its number to the note it came from. Pressing a question, or typing one, plays its answer. Plain
-  rules match a typed question to one of the four, as in the product no model reads it, and
-  anything else is told that nothing is written. With reduced motion nothing plays: the page opens
-  on Norway's answer, finished (the `anim` class is never set), and the ground stays still.
+  The window of four questions (landing/components/AskWindow.astro), in "Every answer starts by
+  saying how far to trust it": it opens on Norway's answer, finished, with a dotted leader from its
+  number to the note it came from. Pressing a question, or typing one, plays its answer: the
+  agent's own guess shows and is struck, get_context is called, the line and the answer arrive, and
+  the leaders run to the notes. Plain rules match a typed question to one of the four, as in the
+  product no model reads it, and anything else is told that nothing is written. With reduced motion
+  nothing plays: each answer shows finished (the `anim` class is never set).
 */
 
 // Plain rules pick the answer, as in the product: no model reads the question.
@@ -22,7 +20,7 @@ const matchOf = (text: string) => {
   return rules.find(([, rule]) => rule.test(t))?.[0] ?? 'none'
 }
 
-export function hero(root: HTMLElement) {
+export function ask(root: HTMLElement) {
   const win = root.querySelector<HTMLElement>('#win')!
   const panel = root.querySelector<HTMLElement>('#notes')!
   const title = root.querySelector<HTMLElement>('#panel-title')!
@@ -35,15 +33,14 @@ export function hero(root: HTMLElement) {
   const reads = [...root.querySelectorAll<HTMLElement>('.panel .read')]
   const moving = document.documentElement.classList.contains('anim')
   const wide = matchMedia('(min-width: 901px)')
-  const ground: Field | undefined = moving ? field(root, { target: win, panel }) : undefined
   let timers: number[] = []
   let shown = 'norway'
 
   const thread = () => threads.find((t) => t.dataset.a === shown)!
   const read = () => reads.find((r) => r.dataset.a === shown)!
 
-  /** Shows one answer: at once, played step by step, or laid out hidden to play later. */
-  function show(key: string, asked: string | null, how: 'now' | 'play' | 'hold') {
+  /** Shows one answer: at once, or played step by step. */
+  function show(key: string, asked: string | null, how: 'now' | 'play') {
     for (const t of timers) clearTimeout(t)
     timers = []
     win.classList.remove('wired')
@@ -59,8 +56,7 @@ export function hero(root: HTMLElement) {
     // Read out as the question, then its line: "Conflict: Two items say different things."
     const state = [...(thread().querySelector('.state')?.children ?? [])]
     live.textContent = `${q.textContent} ${state.map((part) => part.textContent?.trim()).join(': ')}.`
-    if (how === 'now' || !moving) reveal(true)
-    else if (how === 'play') reveal(false)
+    reveal(how === 'now' || !moving)
   }
 
   const steps = () => [
@@ -71,7 +67,6 @@ export function hero(root: HTMLElement) {
   function landed() {
     draw()
     win.classList.add('wired')
-    ground?.changed(!read().querySelector('.note:not(.none)'))
   }
 
   function reveal(atOnce: boolean) {
@@ -139,22 +134,8 @@ export function hero(root: HTMLElement) {
     settle = requestAnimationFrame(redraw)
   })
 
-  // The opening, once: the first question types itself into the box and sends itself. The answer
-  // is laid out hidden first, so nothing below it moves when it appears.
-  let typing = 0
-  let cancelled = false
-  function stopTyping() {
-    cancelled = true
-    if (typing) {
-      clearInterval(typing)
-      typing = 0
-      input.value = ''
-    }
-  }
-
   form.addEventListener('submit', (e) => {
     e.preventDefault()
-    stopTyping()
     const text = input.value.trim()
     if (!text) return input.focus()
     input.value = ''
@@ -162,7 +143,6 @@ export function hero(root: HTMLElement) {
   })
   for (const c of picks)
     c.addEventListener('click', () => {
-      stopTyping()
       input.value = ''
       show(c.dataset.a!, null, 'play')
     })
@@ -176,36 +156,5 @@ export function hero(root: HTMLElement) {
   win.addEventListener('pointerover', light)
   win.addEventListener('focusin', light)
 
-  if (!moving) {
-    show('norway', null, 'now')
-    return
-  }
-  show('norway', null, 'hold')
-  const text = thread().querySelector<HTMLElement>('.q')!.dataset.question!
-  input.addEventListener('focus', () => {
-    if (cancelled) return
-    stopTyping()
-    reveal(true)
-  })
-  void document.fonts.ready.then(() =>
-    timers.push(
-      window.setTimeout(() => {
-        if (cancelled) return
-        let i = 0
-        typing = window.setInterval(() => {
-          input.value = text.slice(0, ++i)
-          if (i < text.length) return
-          clearInterval(typing)
-          typing = 0
-          cancelled = true
-          timers.push(
-            window.setTimeout(() => {
-              input.value = ''
-              reveal(false)
-            }, 160),
-          )
-        }, 22)
-      }, 800),
-    ),
-  )
+  show('norway', null, 'now')
 }
