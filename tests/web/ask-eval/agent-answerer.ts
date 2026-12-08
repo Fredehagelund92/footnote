@@ -72,9 +72,11 @@ export function citedIn(answer: string): { text: string; sources: string[] } {
   }
   // A bracket holding ids ("[itm_a, itm_b]") is one mark each; a bare id is a mark too.
   const text = answer
-    .replace(/\[\s*((?:itm_[A-Za-z0-9]+\s*[,;]?\s*)+)\]/g, (_, list: string) =>
-      (list.match(/itm_[A-Za-z0-9]+/g) ?? []).map(mark).join(''),
-    )
+    .replace(/\[([^[\]]*)\]/g, (bracket: string, list: string) => {
+      const ids = list.match(/itm_[A-Za-z0-9]+/g) ?? []
+      const rest = list.replace(/itm_[A-Za-z0-9]+/g, '').replace(/[\s,;]/g, '')
+      return ids.length > 0 && rest === '' ? ids.map(mark).join('') : bracket
+    })
     .replace(/\bitm_[A-Za-z0-9]+\b/g, mark)
   return { text, sources }
 }
