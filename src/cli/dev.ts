@@ -155,8 +155,7 @@ const OWN =
   /^(PG|DATABASE_URL|MCP_|CUBE_|SEED_|E2E_|ANTHROPIC_|OPENAI_|VERCEL_AI_GATEWAY_|VITE_)|^(TEST_DATABASE_URL|MODELS|NODE_ENV|HOST|PORT)$/
 /**
  * footnote's own settings it passes on: the product's name and the install's label, and the lab
- * switch that tells agents drivers, which the demo is where it is tried (the service runs as
- * development here, so it is never refused).
+ * switch that tells agents drivers, which `off` keeps this demo from (see `serviceEnv`).
  */
 const PASSED = new Set([
   'FOOTNOTE_PRODUCT_NAME',
@@ -192,6 +191,9 @@ export function serviceEnv(
   const { home } = wiring.cluster
   return {
     ...passedOn(env),
+    // This is the demo, where agents are told drivers unless the shell says `off`; the service runs
+    // as development here, so it is never refused.
+    FOOTNOTE_LAB_DRIVERS: env.FOOTNOTE_LAB_DRIVERS || 'on',
     NODE_ENV: 'development',
     HOST: '127.0.0.1',
     PORT: String(wiring.ports.service),

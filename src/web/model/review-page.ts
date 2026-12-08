@@ -1,6 +1,7 @@
 import { driverRelationWords, relationWords } from '@domain/clash-relations'
 import { reviewActions } from '@domain/review-actions'
 import { lineDiff } from '@/lib/line-diff'
+import { agentsAndDrivers } from './drivers-told'
 import { kindOfLabel, type Fact } from './items'
 import type { Domains } from './people'
 import { claimsToCheck, isDriverReview, type Relation, type Review } from './review'
@@ -56,11 +57,15 @@ export function clashOutcome(r: Review, answers: Record<string, Relation>): stri
 }
 
 /** What publishing did, for its toast: the live items it archived by name, and where both stay. */
-export function publishedWords(r: Review, answers: Record<string, Relation>): string {
+export function publishedWords(
+  r: Review,
+  answers: Record<string, Relation>,
+  driversTold = false,
+): string {
   const items = r.clash?.items ?? []
   const archived = items.filter((c) => answers[c.factId] === 'replaces').map((c) => c.title)
   const disagree = items.filter((c) => answers[c.factId] === 'disagree').length
-  // No agent gets a driver yet (FR-150): two that disagree are marked so, for people.
+  // Two drivers that disagree are marked so, for people (FR-150).
   const driver = isDriverReview(r)
   if (items.length === 1 && disagree)
     return driver
@@ -75,7 +80,7 @@ export function publishedWords(r: Review, answers: Record<string, Relation>): st
       : '',
   ].filter(Boolean)
   if (words.length) return words.join(' ')
-  return driver ? "Agents don't get drivers yet." : 'Agents get it from the next question.'
+  return driver ? agentsAndDrivers(driversTold) : 'Agents get it from the next question.'
 }
 
 /** Needs care before publishing: a claim to check, or a clash with live context. */

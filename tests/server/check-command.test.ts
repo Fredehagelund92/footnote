@@ -51,6 +51,7 @@ function standIn(stand: Stand = {}) {
           name: null,
           start: null,
           profileLabel: null,
+          drivers: false,
           first: false,
           ...(stand.methods ?? { method: 'demo', demo: true }),
         }

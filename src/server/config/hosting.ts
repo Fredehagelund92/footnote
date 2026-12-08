@@ -111,7 +111,7 @@ const readers: Record<Shown, Reader> = {
   FOOTNOTE_PROFILE_LABEL: (e) => e.FOOTNOTE_PROFILE_LABEL ?? null,
   FOOTNOTE_FIXED_TODAY: (e) => e.FOOTNOTE_FIXED_TODAY ?? null,
   FOOTNOTE_WEB_READ_LOOPBACK: (e) => e.FOOTNOTE_WEB_READ_LOOPBACK,
-  FOOTNOTE_LAB_DRIVERS: (e) => e.FOOTNOTE_LAB_DRIVERS,
+  FOOTNOTE_LAB_DRIVERS: (_e, config) => (config.labDrivers ? 'on' : 'off'),
 }
 
 /**

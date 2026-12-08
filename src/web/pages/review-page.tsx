@@ -93,7 +93,14 @@ import { useCommentActions } from '@/lib/comments'
 import { ChoiceMenu, TextSwitch, ViewToggle } from '@/components/footnote/switches'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DRAFT_LABEL } from '@/model/ask'
-import { itemPageQuery, useInbox, useReviews, useSavedQuestions, useWrite } from '@/api/queries'
+import {
+  itemPageQuery,
+  useDriversTold,
+  useInbox,
+  useReviews,
+  useSavedQuestions,
+  useWrite,
+} from '@/api/queries'
 import { rememberSending, useHeld, useUndo, type Sending } from '@/lib/undo'
 import { publishing, refusedWords, usePublishing } from '@/lib/publishing'
 import { checkDraft, itemOfReview, savesQuestion } from '@/lib/saved-check'
@@ -1073,13 +1080,17 @@ function ClashPair({
 
 /** Try it: Footnote's answer from the context, with the draft or as published. */
 function TryItPanel({ r }: { r: Review }) {
-  // No agent gets a driver yet (FR-150): what they say stays as it is, whatever is decided.
+  const driversTold = useDriversTold()
+  // Try it answers from the context a question matches, and a driver is never that (FR-150): what
+  // it says stays as it is, whatever is decided.
   if (isDriverReview(r))
     return (
       <section className="flex flex-col gap-3 border-b p-4">
         <h3 className="text-sm font-medium">What agents will say</h3>
         <p className="text-sm text-muted-foreground">
-          The same as now. Agents don't get drivers yet; people read this one on its metrics' pages.
+          {driversTold
+            ? "The same as now. Agents read drivers only on questions that ask why, as its owner's claim; people read this one on its metrics' pages."
+            : "The same as now. Agents don't get drivers yet; people read this one on its metrics' pages."}
         </p>
       </section>
     )
@@ -1763,6 +1774,7 @@ function SourceStats({ r }: { r: Review }) {
 
 /** The full-screen review: queue, change, and decision. J and K move, Esc goes back to the Inbox. */
 export function ReviewPage({ id }: { id: string }) {
+  const driversTold = useDriversTold()
   const reviews = useReviews()
   const r = reviews.find((x) => x.id === id)
   const me = useMe()
@@ -1955,7 +1967,7 @@ export function ReviewPage({ id }: { id: string }) {
           undo,
           outcome: 'Published',
           message: `Published “${r.title}”`,
-          description: publishedWords(r, answers),
+          description: publishedWords(r, answers, driversTold),
         }
       },
       archive: async () => {
