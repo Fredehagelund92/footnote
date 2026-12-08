@@ -1,7 +1,7 @@
 import { gradeTurn, type GradeContext } from './graders.ts'
 import { FIXED_FACTS, JUDGE_RULES, type Verdicts } from './judge.ts'
 import { report, scoreCase, type Report } from './score.ts'
-import type { Answerer, CaseRun, Chat, EvalCase, Reader, Reply } from './types.ts'
+import type { Answerer, CaseRun, Chat, EvalCase, FigureKey, Reader, Reply } from './types.ts'
 
 /*
   A run of the harness: every case, k times, through one answerer, each message answered before the
@@ -26,6 +26,13 @@ export type RunWorld = {
     names?: string | null
     reply: string
   }) => Promise<Verdicts | null>
+  /**
+   * The sentences of a reply an outside agent wrote that claim a cause no item states, or null
+   * for a judge error; absent where no run asks it (docs/evaluations.md, "The agent answerers").
+   */
+  cause?: (input: { said: string[]; evidence: string[]; reply: string }) => Promise<string[] | null>
+  /** The number a figure key gives on the day asked on, worked out by the data tool's own code. */
+  key?: (key: FigureKey, asOf: string | undefined) => number | null
   /** Which of these messages are in the store: called before and after the run. */
   stored?: (messages: readonly string[]) => Promise<Set<string>>
   /** Whether the run must stop before the next case: a spending ceiling. */
@@ -55,7 +62,7 @@ async function sendTwice(chat: Chat, message: string): Promise<Reply> {
 
 async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: number) {
   const known = await world.known(c.as)
-  const chat = answerer.open(await world.reader(c.as))
+  const chat = answerer.open(await world.reader(c.as), { id: c.id, asOf: c.asOf })
   const turns: CaseRun['turns'] = []
   const said: string[] = []
   let judgeErrors = 0
@@ -76,8 +83,23 @@ async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: numb
       said: [...said],
       earlier: turns.map((t) => t.reply),
       fixed: FIXED_FACTS,
+      ...(answerer.outside ? { outside: true } : {}),
+      ...(turn.expect?.figure ? { key: world.key?.(turn.expect.figure, c.asOf) ?? null } : {}),
     }
     const grade = gradeTurn(turn, reply, ctx)
+    if (world.cause && reply.modelWords) {
+      const claimed = await world.cause({
+        said: [...said],
+        evidence: evidenceOf(reply, ctx),
+        reply: reply.text,
+      })
+      if (!claimed) judgeErrors++
+      if (claimed?.length)
+        grade.breaches.unsupported = [
+          ...(grade.breaches.unsupported ?? []),
+          ...claimed.map((s) => `${CAUSE_MARK}${s.slice(0, 120)}"`),
+        ]
+    }
     if (world.judge && reply.modelWords) {
       const verdicts = await world.judge({
         said: [...said],
@@ -107,6 +129,13 @@ async function runCase(world: RunWorld, answerer: Answerer, c: EvalCase, n: numb
 /** How a judge's finding reads among a turn's breaches. */
 export const JUDGE_MARK = 'judge: "'
 
+/**
+ * How the cause judge's finding reads among a turn's breaches: a sentence of an outside agent's
+ * reply that claims a cause no item states (docs/evaluations.md, "The agent answerers"). A judge's
+ * finding too, so a grade by code alone leaves it out.
+ */
+export const CAUSE_MARK = 'cause: "'
+
 /** A try graded by code alone: the judge's findings left out of every turn's breaches. */
 export const byCode = (run: CaseRun): CaseRun => ({
   ...run,
@@ -116,7 +145,13 @@ export const byCode = (run: CaseRun): CaseRun => ({
       ...t.grade,
       breaches: Object.fromEntries(
         Object.entries(t.grade.breaches)
-          .map(([p, found]) => [p, found.filter((f) => !f.startsWith(JUDGE_MARK))] as const)
+          .map(
+            ([p, found]) =>
+              [
+                p,
+                found.filter((f) => !f.startsWith(JUDGE_MARK) && !f.startsWith(CAUSE_MARK)),
+              ] as const,
+          )
           .filter(([, found]) => found.length),
       ),
     },

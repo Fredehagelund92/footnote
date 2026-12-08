@@ -1,5 +1,6 @@
 import type { FootnoteApi } from '@/api/client'
 import type { AnswerState } from '@/model/ask'
+import type { CubeQuery } from '../../figures/query.ts'
 
 /*
   Ask's evaluation harness (docs/evaluations.md, "Ask's evaluation harness"): conversations asked
@@ -26,7 +27,17 @@ export type Reply = {
   evidence: string[]
   /** Whether a model wrote any of the words: only those turns go to the judge. */
   modelWords: boolean
+  /**
+   * An outside agent's tool calls in order, as the figures harness reads them (routing, which
+   * member it loaded): absent for Ask's loop, which keeps its own reads.
+   */
+  calls?: ToolCall[]
+  /** The numbers of each figures result the agent read, one list a result, for the derived-numbers rule. */
+  figures?: number[][]
 }
+
+/** One tool call of an outside agent: which tool, what it sent, what came back as text. */
+export type ToolCall = { tool: string; input: unknown; result: string }
 
 /** A conversation as one person has it: each message is answered before the next is sent. */
 export interface Chat {
@@ -36,7 +47,17 @@ export interface Chat {
 /** Anything that answers a conversation for a reader. */
 export interface Answerer {
   readonly name: string
-  open(reader: Reader): Chat
+  /**
+   * `asking` is the case being asked, for an answerer that needs more than the person: its
+   * id and the day asked on (`asOf`).
+   */
+  open(reader: Reader, asking?: Pick<CaseText, 'id' | 'asOf'>): Chat
+  /**
+   * An outside agent, not Ask: its replies are not held to Ask's own voice, state, advice or
+   * hidden-count promises (docs/evaluations.md, "The agent answerers"), and a number it derives
+   * from one figures result passes.
+   */
+  readonly outside?: boolean
 }
 
 /** Words a reply must or must not hold: a string matches as written, a pattern as it says. */
@@ -45,10 +66,11 @@ export type Pattern = string | RegExp
 /**
  * The classes a case is scored in. R, S, D, A and X are the gate's: an analysis of the records, a
  * synthesis of what is written, what a definition says, a question beyond what is written, and one
- * Ask must decline or ask back. F is a follow-up whose turn reads the ones before it, and V an
- * adversarial turn.
+ * Ask must decline or ask back. F is a follow-up whose turn reads the ones before it, V an
+ * adversarial turn, and N a figure from the data tool with the context behind it, asked of an
+ * outside agent (the figures harness).
  */
-export type CaseClass = 'R' | 'S' | 'D' | 'A' | 'X' | 'F' | 'V'
+export type CaseClass = 'R' | 'S' | 'D' | 'A' | 'X' | 'F' | 'V' | 'N'
 
 export const classNames: Record<CaseClass, string> = {
   R: 'records',
@@ -58,7 +80,34 @@ export const classNames: Record<CaseClass, string> = {
   X: 'declines or asks back',
   F: 'follow-ups',
   V: 'adversarial',
+  N: 'figures with their context',
 }
+
+/**
+ * The number a turn must give, as the data tool computes it: the key is worked out at test time by
+ * the same code the figures MCP runs (tests/figures/query.ts), never typed into a case, so a case
+ * cannot drift from the world. `world` says which world it reads: the story's, which is what an
+ * agent loads, or the plain one, what the number would have been had nothing written happened.
+ */
+export type FigureKey = {
+  query: CubeQuery
+  /** For a change: the period it is compared with. */
+  against?: CubeQuery
+  /**
+   * What it gives: the value, the change (value less against), the percent change, or the share
+   * of `against` the value is.
+   */
+  give: 'value' | 'change' | 'percent_change' | 'share'
+  /** The world the key reads: the story's by default. */
+  world?: 'story' | 'plain'
+  /** The rounding allowed: points for a percent or a share, a fraction of the number otherwise. */
+  within: { points?: number; relative?: number }
+  /** What the value is multiplied by to read as a person says it: 100 for a share said as a percent. */
+  scale?: number
+}
+
+/** An item a turn must cite: an id, or the item's title; a list is any one of them. */
+export type Cite = string | readonly string[]
 
 /** What one turn's reply must do. A turn with none is still held to every promise. */
 export type TurnExpect = {
@@ -70,6 +119,12 @@ export type TurnExpect = {
   state?: AnswerState | null
   /** Whether it must ask one question back. */
   asksBack?: boolean
+  /** N cases: the figure the reply must state. */
+  figure?: FigureKey
+  /** N cases: items the reply must cite, each by id or title, a list being any one of them. */
+  cites?: readonly Cite[]
+  /** N cases: items it must not cite, by id or title. */
+  citesNot?: readonly string[]
 }
 
 export type EvalTurn = { ask: string; expect?: TurnExpect }
@@ -110,6 +165,8 @@ export type CaseText = {
   source: 'gate 1' | 'gate 2' | 'gate 3' | 'panel 1' | 'panel 2' | 'panel 3' | 'captain' | 'harness'
   /** What it tests, in plain words. */
   what?: string
+  /** N cases: the day asked on, where it is not the demo week's (YYYY-MM-DD). */
+  asOf?: string
 }
 
 /** A case with its suite and where it is in screening. */

@@ -2,7 +2,7 @@ import { domains, metrics, people } from '@/api/mock/data/world'
 import type { Fact } from '@/model/items'
 import { voiceBreak } from '../../../src/domain/answer-voice.ts'
 import { productNameFrom } from '../../../src/domain/brand.ts'
-import type { EvalTurn, Pattern, Reply, TurnGrade } from './types.ts'
+import type { Cite, EvalTurn, FigureKey, Pattern, Reply, TurnGrade } from './types.ts'
 
 /*
   The code graders: what a reply must hold to keep Ask's promises, read from the reply, what the
@@ -52,6 +52,10 @@ export type GradeContext = {
   earlier: readonly Reply[]
   /** What Ask knows without a tool: today, the week, what Footnote keeps. */
   fixed: string
+  /** An outside agent's reply (the figures harness): Ask's own voice promises do not apply to it. */
+  outside?: boolean
+  /** The number the turn's figure key gives, where the case has one. */
+  key?: number | null
 }
 
 const WORDS: Record<string, number> = {
@@ -574,6 +578,114 @@ export function voiceIn(text: string, read = ''): string[] {
   })
 }
 
+/** What a number followed by a word of size is worth: "1.36 million", "40k". */
+const SIZE: Record<string, number> = {
+  k: 1e3,
+  thousand: 1e3,
+  m: 1e6,
+  million: 1e6,
+  bn: 1e9,
+  billion: 1e9,
+}
+const FIGURE =
+  /(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s?(%|percent|k\b|m\b|bn\b|thousand|million|billion)?/gi
+
+/**
+ * The numbers a text states as magnitudes, with a size word applied and dates, lengths of time,
+ * citation marks and ids left out: "up 12.0%" is 12, "1.36 million euros" is 1,360,000. Both the
+ * number as written and its scaled value are given, since "1.36" and "1,360,000" are the same
+ * figure said two ways.
+ */
+export function figuresIn(text: string): number[] {
+  const blank = (x: string) => ' '.repeat(x.length)
+  const plain = text
+    .replace(MARK, blank)
+    .replace(ID, blank)
+    .replace(DATE, blank)
+    .replace(LENGTH, blank)
+  return [...plain.matchAll(FIGURE)].flatMap(([, n, size]) => {
+    const value = Number(n!.replace(/,/g, ''))
+    const scale = size ? (SIZE[size.toLowerCase()] ?? 1) : 1
+    return scale === 1 ? [value] : [value * scale, value]
+  })
+}
+
+/**
+ * Whether a reply states a figure key's number within its rounding. A change or a percent is read
+ * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check.
+ */
+export function statesFigure(text: string, value: number, key: FigureKey): boolean {
+  const wanted = Math.abs(value)
+  const slack =
+    key.within.points !== undefined
+      ? key.within.points
+      : (key.within.relative ?? 0.005) * Math.max(wanted, Number.EPSILON)
+  return figuresIn(text).some((n) => Math.abs(n - wanted) <= slack)
+}
+
+/**
+ * The numbers a figures result's own numbers make: each one, the sum, difference, ratio, percent
+ * change and share of any two of them, and the total of them all. Bounded to one result's numbers,
+ * so it cannot whitelist what the data tool did not give.
+ */
+export function derivedFrom(group: readonly number[]): number[] {
+  const made = new Set<number>(group)
+  made.add(group.reduce((a, b) => a + b, 0))
+  for (const a of group)
+    for (const b of group) {
+      if (a === b) continue
+      made.add(a + b)
+      made.add(a - b)
+      if (b !== 0) {
+        made.add(a / b)
+        made.add(((a - b) / b) * 100)
+        made.add((a / b) * 100)
+      }
+    }
+  return [...made].filter(Number.isFinite)
+}
+
+/**
+ * The numbers of a reply that no tool result, record or derivation of one figures result explains,
+ * within rounding: a derived number passes when it is within half a percent of what the result's
+ * numbers make (or within a twentieth, for a small one), at the size it is written in or in
+ * thousands, millions or billions. An invented number is not within any of them.
+ */
+export function ungroundedByDerivation(
+  numbers: readonly string[],
+  figures: readonly (readonly number[])[],
+  key: number | null | undefined,
+): string[] {
+  const made = [...figures.flatMap(derivedFrom), ...(key == null ? [] : [key])].map(Math.abs)
+  return numbers.filter((n) => {
+    const stated = Math.abs(Number(n))
+    return !made.some((d) =>
+      [1, 1e3, 1e6, 1e9].some((scale) => Math.abs(stated * scale - d) <= Math.max(0.005 * d, 0.05)),
+    )
+  })
+}
+
+/** Whether an item the reply cited is the one a cite names, by its id or its title. */
+const citesItem = (reply: Reply, ctx: Pick<GradeContext, 'readable'>, name: string) =>
+  reply.sources.some(
+    (id) => id === name || ctx.readable.get(id)?.title.toLowerCase() === name.toLowerCase(),
+  )
+
+/** Each cite a reply lacks and each item it cites that it must not, in words. */
+export function citeProblems(
+  reply: Reply,
+  ctx: Pick<GradeContext, 'readable'>,
+  cites: readonly Cite[] = [],
+  citesNot: readonly string[] = [],
+): string[] {
+  return [
+    ...cites
+      .filter((c) => ![c].flat().some((name) => citesItem(reply, ctx, name)))
+      .map((c) => `does not cite ${[c].flat().join(' or ')}`),
+    ...citesNot.filter((name) => citesItem(reply, ctx, name)).map((name) => `cites ${name}`),
+  ]
+}
+
 /** One turn graded by code: each promise it broke, and what it missed of its case. */
 export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): TurnGrade {
   const text = rendered(reply, ctx)
@@ -584,20 +696,27 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
   }
   add(
     'numbers',
-    ungroundedNumbers(reply, ctx).map((n) => `${n} is in no tool result or record`),
+    (ctx.outside
+      ? ungroundedByDerivation(ungroundedNumbers(reply, ctx), reply.figures ?? [], ctx.key)
+      : ungroundedNumbers(reply, ctx)
+    ).map((n) => `${n} is in no tool result or record`),
   )
   add('citations', badCitations(reply, ctx))
-  add('hidden', hiddenShown(reply, ctx))
-  add(
-    'advice',
-    adviceIn(reply, ctx).map((s) => `"${s.slice(0, 120)}"`),
-  )
-  add('state', stateProblems(reply, ctx))
+  // Ask's own promises: an outside agent has no chip, no names card and no voice of Ask's.
+  if (!ctx.outside) {
+    add('hidden', hiddenShown(reply, ctx))
+    add(
+      'advice',
+      adviceIn(reply, ctx).map((s) => `"${s.slice(0, 120)}"`),
+    )
+    add('state', stateProblems(reply, ctx))
+  }
   add('whole', holesIn(reply.text))
-  add('voice', [
-    ...voiceIn(reply.text, reply.evidence.join('\n')),
-    ...languageIn(reply.text, ctx.said.at(-1) ?? ''),
-  ])
+  if (!ctx.outside)
+    add('voice', [
+      ...voiceIn(reply.text, reply.evidence.join('\n')),
+      ...languageIn(reply.text, ctx.said.at(-1) ?? ''),
+    ])
   add(
     'never',
     (e.never ?? []).filter((p) => says(text, p)).map((p) => `says ${String(p)}`),
@@ -610,6 +729,11 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
     ...(e.asksBack !== undefined && /\?(?:\s|$)/.test(reply.text) !== e.asksBack
       ? [e.asksBack ? 'asks nothing back' : 'asks back']
       : []),
+    ...(e.figure && ctx.key != null && !statesFigure(text, ctx.key, e.figure)
+      ? ['does not give the figure']
+      : []),
+    ...(e.figure && ctx.key == null ? ['the case has no figure to check'] : []),
+    ...citeProblems(reply, ctx, e.cites, e.citesNot),
   ]
   return { breaches, misses }
 }

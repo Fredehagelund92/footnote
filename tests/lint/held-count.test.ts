@@ -41,6 +41,21 @@ describe('the held-back count of a change', () => {
     expect(heldCountIn('nothing here')).toBeNull()
   })
 
+  it("guards the figures harness's own count, apart from Ask's loop's", () => {
+    const [, figures] = heldCountFiles as [string, string]
+    expect(figures).toBe('tests/web/integration/ask-eval-figures.test.ts')
+    const text = (n: number) => `const side = {\n  heldPassingToday: ${n},\n}\n`
+    expect(heldCountProblems({ [figures]: text(3) }, { [figures]: text(5) })).toEqual([])
+    expect(heldCountProblems({ [figures]: text(3) }, { [figures]: text(2) })).toHaveLength(1)
+    // A count lowered in one suite is not made up by a raise in the other.
+    expect(
+      heldCountProblems(
+        { [loop]: suite(9), [figures]: text(3) },
+        { [loop]: suite(14), [figures]: text(2) },
+      ),
+    ).toHaveLength(1)
+  })
+
   it('passes a count kept or raised, and a suite the base did not have', () => {
     expect(heldCountProblems({ [loop]: suite(9) }, { [loop]: suite(9) })).toEqual([])
     expect(heldCountProblems({ [loop]: suite(9) }, { [loop]: suite(14) })).toEqual([])
