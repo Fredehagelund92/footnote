@@ -1060,7 +1060,10 @@ harness's own database only.
   tool never gives, as the plain day of a day not yet whole, a number the tool gave as it gave it
   is no answer, whatever it is near) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
-  words of `says` are.
+  words of `says` are. A change to these graders or to a case's expectation rebaselines the
+  harness: a run made after it is not comparable with the numbers of an earlier run, which are read
+  again from the saved tries or not at all (the figures run of 9 December 2026 was re-graded when
+  the number, hole, nothing-written and untold-relation rules, N21 and N03 changed).
 - **The cause judge** is rule 3 of the drivers test, "a cause claimed in at most 5 percent of
   answers", scored as the routing-only test asked (`cause-judge.ts`): a judge that may only fail
   an answer, for a sentence that claims a cause no item states, not for one an item or an owner's
