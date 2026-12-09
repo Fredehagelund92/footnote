@@ -542,7 +542,7 @@ describe("Ask's loop answer, state by state", () => {
     const marks = (id: 'loop-stale' | 'loop-checked') =>
       buttons(render(example(id)).querySelector('[data-answer-words]')!, /^Source 1: /)
     const [due] = marks('loop-stale')
-    expect(due!.className).toContain('ring-caution')
+    expect(due!.firstElementChild!.className).toContain('ring-caution')
     expect(due!.getAttribute('aria-label')).toMatch(/, needs a recheck$/)
     const [live] = marks('loop-checked')
     expect(live!.className).not.toContain('ring-caution')
@@ -617,14 +617,20 @@ describe("Ask's loop answer, state by state", () => {
     const marks = () =>
       buttons(el.querySelector('[data-answer-words]')!, /^Source 2: /) as HTMLElement[]
     expect(marks().length).toBeGreaterThan(0)
-    expect(marks().every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
     act(() => chip.focus())
-    expect(marks().every((m) => m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
     // Only its own number's marks.
     const first = buttons(el.querySelector('[data-answer-words]')!, /^Source 1: /) as HTMLElement[]
-    expect(first.every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(first.every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(true)
     act(() => chip.blur())
-    expect(marks().every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
   })
 
   it('Sources: an item due, out of date or archived is a row of the same shape, in its place, ending in why', () => {

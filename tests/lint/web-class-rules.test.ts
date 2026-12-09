@@ -206,7 +206,7 @@ describe('the small system holds in every string of src/web', () => {
   const words = (file: string) => strings(file).flatMap((text) => text.split(/\s+/))
 
   /** The owner's citation mark (trust surface S2): 17 px, 11 px text, a 5 px corner, an amber 10 percent edge. */
-  const citeMark = ['rounded-[5px]', 'text-[11px]', 'bg-caution/10', 'hover:bg-caution/10']
+  const citeMark = ['rounded-[5px]', 'text-[11px]', 'bg-caution/10', 'group-hover:bg-caution/10']
 
   it('has no size, grey of text, corner or soft fill off the lists', () => {
     const off = files.flatMap((file) =>

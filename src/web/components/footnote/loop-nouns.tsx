@@ -468,6 +468,14 @@ export const LitSource = React.createContext<{
   light: (n: number | null) => void
 }>({ lit: null, light: () => {} })
 
+// The element is 24 px (WCAG 2.5.8) around the 17 px mark, and its hit area 41.
+const boxBase =
+  'group relative inline-flex size-6 -translate-y-1.5 cursor-default items-center justify-center align-middle outline-none after:absolute after:-inset-[8.5px]'
+const markBase =
+  'inline-flex h-[17px] min-w-[17px] items-center justify-center rounded-[5px] bg-muted px-1 text-[11px] font-bold text-foreground tabular-nums transition-colors group-hover:bg-accent group-focus-visible:ring-3 group-focus-visible:ring-ring/50'
+const dueMark =
+  'bg-caution/10 text-caution ring-1 ring-caution ring-inset group-hover:bg-caution/10'
+
 /**
  * A citation: its number where it is cited, the size of a footnote's, raised from the line; a note
  * that needs a recheck has an amber edge, so it is seen in the words. Its card says who owns the
@@ -478,20 +486,17 @@ export function CiteMark({ n, item, row }: { n: number; item?: LoopItem; row?: b
   const P = useParts()
   const { lit } = React.useContext(LitSource)
   const due = !!item && needsRecheck(item)
-  // The mark is 17 px, and its hit area 41: a finger and a pointer both reach it (WCAG 2.5.8).
-  const marker =
-    'relative ml-0.5 mr-px inline-flex h-[17px] min-w-[17px] -translate-y-1.5 cursor-default items-center justify-center rounded-[5px] bg-muted px-1 align-middle text-[11px] font-bold text-foreground tabular-nums outline-none transition-colors after:absolute after:-inset-3 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50'
-  const shown = P.cn(
-    marker,
-    row && 'h-5 min-w-5 translate-y-0 px-1.5 text-xs font-medium',
-    // eslint-disable-next-line better-tailwindcss/no-restricted-classes -- the owner specified /10 for the due mark
-    due && 'bg-caution/10 text-caution ring-1 ring-caution ring-inset hover:bg-caution/10',
-    lit === n && 'bg-foreground text-background hover:bg-foreground',
+  const box = P.cn(boxBase, row && 'ml-1 size-auto translate-y-0')
+  const mark = P.cn(
+    markBase,
+    row && 'h-5 min-w-5 px-1.5 text-xs font-medium',
+    due && dueMark,
+    lit === n && 'bg-foreground text-background group-hover:bg-foreground',
   )
   if (!item)
     return (
-      <span className={shown} aria-label={`Source ${n}`}>
-        {n}
+      <span className={box} aria-label={`Source ${n}`}>
+        <span className={mark}>{n}</span>
       </span>
     )
   return (
@@ -503,9 +508,9 @@ export function CiteMark({ n, item, row }: { n: number; item?: LoopItem; row?: b
           tabIndex={0}
           aria-label={`Source ${n}: ${item.title}${due ? ', needs a recheck' : ''}`}
           // A click opens the item; a tap shows its card first.
-          className={P.cn(shown, 'cursor-pointer')}
+          className={P.cn(box, 'cursor-pointer')}
         >
-          {n}
+          <span className={mark}>{n}</span>
         </span>
       }
       onOpen={() => P.openDock('context', item.id)}
