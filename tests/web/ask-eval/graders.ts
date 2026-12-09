@@ -625,10 +625,14 @@ export function statesFigure(text: string, value: number, key: FigureKey): boole
   return figuresIn(text).some((n) => Math.abs(n - wanted) <= slack)
 }
 
+/** Whether a number is a ratio of a whole: what a share is as the data tool gives it (0.505). */
+const isRatio = (n: number) => Math.abs(n) <= 1
+
 /**
  * The numbers a figures result's own numbers make: each one, the sum, difference, ratio, percent
- * change and share of any two of them, and the total of them all. Bounded to one result's numbers,
- * so it cannot whitelist what the data tool did not give.
+ * change and share of any two of them, for two ratios their difference in percentage points, and
+ * the total of them all. Bounded to one result's numbers, so it cannot whitelist what the data
+ * tool did not give.
  */
 export function derivedFrom(group: readonly number[]): number[] {
   const made = new Set<number>(group)
@@ -638,6 +642,8 @@ export function derivedFrom(group: readonly number[]): number[] {
       if (a === b) continue
       made.add(a + b)
       made.add(a - b)
+      // A share is given as a ratio and said in points: 0.4702 against 0.4678 is 0.24.
+      if (isRatio(a) && isRatio(b)) made.add((a - b) * 100)
       if (b !== 0) {
         made.add(a / b)
         made.add(((a - b) / b) * 100)

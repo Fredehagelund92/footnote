@@ -1050,8 +1050,9 @@ harness's own database only.
   it is a number a figures result gave, rounded to the precision it is written in (half a unit of
   its last digit, and within 1 percent of the number: `ROUNDED_WITHIN` in `graders.ts`), as it is,
   as a percent of it or as a ratio of it, so a ratio of 0.9494 may be said as "94.9" or "95"; or
-  the sum, difference, ratio, percent change or share of numbers in one figures result, or their
-  total, within half a percent (or a twentieth, for a small one); or the case's own key; never
+  the sum, difference, ratio, percent change or share of numbers in one figures result (for two
+  shares the data tool gave as ratios, their difference in percentage points), or their total,
+  within half a percent (or a twentieth, for a small one); or the case's own key; never
   across two results, so an invented number still fails. New: **figure** (the reply states
   the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the

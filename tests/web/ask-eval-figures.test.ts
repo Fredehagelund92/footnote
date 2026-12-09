@@ -167,6 +167,16 @@ describe('a number derived from one result', () => {
     expect(ungroundedByDerivation(['100'], [[100, 50]], null)).toEqual([])
   })
 
+  it('passes the difference of two shares in percentage points', () => {
+    // The data tool gives a share as a ratio; an answer says how far apart two shares are in points.
+    const shares = [0.4702, 0.4678, 0.5054]
+    expect(derivedFrom(shares)).toEqual(expect.arrayContaining([(0.4702 - 0.4678) * 100]))
+    expect(ungroundedByDerivation(['0.24', '3.5', '3.52'], [shares], null)).toEqual([])
+    // Not a gap no pair of them makes, nor the points between two numbers that are no shares.
+    expect(ungroundedByDerivation(['0.3', '55'], [shares], null)).toEqual(['0.3', '55'])
+    expect(derivedFrom([700, 650])).not.toContain((700 - 650) * 100)
+  })
+
   it('reads rounding, and a size word, and fails an invented number', () => {
     expect(ungroundedByDerivation(['12'], [[540162.86, 482288.27]], null)).toEqual([])
     expect(ungroundedByDerivation(['540'], [[540162.86]], null)).toEqual([])
