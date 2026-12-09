@@ -333,12 +333,14 @@ export function SynonymTags({
     stay?.focus()
     if (reduced()) return drop(name)
     setLeaving((list) => [...list, name])
-    void import('@/lib/lift-motion').then((m) =>
-      window.setTimeout(() => {
-        gap.current = m.holdChips(root.current)
-        drop(name)
-      }, 90),
-    )
+    import('@/lib/lift-motion')
+      .then((m) =>
+        window.setTimeout(() => {
+          gap.current = m.holdChips(root.current)
+          drop(name)
+        }, 90),
+      )
+      .catch(() => drop(name))
   }
   const drop = (name: string) => {
     setLeaving((list) => list.filter((n) => n !== name))
