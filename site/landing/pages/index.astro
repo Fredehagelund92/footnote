@@ -10,6 +10,7 @@ import { readSettings } from '../../lib/settings.ts'
 import SiteFooter from '../../shared/SiteFooter.astro'
 import Agents from '../components/Agents.astro'
 import AskWindow from '../components/AskWindow.astro'
+import Chats from '../components/Chats.astro'
 import Definitions from '../components/Definitions.astro'
 import Head from '../components/Head.astro'
 import Header from '../components/Header.astro'
@@ -32,10 +33,11 @@ import compareDark from '../../../docs/images/docs/compare-dark.webp'
 
 /*
   The landing page, "Ask this page", as approved (site/README.md, "The landing page"): dark, on
-  Footnote's dot field, with the vision told one sentence a section. The first screen is a question
-  about the demo company answered from a note a named person wrote and its owner checked
-  (landing/demo.ts, landing/hero.ts). The pictures are real captures of the demo, taken by
-  scripts/capture.ts.
+  Footnote's dot field, with the vision told one sentence a section. The first screen is the same
+  question asked of Claude twice, without Footnote and with it, and under them the footnote: the
+  note its answer came from, who wrote it and who checked it (landing/chats.ts). The window of four
+  questions about the demo company shows the answer lines (landing/demo.ts, landing/ask.ts). The
+  pictures are real captures of the demo, taken by scripts/capture.ts.
 */
 
 const words = releaseWords(released)
@@ -118,18 +120,14 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             {headline.map((word, i) => <Fragment><span class="w" style={`--i:${i}`}>{word}</span>{' '}</Fragment>)}<span class="w" style={`--i:${headline.length}`}>guess</span>
           </h1>
           <div class="hero-row">
-            <div>
-              <p class="sub">Your team writes down why a number moved, in a context item: a short note about the number. The owner checks it, and a connected AI agent reads it before it answers. Its answer carries a footnote: who checked it, and when.</p>
+            <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked.</p>
+            <div class="hero-go">
               <div class="cta"><a class="btn btn-main" href="#run">Run the demo</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
-              <p class="need">Runs on your computer with Docker.</p>
+              <p class="need">Runs on your computer with Docker.<span class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></span></p>
             </div>
-            <p class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></p>
           </div>
 
-          <div class="stage">
-            <AskWindow />
-          </div>
-          <p class="win-cap">An example from the demo company that comes with Footnote. The company and the people are invented.</p>
+          <Chats />
           <div class="hero-end"></div>
         </div>
       </section>
@@ -290,6 +288,10 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             <h2 id="h-lines">Every answer starts by saying how far to trust it</h2>
             <p>That first line is one of six, in Ask and for agents. Plain code sets it from the notes found, never a model, so Checked means the same thing every time.</p>
           </div>
+          <div class="stage rv" style="--d:120ms">
+            <AskWindow />
+          </div>
+          <p class="win-cap rv" style="--d:120ms">Four questions about the demo company that comes with Footnote, each with the line an agent gets. The company and the people are invented.</p>
           <ul class="lines">
             <li class="rv" style="--d:0ms"><span class="badge"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>Checked</span><p>Something applies, and its owner published it with a source and a check date.</p><p>Nothing to do.</p></li>
             <li class="rv" style="--d:60ms"><span class="badge b-partial"><svg class="ic" aria-hidden="true"><use href="#i-part"></use></svg>Partial</span><p>Part of the question is covered, or the dates were assumed. The answer says which.</p><p>Write the rest, or tell the owner.</p></li>
@@ -344,11 +346,11 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
     <SiteFooter home="#top" docs={docs()} />
 
     <script>
-      import { hero } from '../hero.ts'
+      import { ask } from '../ask.ts'
       import { page } from '../page.ts'
 
       document.documentElement.classList.add('live')
-      hero(document.querySelector<HTMLElement>('#hero')!)
+      ask(document.querySelector<HTMLElement>('#lines')!)
       page()
     </script>
   </body>

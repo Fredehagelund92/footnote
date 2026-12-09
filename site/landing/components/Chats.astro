@@ -1,12 +1,15 @@
 ---
-import { calls, length, question, thinking, type Paragraph, without, withIt } from '../chats.ts'
+import { calls, footnote as note, length, question, thinking, type Paragraph, without, withIt } from '../chats.ts'
 import { spark } from '../spark.ts'
 
-/* The same question asked of Claude twice (landing/chats.ts): on the left with only the demo's
-   invented figures, on the right with Footnote too. Both are drawn finished, so the page shows
-   them whole without a script and with reduced motion. With motion, landing/page.ts plays them
-   once as they scroll into view, each chat at its real run's pace, and the replay button plays
-   them again. The windows are the site's own, on a patch of the dot field. */
+/* The first screen: the same question asked of Claude twice (landing/chats.ts), on the left with
+   only the demo's invented figures, on the right with Footnote too. Under them, the footnote: the
+   note Footnote's reply named, numbered 1 in the reply, with who wrote it, who checked it and the
+   sentence it quotes, as people see it in the app. Claude gets who checked as a role, so only the
+   footnote names people. All of it is drawn finished, so the page shows it whole without a script
+   and with reduced motion. With motion, landing/page.ts plays the chats once as the page opens,
+   each at its real run's pace, the footnote lands as Footnote's reply names its note, and the
+   replay button plays them again. The windows are the site's own, on the first screen's dot field. */
 
 const idle = spark.idle.d[0]
 const panes = [
@@ -17,8 +20,7 @@ const panes = [
 const cut = (paragraph: Paragraph, i: number) => i > 0 && paragraph.runs.length > 1
 ---
 
-<figure class="ag rv" id="ag" style="--d:120ms" data-thinking={thinking} data-length={length} aria-label="The same question asked of Claude twice: without Footnote, and with it">
-  <div class="ag-ring" aria-hidden="true"></div>
+<figure class="ag" id="ag" data-thinking={thinking} data-length={length} aria-label="The same question asked of Claude twice: without Footnote, and with it">
   <div class="ag-wins">
     {
       panes.map(({ key, pane, footnote }) => (
@@ -72,9 +74,8 @@ const cut = (paragraph: Paragraph, i: number) => i > 0 && paragraph.runs.length 
                             <span class="ag-check">{footnote.line}</span> {footnote.first}
                           </p>
                           <p>
-                            <span class="ag-hl ag-note">{footnote.title}</span>
+                            <span class="ag-hl ag-note">{footnote.title}</span><span class="ref" role="img" aria-label="Footnote 1">1</span>
                           </p>
-                          <p>{footnote.summary}</p>
                           <p class="mono">checked: {footnote.role}</p>
                         </div>
                       </div>
@@ -126,10 +127,33 @@ const cut = (paragraph: Paragraph, i: number) => i > 0 && paragraph.runs.length 
       ))
     }
   </div>
-  <div class="ag-tail">
-    <div class="ag-progress" aria-hidden="true"><i /></div>
-    <button class="ag-replay" type="button" aria-label="Play the two chats again">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3" /></svg>
-    </button>
+  <div class="ag-foot">
+    <div class="ag-left">
+      <div class="ag-tail">
+        <div class="ag-progress" aria-hidden="true"><i /></div>
+        <button class="ag-replay" type="button" aria-label="Play the two chats again">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3" /></svg>
+        </button>
+      </div>
+      <p class="win-cap">Two real runs of Claude Code on the demo company that comes with Footnote, 6 December 2026. The company and its people are invented.</p>
+    </div>
+    <div class="ag-cite" role="note" aria-label="Footnote 1">
+      <i class="ag-lead" aria-hidden="true"></i>
+      <span class="ref" aria-hidden="true">1</span>
+      <div class="ag-cite-body">
+        <p class="ag-cite-t">{note.title}</p>
+        <div class="ag-cite-who">
+          {
+            note.who.map((who) => (
+              <p>
+                {who.face && <i class="av" style={`--c:${who.face.color}`}>{who.face.initials}</i>}
+                <span>{who.lead}<b>{who.name}</b>{who.tail}</span>
+              </p>
+            ))
+          }
+        </div>
+        <p class="ag-cite-q">From its source: "{note.quote.text}" <cite>{note.quote.source}</cite></p>
+      </div>
+    </div>
   </div>
 </figure>

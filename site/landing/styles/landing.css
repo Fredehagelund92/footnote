@@ -40,7 +40,7 @@ code {
 .hero {
   position: relative;
   isolation: isolate;
-  padding: 88px 0 0;
+  padding: 48px 0 0;
   overflow: hidden;
 }
 /* The ground: dots 28 px apart, as on the live page. Still in CSS, and drawn on one canvas when
@@ -75,13 +75,13 @@ code {
 .hero h1 {
   max-width: 15.5em;
   font-weight: 510;
-  font-size: clamp(38px, 4.45vw, 64px);
+  font-size: clamp(36px, 3.9vw, 56px);
   line-height: 1;
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
 .hero-row {
-  margin-top: 24px;
+  margin-top: 16px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -89,19 +89,26 @@ code {
   flex-wrap: wrap;
 }
 .hero .sub {
-  max-width: 36rem;
+  max-width: 40rem;
   font-size: 17px;
   line-height: 26px;
   color: var(--fg-3);
   text-wrap: balance;
 }
 .hero .cta {
-  margin-top: 32px;
   display: flex;
   gap: 8px;
 }
+/* The buttons, what the demo needs and what is true today, right of the line under the headline */
+.hero-go {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+.hero .need .status {
+  margin-left: 16px;
+}
 .hero .need {
-  margin-top: 12px;
   font-size: 14px;
   line-height: 20px;
   color: var(--fg-3);
@@ -704,13 +711,13 @@ button.ref:focus-visible,
   }
 }
 .anim .hero-row,
-.anim .stage {
+.anim .hero .ag {
   animation: rise 700ms var(--ease) both;
 }
 .anim .hero-row {
   animation-delay: 320ms;
 }
-.anim .stage {
+.anim .hero .ag {
   animation-delay: 420ms;
 }
 @keyframes rise {
@@ -2237,42 +2244,16 @@ button.ref:focus-visible,
   color: var(--fg);
 }
 
-/* Agents: the same question asked of Claude twice, without Footnote and with it
-   (landing/components/Chats.astro). Two of the site's windows on a patch of the dot field, one dot
-   apart, so a column of dots runs between them. Drawn finished; with motion (.anim) each part
-   waits for landing/page.ts to bring it in, in the steps and timings of Claude's own app. */
-#agents {
-  overflow: clip;
-}
+/* The first screen's two chats: the same question asked of Claude twice, without Footnote and
+   with it (landing/components/Chats.astro). Two of the site's windows on the first screen's dot
+   field, and under them the footnote. Drawn finished; with motion (.anim) each part waits for
+   landing/page.ts to bring it in, in the steps and timings of Claude's own app. */
 .ag {
   --ag-out: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ag-move: cubic-bezier(0.77, 0, 0.175, 1);
   --ag-clay: #d97757;
   position: relative;
-  margin: 72px 0 0;
-}
-/* The patch of ground, centred so one column of dots runs down the gap */
-.ag::before,
-.ag-ring {
-  position: absolute;
-  inset: -56px -112px -72px;
-  pointer-events: none;
-}
-.ag::before {
-  content: '';
-  background: radial-gradient(circle, var(--dot) 1.15px, transparent 1.6px) 50% 0 / 28px 28px;
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
-  mask-image: radial-gradient(closest-side, #000 55%, transparent);
-}
-.ag-lit {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  margin: -2.5px 0 0 -2.5px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0;
-  animation: sb-lit 1500ms var(--ease) var(--t, 0ms) both;
+  margin: 32px 0 0;
 }
 .ag-wins {
   position: relative;
@@ -2711,6 +2692,105 @@ button.ref:focus-visible,
   transition: none !important;
 }
 
+/* Under the chats: the replay and the caption on the left, and on the right the footnote, a short
+   rule and the note Footnote's reply named, a dotted leader down to it from the chat */
+.ag-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.ag-left {
+  min-width: 0;
+}
+.ag-left .win-cap {
+  max-width: 34rem;
+}
+.ag .ref {
+  margin: 0 0 0 6px;
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--bg);
+}
+.ag-cite {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 28px;
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+.ag-cite::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  left: 0;
+  width: 96px;
+  height: 1px;
+  background: var(--fg-4);
+}
+.ag-lead {
+  position: absolute;
+  top: 2px;
+  left: 9px;
+  width: 2px;
+  height: 12px;
+  background: radial-gradient(circle, var(--accent) 1px, transparent 1.4px) 0 0 / 2px 7px repeat-y;
+}
+.ag-cite > .ref {
+  margin: 1px 0 0;
+}
+.ag-cite-t {
+  font-weight: 510;
+  font-size: 15px;
+  color: var(--fg);
+}
+.ag-cite-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ag-cite-who p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ag-cite-who b {
+  font-weight: 510;
+  color: var(--fg);
+}
+.ag-cite-q cite {
+  font: 400 12px/18px var(--mono);
+  font-style: normal;
+  color: var(--fg-4);
+  overflow-wrap: anywhere;
+}
+/* With motion, the reply's number and the footnote land together, as the reply names its note */
+.anim .ag-reply .ref,
+.anim .ag-cite,
+.anim .ag-lead {
+  transition:
+    opacity 500ms var(--ag-out),
+    transform 500ms var(--ag-out),
+    clip-path 700ms var(--ease) 150ms;
+}
+.anim .ag-reply .ref:not(.on) {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.anim .ag-cite:not(.on) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.anim .ag-cite:not(.on) .ag-lead {
+  clip-path: inset(0 0 100% 0);
+}
 .xw-more {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2925,6 +3005,16 @@ button.ref:focus-visible,
   .hero {
     padding-top: 56px;
   }
+  .hero-go {
+    justify-items: start;
+  }
+  .hero .need {
+    display: grid;
+    gap: 8px;
+  }
+  .hero .need .status {
+    margin-left: 0;
+  }
   .win {
     margin-top: 48px;
     grid-template-columns: minmax(0, 1fr);
@@ -3029,16 +3119,21 @@ button.ref:focus-visible,
     grid-template-columns: 1fr;
     margin-top: 48px;
   }
-  /* The two chats stack, the one without Footnote first */
+  /* The two chats stack, the one without Footnote first, and the footnote follows the one with it */
   .ag {
-    margin-top: 48px;
+    margin-top: 40px;
   }
-  .ag-wins {
+  .ag-wins,
+  .ag-foot {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ag::before,
-  .ag-ring {
-    inset: -40px 0 -56px;
+  .ag-cite {
+    order: -1;
+  }
+  /* The chat without Footnote keeps its question and the line that matters */
+  .ag-win[data-pane='without'] .ag-say.soft,
+  .ag-win[data-pane='without'] .ag-composer {
+    display: none;
   }
   .xw-more {
     gap: 40px 32px;

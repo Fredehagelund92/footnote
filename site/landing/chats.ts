@@ -1,7 +1,7 @@
 /*
-  What the section "Your agent asks Footnote before it answers" plays (landing/components/Chats.astro):
-  the same question asked of Claude twice, once with only the demo's invented figures and once
-  with Footnote too. Every word is from two real runs of Claude Code on 6 December 2026, kept in
+  What the first screen plays (landing/components/Chats.astro): the same question asked of Claude
+  twice, once with only the demo's invented figures and once with Footnote too, and under them the
+  footnote: the note Footnote's reply named, as people see it in the app. Every word is from two real runs of Claude Code on 6 December 2026, kept in
   landing/runs: the person's question, the tools each run called, the first line and first note of
   Footnote's reply, and the two answers. An answer is shown cut, never reworded: each run of words
   below is the recorded answer's, and a cut between two runs shows as "...". test/landing.test.ts
@@ -9,6 +9,7 @@
   run, counted from when Claude starts on the question, so the chat with Footnote finishes first.
 */
 
+import { answers } from './demo.ts'
 import withFootnote from './runs/norway-with-footnote.json'
 import withoutFootnote from './runs/norway-without-footnote.json'
 
@@ -70,7 +71,6 @@ export const withIt = {
     line: line!,
     first: `${said[0]}.`,
     title: reply.first_item.title,
-    summary: reply.first_item.summary,
     role: reply.first_item.checked_role,
   },
   answer: [
@@ -90,3 +90,15 @@ export const words = (run: Piece[]) =>
 
 /** How the figures' tools read on their row: "meta, load" and "6 calls". */
 export const calls = (n: number) => `${n} ${n === 1 ? 'call' : 'calls'}`
+
+const norway = answers.find((answer) => answer.key === 'norway')!.notes[0]!
+
+/**
+ * The footnote under the chats: the note Footnote's reply named first, as it is in the app, with
+ * who wrote it and who checked it. The agent gets who checked as a role; the names are for people.
+ */
+export const footnote = {
+  title: norway.title,
+  quote: norway.quote!,
+  who: norway.who,
+}
