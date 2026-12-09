@@ -105,7 +105,7 @@ import { todayMs } from '@/lib/today'
 import { pageKey } from '@/lib/keys'
 import { useListKeys } from '@/lib/list'
 import { marksExceptions } from '@/lib/marks'
-import { LEAVE_MS, leaveThen, reduced, useLeavingRows } from '@/lib/presence'
+import { leaveAllThen, leaveThen, reduced, useLeavingRows } from '@/lib/presence'
 import { backToList, changeQuery, navigate, openFromList, setQuery, useRoute } from '@/lib/router'
 import { useOnline } from '@/lib/send'
 import { mayOpenSettings } from '@/lib/settings-access'
@@ -434,26 +434,15 @@ function InboxList({
     })
     return () => cancelAnimationFrame(frame)
   }, [search, calm])
-  // A group folded with the pointer keeps its rows for the 150ms they take to shut; a key, or a
-  // search, folds it at once.
-  const [folding, setFolding] = React.useState<ReadonlySet<string>>(new Set())
+  // A group folded with the pointer shuts its rows first, as a row that leaves does (150ms), and
+  // its chevron turns with them; a key, or a search, folds it at once.
   const fold = (group: string, pointer: boolean) => {
-    if (pointer && !folded.has(group) && !reduced()) {
-      const ids = rows.filter((r) => sectionOf(r).key === group && drawn.has(rowId(r)))
-      setFolding((f) => new Set([...f, ...ids.map(rowId)]))
-      window.setTimeout(
-        () =>
-          setFolding((f) => {
-            const rest = new Set(f)
-            ids.forEach((r) => rest.delete(rowId(r)))
-            return rest
-          }),
-        LEAVE_MS,
-      )
-    }
     if (!pointer) {
       setQuiet(true)
       setCalm((c) => c + 1)
+    } else if (!folded.has(group) && !reduced()) {
+      const ids = rows.filter((r) => sectionOf(r).key === group && drawn.has(rowId(r))).map(rowId)
+      return void leaveAllThen([`fold:${group}`, ...ids], () => onFold(group))
     }
     onFold(group)
   }
@@ -503,8 +492,7 @@ function InboxList({
         const firstOfGroup = i === 0 || sectionOf(rows[i - 1]!).key !== group
         const lastOfGroup = i === rows.length - 1 || sectionOf(rows[i + 1]!).key !== group
         const more = folded.has(group) ? 0 : (hidden.get(group) ?? 0)
-        const isShutting = folding.has(id) && folded.has(group)
-        const isDrawn = drawn.has(id) || isShutting
+        const isDrawn = drawn.has(id)
         const inGroup = rows.filter((r) => sectionOf(r).key === group).length
         const domain = domainOf(row)
         const days = daysOf(row)
@@ -545,7 +533,7 @@ function InboxList({
                     aria-hidden
                     className={cn(
                       'size-3.5 shrink-0 transition-[rotate] duration-(--dur-3) ease-move',
-                      folded.has(group) && '-rotate-90',
+                      (folded.has(group) || leaving.has(`fold:${group}`)) && '-rotate-90',
                     )}
                   />
                 </button>
@@ -580,7 +568,7 @@ function InboxList({
               <li
                 data-row={id}
                 data-vt-move
-                data-leaving={leaving.has(id) || isShutting || undefined}
+                data-leaving={leaving.has(id) || undefined}
                 onMouseDown={sel.onMouseDown}
                 className={cn(
                   'group/row row-presence hover:bg-muted/50 has-[[data-row-open]:active]:bg-muted has-[[data-row-open]:focus-visible]:bg-muted/50 has-[[data-row-open]:focus-visible]:ring-3 has-[[data-row-open]:focus-visible]:ring-ring/50 has-[[data-row-open]:focus-visible]:ring-inset',

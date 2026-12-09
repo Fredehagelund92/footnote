@@ -146,6 +146,7 @@ function Sidebar({
   side = 'left',
   variant = 'sidebar',
   collapsible = 'offcanvas',
+  instant,
   className,
   children,
   dir,
@@ -154,6 +155,8 @@ function Sidebar({
   side?: 'left' | 'right'
   variant?: 'sidebar' | 'floating' | 'inset'
   collapsible?: 'offcanvas' | 'icon' | 'none'
+  /** Folds or unfolds with no motion: set in the same render as the fold, on the element whose state flips. */
+  instant?: boolean
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
@@ -205,6 +208,7 @@ function Sidebar({
       data-collapsible={state === 'collapsed' ? collapsible : ''}
       data-variant={variant}
       data-side={side}
+      data-instant={instant || undefined}
       data-slot="sidebar"
     >
       {/* This is what handles the sidebar gap on desktop */}

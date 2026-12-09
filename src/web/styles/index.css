@@ -75,7 +75,8 @@
 /* The sidebar folding because a dock opened, or unfolding as it closes, is instant: the page reflows
    once. A person's own fold keeps its motion. Everything inside the rail goes with it (the user button
    in the foot shrinks with the rail), but not the page, which the sidebar's wrapper also holds. */
-[data-fold='auto'] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *) {
+[data-fold='auto'] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *),
+[data-instant] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *) {
   transition-duration: 0ms !important;
 }
 

@@ -1,4 +1,3 @@
-import * as React from 'react'
 import {
   BookOpenIcon,
   CloudIcon,
@@ -38,7 +37,6 @@ export function ToolLogo({
   className?: string
 }) {
   const Picture = c?.icon ? pictures[c.icon] : PlugIcon
-  const [loaded, setLoaded] = React.useState(false)
   return (
     <span
       className={cn(
@@ -54,11 +52,16 @@ export function ToolLogo({
         <img
           src={c.logo}
           alt=""
-          onLoad={() => setLoaded(true)}
+          // A logo still on its way waits unseen, then fades in.
+          ref={(img) => {
+            if (fade && img && !img.complete) {
+              img.style.opacity = '0'
+              img.onload = () => (img.style.opacity = '')
+            }
+          }}
           className={cn(
             'size-full object-contain',
             fade && 'transition-opacity duration-(--dur-1)',
-            fade && !loaded && 'opacity-0',
           )}
         />
       ) : (

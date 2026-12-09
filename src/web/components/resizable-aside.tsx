@@ -2,7 +2,6 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useSettled } from '@/hooks/use-wide'
 import { clamp, readWidth, saveWidth } from '@/lib/pane-width'
-import { reduced } from '@/lib/presence'
 import type * as LiftMotion from '@/lib/lift-motion'
 
 /**
@@ -61,24 +60,12 @@ export function ResizableAside({
   const pane = React.useRef<HTMLElement>(null)
   const content = React.useRef<HTMLDivElement>(null)
   // The motion's code comes while the pane can fold, ready for the first fold.
-  const motion = React.useRef<typeof LiftMotion>(null)
+  const [motion, setMotion] = React.useState<typeof LiftMotion>()
   React.useEffect(() => {
-    if (collapsible) void import('@/lib/lift-motion').then((m) => (motion.current = m))
+    if (collapsible) void import('@/lib/lift-motion').then(setMotion)
   }, [collapsible])
-  // Whether the pane was folded after the last draw, and where what sits beside it was.
-  const seen = React.useRef<{ folded: boolean; left: number } | null>(null)
   React.useLayoutEffect(() => {
-    const el = pane.current
-    if (!el) return
-    let at: Element = el
-    while (at.parentElement && getComputedStyle(at.parentElement).display === 'contents')
-      at = at.parentElement
-    const follower = at.nextElementSibling as HTMLElement | null
-    const left = follower?.getBoundingClientRect().left ?? 0
-    const before = seen.current
-    seen.current = { folded, left }
-    if (!before || before.folded === folded || !settled || reduced() || !content.current) return
-    motion.current?.slidePane(content.current, side, folded, follower, before.left - left)
+    if (pane.current) motion?.watchPane(pane.current, content.current, side, folded, settled)
   })
 
   const commit = (w: number) => {

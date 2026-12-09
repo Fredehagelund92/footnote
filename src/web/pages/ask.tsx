@@ -325,32 +325,21 @@ export function AskChat({
     [floor],
   )
   const lifted = React.useRef<number | null>(null)
-  // The motion's code comes while the box is up, ready for the first question.
-  const motion = React.useRef<typeof LiftMotion>(null)
+  // The motion's code comes with the thread, ready for the first question and for New chat.
   React.useEffect(() => {
-    if (up) void import('@/lib/lift-motion').then((m) => (motion.current = m))
-  }, [up])
+    void import('@/lib/lift-motion').then((m) => (motion = m))
+  }, [])
   React.useLayoutEffect(() => {
     const from = lifted.current
     lifted.current = null
     const el = dock.current
     if (up || from === null || !el || reducedMotion()) return
-    motion.current?.dockFrom(el, from)
+    motion?.dockFrom(el, from)
   }, [up])
-  // A new chat opens with its box where the last one was docked, and lifts it back up.
+  // A new chat opens with its box where the last one was docked, and lifts it back up. The pane is
+  // measured after it first draws, so the box is lifted a frame after it mounts.
   React.useLayoutEffect(() => {
-    // The pane is measured after it first draws, so the box is lifted a frame after it mounts.
-    const was = lifting
-    const el = dock.current
-    if (!was || !up || !el) return
-    lifting = null
-    if (reducedMotion()) return
-    was.motion.liftFrom(
-      el,
-      was.top,
-      el.querySelector<HTMLElement>('.rounded-composer'),
-      el.parentElement?.querySelector<HTMLElement>('[data-greeting]') ?? null,
-    )
+    if (up && dock.current && !reducedMotion()) motion?.liftNewChat(dock.current)
   }, [up])
   const { fresh, answeredBy } = useSession()
   const me = useMe()
@@ -738,8 +727,8 @@ export function AskChat({
 const DAYS: Day[] = ['Today', 'Yesterday', 'Earlier']
 const HISTORY_KEY = '⌥H'
 
-/** Where the box was docked, for the new chat to lift it from (consumed by that thread as it mounts). */
-let lifting: { top: number; motion: typeof LiftMotion } | null = null
+/** The motion's code (lib/lift-motion), once it has come; a New chat before then is just as instant. */
+let motion: typeof LiftMotion | null = null
 
 /**
  * Starts an empty chat: a new `n` gives the thread a fresh start. From a chat with its box docked,
@@ -747,20 +736,12 @@ let lifting: { top: number; motion: typeof LiftMotion } | null = null
  * box goes back up the way it came down (docs/design/motion.md).
  */
 const startChat = () => {
-  const go = () => setQuery({ example: undefined, chat: undefined, n: String(Date.now()) })
   const thread = document.querySelector<HTMLElement>('[data-thread]')
   const box = document.querySelector<HTMLElement>('[data-dock]')
-  if (!thread || !box || !thread.querySelector('[role=log]') || reducedMotion()) return go()
-  if (!thread.closest('[data-lifts]')) return go()
-  const host = thread.closest('[data-lifts]')?.parentElement
-  if (!host) return go()
-  void import('@/lib/lift-motion').then((motion) => {
-    const mine = (lifting = { top: box.getBoundingClientRect().top, motion })
-    // Not taken within a second (a pane too narrow to lift it): let it go.
-    window.setTimeout(() => lifting === mine && (lifting = null), 1000)
-    motion.ghostThread(thread, host)
-    go()
-  })
+  const host = thread?.closest('[data-lifts]')?.parentElement
+  if (motion && thread && box && host && thread.querySelector('[role=log]') && !reducedMotion())
+    motion.newChat(thread, box, host)
+  setQuery({ example: undefined, chat: undefined, n: String(Date.now()) })
 }
 
 /**

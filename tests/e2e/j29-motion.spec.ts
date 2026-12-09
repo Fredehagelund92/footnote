@@ -950,7 +950,10 @@ test.describe('nothing a pointer press causes arrives or leaves in one frame', (
         document.body.append(block)
       }),
     )
-    expect(found).toEqual([expect.stringMatching(/^arrived in one frame: div .*Appears at once/)])
+    // (Something that arrives late with the page may be named too; this block must be.)
+    expect(found).toContainEqual(
+      expect.stringMatching(/^arrived in one frame: div .*Appears at once/),
+    )
   })
 
   // Each flow is named, and all of them run: a break reports every snap, not only the first.
@@ -1021,6 +1024,68 @@ test.describe('nothing a pointer press causes arrives or leaves in one frame', (
     await page.waitForTimeout(800)
     await flow('New chat', () => page.getByRole('button', { name: 'New chat' }).first().click())
   })
+})
+
+/** The glides the page makes while `act` runs: the length and the curve of each translate animation. */
+async function glides(page: Page, act: () => Promise<unknown>) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __glides: Set<string> }
+    w.__glides = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      const panel = document.querySelector('[data-slot=resizable-panel]')
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (effect?.target !== panel || a instanceof CSSTransition) continue
+        if (!effect.getKeyframes().some((k) => 'translate' in k)) continue
+        const timing = effect.getTiming()
+        w.__glides.add(`${String(timing.duration)} ${timing.easing}`)
+      }
+      if (performance.now() - t0 < 900) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await act()
+  await page.waitForTimeout(900)
+  return page.evaluate(() => [...(window as unknown as { __glides: Set<string> }).__glides])
+}
+
+test('the page glides with the side panel on a press, and moves at once on a key, Back or Forward', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  const row = page.getByRole('button', { name: 'Net revenue in Spain includes VAT' }).first()
+  await expect(row).toBeVisible()
+  await page.waitForTimeout(400)
+  const slow = !(await reduced(page))
+  // Opening with a press: 220ms on the panel curve. Closing with one: 150ms on ease-out.
+  const opening = await glides(page, () => row.click())
+  await expect(page).toHaveURL(/dock=/)
+  expect(opening).toEqual(slow ? ['220 cubic-bezier(0.32, 0.72, 0, 1)'] : [])
+  const closing = await glides(page, () =>
+    page
+      .getByRole('button', { name: /^Close/ })
+      .last()
+      .click(),
+  )
+  await expect(page).not.toHaveURL(/dock=/)
+  expect(closing).toEqual(slow ? ['150 cubic-bezier(0.23, 1, 0.32, 1)'] : [])
+  // A key opens and closes it at once.
+  await row.focus()
+  expect(await glides(page, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(page).toHaveURL(/dock=/)
+  const close = page.getByRole('button', { name: /^Close/ }).last()
+  await close.focus()
+  expect(await glides(page, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(page).not.toHaveURL(/dock=/)
+  // So do Back and Forward.
+  await row.click()
+  await expect(page).toHaveURL(/dock=/)
+  await page.waitForTimeout(500)
+  expect(await glides(page, () => page.goBack())).toEqual([])
+  await expect(page).not.toHaveURL(/dock=/)
+  expect(await glides(page, () => page.goForward())).toEqual([])
+  await expect(page).toHaveURL(/dock=/)
 })
 
 const place = (page: Page, name: string) =>

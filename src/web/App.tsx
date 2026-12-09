@@ -23,6 +23,8 @@ import { DockFrame, DockWaiting } from '@/components/dock'
 import { familyParts } from '@/components/footnote/family-parts'
 import { reportParts } from '@/components/footnote/report-parts'
 import { DockLeaving, pictureOf, setLeavingDock, useLeavingDock } from '@/components/dock-leaving'
+import type * as LiftMotion from '@/lib/lift-motion'
+import '@/lib/cause'
 import { useAfter } from '@/lib/loading'
 import { ViewAsSwitching, useSwitchingTo } from '@/components/view-as'
 import { DefinitionPeek } from '@/components/footnote/definition-peek'
@@ -350,6 +352,19 @@ function Shell() {
     if (!node || isMobile || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     setLeavingDock(pictureOf(node, dockWidth.current, dockScrolls.current))
   }, [dockOpen, isMobile])
+  // The page glides with the panel: laid out at once, as it always was, then moved from where its
+  // first heading was to where it is, by translate. A press with the pointer does it; a key, Back
+  // and Forward, and reduced motion change the page at once.
+  const pageBox = React.useRef<HTMLDivElement>(null)
+  // The glide's code comes once the app has drawn, long before anyone opens a panel.
+  const [motion, setMotion] = React.useState<typeof LiftMotion>()
+  React.useEffect(() => {
+    void import('@/lib/lift-motion').then(setMotion)
+  }, [])
+  const beside = dockOpen && !overPage
+  React.useLayoutEffect(() => {
+    if (pageBox.current) motion?.watchPage(pageBox.current, beside, isMobile)
+  })
   // The sidebar folds to its rail while the dock is open beside the page or a review is on screen,
   // and in a window under 1024 px wide, and comes back when they close or the window widens. A page
   // that loads that way starts folded, so nothing jumps after the first paint.
@@ -364,7 +379,8 @@ function Shell() {
     clamp(readWidth('sidebar', 256), 200, 360),
   )
   // The fold follows the dock in the same render as the dock itself, so the page reflows once, in one
-  // frame, and that fold is instant (data-fold="auto"). Only a person's own fold animates.
+  // frame, and that fold is instant (data-fold="auto"); the page then glides to its place (above).
+  // Only a person's own fold animates the sidebar.
   const [had, setHad] = React.useState(reasons)
   const [auto, setAuto] = React.useState(false)
   if (had.dock !== reasons.dock || had.narrow !== reasons.narrow) {
@@ -410,7 +426,10 @@ function Shell() {
       >
         Skip to the content
       </button>
+      {/* The instant fold is marked on the sidebar itself too: it must change in the same moment as its
+          state, and an ancestor's attribute is set only after the sidebar's own. */}
       <AppSidebar
+        instant={auto}
         onWidth={(w, done) => {
           const next = clamp(w, 200, 360)
           setSidebarWidth(next)
@@ -424,6 +443,7 @@ function Shell() {
         <ResizablePanelGroup orientation="horizontal" id="shell">
           <ResizablePanel
             id="page"
+            elementRef={pageBox}
             minSize={overPage ? undefined : 360}
             inert={sheet || switching || undefined}
             aria-busy={switching || undefined}

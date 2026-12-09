@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { useWrite } from '@/api/queries'
 import { useUndo } from '@/lib/undo'
 import { arriveRef, reduced } from '@/lib/presence'
-import type * as LiftMotion from '@/lib/lift-motion'
 
 /** The type as a neutral tile: 24 in compact rows, 28 in comfortable rows, headers and on a phone. Labelled for screen readers. */
 export function TypeTile({
@@ -253,14 +252,10 @@ export function SynonymTags({
     root.current = el
     arriveRef(el)
   }, [])
-  const gap = React.useRef<{
-    move: typeof LiftMotion.closeGap
-    was: [HTMLElement, DOMRect][]
-  } | null>(null)
+  const gap = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
-    const g = gap.current
+    gap.current?.()
     gap.current = null
-    g?.move(g.was)
   }, [removing])
   const kept = synonyms.filter((s) => !removing.some((n) => same(n, s.name)))
   const tags: { name: string; by?: string; conflict?: Conflict }[] = [
@@ -340,13 +335,7 @@ export function SynonymTags({
     setLeaving((list) => [...list, name])
     void import('@/lib/lift-motion').then((m) =>
       window.setTimeout(() => {
-        const chips = [...(root.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
-        gap.current = {
-          move: m.closeGap,
-          was: chips
-            .filter((c) => !c.hasAttribute('data-leaving'))
-            .map((c) => [c, c.getBoundingClientRect()]),
-        }
+        gap.current = m.holdChips(root.current)
         drop(name)
       }, 90),
     )
