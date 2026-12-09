@@ -78,7 +78,7 @@ export class ErrorBoundary extends React.Component<
     if (error instanceof ApiError && region)
       return <LoadError what={region} error={error} failures={this.tries + 1} onRetry={retry} />
     if (error instanceof ApiError) {
-      const words = failureWords(error, `this ${what}`)
+      const words = failureWords(error, `this ${what}`, false)
       return frame(
         <Empty className="h-full" role="alert">
           <EmptyHeader>

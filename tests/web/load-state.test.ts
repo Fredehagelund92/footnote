@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
+import { ErrorBoundary } from '@/components/error-boundary'
 import { allLoaded, Loadable, type LoadState } from '@/components/footnote/load-state'
 import {
   DEFINITIONS_LEAD,
@@ -191,6 +192,30 @@ describe('Loadable', () => {
       const text = failedWith(new ApiError('unanswered', 'x')).textContent
       expect(text).toContain('No answer from')
       expect(text).toContain('loads by itself when')
+    })
+
+    it('the page-level boundary promises no automatic retry', () => {
+      const Throws = ({ error }: { error: Error }): React.ReactNode => {
+        throw error
+      }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const busy = new ApiError('failed', 'x', { status: 429 })
+      const text = render(
+        <ErrorBoundary>
+          <Throws error={busy} />
+        </ErrorBoundary>,
+      ).textContent
+      expect(text).toContain('Try again in a moment.')
+      expect(text).not.toContain('by itself')
+      act(() => root?.unmount())
+      host?.remove()
+      const quiet = render(
+        <ErrorBoundary>
+          <Throws error={new ApiError('unanswered', 'x')} />
+        </ErrorBoundary>,
+      ).textContent
+      expect(quiet).toContain('Try again when')
+      expect(quiet).not.toContain('by itself')
     })
 
     it('gives the request id only from the second failure, and Copy puts it on the clipboard', () => {

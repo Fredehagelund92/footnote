@@ -133,7 +133,7 @@ const BUSY_WAIT = 10
  * What a failed load says, by what failed: the service answering with an error, no answer at all,
  * or too many requests at once. Nothing says "check the connection" unless the connection is out.
  */
-export function failureWords(error: unknown, what: string) {
+export function failureWords(error: unknown, what: string, retriesItself = true) {
   // A read that gave no reason failed; only one that is known to have got no answer says so.
   const failure = toApiError(error)
   if (error === undefined)
@@ -144,12 +144,14 @@ export function failureWords(error: unknown, what: string) {
   if (failure.status === 429)
     return {
       title: `${PRODUCT} is busy.`,
-      body: `Too many reads at once for ${what}. It tries again by itself.`,
+      body: `Too many reads at once for ${what}. ${retriesItself ? 'It tries again by itself.' : 'Try again in a moment.'}`,
     }
   if (failure.kind === 'unanswered')
     return {
       title: `No answer from ${PRODUCT}.`,
-      body: `Nothing is lost. ${what[0]?.toUpperCase() ?? ''}${what.slice(1)} loads by itself when ${PRODUCT} answers again.`,
+      body: retriesItself
+        ? `Nothing is lost. ${what[0]?.toUpperCase() ?? ''}${what.slice(1)} loads by itself when ${PRODUCT} answers again.`
+        : `Nothing is lost. Try again when ${PRODUCT} answers.`,
     }
   return {
     title: `${PRODUCT} couldn't load ${what}.`,
