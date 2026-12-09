@@ -200,9 +200,7 @@ describe('Loadable', () => {
       }
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const busy = new ApiError('failed', 'x', { status: 429 })
-      const text = render(
-        h(ErrorBoundary, null, h(Throws, { error: busy })),
-      ).textContent
+      const text = render(h(ErrorBoundary, null, h(Throws, { error: busy }))).textContent
       expect(text).toContain('Try again in a moment.')
       expect(text).not.toContain('by itself')
       act(() => root?.unmount())

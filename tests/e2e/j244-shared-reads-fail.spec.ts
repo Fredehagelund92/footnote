@@ -27,7 +27,8 @@ for (const { name, width, height } of widths) {
       await page.goto('/inbox?shared=fail&read=inbox')
       const alert = page.getByRole('alert').filter({ hasText: "couldn't load this page." })
       await expect(alert).toBeVisible()
-      await expect(alert).toContainText('req_01SHAREDFAIL')
+      // The request id waits for a second failure.
+      await expect(alert).not.toContainText('req_01SHAREDFAIL')
       await appStaysUp(page)
       // The sidebar shows the Inbox without its count, or the phone's bar its menu.
       if (width >= 768) await expect(page.locator('[data-sidebar="menu-badge"]')).toHaveText('-')
