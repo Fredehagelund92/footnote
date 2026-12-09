@@ -1951,15 +1951,17 @@ describe('the drivers part of get_context (FR-150)', () => {
     const s = withDriver(setup())
     const [orders, onTime] = s.data.terms.slice(0, 1).concat(s.data.terms.slice(-1))
     const first = s.data.drivers![0]!
+    const extras = []
     for (let i = 0; i < 6; i++) {
       s.data.terms.push({ ...onTime!, key: `metric:extra_${i}`, name: `Extra ${i}` })
-      s.data.drivers!.push({
+      extras.push({
         ...first,
         id: `itm_extra${i}`,
         title: `Higher Extra ${i}, higher Orders`,
-        moves: { from: `metric:extra_${i}`, to: orders!.key, way: 'same', part: false },
+        moves: { from: `metric:extra_${i}`, to: orders!.key, way: 'same' as const, part: false },
       })
     }
+    s.data.drivers = [...s.data.drivers!, ...extras]
     const given = await status(s, { question, related_metrics: true })
     const drivers = given.drivers as { moved_by: unknown[]; moves: unknown[]; more: number }
     const told = new Set(
