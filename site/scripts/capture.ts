@@ -268,21 +268,21 @@ const hubPictures: HubPicture[] = [
   {
     name: 'hub-ask',
     from: 'ask-answer',
-    cut: { x: 0, y: 0, width: 1440, height: 720 },
+    cut: { x: 0, y: 0, width: 1440, height: 784 },
     label: {
       words: 'Where the answer comes from',
-      at: { x: 900, y: 655 },
-      marks: { x: 44, y: 620, width: 790, height: 72 },
+      at: { x: 760, y: 648 },
+      marks: { x: 44, y: 688, width: 1170, height: 72 },
     },
   },
   {
     name: 'answer-lines',
     from: 'ask-answer',
-    cut: { x: 0, y: 250, width: 1200, height: 360 },
+    cut: { x: 0, y: 322, width: 1200, height: 360 },
     label: {
       words: 'The answer line',
-      at: { x: 300, y: 303 },
-      marks: { x: 44, y: 276, width: 196, height: 56 },
+      at: { x: 300, y: 375 },
+      marks: { x: 44, y: 348, width: 196, height: 56 },
     },
   },
   {
@@ -308,11 +308,11 @@ const hubPictures: HubPicture[] = [
   {
     name: 'hub-definitions',
     from: 'ask-answer',
-    cut: { x: 0, y: 610, width: 1440, height: 230 },
+    cut: { x: 0, y: 674, width: 1440, height: 230 },
     label: {
       words: 'A metric, in the words of the tool that defines it',
-      at: { x: 560, y: 743 },
-      marks: { x: 70, y: 714, width: 402, height: 60 },
+      at: { x: 560, y: 807 },
+      marks: { x: 70, y: 778, width: 402, height: 60 },
     },
   },
   {
