@@ -3,7 +3,8 @@ import { dayMonthYear, dayMonthYearLong } from '@/lib/dates'
 import type { LoopItem, LoopRun, LoopTurn } from '@contract/answer'
 import { dimensionHue, nounKindOf } from '@domain/ask-nouns'
 import type { Domain } from '@/model/people'
-import type { Kind, Status } from '@/model/items'
+import { kindLabel, type Kind, type Status } from '@/model/items'
+import { ownersOf } from '@/model/people'
 import type { AnswerActions, ReportLine, SomethingWrong } from '@/components/footnote/answer'
 import type { LoopPartsOfAsk } from '@/components/footnote/loop-parts'
 import { Marks, answerCode } from '@/components/footnote/source-text'
@@ -74,11 +75,18 @@ export function dayText(day: string, short = false) {
 const chip =
   'inline-flex min-h-6 max-w-full cursor-default items-center gap-1 rounded-sm px-1.5 py-px align-baseline text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
+/** Whether a press came from a finger: a tap shows the card first (name-card.tsx says the same). */
+const tapped = (e: React.MouseEvent) => {
+  const type = (e.nativeEvent as Partial<PointerEvent>).pointerType
+  return type ? type === 'touch' : window.matchMedia('(hover: none)').matches
+}
+
 /**
  * A trigger with its card: hover opens it after a moment, keyboard focus opens it at once, a press
  * keeps it open; Escape or a press outside closes it. A trigger that opens a quick view (`onOpen`)
- * closes its card on a press instead: the quick view shows the item, and on a phone it fills the
- * screen, where the card would sit on top of it.
+ * closes its card on a click instead: the quick view shows the item. A tap on a phone shows the
+ * card first, whose Open goes on (`phone` is then true for the card's children): the quick view
+ * fills the screen there, and a tap must show what it is about to open.
  */
 function HoverCard({
   trigger,
@@ -89,13 +97,16 @@ function HoverCard({
 }: {
   trigger: React.ReactElement<Record<string, unknown>>
   label: string
-  children: React.ReactNode
+  children: React.ReactNode | ((card: { phone: boolean; close: () => void }) => React.ReactNode)
   onOpen?: () => void
   /** Inside another control: the chip alone, with no card of its own. */
   still?: boolean
 }) {
   const P = useParts()
   const [open, setOpen] = React.useState(false)
+  // Opened by a tap: the card keeps its Open for a finger, and stays until a tap outside it.
+  const [phone, setPhone] = React.useState(false)
+  const byTap = React.useRef(false)
   const returning = React.useRef(false)
   const card = React.useRef<HTMLDivElement>(null)
   if (still) return trigger
@@ -104,7 +115,11 @@ function HoverCard({
       open={open}
       onOpenChange={(next, { reason }) => {
         const o = reason === 'trigger-press' ? !open || next : next
+        // A finger leaves no pointer resting on the mark: the card a tap opened stays.
+        if (!o && reason === 'trigger-hover' && byTap.current) return
         if (!o && card.current?.contains(document.activeElement)) returning.current = true
+        if (!o) byTap.current = false
+        if (o && !byTap.current) setPhone(false)
         setOpen(o)
       }}
     >
@@ -123,8 +138,14 @@ function HoverCard({
           ((e) => {
             // The press is the quick view's alone: kept from the popover, its hover still works.
             e.preventBaseUIHandler()
-            setOpen(false)
-            onOpen()
+            if (tapped(e)) {
+              byTap.current = !open
+              setPhone(true)
+              setOpen(!open)
+            } else {
+              setOpen(false)
+              onOpen()
+            }
           })
         }
       />
@@ -136,7 +157,9 @@ function HoverCard({
         aria-label={label}
         className="w-72 gap-1.5 p-3"
       >
-        {children}
+        {typeof children === 'function'
+          ? children({ phone, close: () => setOpen(false) })
+          : children}
       </P.PopoverContent>
     </P.Popover>
   )
@@ -445,13 +468,25 @@ export const LitSource = React.createContext<{
   light: (n: number | null) => void
 }>({ lit: null, light: () => {} })
 
-/** A citation: its number where it is cited; its card names the item, and a press opens it. */
-export function CiteMark({ n, item }: { n: number; item?: LoopItem }) {
+/**
+ * A citation: its number where it is cited, the size of a footnote's, raised from the line; a note
+ * that needs a recheck has an amber edge, so it is seen in the words. Its card says who owns the
+ * item and when it was checked; a press opens the item, and a tap shows the card first. `row`:
+ * the same mark at 20 px, beside its source's title.
+ */
+export function CiteMark({ n, item, row }: { n: number; item?: LoopItem; row?: boolean }) {
   const P = useParts()
   const { lit } = React.useContext(LitSource)
+  const due = !!item && needsRecheck(item)
+  // The mark is 17 px, and its hit area 41: a finger and a pointer both reach it (WCAG 2.5.8).
   const marker =
-    'relative ml-0.5 mr-px inline-flex h-6 min-w-6 -translate-y-px cursor-default items-center justify-center rounded-md bg-muted px-1.5 align-middle text-xs font-medium text-foreground tabular-nums outline-none transition-colors after:absolute after:-inset-[13px] hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50'
-  const shown = P.cn(marker, lit === n && 'bg-foreground text-background hover:bg-foreground')
+    'relative ml-0.5 mr-px inline-flex h-[17px] min-w-[17px] -translate-y-1.5 cursor-default items-center justify-center rounded-[5px] bg-muted px-1 align-middle text-[11px] font-bold text-foreground tabular-nums outline-none transition-colors after:absolute after:-inset-3 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50'
+  const shown = P.cn(
+    marker,
+    row && 'h-5 min-w-5 translate-y-0 px-1.5 text-xs font-medium',
+    due && 'bg-caution/8 text-caution ring-1 ring-caution ring-inset hover:bg-caution/8',
+    lit === n && 'bg-foreground text-background hover:bg-foreground',
+  )
   if (!item)
     return (
       <span className={shown} aria-label={`Source ${n}`}>
@@ -465,8 +500,8 @@ export function CiteMark({ n, item }: { n: number; item?: LoopItem }) {
         <span
           role="button"
           tabIndex={0}
-          aria-label={`Source ${n}: ${item.title}`}
-          // A press opens the item.
+          aria-label={`Source ${n}: ${item.title}${due ? ', needs a recheck' : ''}`}
+          // A click opens the item; a tap shows its card first.
           className={P.cn(shown, 'cursor-pointer')}
         >
           {n}
@@ -474,43 +509,94 @@ export function CiteMark({ n, item }: { n: number; item?: LoopItem }) {
       }
       onOpen={() => P.openDock('context', item.id)}
     >
-      <ItemCard item={item} />
+      {({ phone, close }) => <ItemCard item={item} phone={phone} close={close} />}
     </HoverCard>
   )
 }
 
-/** An item's card: its kind and domain, its status, who checked it and when, what it says. */
-function ItemCard({ item }: { item: LoopItem }) {
+/**
+ * An item's card: its kind, domain and status, what it says, then who owns it, when it was last
+ * checked and by whom, and when it is next due, amber once it is past.
+ */
+function ItemCard({ item, phone, close }: { item: LoopItem; phone: boolean; close: () => void }) {
   const P = useParts()
   // Its card is showing: the quick view it opens is read ahead.
   P.useReadCitedAhead([item.id], true)
   const fact = P.useFacts().find((f) => f.id === item.id)
+  const domains = P.useDomains()
   const domain = useDomainOf(item.domain)
   const Icon = P.kindIcons[kindOf(item.kind)]
-  const status = statusWords(item, useNoteChecks()(item).since)
+  const { by, since } = useNoteChecks()(item)
+  const status = statusWords(item, since)
+  const owners = fact ? ownersOf(fact, domains) : (domain?.owners ?? [])
+  const checker = by ?? (fact?.checkedBy || null)
+  const next = fact?.reviewDate
   return (
     <>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon aria-hidden className="size-3.5" />
-        {domain?.name ?? 'Context item'}
+        {kindLabel[kindOf(item.kind)]}
+        {domain && ` in ${domain.name}`}
+        {status.words !== 'Live' && (
+          <span className={status.due ? 'font-medium text-caution' : undefined}>
+            {`\u00a0· ${status.words}`}
+          </span>
+        )}
       </p>
       <p className="text-sm leading-snug font-medium">{item.title}</p>
-      <p className="text-xs text-muted-foreground">
-        {status.words}
-        {status.joined && ` ${status.day}`}
-        {fact?.checkedBy
-          ? ` · checked by ${fact.checkedBy}, ${fact.checkedOn}`
-          : status.day && !status.joined
-            ? ` · ${status.day}`
-            : ''}
-      </p>
       {fact?.summary && (
         <p className="line-clamp-3 text-sm text-muted-foreground">{fact.summary}</p>
       )}
+      <dl className="flex flex-col gap-0.5 text-xs">
+        {owners.length > 0 && (
+          <div className="flex gap-3">
+            <dt className="w-20 shrink-0 text-muted-foreground">Owners</dt>
+            <dd>
+              {owners.map((name, i) => (
+                <React.Fragment key={name}>
+                  {i > 0 && (i === owners.length - 1 ? ' and ' : ', ')}
+                  <P.NameCard
+                    of={{ kind: 'person', name }}
+                    label={name}
+                    trigger={
+                      <b className="cursor-pointer rounded-sm underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                        {name}
+                      </b>
+                    }
+                  />
+                </React.Fragment>
+              ))}
+            </dd>
+          </div>
+        )}
+        <div className="flex gap-3">
+          <dt className="w-20 shrink-0 text-muted-foreground">Checked</dt>
+          <dd>
+            {item.checked
+              ? `${dayText(item.checked, true)}${checker ? `, by ${checker}` : ''}`
+              : 'Not checked yet'}
+          </dd>
+        </div>
+        {(since || next) && (
+          <div className="flex gap-3">
+            <dt className="w-20 shrink-0 text-muted-foreground">Next check</dt>
+            <dd className={since ? 'font-semibold text-caution' : undefined}>
+              {since ? `was due ${sinceDay(since)}` : dayText(next!, true)}
+            </dd>
+          </div>
+        )}
+      </dl>
       <button
         type="button"
-        onClick={() => P.openDock('context', item.id)}
-        className="w-fit rounded-sm text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        onClick={() => {
+          close()
+          P.openDock('context', item.id)
+        }}
+        className={
+          phone
+            ? 'flex h-11 w-full items-center justify-center rounded-md border text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+            : 'w-fit rounded-sm text-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50'
+        }
       >
         Open it
       </button>
@@ -705,7 +791,7 @@ export function ItemRow({
     <li className="flex flex-col gap-1">
       <span className="flex items-start gap-2 text-sm">
         {item.n ? (
-          <CiteMark n={item.n} item={item} />
+          <CiteMark n={item.n} item={item} row />
         ) : (
           <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         )}
@@ -794,7 +880,7 @@ export function CompactItemRow({
     >
       {/* The number and the icon keep to the title's line when the end goes under it. */}
       <span className="flex h-7 shrink-0 items-center gap-2">
-        {item.n && <CiteMark n={item.n} item={item} />}
+        {item.n && <CiteMark n={item.n} item={item} row />}
         <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
