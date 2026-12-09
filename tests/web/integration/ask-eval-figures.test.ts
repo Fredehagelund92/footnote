@@ -58,9 +58,12 @@ const side = {
     'N34',
     'N46',
     'N47',
+    // The scripted agent states the figure it was given and never says a name is not known.
+    'N58',
+    'N59',
   ] as readonly string[],
   /** The held-back cases that pass every try in every build: a count. */
-  heldPassingToday: 3,
+  heldPassingToday: 6,
 }
 
 const real = process.env.ASK_FIGURES_REAL === '1'

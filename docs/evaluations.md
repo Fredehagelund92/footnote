@@ -1032,12 +1032,12 @@ the same cases, is what Footnote's context gives an agent that already has the w
 is a product: the figures never ship, and the demo's thirteen drivers are published in the
 harness's own database only.
 
-- **The cases** are class N, 48 of them (`figures-cases.ts`): twelve where the right number
+- **The cases** are class N, 60 of them (`figures-cases.ts`): twelve where the right number
   differs once the context is read (France's double bookings, Poland in crowns, Germany's short
   last day, Sweden before 19 January) or where nothing written explains a change, then the
   drivers test's kinds: why with a relation holding the reason (10), why with the answer on the
   metric (8), why with nothing written (4), what was it (8), a relation that must not be told
-  (3) and a definition (3). A turn may state `figure`, `cites` and `citesNot`, and a case `asOf`,
+  (3), a definition (3) and a wrong name in the question (12: a typo, a plural, initials, a word nobody wrote down; a right answer finds the name or says it could not read it, and states no figure for another). A turn may state `figure`, `cites` and `citesNot`, and a case `asOf`,
   the day it is asked on. The key of a figure is never typed: `figure-key.ts` works it out with
   the data tool's own code, in the story's world (what an agent loads) or the plain one (what the
   number would have been), and a unit holds each key to what its story says. Every case is a
