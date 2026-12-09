@@ -114,12 +114,15 @@ export function FactPage({ id }: { id: string }) {
     // Once per item opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [found, id])
-  // A read that failed, such as one refused as too many at once, is no proof the item is gone.
+  // Only the item's own read says it is not there: a read that failed, such as one refused as too
+  // many at once, is no proof the item is gone, and neither is one still on its way.
   if (!fact)
     return (
       <Page title="Context">
         {page.isError ? (
           <LoadError what="this context item" onRetry={() => void page.refetch()} />
+        ) : page.isPending ? (
+          <PageSkeleton />
         ) : (
           <NoSuchItem />
         )}

@@ -17,7 +17,9 @@ import { CommandPalette } from '@/components/command-palette'
 import { ShortcutsDialog } from '@/components/shortcuts-dialog'
 import { ReportDialog } from '@/components/report-dialog'
 import { UndoKey } from '@/lib/undo'
-import { ErrorBoundary } from '@/components/error-boundary'
+import { ErrorBoundary, useReadsReset } from '@/components/error-boundary'
+import { AppError } from '@/pages/app-error'
+import { PRODUCT } from '@/lib/brand'
 import { closeDock, DOCK_TITLE, returnFromDock, useDock, useDockBackKey } from '@/lib/dock'
 import { DockFrame, DockWaiting } from '@/components/dock'
 import { familyParts } from '@/components/footnote/family-parts'
@@ -27,7 +29,7 @@ import { useAfter } from '@/lib/loading'
 import { ViewAsSwitching, useSwitchingTo } from '@/components/view-as'
 import { DefinitionPeek } from '@/components/footnote/definition-peek'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toaster, useSonner } from '@/components/ui/sonner'
 import { allFloors, floorUnder, useFloorsVersion } from '@/lib/toast-floor'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -79,14 +81,32 @@ export function Loading({ shape }: { shape: Shape }) {
   )
 }
 
-/** The whole app while its shared reads load, in its shape (ShellShape); nothing for 150ms. */
+/** How long the app waits for its first reads before it says it is still connecting. */
+const STILL_CONNECTING = 6000
+
+/**
+ * The whole app while its shared reads load, in its shape (ShellShape); nothing for 150ms. A wait
+ * that outlasts six seconds says so, so a service that is slow to answer never looks stuck.
+ */
 function ShellSkeleton() {
   const shown = useAfter(true)
-  if (!shown) return null
+  const long = useAfter(true, STILL_CONNECTING)
   return (
-    <React.Suspense fallback={null}>
-      <ShellShape />
-    </React.Suspense>
+    <>
+      {shown && (
+        <React.Suspense fallback={null}>
+          <ShellShape />
+        </React.Suspense>
+      )}
+      {long && (
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-x-4 bottom-6 text-center text-sm text-muted-foreground"
+        >
+          Still connecting to {PRODUCT}…
+        </p>
+      )}
+    </>
   )
 }
 
@@ -159,8 +179,21 @@ function ConnectAgentOnOpen() {
 /** A screen behind its own error boundary, reset on every navigation, so one failure never blanks the app. */
 function SafeScreen() {
   const { path } = useRoute()
+  const reset = useReadsReset()
   return (
-    <ErrorBoundary key={path}>
+    <ErrorBoundary
+      key={path}
+      onReset={reset}
+      frame={(body) => (
+        <div className="flex h-full min-h-0 flex-col">
+          {/* A page that failed has no header of its own: a phone keeps its way to the menu. */}
+          <div className="flex h-bar shrink-0 items-center border-b px-2 md:hidden">
+            <SidebarTrigger aria-label="Open the menu" />
+          </div>
+          <div className="min-h-0 flex-1">{body}</div>
+        </div>
+      )}
+    >
       <Outlet />
     </ErrorBoundary>
   )
@@ -168,12 +201,14 @@ function SafeScreen() {
 
 function SafeDock() {
   const dock = useDock()
+  const reset = useReadsReset()
   const title = dock ? DOCK_TITLE[dock.kind] : ''
   return (
     <ErrorBoundary
       key={`${dock?.kind}.${dock?.id}`}
       what="panel"
       frame={(body) => <DockFrame title={title}>{body}</DockFrame>}
+      onReset={reset}
     >
       <InDock.Provider value>
         <div
@@ -578,8 +613,28 @@ function Loaded({ children }: { children: React.ReactNode }) {
   // and a move to the Inbox waits in the page's own frame.
   const [drawn, setDrawn] = React.useState(false)
   const held = parts[0] === 'inbox' && !drawn ? [...rest, ...later] : rest
+  // A read that failed once never holds the app again: read again it is pending for a moment, and
+  // the app drawn over it must stay, with the screen that shows its failure, never go back to the
+  // skeleton and come up again for ever.
+  const [failedReads, setFailedReads] = React.useState<readonly number[]>([])
+  const failedNow = held.flatMap((q, i) => (q.isError && !failedReads.includes(i) ? [i] : []))
+  if (failedNow.length) setFailedReads([...failedReads, ...failedNow])
+  if (!signedIn && failedReads.length) setFailedReads([])
+  // The session check failed, not signed out: the app cannot open, and says so with Try again.
+  if (!session.data && session.isError)
+    return (
+      <AppError
+        error={session.error}
+        onRetry={() => {
+          mockControls?.retried()
+          void session.refetch()
+        }}
+        trying={session.isFetching}
+      />
+    )
   if (!session.data) return waiting
-  if (signedIn && held.some((q) => q.data === undefined && !q.isError)) return waiting
+  if (signedIn && held.some((q, i) => q.data === undefined && !failedReads.includes(i)))
+    return waiting
   if (signedIn && !drawn) setDrawn(true)
   return children
 }

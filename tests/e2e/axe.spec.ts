@@ -109,6 +109,12 @@ const places = [
   '/context/conflicts/itm_france_switch_12.itm_france_switch_21',
   '/settings/integrations?state=failed',
   '/settings/integrations?state=reauth',
+  // A shared read that failed, said where it is shown: the Inbox, Context, an item's comments, and
+  // the session check that stops the app (api/mock/scenario.ts).
+  '/inbox?shared=fail&read=inbox',
+  '/context?shared=fail&read=library',
+  '/context/itm_norway_stop?shared=fail&read=comments',
+  '/inbox?shared=fail&read=session',
   // Overview: the numbers, the chart and the topics; narrowed to an answer, a view and a domain;
   // the topics in another order; and a topic's answer panel beside the table.
   '/observability',
@@ -238,6 +244,9 @@ for (const { name, width, height } of widths) {
           if (place === '/signin') await signOut(page, width)
           await expect(page.locator('main, [role=main], h1').first()).toBeVisible()
           if (trees.has(place)) await expect(page.getByRole('tree')).toHaveCount(trees.get(place)!)
+          // A failed read is said as its lazy code arrives: wait for it, so axe never reads it fading in.
+          if (place.includes('shared=fail') && !place.includes('read=session'))
+            await expect(page.getByRole('alert').first()).toBeVisible()
           expect(await violations(page)).toEqual([])
         })
       }

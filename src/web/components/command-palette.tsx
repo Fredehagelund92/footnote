@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/command'
 import { Kbd } from '@/components/ui/kbd'
 import type { Kind } from '@/model/items'
-import { scopeSearchQuery, searchQuery, useAskExamples } from '@/api/queries'
+import { askExamplesQuery, scopeSearchQuery, searchQuery } from '@/api/queries'
 import { onOpen, open as openOverlay } from '@/lib/events'
 import { goKey, listenForGoTo, placeHref } from '@/lib/go-to'
 import type { GoPlace } from '@/lib/keys'
@@ -126,7 +126,8 @@ const firstRow = (list: HTMLElement | null) => {
 // with a type glyph, quiet group headers, and a row of key hints.
 export function CommandPalette() {
   const domains = useDomains()
-  const examples = useAskExamples()
+  // The example answers are only offered: a read that failed leaves them out, never the search.
+  const examples = useQuery({ ...askExamplesQuery(), retryOnMount: false }).data ?? []
   const [open, setOpen] = React.useState(false)
   const [q, setQ] = React.useState('')
   // What the words find, from search everywhere; the last answer stays while the next one loads,

@@ -120,7 +120,12 @@ export function AppSidebar({
   const close = () => isMobile && setOpenMobile(false)
 
   const items = [
-    { id: 'inbox', title: 'Inbox', icon: InboxIcon, badge: count || undefined },
+    {
+      id: 'inbox',
+      title: 'Inbox',
+      icon: InboxIcon,
+      badge: count === null ? '-' : count || undefined,
+    },
     { id: 'ask', title: 'Ask', icon: MessageSquareIcon },
     { id: 'context', title: 'Context', icon: NotebookTextIcon },
     { id: 'definitions', title: 'Definitions', icon: BookAIcon },

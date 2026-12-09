@@ -11,7 +11,8 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { savedCounts } from '@/model/saved-questions'
-import { useSavedQuestions } from '@/api/queries'
+import { useQuery } from '@tanstack/react-query'
+import { savedQuestionsQuery } from '@/api/queries'
 import { BACK_TO_APP } from '@/lib/brand'
 import { OBS_SECTIONS, obsHref, obsSectionOf } from '@/lib/obs'
 import { useMe } from '@/lib/workspace'
@@ -21,11 +22,15 @@ import { useMe } from '@/lib/workspace'
 
 export function ObservabilityNav({ section, close }: { section: string; close: () => void }) {
   const me = useMe()
-  const saved = useSavedQuestions()
+  // A failed read stays failed here until Try again on the page reads it: the menu stays, without
+  // its badge, never taking the app down.
+  const saved = useQuery({ ...savedQuestionsQuery(), retryOnMount: false }).data
   // The badge counts what needs a look in the domains this person sees.
-  const look = me.admin
-    ? savedCounts(saved).look
-    : saved.filter((q) => me.owns.includes(q.domain) && q.result === 'look').length
+  const look = !saved
+    ? 0
+    : me.admin
+      ? savedCounts(saved).look
+      : saved.filter((q) => me.owns.includes(q.domain) && q.result === 'look').length
   const groups = OBS_SECTIONS.map((g) => ({
     ...g,
     items: g.items.filter((i) => i.id !== 'usage' || me.admin),

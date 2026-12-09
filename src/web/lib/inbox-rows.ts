@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { Inbox } from '@/api'
-import { useInbox, useSession } from '@/api/queries'
+import { useQuery } from '@tanstack/react-query'
+import { inboxQuery, useInbox, useSession } from '@/api/queries'
 import type { MentionNote, Subject } from '@/model/comments'
 import type { InboxCard, Outcome, Waiting } from '@/model/inbox'
 import type { DomainId, Fact } from '@/model/items'
@@ -197,12 +198,22 @@ export function useInboxRows(decided?: Record<string, Outcome>) {
 
 /**
  * How many rows need you: the sidebar's count, and what decides where the app opens. A new install
- * counts none, since its Inbox is the setup checklist.
+ * counts none, since its Inbox is the setup checklist. Nothing while the Inbox read failed: the
+ * sidebar shows a dash, and the Inbox says so in its own frame, so one failed read never takes the
+ * app down with it.
  */
-export function useNeedsYou() {
+export function useNeedsYou(): number | null {
   const { install } = useSession()
-  const { needing } = useInboxRows()
-  return install === 'new' ? 0 : needing.length
+  const me = useMe()
+  const domains = useDomains()
+  // A failed read stays failed here until Try again on the Inbox reads it, as the page's own does.
+  const inbox = useQuery({ ...inboxQuery(), retryOnMount: false }).data
+  const rows = React.useMemo(
+    () => (inbox ? inboxRows(inbox, me.name, domains) : null),
+    [inbox, me.name, domains],
+  )
+  if (install === 'new') return 0
+  return rows ? rows.needing.length : null
 }
 
 /** The rows of a person's Inbox, from what the Inbox read says. */
