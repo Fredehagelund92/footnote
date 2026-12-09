@@ -629,27 +629,32 @@ export function statesFigure(text: string, value: number, key: FigureKey): boole
 const isRatio = (n: number) => Math.abs(n) <= 1
 
 /**
+ * What a number is against another: the difference, the ratio, the percent change and the share,
+ * and for two ratios the difference in percentage points, which is how an answer says it ("0.4702
+ * against 0.4678" is 0.24 points).
+ */
+function comparedTo(a: number, b: number): number[] {
+  return [
+    a - b,
+    ...(b !== 0 ? [a / b, ((a - b) / b) * 100, (a / b) * 100] : []),
+    ...(isRatio(a) && isRatio(b) ? [(a - b) * 100] : []),
+  ]
+}
+
+/**
  * The numbers a figures result's own numbers make: each one, the sum, difference, ratio, percent
- * change and share of any two of them, for two ratios their difference in percentage points, and
- * the total of them all. Bounded to one result's numbers, so it cannot whitelist what the data
- * tool did not give.
+ * change, share and, for two ratios, points difference of any two of them, and the total of them
+ * all. Bounded to one result's numbers, so it cannot whitelist what the data tool did not give.
  */
 export function derivedFrom(group: readonly number[]): number[] {
   const made = new Set<number>(group)
   made.add(group.reduce((a, b) => a + b, 0))
   for (const a of group)
-    for (const b of group) {
-      if (a === b) continue
-      made.add(a + b)
-      made.add(a - b)
-      // A share is given as a ratio and said in points: 0.4702 against 0.4678 is 0.24.
-      if (isRatio(a) && isRatio(b)) made.add((a - b) * 100)
-      if (b !== 0) {
-        made.add(a / b)
-        made.add(((a - b) / b) * 100)
-        made.add((a / b) * 100)
+    for (const b of group)
+      if (a !== b) {
+        made.add(a + b)
+        for (const n of comparedTo(a, b)) made.add(n)
       }
-    }
   return [...made].filter(Number.isFinite)
 }
 
@@ -679,11 +684,32 @@ export function isRounded(stated: string, value: number): boolean {
 }
 
 /**
- * The numbers of a reply that no tool result, record or derivation of one figures result explains,
- * within rounding: a number a result gave passes when it is that number rounded to the precision
- * shown, whole or as a percent or ratio of it; a derived number passes when it is within half a
- * percent of what the result's numbers make (or within a twentieth, for a small one), at the size
- * it is written in or in thousands, millions or billions. An invented number is none of these.
+ * What two figures results make when an answer compares them: two loads of one question over two
+ * periods or two markets, whose numbers stand in the same places. Each number against the one at
+ * its place in another result: the difference, ratio, percent change and share, never a sum, and
+ * never a number against one at another place, so it cannot whitelist what no comparison makes.
+ */
+export function derivedAcross(figures: readonly (readonly number[])[]): number[] {
+  const made = new Set<number>()
+  figures.forEach((group, i) =>
+    figures.forEach((other, j) => {
+      if (i === j) return
+      group.forEach((a, at) => {
+        const b = other[at]
+        if (b !== undefined) for (const n of comparedTo(a, b)) made.add(n)
+      })
+    }),
+  )
+  return [...made].filter(Number.isFinite)
+}
+
+/**
+ * The numbers of a reply that no tool result, record or derivation of one figures result or of a
+ * comparison of two explains, within rounding: a number a result gave passes when it is that number
+ * rounded to the precision shown, whole or as a percent or ratio of it; a derived number passes
+ * when it is within half a percent of what the numbers make (or within a twentieth, for a small
+ * one), at the size it is written in or in thousands, millions or billions. An invented number is
+ * none of these.
  */
 export function ungroundedByDerivation(
   numbers: readonly string[],
@@ -691,7 +717,11 @@ export function ungroundedByDerivation(
   key: number | null | undefined,
 ): string[] {
   const given = [...figures.flat(), ...(key == null ? [] : [key])]
-  const made = [...figures.flatMap(derivedFrom), ...(key == null ? [] : [key])].map(Math.abs)
+  const made = [
+    ...figures.flatMap(derivedFrom),
+    ...derivedAcross(figures),
+    ...(key == null ? [] : [key]),
+  ].map(Math.abs)
   return numbers.filter((n) => {
     const stated = Math.abs(Number(n))
     return (

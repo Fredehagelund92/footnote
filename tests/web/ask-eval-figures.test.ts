@@ -21,6 +21,7 @@ import {
 import { armFigures, KINDS, passScores, printFigures, rulesOf } from './ask-eval/figures-report.ts'
 import {
   citeProblems,
+  derivedAcross,
   derivedFrom,
   figuresIn,
   gradeTurn,
@@ -228,6 +229,26 @@ describe('a number derived from one result', () => {
     // 150 is the sum of two numbers that came from two different results.
     expect(ungroundedByDerivation(['150'], [[100], [50]], null)).toEqual(['150'])
     expect(ungroundedByDerivation(['150'], [[100], [50]], 150)).toEqual([])
+  })
+
+  it('passes the difference, percent change and share of two loads of one question', () => {
+    // Two periods, loaded one after the other: March 2025 and March 2026 of the Netherlands.
+    const loads = [[1340772.94], [402941.33]]
+    expect(derivedAcross(loads)).toEqual(
+      expect.arrayContaining([402941.33 - 1340772.94, 1340772.94 - 402941.33]),
+    )
+    expect(ungroundedByDerivation(['937832', '937800', '70', '30'], loads, null)).toEqual([])
+    // A share is said in points of two loads of it too.
+    expect(ungroundedByDerivation(['0.24'], [[0.4702], [0.4678]], null)).toEqual([])
+  })
+
+  it('fails what two loads do not make: a sum, a number against another place, an invented one', () => {
+    const loads = [[100, 7], [50]]
+    // The sum of two loads is no comparison, and 7 has no number at its place in the other load.
+    expect(ungroundedByDerivation(['150', '43'], loads, null)).toEqual(['150', '43'])
+    expect(ungroundedByDerivation(['999'], [[1340772.94], [402941.33]], null)).toEqual(['999'])
+    // One load makes no comparison across.
+    expect(derivedAcross([[100, 50]])).toEqual([])
   })
 
   it('grades an outside agent by it, and Ask by the numbers a tool printed', () => {

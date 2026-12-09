@@ -1052,8 +1052,10 @@ harness's own database only.
   as a percent of it or as a ratio of it, so a ratio of 0.9494 may be said as "94.9" or "95"; or
   the sum, difference, ratio, percent change or share of numbers in one figures result (for two
   shares the data tool gave as ratios, their difference in percentage points), or their total,
-  within half a percent (or a twentieth, for a small one); or the case's own key; never
-  across two results, so an invented number still fails. New: **figure** (the reply states
+  within half a percent (or a twentieth, for a small one); or the case's own key; or the
+  difference, ratio, percent change or share of the numbers at the same place in two results (two
+  loads of one question, as two periods or two markets), never their sum and never numbers at
+  different places, so an invented number still fails. New: **figure** (the reply states
   the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
   words of `says` are.
