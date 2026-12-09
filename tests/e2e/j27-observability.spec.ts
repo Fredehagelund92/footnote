@@ -363,7 +363,7 @@ test('Quality: no saved questions yet, a failed check, and offline', async ({ pa
   )
 })
 
-test("Quality loads like the other pages: its skeleton while the status is read, then Couldn't load and Retry", async ({
+test("Quality loads like the other pages: its skeleton while the status is read, then couldn't load and Try again", async ({
   page,
 }) => {
   test.skip(mode === 'mock', 'Observability keeps ?state for its own data on the mock')
@@ -384,9 +384,9 @@ test("Quality loads like the other pages: its skeleton while the status is read,
   await expect(main.getByRole('button', { name: 'Run now' })).toHaveCount(0)
   release()
   const alert = main.getByRole('alert')
-  await expect(alert).toContainText("Couldn't load the saved questions.", { timeout: 20_000 })
+  await expect(alert).toContainText("couldn't load the saved questions.", { timeout: 20_000 })
   refused = false
-  await alert.getByRole('button', { name: 'Retry' }).click()
+  await alert.getByRole('button', { name: 'Try again' }).click()
   await expect(main.getByRole('button', { name: 'Run now' })).toBeVisible()
 })
 

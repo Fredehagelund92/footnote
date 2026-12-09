@@ -23,7 +23,7 @@ function DockLoading({ title }: { title: string }) {
 
 /**
  * A dock whose read is not ready: always in its frame, with its title and Close, so it is never an
- * empty strip. Loading shows the skeleton, a failed read one line with Retry, a missing one `missing`.
+ * empty strip. Loading shows the skeleton, a failed read one centred message with Try again, a missing one `missing`.
  */
 export function DockRead({
   title,
@@ -41,7 +41,7 @@ export function DockRead({
   return (
     <DockFrame title={title}>
       {read.state === 'failed' ? (
-        <LoadError what={what} onRetry={read.retry} />
+        <LoadError what={what} error={read.error} failures={read.failures} onRetry={read.retry} />
       ) : (
         <DockMissing>{missing}</DockMissing>
       )}

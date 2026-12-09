@@ -212,7 +212,13 @@ export function RaisedLately({
         </div>
       )}
       {pages.isError && !pages.data ? (
-        <LoadError what="the raises" onRetry={() => void pages.refetch()} className="border-t" />
+        <LoadError
+          what="the raises"
+          error={pages.error}
+          failures={pages.errorUpdateCount}
+          onRetry={() => void pages.refetch()}
+          className="border-t"
+        />
       ) : loading ? (
         <p role="status" className="border-t px-4 py-6 text-sm text-muted-foreground md:px-5">
           Loading the raises

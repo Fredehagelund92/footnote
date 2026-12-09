@@ -80,6 +80,8 @@ export default defineConfig({
     // J244 fails a shared read by the mock's ?shared=fail&read=; the service's reads are failed by
     // the browser's own network in J49, and its error pages by the same screens.
     /\/j244-shared-reads-fail\.spec\.ts$/,
+    // J245 fails a page's first load by the mock's ?state=failed, which the service has not.
+    /\/j245-load-failure-words\.spec\.ts$/,
     // J153 opens the mock's item that names the Webshop in its words, by its id; the service's demo
     // week keeps its items under ids of its own.
     /\/j153-panel-way-back\.spec\.ts$/,

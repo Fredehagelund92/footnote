@@ -120,7 +120,12 @@ export function FactPage({ id }: { id: string }) {
     return (
       <Page title="Context">
         {page.isError ? (
-          <LoadError what="this context item" onRetry={() => void page.refetch()} />
+          <LoadError
+            what="this context item"
+            error={page.error}
+            failures={page.errorUpdateCount}
+            onRetry={() => void page.refetch()}
+          />
         ) : page.isPending ? (
           <PageSkeleton />
         ) : (

@@ -548,7 +548,12 @@ export function FactEditor(asked: { mode: 'new' | 'edit' | 'suggest'; factId?: s
     if (read.state === 'failed' && !listed)
       return (
         <Page title="Context">
-          <LoadError what="this context item" onRetry={read.retry} />
+          <LoadError
+            what="this context item"
+            error={read.error}
+            failures={read.failures}
+            onRetry={read.retry}
+          />
         </Page>
       )
   }

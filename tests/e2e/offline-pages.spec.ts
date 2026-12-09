@@ -42,7 +42,7 @@ for (const { name, from, to, shown } of pages) {
     const alert = page.getByRole('alert')
     await expect(alert).toContainText("You're offline.")
     await expect(alert).toContainText('when the connection is back')
-    await expect(alert.getByRole('button', { name: 'Retry' })).toHaveCount(0)
+    await expect(alert.getByRole('button', { name: 'Try again' })).toHaveCount(0)
     await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0)
     await page.context().setOffline(false)
     await expect(shown(page)).toBeVisible()

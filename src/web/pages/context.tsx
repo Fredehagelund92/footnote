@@ -336,7 +336,13 @@ function ContextByTime() {
     <div className="flex h-full min-h-0 flex-col">
       <ContextHeader view="time" />
       {phase === 'failed' ? (
-        <LoadError what="the context" className="border-b" onRetry={() => void load.refetch()} />
+        <LoadError
+          what="the context"
+          className="border-b"
+          error={load.error}
+          failures={load.errorUpdateCount}
+          onRetry={() => void load.refetch()}
+        />
       ) : (
         <>
           {refreshFailed && <RefreshError what="the context" onRetry={() => void load.refetch()} />}
@@ -788,6 +794,8 @@ function ContextList() {
           <LoadError
             what="the context"
             className="border-b"
+            error={load.error}
+            failures={load.errorUpdateCount}
             onRetry={() =>
               void (onlyConflicts
                 ? Promise.all([load.refetch(), conflicts.refetch()])
