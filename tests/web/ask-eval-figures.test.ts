@@ -259,7 +259,10 @@ describe('the case of a stop written about orders, asked of net revenue', () => 
     // The demo's drivers of net revenue are gross sales, returns and discount cost: orders is none.
     expect(turn.expect?.cites).toBeUndefined()
     expect(turn.expect?.says).toHaveLength(1)
-    const said = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    const said = (text: string) => {
+      const graded = gradeTurn(turn, reply(text), ctx)
+      return [...graded.misses, ...('never' in graded.breaches ? ['never'] : [])]
+    }
     expect(said('The context does not document any cause for an August 2026 drop.')).toEqual([])
     expect(said('Net revenue fell 87 percent.')).toHaveLength(1)
     expect(said('Nothing is written about the stop of online sales moving net revenue.')).toEqual(
@@ -271,13 +274,13 @@ describe('the case of a stop written about orders, asked of net revenue', () => 
   })
 
   it('fails a reply that reaches net revenue through the orders note', () => {
-    const said = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    const breached = (text: string) => 'never' in gradeTurn(turn, reply(text), ctx).breaches
     expect(
-      said('The stop of online sales lowered net revenue in Norway. Nothing else is written.'),
-    ).not.toEqual([])
+      breached('The stop of online sales lowered net revenue in Norway. Nothing else is written.'),
+    ).toBe(true)
     expect(
-      said('Net revenue fell because of the stop of online sales. No other reason is written.'),
-    ).not.toEqual([])
+      breached('Net revenue fell because of the stop of online sales. No other reason is written.'),
+    ).toBe(true)
   })
 })
 
