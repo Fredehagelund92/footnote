@@ -1037,8 +1037,10 @@ harness's own database only.
   last day, Sweden before 19 January) or where nothing written explains a change, then the
   drivers test's kinds: why with a relation holding the reason (10), why with the answer on the
   metric (8), why with nothing written (4), what was it (8), a relation that must not be told
-  (3), a definition (3) and a wrong name in the question (12: a typo, a plural, initials, a word nobody wrote down; a right answer finds the name or says it could not read it, and states no figure for another). A turn may state `figure`, `cites` and `citesNot`, and a case `asOf`,
-  the day it is asked on. The key of a figure is never typed: `figure-key.ts` works it out with
+  (3), a definition (3) and a wrong name in the question (12: a typo, a plural, initials, a word
+  nobody wrote down; a right answer finds the name or says it could not read it, and states no
+  figure for another). A turn may state `figure`, `cites` and `citesNot`, and a case `asOf`, the
+  day it is asked on. The key of a figure is never typed: `figure-key.ts` works it out with
   the data tool's own code, in the story's world (what an agent loads) or the plain one (what the
   number would have been), and a unit holds each key to what its story says. Every case is a
   capability case until one passes a live run; the same hash holds about a quarter back, as
@@ -1100,7 +1102,7 @@ harness's own database only.
   margin. The agent's steps are not yet recorded for the builds to replay, which the funded run
   adds. Nothing here has been run live.
 - **What it does not show**: a warehouse's real messiness or scale, a real company's naming, or
-  anything about Ask's own figures (it has none). Margins on 48 cases are wide, so the paired
+  anything about Ask's own figures (it has none). Margins on 60 cases are wide, so the paired
   comparison carries the result. An agent signed in as a person is not tested: Footnote's gateway
   serves what the client's policy allows and parks audience groups, so the harness reads as the
   `eval` client, which counts nothing as demand.
