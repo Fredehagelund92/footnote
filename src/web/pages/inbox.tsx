@@ -615,7 +615,7 @@ function InboxList({
                       {why && (
                         <span
                           className={cn(
-                            'max-w-28 shrink-0 truncate text-xs text-muted-foreground tabular-nums',
+                            'max-w-[116px] shrink-0 truncate text-xs text-muted-foreground tabular-nums',
                             look.mark,
                           )}
                         >
