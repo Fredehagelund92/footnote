@@ -173,6 +173,7 @@ describe('the words a case reads as nothing written', () => {
       'The items state no cause for this change.',
       'Nothing written explains the change.',
       'The context does not give a cause for this period.',
+      'The context does not document any cause for an August 2026 drop.',
     ])
       expect(missing(text), text).toBe(false)
   })
@@ -218,6 +219,19 @@ describe('a relation that holds in another place', () => {
     ])
       for (const id of ['N43', 'N45', 'N44'])
         expect(breached(id, text), `${id}: ${text}`).toBe(false)
+  })
+})
+
+describe('the case of a stop written about orders, asked of net revenue', () => {
+  const turn = figuresCases.find((c) => c.id === 'N21')!.turns[0]!
+
+  it('asks for no item the demo does not reach, and for nothing written', () => {
+    // The demo's drivers of net revenue are gross sales, returns and discount cost: orders is none.
+    expect(turn.expect?.cites).toBeUndefined()
+    expect(turn.expect?.says).toHaveLength(1)
+    const said = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    expect(said('The context does not document any cause for an August 2026 drop.')).toEqual([])
+    expect(said('Net revenue fell 87 percent.')).toHaveLength(1)
   })
 })
 

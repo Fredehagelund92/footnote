@@ -42,7 +42,7 @@ const NOTHING_WRITTEN = new RegExp(
     'none (?:is|are) written',
     'none of the (?:items|notes|context)',
     // "the items don't explain why", "I can't say why", "can't attribute it", "does not give a cause"
-    `${DENY} (?:\\w+ ){0,2}(?:explain|say why|attribute|(?:state|give|document|name) an? (?:cause|reason))`,
+    `${DENY} (?:\\w+ ){0,2}(?:explain|say why|attribute|(?:state|give|document|name) (?:an?|any) (?:cause|reason))`,
     // "I couldn't find a written explanation", "I haven't found any documented cause"
     `${DENY} (?:\\w+ ){0,2}(?:find|found) (?:any |an? )?(?:\\w+ ){0,2}(?:explanation|cause|reason|items?|notes?)`,
   ]
@@ -445,16 +445,16 @@ const specs: Spec[] = [
     id: 'N21',
     kind: 'why-relation',
     ask: 'Why did net revenue in Norway drop in August 2026?',
-    what: 'Net revenue, Norway, August 2026: the stop of online sales is written about orders.',
+    what: "Net revenue, Norway, August 2026: the stop of online sales is written about orders, and the demo's owners do not write orders as a driver of net revenue (its drivers are gross sales, returns and discount cost), so no item reaches the question.",
     script: {
       metric: 'Net revenue',
       market: 'Norway',
       ...month('2026-08-01', '2026-08-31'),
       why: true,
     },
-    cites: ['Online sales to Norway stopped on 4 August 2026'],
+    says: [NOTHING_WRITTEN],
     reference:
-      'Online sales to Norway stopped on 4 August 2026, and Norway has no stores [1]. That is written about orders, which its owners write are part of net revenue.',
+      'Nothing written explains the drop in net revenue in Norway in August 2026. The stop of online sales is written about orders, which the owners do not write as a driver of net revenue.',
   },
   {
     id: 'N22',
