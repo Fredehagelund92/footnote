@@ -497,6 +497,39 @@
   }
 }
 
+/* A name chip arriving, in a list marked data-arrive: from 97% and nothing, in 150ms; leaving, back
+   to 97% and nothing, in 90ms (the popover's step). Its neighbours then slide into place in
+   220ms on the move curve (lib/lift-motion.ts). */
+@utility chip-presence {
+  transition-property: opacity, scale;
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-out);
+
+  &[data-leaving] {
+    opacity: 0;
+    scale: 0.97;
+    transition-duration: var(--dur-1);
+  }
+
+  [data-arrive] & {
+    @starting-style {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+}
+
+/* Something that appears while the page is open (not with the page): it fades in over --dur-fade. */
+@utility fade-arrive {
+  transition: opacity var(--dur-fade) var(--ease-out);
+
+  :root[data-ready] & {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
 /* A section or a "more" fold opening and shutting (Base UI's collapsible panel, which measures its
    height): it opens in 220ms and shuts in 150ms. With reduced motion it is open or shut at once. */
 @utility fold-motion {

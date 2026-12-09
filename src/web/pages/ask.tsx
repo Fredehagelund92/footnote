@@ -1446,23 +1446,25 @@ export function AskPage() {
     <div data-touch-targets className="flex h-full min-h-0 flex-col">
       <SiteHeader title="Ask" icon={<MessageSquareIcon />} fold>
         {shareable && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  aria-label="Share chat"
-                  aria-pressed={dock?.kind === 'share' && dock.id === shown.id}
-                  data-narrow="icon"
-                  onClick={() => openDock('share', shown.id)}
-                />
-              }
-            >
-              <ShareIcon />
-              <span data-narrow="gone">Share chat</span>
-            </TooltipTrigger>
-            <TooltipContent>Share chat as a link</TooltipContent>
-          </Tooltip>
+          <span className="inline-flex fade-arrive">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    aria-label="Share chat"
+                    aria-pressed={dock?.kind === 'share' && dock.id === shown.id}
+                    data-narrow="icon"
+                    onClick={() => openDock('share', shown.id)}
+                  />
+                }
+              >
+                <ShareIcon />
+                <span data-narrow="gone">Share chat</span>
+              </TooltipTrigger>
+              <TooltipContent>Share chat as a link</TooltipContent>
+            </Tooltip>
+          </span>
         )}
         <Tooltip>
           <TooltipTrigger

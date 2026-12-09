@@ -1,3 +1,4 @@
+import * as React from 'react'
 import {
   BookOpenIcon,
   CloudIcon,
@@ -27,13 +28,17 @@ const pictures: Record<ConnectorIcon, typeof PlugIcon> = {
 export function ToolLogo({
   c,
   size = 'md',
+  fade,
   className,
 }: {
   c: Pick<Connector, 'logo' | 'icon'> | undefined
   size?: 'sm' | 'md' | 'lg'
+  /** The logo fades in over 90ms once it has loaded, in the tile that was already there. */
+  fade?: boolean
   className?: string
 }) {
   const Picture = c?.icon ? pictures[c.icon] : PlugIcon
+  const [loaded, setLoaded] = React.useState(false)
   return (
     <span
       className={cn(
@@ -46,7 +51,16 @@ export function ToolLogo({
       )}
     >
       {c?.logo ? (
-        <img src={c.logo} alt="" className="size-full object-contain" />
+        <img
+          src={c.logo}
+          alt=""
+          onLoad={() => setLoaded(true)}
+          className={cn(
+            'size-full object-contain',
+            fade && 'transition-opacity duration-(--dur-1)',
+            fade && !loaded && 'opacity-0',
+          )}
+        />
       ) : (
         <Picture aria-hidden className="size-full" />
       )}

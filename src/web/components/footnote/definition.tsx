@@ -13,6 +13,8 @@ import { toApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
 import { useWrite } from '@/api/queries'
 import { useUndo } from '@/lib/undo'
+import { arriveRef, reduced } from '@/lib/presence'
+import type * as LiftMotion from '@/lib/lift-motion'
 
 /** The type as a neutral tile: 24 in compact rows, 28 in comfortable rows, headers and on a phone. Labelled for screen readers. */
 export function TypeTile({
@@ -243,6 +245,23 @@ export function SynonymTags({
   // useOptimistic: an open transition that long would hold every other transition in the app.
   const [adding, setAdding] = React.useState<string[]>([])
   const [removing, setRemoving] = React.useState<string[]>([])
+  // A removed name leaves first (data-leaving, 90ms); then it goes and its neighbours slide into
+  // the gap (lib/lift-motion.ts). A name added later arrives (chip-presence).
+  const [leaving, setLeaving] = React.useState<string[]>([])
+  const root = React.useRef<HTMLElement | null>(null)
+  const sectionRef = React.useCallback((el: HTMLElement | null) => {
+    root.current = el
+    arriveRef(el)
+  }, [])
+  const gap = React.useRef<{
+    move: typeof LiftMotion.closeGap
+    was: [HTMLElement, DOMRect][]
+  } | null>(null)
+  React.useLayoutEffect(() => {
+    const g = gap.current
+    gap.current = null
+    g?.move(g.was)
+  }, [removing])
   const kept = synonyms.filter((s) => !removing.some((n) => same(n, s.name)))
   const tags: { name: string; by?: string; conflict?: Conflict }[] = [
     ...kept.map((s) => ({ name: s.name, by: s.by, conflict: glossary.conflictOf(s) })),
@@ -312,11 +331,29 @@ export function SynonymTags({
     })
   }
   const remove = (name: string) => {
+    if (leaving.includes(name)) return
     setSelected(null)
-    setRemoving((list) => [...list, name])
     // The focus stays in the names: the field, or Add a name when the field is closed.
     const stay = input.current ?? addButton.current
     stay?.focus()
+    if (reduced()) return drop(name)
+    setLeaving((list) => [...list, name])
+    void import('@/lib/lift-motion').then((m) =>
+      window.setTimeout(() => {
+        const chips = [...(root.current?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
+        gap.current = {
+          move: m.closeGap,
+          was: chips
+            .filter((c) => !c.hasAttribute('data-leaving'))
+            .map((c) => [c, c.getBoundingClientRect()]),
+        }
+        drop(name)
+      }, 90),
+    )
+  }
+  const drop = (name: string) => {
+    setLeaving((list) => list.filter((n) => n !== name))
+    setRemoving((list) => [...list, name])
     inTurn(async () => {
       if (unsaved.current.some((w) => same(w, name))) {
         setRemoving((list) => without(list, [name]))
@@ -377,6 +414,7 @@ export function SynonymTags({
       {point.sourceNames.map((n) => (
         <TagChip
           key={n}
+          data-chip=""
           icon={<LockIcon aria-hidden />}
           title={`${point.tool ?? 'Its tool'}'s own name, read-only`}
           className={cn(flash && same(flash, n) && 'ring-2 ring-ring')}
@@ -388,13 +426,15 @@ export function SynonymTags({
       {tags.map(({ name, by, conflict }) => (
         <TagChip
           key={name}
+          data-chip=""
+          data-leaving={leaving.includes(name) || undefined}
           tone={conflict ? 'warn' : 'term'}
           icon={conflict ? <TriangleAlertIcon aria-hidden /> : <EqualIcon aria-hidden />}
           title={conflict ? conflict.message : `${name}, added by ${by}`}
           onRemove={canEdit ? () => remove(name) : undefined}
           removeLabel={`Remove the other name ${name}`}
           className={cn(
-            'max-w-48',
+            'max-w-48 chip-presence',
             (selected === name || (flash && same(flash, name))) && 'ring-2 ring-ring',
           )}
         >
@@ -407,6 +447,7 @@ export function SynonymTags({
       {notAdded.map((r) => (
         <TagChip
           key={r.word}
+          data-chip=""
           tone={r.retry ? 'neutral' : 'warn'}
           icon={<TriangleAlertIcon aria-hidden />}
           title={`Not added. ${r.reason}`}
@@ -500,7 +541,7 @@ export function SynonymTags({
 
   if (inline)
     return (
-      <section aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
+      <section ref={sectionRef} aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <H id={`${id}-label`} className="text-sm font-medium">
             {label}
@@ -543,7 +584,7 @@ export function SynonymTags({
     )
 
   return (
-    <section aria-labelledby={`${id}-label`} className="flex flex-col gap-1.5">
+    <section ref={sectionRef} aria-labelledby={`${id}-label`} className="flex flex-col gap-1.5">
       <H id={`${id}-label`} className="text-sm font-medium">
         {label}
       </H>

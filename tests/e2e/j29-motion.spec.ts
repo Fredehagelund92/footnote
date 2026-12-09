@@ -635,6 +635,104 @@ test('a list opened from the sidebar draws its page and its first rows in one fr
   }
 })
 
+test('adding what moves a metric folds the form open and shut, and the new row opens in place, with the page staying put', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  const moves = page.getByRole('region', { name: 'What moves it' })
+  const add = moves.getByRole('button', { name: /^Add what moves Net revenue/ })
+  await expect(add).toBeVisible()
+  const slow = !(await reduced(page))
+  const fold = '[aria-label="What moves it"] [data-slot=collapsible-content]'
+  // A press: the add row shuts as the form opens.
+  const opening = await runsOn(page, fold, () => add.click())
+  if (slow) expect(opening).toEqual(expect.arrayContaining(['height 220', 'height 150']))
+  else expect(opening).toEqual([])
+  await page.keyboard.type('Discount')
+  await page.keyboard.press('Enter')
+  await page.getByPlaceholder(/Why people believe/).fill('Bigger discounts leave less net revenue.')
+  const publish = page.getByRole('button', { name: /^Publish/ })
+  const rows = '[aria-label="What moves it"] .row-presence'
+  const row = moves.getByRole('treeitem', { name: /Discount cost/ })
+  const published = await runsOn(page, `${fold}, ${rows}`, async () => {
+    await publish.click()
+    // The save takes its time; the form folds shut and the row opens when it lands.
+    await expect(row).toBeVisible()
+  })
+  if (slow) {
+    // The form folds shut in 150ms while the new row opens in 220ms.
+    expect(published).toEqual(expect.arrayContaining(['height 150', 'grid-template-rows 220']))
+  } else {
+    expect(published).toEqual([])
+  }
+  // The page stays: no side panel opens, and the toast offers Open.
+  await expect(page).not.toHaveURL(/dock=/)
+  await expect(
+    page.locator('[data-sonner-toast]').getByRole('button', { name: 'Open' }),
+  ).toBeVisible()
+})
+
+test('a name arrives on the popover step, and a removed one leaves in 90ms before its neighbours close the gap', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  await page.getByRole('button', { name: 'Add a name' }).click()
+  await page.waitForTimeout(300)
+  const slow = !(await reduced(page))
+  const chip = '[data-chip]'
+  const added = await runsOn(page, chip, async () => {
+    await page.keyboard.type('Revenue after returns')
+    await page.keyboard.press('Enter')
+  })
+  await expect(page.locator(chip).filter({ hasText: 'Revenue after returns' })).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as unknown as { __slid: boolean }
+    w.__slid = false
+    const t0 = performance.now()
+    const tick = () => {
+      // A slide is a script's animation of translate on a chip, not a CSS transition.
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (
+          effect?.target?.hasAttribute('data-chip') &&
+          !(a instanceof CSSTransition) &&
+          effect.getKeyframes().some((k) => 'translate' in k)
+        )
+          w.__slid = true
+      }
+      if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const removed = await runsOn(page, chip, () =>
+    page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+  )
+  await expect(page.locator(chip).filter({ hasText: 'Turnover' })).toHaveCount(0)
+  const slid = await page.evaluate(() => (window as unknown as { __slid: boolean }).__slid)
+  if (slow) {
+    expect(added).toEqual(expect.arrayContaining(['opacity 150', 'scale 150']))
+    expect(removed).toEqual(expect.arrayContaining(['opacity 90', 'scale 90']))
+    expect(slid).toBe(true)
+  } else {
+    expect(added).toEqual([])
+    expect(removed).toEqual([])
+  }
+})
+
+test('Share chat fades in over the header when the first answer lands', async ({ page }) => {
+  await go(page, '/ask')
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await expect(box).toBeVisible()
+  const share = page.getByRole('button', { name: 'Share chat' })
+  const fade = await runsOn(page, 'span.fade-arrive', async () => {
+    await box.fill('Did discount cost in Norway fall after 9 May?')
+    await page.keyboard.press('Enter')
+    await expect(share).toBeVisible({ timeout: 20_000 })
+  })
+  // The fade is the content's own (--dur-fade): 150ms, and 90ms with reduced motion.
+  expect(fade).toEqual([`opacity ${(await reduced(page)) ? 90 : 150}`])
+})
+
 const place = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
 const highlight = (page: Page) => page.locator('.nav-highlight')

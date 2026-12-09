@@ -7,7 +7,9 @@ import { DriverForm } from '@/components/footnote/driver-form'
 import { WayMark } from '@/components/footnote/driver-way'
 import { StatusDot } from '@/components/footnote/list'
 import { ShowMoreButton } from '@/components/footnote/show-more'
+import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useShowMore } from '@/hooks/use-show-more'
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { toApiError } from '@/api/errors'
 import { useDriversTold } from '@/api/queries'
 import { canChange } from '@/lib/bulk'
@@ -24,6 +26,7 @@ import {
   type DriverRow,
 } from '@/lib/driver-tree'
 import { pageKey } from '@/lib/keys'
+import { arriveRef } from '@/lib/presence'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useDomainList, useDomains, useFacts, useMe } from '@/lib/workspace'
@@ -62,6 +65,8 @@ export function WhatMovesIt({
   const first = driversOf(d.name, drivers)
   const moved = movedBy(d.name, drivers)
   const [adding, setAdding] = React.useState(false)
+  // The driver just written: its row opens in place with a tint that fades.
+  const [fresh, setFresh] = React.useState<string>()
   const addRow = React.useRef<HTMLButtonElement>(null)
 
   React.useEffect(() => {
@@ -101,31 +106,35 @@ export function WhatMovesIt({
           <TypeTile d={d} />
           <span className="min-w-0 flex-1 truncate font-semibold">{d.name}</span>
         </div>
-        <Tree key={d.name} metric={d.name} drivers={drivers} lineOf={lineOf} />
-        {adding ? (
-          <AddDriver
-            d={d}
-            onDone={() => {
-              setAdding(false)
-              requestAnimationFrame(() => addRow.current?.focus())
-            }}
-          />
-        ) : (
-          <button
-            ref={addRow}
-            type="button"
-            onClick={() => setAdding(true)}
-            className="flex h-row w-full items-center gap-2 rounded-b-frame px-3 text-left text-muted-foreground outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-          >
-            <PlusIcon aria-hidden className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">Add what moves {d.name}</span>
-            {page && (
-              <Kbd aria-hidden className="max-sm:hidden">
-                A
-              </Kbd>
-            )}
-          </button>
-        )}
+        <Tree key={d.name} metric={d.name} drivers={drivers} lineOf={lineOf} fresh={fresh} />
+        {/* The add row and the form take each other's place: one folds open as the other shuts. */}
+        <Collapsible open={!adding}>
+          <CollapsibleContent>
+            <button
+              ref={addRow}
+              type="button"
+              onClick={() => setAdding(true)}
+              className="flex h-row w-full items-center gap-2 rounded-b-frame px-3 text-left text-muted-foreground outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            >
+              <PlusIcon aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">Add what moves {d.name}</span>
+              {page && (
+                <Kbd aria-hidden className="max-sm:hidden">
+                  A
+                </Kbd>
+              )}
+            </button>
+          </CollapsibleContent>
+        </Collapsible>
+        <AddDriver
+          d={d}
+          open={adding}
+          onDone={(id) => {
+            setAdding(false)
+            if (id) setFresh(id)
+            requestAnimationFrame(() => addRow.current?.focus())
+          }}
+        />
       </div>
       <p className="max-w-reading text-xs text-muted-foreground">
         People write these, and an owner publishes each. A count is the published context about that
@@ -159,10 +168,13 @@ function Tree({
   metric,
   drivers,
   lineOf,
+  fresh,
 }: {
   metric: string
   drivers: readonly Driver[]
   lineOf: LineOf
+  /** The driver just written: its row is tinted as it arrives. */
+  fresh?: string | undefined
 }) {
   const [toggled, setToggled] = React.useState<ReadonlySet<string>>(new Set())
   const rows = React.useMemo(() => driverRows(metric, drivers, toggled), [metric, drivers, toggled])
@@ -176,9 +188,12 @@ function Tree({
 
   if (!rows.length)
     return (
-      <p className="border-b px-3 py-3 text-muted-foreground">
-        Nobody has written what moves {metric} yet.
-      </p>
+      // Kept in place as rows come, so the first driver opens like the rest.
+      <div ref={arriveRef}>
+        <p className="border-b px-3 py-3 text-muted-foreground">
+          Nobody has written what moves {metric} yet.
+        </p>
+      </div>
     )
 
   const toggle = (id: string) =>
@@ -218,7 +233,7 @@ function Tree({
   }
 
   return (
-    <>
+    <div ref={arriveRef}>
       <div
         ref={box}
         role="tree"
@@ -227,23 +242,26 @@ function Tree({
         className="border-b"
       >
         {shown.map((row, i) => (
-          <Row
-            key={row.id}
-            row={row}
-            driver={row.driver}
-            name={row.driver.moves.from}
-            line={lineOf(row.driver.moves.from)}
-            tabIndex={i === at ? 0 : -1}
-            onFocus={() => setCursor(row.id)}
-            onToggle={() => {
-              setCursor(row.id)
-              toggle(row.id)
-            }}
-          />
+          // A row added later opens in place (row-presence); the rows already there are just there.
+          <div key={row.id} role="none" className="row-presence">
+            <Row
+              row={row}
+              driver={row.driver}
+              name={row.driver.moves.from}
+              line={lineOf(row.driver.moves.from)}
+              tabIndex={i === at ? 0 : -1}
+              fresh={fresh === row.driver.id}
+              onFocus={() => setCursor(row.id)}
+              onToggle={() => {
+                setCursor(row.id)
+                toggle(row.id)
+              }}
+            />
+          </div>
         ))}
       </div>
       <ShowMoreButton more={more} next={next} onClick={showMore} />
-    </>
+    </div>
   )
 }
 
@@ -258,6 +276,7 @@ function Row({
   name,
   line,
   tabIndex = 0,
+  fresh,
   onFocus,
   onToggle,
 }: {
@@ -267,6 +286,8 @@ function Row({
   name: string
   line: ReturnType<LineOf>
   tabIndex?: number
+  /** Just written: a tint that fades over it. */
+  fresh?: boolean
   onFocus?: () => void
   onToggle?: () => void
 }) {
@@ -293,7 +314,10 @@ function Row({
               openDock('context', driver.id)
             }
       }
-      className="flex min-h-9 min-w-0 cursor-pointer items-stretch pr-3 pl-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-peeked:bg-muted data-peeked:shadow-peeked"
+      className={cn(
+        'flex min-h-9 min-w-0 cursor-pointer items-stretch pr-3 pl-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-peeked:bg-muted data-peeked:shadow-peeked',
+        fresh && 'value-changed',
+      )}
     >
       {row && <Rails row={row} />}
       {row &&
@@ -373,9 +397,44 @@ function Rails({ row }: { row: DriverRow }) {
 
 /**
  * The add row: the driver's compact form, published at once by an owner of the moved metric's
- * domain or sent to them, or kept as the writer's draft. Its panel opens on what it made.
+ * domain or sent to them, or kept as the writer's draft. It folds open where the add row was, and folds
+ * shut when done; the page stays, the new row opens in the tree and the toast offers Open.
  */
-function AddDriver({ d, onDone }: { d: Definition; onDone: () => void }) {
+function AddDriver({
+  d,
+  open,
+  onDone,
+}: {
+  d: Definition
+  open: boolean
+  /** The form is done: with the id of the driver it wrote, or none for Cancel. */
+  onDone: (id?: string) => void
+}) {
+  // Folding open, the panel clips; once open it lets the form's list of metrics drop over what is
+  // below. With reduced motion it is open at once.
+  const reduced = useReducedMotion()
+  const [settled, setSettled] = React.useState(false)
+  if (!open && settled) setSettled(false)
+  // Each opening is a form of its own, also when it comes while the last is still folding shut.
+  const [round, setRound] = React.useState({ open, n: 0 })
+  if (round.open !== open) setRound({ open, n: open ? round.n + 1 : round.n })
+  return (
+    <Collapsible open={open}>
+      <CollapsibleContent
+        data-settled={(open && (settled || reduced)) || undefined}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && open) setSettled(true)
+        }}
+        className="data-settled:overflow-visible"
+      >
+        <AddForm key={round.n} d={d} onDone={onDone} />
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** The form itself: it lives while the panel is open, so each opening starts from nothing. */
+function AddForm({ d, onDone }: { d: Definition; onDone: (id?: string) => void }) {
   const me = useMe()
   const domainList = useDomainList()
   const domains = useDomains()
@@ -407,9 +466,9 @@ function AddDriver({ d, onDone }: { d: Definition; onDone: () => void }) {
       fields,
     )
     try {
-      const id = await saveDriver(fact, { isNew: true, asDraft })
-      onDone()
-      openDock('context', id)
+      // The page stays as it is: the new row opens where it belongs, and the toast offers Open.
+      const id = await saveDriver(fact, { isNew: true, asDraft, offerOpen: true })
+      onDone(id)
     } catch (error) {
       setSaving(false)
       toast.error(
@@ -429,7 +488,7 @@ function AddDriver({ d, onDone }: { d: Definition; onDone: () => void }) {
         draft
         busy={saving}
         onSave={(fields, asDraft) => void save(fields, asDraft)}
-        onCancel={onDone}
+        onCancel={() => onDone()}
       />
     </div>
   )
