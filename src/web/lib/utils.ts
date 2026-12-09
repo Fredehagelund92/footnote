@@ -24,3 +24,14 @@ const CALENDAR = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|
  */
 export const midSentence = (label: string) =>
   label.replace(/^[A-Z][a-z]*\b/, (w) => (CALENDAR.test(w) ? w : w.toLowerCase()))
+
+/**
+ * A title cut to about `max` characters, at the last whole word, with an ellipsis: never a word in
+ * two. A title that fits comes back as it is.
+ */
+export function clip(text: string, max: number) {
+  if (text.length <= max) return text
+  const cut = text.slice(0, max)
+  const at = cut.lastIndexOf(' ')
+  return `${(at > max / 2 ? cut.slice(0, at) : cut).replace(/[\s,;:.-]+$/, '')}…`
+}

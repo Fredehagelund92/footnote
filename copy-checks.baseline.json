@@ -121,9 +121,6 @@
     "src/web/pages/definition-editor.tsx": {
       "retry": 1
     },
-    "src/web/pages/editor.tsx": {
-      "retry": 1
-    },
     "src/web/pages/integrations.tsx": {
       "a read": 1,
       "retry": 1

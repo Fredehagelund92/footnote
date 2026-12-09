@@ -150,6 +150,7 @@ import { dateLabel, type Validity } from '@/model/validity'
 import { closeDock, handedWords, holdHandedWords, openDock, useDock } from '@/lib/dock'
 import { useReadAhead } from '@/lib/read-ahead'
 import { HeaderMore, SaveStatus } from '@/components/footnote/editor-header'
+import { SendFailed } from '@/components/footnote/send-failed'
 import { Panel, PanelGroup } from '@/components/footnote/panel'
 import { ChoiceMenu, TextSwitch, ViewToggle } from '@/components/footnote/switches'
 import {
@@ -1702,10 +1703,15 @@ function Editor({
             {session.on ? (
               <SaveStatus status={session.status} retry={session.retry} />
             ) : (
-              (mode !== 'new' || edited) && (
+              (mode !== 'new' || edited || sendState === 'failed') && (
                 <SaveStatus
                   status={saveState}
                   retry={autosave.status === 'failed' ? autosave.retry : undefined}
+                  failedWord={
+                    sendState === 'failed'
+                      ? `Not ${verb === 'Send' ? 'sent' : verb === 'Save' ? 'saved' : 'published'}`
+                      : undefined
+                  }
                 />
               )
             )}
@@ -1822,6 +1828,16 @@ function Editor({
               </DropdownMenuItem>
             </HeaderMore>
           </SiteHeader>
+          {sendState === 'failed' && retryable && (
+            <SendFailed
+              verb={verb}
+              error={sendError}
+              onRetry={() => send(publish)}
+              // On a wide screen Save as draft is already in the header, beside Publish.
+              onDraft={savesDraft && mobile && !draftHeld ? () => void saveDraft() : undefined}
+              drafting={savingDraft}
+            />
+          )}
           {leaveDialog}
           {fromTextDialog}
         </>
@@ -1855,26 +1871,10 @@ function Editor({
           status={
             <>
               <ChecksCount checks={checks} onOpen={openChecks} />
-              {sendState === 'failed' && !retryable ? (
+              {sendState === 'failed' ? (
                 <span className="flex items-center gap-2 text-destructive">
                   <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
                   Not {verb === 'Send' ? 'sent' : verb === 'Save' ? 'saved' : 'published'}
-                </span>
-              ) : sendState === 'failed' ? (
-                <span role="alert" className="flex items-center gap-2 text-destructive">
-                  <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
-                  <span>
-                    Couldn't {verb.toLowerCase()}
-                    <span className="max-sm:hidden">. Your text is kept</span>.
-                  </span>
-                  <Button
-                    variant="outline"
-                    className="text-foreground"
-                    onClick={() => send(publish)}
-                  >
-                    <RefreshCwIcon data-icon="inline-start" />
-                    Retry
-                  </Button>
                 </span>
               ) : readiness.state === 'ready' ? (
                 <>

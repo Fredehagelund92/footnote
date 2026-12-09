@@ -43,6 +43,6 @@ test('a Publish that fails keeps the text, and Retry publishes it', async ({ pag
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
     'Online sales to Norway stopped on 4 August 2026',
   )
-  await failed.getByRole('button', { name: 'Retry' }).click()
+  await failed.getByRole('button', { name: 'Try again' }).click()
   await expect(page).toHaveURL(/\/context\/itm_new_/)
 })
