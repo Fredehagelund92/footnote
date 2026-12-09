@@ -5,14 +5,13 @@ import { resolveTerm, type NearTerm, type Term } from '../../domain/vocabulary.t
 export type NameCandidate = { name: string; key: string; kind: string; why: string }
 /**
  * One name an agent sent that Footnote does not know, with the names that are close to it. `found`
- * is `near` when some are, `elsewhere` when it is exactly another kind of name (a value of another
- * dimension, a dimension sent as a metric), and `none` when nothing is close: then `candidates` has
- * the first of the names that field takes, and `more` how many others there are.
+ * is `near` when some are, and `none` when nothing is close: then `candidates` has the first of the
+ * names that field takes, and `more` how many others there are.
  */
 export type NameEntry = {
   field: string
   input: string
-  found: 'near' | 'none' | 'elsewhere'
+  found: 'near' | 'none'
   candidates: NameCandidate[]
   more?: number
 }
@@ -61,31 +60,20 @@ const unknownNames = (issues: readonly ScopeIssue[]) =>
       issue.message !== undefined && !issue.meanings && !['dates', 'scope'].includes(issue.field),
   )
 
-/**
- * What each name Footnote did not know could have been, for the agent to pick from. `terms` are the
- * names the asker may see: a name that is hidden reads as one that is not known.
- */
+/** What each name Footnote did not know could have been, for the agent to pick from. */
 export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): NameEntry[] {
   return unknownNames(issues).map((issue) => {
     const named = (key: string, why: string): NameCandidate | null => {
       const term = terms.find((t) => t.key === key)
       return term ? { name: term.name, key, kind: kindOf(term, terms), why } : null
     }
-    if (issue.elsewhere) {
-      const there = named(issue.elsewhere.key, issue.elsewhere.words)
-      if (there)
-        return {
-          field: issue.field,
-          input: issue.input,
-          found: 'elsewhere' as const,
-          candidates: [there],
-        }
-    }
-    const near = (issue.near ?? [])
-      .slice(0, 3)
-      .flatMap((hit) => named(hit.key, whyWords(hit)) ?? [])
-    if (near.length)
-      return { field: issue.field, input: issue.input, found: 'near' as const, candidates: near }
+    if (issue.near?.length)
+      return {
+        field: issue.field,
+        input: issue.input,
+        found: 'near' as const,
+        candidates: issue.near.slice(0, 3).flatMap((hit) => named(hit.key, whyWords(hit)) ?? []),
+      }
     const all = takenBy(issue.field, terms)
       .map((t) => t.key)
       .sort()
@@ -105,8 +93,7 @@ export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): 
  * any of them is not. A name is a spelling of one name when exactly one name is within the spelling
  * budget of it and the nearest, with no other as near: a tie, a word only held, or a reading
  * that is much like it is the person's to settle, never a retry. Anything else wrong with the call
- * (dates, a word with two meanings) gives none either: the fix is not only the names. `terms` are
- * the names the asker may see: a retry never holds one that is hidden.
+ * (dates, a word with two meanings) gives none either: the fix is not only the names.
  */
 export function retryOf(
   terms: readonly Term[],
@@ -124,7 +111,6 @@ export function retryOf(
   for (const issue of unknown) {
     const [first, second] = issue.near ?? []
     if (!first || (first.why !== 'spelling' && first.why !== 'form')) return null
-    if (!terms.some((t) => t.key === first.key)) return null
     if (second && second.why === first.why && second.edits === first.edits) return null
     best.set(issue, first.key)
   }

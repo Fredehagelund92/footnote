@@ -36,7 +36,6 @@ import {
   type ResolvedScope,
   type ScopeIssue,
   type ScopeResult,
-  type UnknownBreakdownWord,
   type UnknownValueWord,
 } from '../../domain/scope.ts'
 import {
@@ -117,7 +116,6 @@ import {
   unreadSaid,
   whenWords,
   type Said,
-  type UnknownBreakdownSaid,
   type UnknownValueSaid,
 } from '../../domain/say.ts'
 import {
@@ -333,21 +331,6 @@ function valuesSaid(
   })
 }
 
-/** The words after "by" that name no dimension, by the names an agent is shown. */
-function breakdownsSaid(
-  bundle: ServingBundle,
-  words: readonly UnknownBreakdownWord[] = [],
-): UnknownBreakdownSaid[] {
-  const dimensions = bundle.terms.filter((t) => t.kind === 'dimension' && termShown(bundle, t))
-  const names = (keys: readonly string[]) =>
-    keys.flatMap((key) => dimensions.filter((t) => t.key === key).map((t) => t.name))
-  return words.map((w) => ({
-    word: w.word,
-    closest: names(w.near),
-    dimensions: dimensions.map((t) => t.name).sort((a, b) => a.localeCompare(b, 'en')),
-  }))
-}
-
 /**
  * A question's scope, and the period it read (`period`, null when nothing was looked up). A
  * window stands over the person's period words, and they over the question's: words that place
@@ -367,28 +350,14 @@ export function scopeOf(
   const window = input.window
     ? { start: input.window.from, end: shiftDate(input.window.to, 1) }
     : placed?.window
-  const read = (terms: ServingBundle['terms']) =>
-    extractScope(input.question, terms, today, {
-      ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
-      // An empty list filters nothing, so the question's words name the values, as with none.
-      ...(input.dimension_filters?.length ? { filters } : {}),
-      ...(window === undefined ? {} : { window }),
-      calendar,
-      domains: bundle.areas.map((area) => area.name),
-    })
-  let scope = read(bundle.terms)
-  // A refusal names no term the asker may not see: when it does, the names are read again without
-  // them, so a hidden name reads as one that is not known.
-  if (scope.status === 'need_more_detail' && scope.issues.some((i) => i.message !== undefined)) {
-    const hidden = new Set(bundle.terms.filter((t) => !termShown(bundle, t)).map((t) => t.key))
-    const names = (issue: ScopeIssue) => [
-      ...issue.options,
-      ...(issue.near ?? []).map((hit) => hit.key),
-      ...(issue.elsewhere ? [issue.elsewhere.key] : []),
-    ]
-    if (scope.issues.some((issue) => names(issue).some((key) => hidden.has(key))))
-      scope = read(bundle.terms.filter((t) => !hidden.has(t.key)))
-  }
+  const scope = extractScope(input.question, bundle.terms, today, {
+    ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
+    // An empty list filters nothing, so the question's words name the values, as with none.
+    ...(input.dimension_filters?.length ? { filters } : {}),
+    ...(window === undefined ? {} : { window }),
+    calendar,
+    domains: bundle.areas.map((area) => area.name),
+  })
   if (words !== undefined && !placed) {
     const issue: ScopeIssue = {
       field: 'dates',
@@ -1479,7 +1448,6 @@ export function createToolService(
         }))
         // The value words that name no value here: the reply is for every value, and says so.
         const values = valuesSaid(bundle, scope.values)
-        const breakdowns = breakdownsSaid(bundle, scope.breakdowns)
         const base = report(
           resolution.status,
           resolution.report.matched,
@@ -1595,9 +1563,8 @@ export function createToolService(
         )
         // The names the call sent that Footnote does not know, with the close ones, and the call
         // again when each is one spelling of one name: the agent never has to guess.
-        const seen = bundle.terms.filter((t) => termShown(bundle, t))
-        const nameEntries = namesOf(seen, resolution.issues)
-        const retry = retryOf(seen, resolution.issues, scoped)
+        const nameEntries = namesOf(bundle.terms, resolution.issues)
+        const retry = retryOf(bundle.terms, resolution.issues, scoped)
         const looseNext = loose
           ? `Read as people write dates, it is ${loose.reads_as}, in options: if the person meant that, call again with it as window, or with period words.`
           : null
@@ -1696,7 +1663,6 @@ export function createToolService(
                 about: metrics.length > 1,
                 unread,
                 values,
-                breakdowns,
                 readAs,
                 ...(scope.unkept ? { unkept: scope.unkept } : {}),
                 suggests,
@@ -1742,16 +1708,11 @@ export function createToolService(
             ...(readAs.length ? { read_as: readAs } : {}),
             ...(nameEntries.length ? { names: nameEntries } : {}),
             ...(retry ? { retry } : {}),
-            ...(unread.length || values.length || breakdowns.length
+            ...(unread.length || values.length
               ? {
                   unread: [
                     ...unread,
                     ...values.map((v) => ({ word: v.word, closest: v.closest, value_of: v.of })),
-                    ...breakdowns.map((b) => ({
-                      word: b.word,
-                      closest: [...b.closest],
-                      as: 'dimension',
-                    })),
                   ],
                 }
               : {}),

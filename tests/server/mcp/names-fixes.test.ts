@@ -115,39 +115,3 @@ describe('the call again', () => {
       expect(retryOf(demoNames, asked.issues, { metrics: ['Orders'] })).toBeNull()
   })
 })
-
-describe('names the asker may not see', () => {
-  const hide = (...keys: string[]) =>
-    demoNames.map((t) => (keys.includes(t.key) ? { ...t, areaId: 'stopped' } : t))
-  const seen = (...keys: string[]) => hide(...keys).filter((t) => t.areaId !== 'stopped')
-
-  it('lists a close name only when it is shown', () => {
-    const { issues } = ofMetrics('Net revnue')
-    const entry = namesOf(seen('metric:net_revenue'), issues)[0]!
-    expect(entry.found).toBe('none')
-    expect(JSON.stringify(entry)).not.toContain('metric:net_revenue')
-  })
-
-  it('never lists a hidden name among the names the field takes', () => {
-    const hidden = demoNames.filter((t) => t.kind === 'metric').map((t) => t.key)
-    const entry = namesOf(seen(...hidden.slice(0, 3)), ofMetrics('EBITDA').issues)[0]!
-    expect(entry.candidates.map((c) => c.key)).not.toEqual(
-      expect.arrayContaining(hidden.slice(0, 1)),
-    )
-    expect(entry.candidates.some((c) => hidden.slice(0, 3).includes(c.key))).toBe(false)
-  })
-
-  it('does not say where a hidden name lives', () => {
-    const issues = refused({ filters: { 'dim:market': ['Email'] } })
-    expect(namesOf(demoNames, issues)[0]!.found).toBe('elsewhere')
-    const entry = namesOf(seen('dim:channel', 'val:channel/email'), issues)[0]!
-    expect(entry.found).toBe('none')
-    expect(JSON.stringify(entry)).not.toMatch(/channel/)
-  })
-
-  it('gives no retry when the one right name is hidden', () => {
-    const { issues, args } = ofMetrics('Net revnue')
-    expect(retryOf(demoNames, issues, args)).toEqual({ metrics: ['metric:net_revenue'] })
-    expect(retryOf(seen('metric:net_revenue'), issues, args)).toBeNull()
-  })
-})

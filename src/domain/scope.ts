@@ -26,21 +26,13 @@ import {
 } from './vocabulary.ts'
 import { DEFAULT_PRODUCT_NAME } from './brand.ts'
 import {
-  formOf,
   looseForms,
   looseNames,
-  searchStopWords,
   unreadWords,
   type LooseName,
   type UnreadWord,
 } from './names-read.ts'
-import {
-  everydayWords,
-  isEverydayWord,
-  isOfAValueKind,
-  saysHow,
-  valueKinds,
-} from './everyday-words.ts'
+import { everydayWords, isEverydayWord, saysHow, valueKinds } from './everyday-words.ts'
 
 /**
  * `filters` maps each dimension the question names to the values it chose. An empty list names
@@ -76,11 +68,6 @@ export type ScopeIssue = {
   message?: string
   /** For a name Footnote does not know: the names close to it and why, closest first (`options`'s). */
   near?: NearTerm[]
-  /**
-   * For a name that is another kind of name here: what it is, by key, and in words ("a value of
-   * Channel, not of Market"). Never read as it: the call meant something, and only the person knows.
-   */
-  elsewhere?: { key: string; words: string }
   word?: string
   meanings?: WordMeaning[]
 }
@@ -109,28 +96,17 @@ export type UnknownValueWord = {
   near: string[]
 }
 /**
- * A word after "by" that names no dimension ("orders by country"), as an agent's question reads it:
- * said, and the scope is not split by it. `near` are the dimensions it is a spelling of, by key.
- */
-export type UnknownBreakdownWord = { word: string; near: string[] }
-/**
  * How the words were read beyond whole names (names-read.ts): the names read in a loose form, and,
  * when they name no metric, the words that could have named one, and the value words it does not
  * know. Only when there are some.
  */
-export type NamesRead = {
-  loose?: LooseName[]
-  unread?: UnreadWord[]
-  values?: UnknownValueWord[]
-  breakdowns?: UnknownBreakdownWord[]
-}
+export type NamesRead = { loose?: LooseName[]; unread?: UnreadWord[]; values?: UnknownValueWord[] }
 /**
  * How many words of a question were left over: read as no name Footnote knows, said to the agent as
  * unread or as a value it does not have. A topic with any is Partly read (FR-604); only the count
  * is ever kept, never the words (FR-602).
  */
-export const leftOver = (read: NamesRead) =>
-  (read.unread?.length ?? 0) + (read.values?.length ?? 0) + (read.breakdowns?.length ?? 0)
+export const leftOver = (read: NamesRead) => (read.unread?.length ?? 0) + (read.values?.length ?? 0)
 /**
  * Values a typed filter named on a dimension that has no values in the vocabulary. No item can be
  * about one of its values then, so the filter is read for every value, as the dimension named
@@ -312,13 +288,7 @@ function unknownValuesByPlace(
       p > 0 &&
       words[p - 1]!.free &&
       isEverydayWord(words[p - 1]!.word)
-    // After "and" or "or" that follows a value read as one: "Norway and Sweeden".
-    const listed =
-      p > 0 &&
-      ['and', 'or'].includes(words[p]!.word) &&
-      !!named.find((n) => n.end === words[p - 1]!.end)?.keys.every((k) => k.startsWith('val:'))
-    const after =
-      (p >= 0 && words[p]!.free && valuePlaces.has(words[p]!.word) && !infinitive) || listed
+    const after = p >= 0 && words[p]!.free && valuePlaces.has(words[p]!.word) && !infinitive
     // Before a name, a word after another word that is no everyday word, no place word and no
     // value's name is part of what it names, not a value: "store credit orders", "gift card orders".
     const before = words[i - 1]
@@ -718,42 +688,6 @@ function closestMetrics(question: string, terms: readonly Term[]): string[] {
 }
 
 /**
- * A name an agent sent in a field of one kind that is exactly another kind of name here ("Norway"
- * as a metric, "Email" as a value of Market): what it is, by key, and where it lives in words. Null
- * when it is none, or names several (the call is no clearer for a choice among them).
- */
-export function namedElsewhere(
-  value: string,
-  kinds: readonly Term['kind'][],
-  parent: string | undefined,
-  terms: readonly Term[],
-): { key: string; words: string } | null {
-  const others = terms.filter(
-    (term) => !(term.kind === 'dimension_value' && term.parentKey === parent && parent),
-  )
-  const found = resolveTerm(value, others, [
-    'metric',
-    'metric_group',
-    'dimension',
-    'dimension_value',
-  ])
-  if (found.status !== 'resolved') return null
-  const term = terms.find((t) => t.key === found.key)
-  if (!term || (kinds.includes(term.kind) && (parent === undefined || term.parentKey === parent)))
-    return null
-  const named = (key: string | null) =>
-    terms.find((t) => t.key === key)?.name ?? 'another dimension'
-  const is =
-    term.kind === 'dimension_value'
-      ? `a value of ${named(term.parentKey)}`
-      : `a ${kindWords[term.kind]}`
-  const not = parent
-    ? `of ${named(parent)}`
-    : `a ${[...new Set(kinds.map((kind) => (kind === 'metric_group' ? 'metric' : kindWords[kind])))].join(' or ')}`
-  return { key: term.key, words: `${is}, not ${not}` }
-}
-
-/**
  * A name Footnote does not know, in words, with the closest names it does: "No metric in Footnote has
  * the member traffic.sessions as its definition. Did you mean Sessions (metric:sessions)?"
  */
@@ -803,53 +737,6 @@ export function unknownValue(
 const keyCode = (key: string) => key.slice(key.indexOf('/') + 1)
 
 /**
- * The words after "by" in a question that name no dimension ("orders by country", "by chanel"), each
- * with the dimensions it is a spelling of: said, so a reply never drops the split it was asked for
- * without a word. Time words ("by month") and everyday words ("by team") are not read here: a
- * word after "by" counts only when it could name a dimension and names none.
- */
-function unknownBreakdowns(
-  found: Pick<ReturnType<typeof readWords>, 'text' | 'occupied' | 'dated'> & {
-    written: (span: DateSpan) => DateSpan
-  },
-  question: string,
-  dimensions: readonly Term[],
-): UnknownBreakdownWord[] {
-  const { text, occupied, dated } = found
-  const words = [...text.matchAll(/[\p{L}\p{N}_'-]+/gu)].map((match) => {
-    const start = match.index
-    const end = start + match[0].length
-    const free = !Array.from({ length: end - start }, (_, i) => start + i).some(
-      (i) => occupied.has(i) || dated.has(i),
-    )
-    return { word: match[0], start, end, free }
-  })
-  const out: UnknownBreakdownWord[] = []
-  for (const [i, by] of words.entries()) {
-    if (by.word !== 'by' || !by.free) continue
-    // The words after "by", joined by "and" or "or": each one that names nothing.
-    for (let j = i + 1; j < words.length; j++) {
-      const w = words[j]!
-      if (!/^\p{L}[\p{L}'-]*$/u.test(w.word) || isOfAValueKind(w.word)) break
-      if (w.free && !isEverydayWord(w.word) && !searchStopWords.has(w.word) && w.word.length >= 3) {
-        const at = found.written(w)
-        const word = question.slice(at.start, at.end)
-        out.push({
-          word,
-          near: nearTerms(word, dimensions)
-            .filter((hit) => hit.why === 'spelling' || hit.why === 'form')
-            .map((hit) => hit.key),
-        })
-      }
-      const next = words[j + 1]
-      if (!next || !['and', 'or'].includes(next.word) || !words[j + 2]) break
-      j++
-    }
-  }
-  return out
-}
-
-/**
  * Structured fields take precedence. Text extraction uses whole, longest vocabulary phrases, and
  * the dates in the words are read by `readDates`, which says how it read them (`dates`). Dates the
  * words give are never replaced: words Footnote cannot read as dates ask for them, and say what Footnote
@@ -866,16 +753,7 @@ export function extractScope(
   const metrics: string[] = []
   const filters: Record<string, string[]> = Object.create(null) as Record<string, string[]>
   const unkept: UnkeptValues[] = []
-  // Names an agent sent, read as another form of one name: said, never silent (`loose`).
-  const sentLoose: LooseName[] = []
-  const resolve = (
-    value: string,
-    kinds: Term['kind'][],
-    field: string,
-    parent?: string,
-    /** The name was sent in a field of the call, which says what kind it is. */
-    sent = false,
-  ) => {
+  const resolve = (value: string, kinds: Term['kind'][], field: string, parent?: string) => {
     const result = resolveTerm(value, terms, kinds, parent)
     if (result.status === 'resolved') return result.key
     const contested = result.named
@@ -897,12 +775,6 @@ export function extractScope(
     const known = terms.filter(
       (term) => kinds.includes(term.kind) && (parent === undefined || term.parentKey === parent),
     )
-    const elsewhere = sent ? namedElsewhere(value, kinds, parent, terms) : null
-    const form = sent ? formOf(value, known) : null
-    if (form) {
-      sentLoose.push({ start: 0, end: value.length, words: value, key: form.key, by: form.by })
-      return form.key
-    }
     // A source member's name (`payments.order_total`) is read by the member names the terms point
     // at; any other word by how close it is to a name (nearTerms).
     const near = isMemberName(value) ? [] : nearTerms(value, known)
@@ -913,9 +785,8 @@ export function extractScope(
       field,
       input: value,
       options: suggestions.length ? suggestions : result.options,
-      message: `${elsewhere ? `'${value}' is ${elsewhere.words}. ` : ''}${unknownName(value, kinds, suggestions, terms)}`,
+      message: unknownName(value, kinds, suggestions, terms),
       ...(near.length ? { near } : {}),
-      ...(elsewhere ? { elsewhere } : {}),
     })
     return undefined
   }
@@ -937,11 +808,11 @@ export function extractScope(
     return hits.length === 1 ? hits[0]!.key : undefined
   }
   for (const value of structured.metrics ?? []) {
-    const key = resolve(value, ['metric', 'metric_group'], 'metrics', undefined, true)
+    const key = resolve(value, ['metric', 'metric_group'], 'metrics')
     if (key) metrics.push(key)
   }
   for (const [dimension, values] of Object.entries(structured.filters ?? {})) {
-    const key = resolve(dimension, ['dimension'], 'filters', undefined, true)
+    const key = resolve(dimension, ['dimension'], 'filters')
     if (!key) continue
     filters[key] = []
     if (values.length && !terms.some((t) => t.kind === 'dimension_value' && t.parentKey === key)) {
@@ -949,8 +820,7 @@ export function extractScope(
       continue
     }
     for (const value of values) {
-      const valueKey =
-        writtenValue(value, key) ?? resolve(value, ['dimension_value'], key, key, true)
+      const valueKey = writtenValue(value, key) ?? resolve(value, ['dimension_value'], key, key)
       if (valueKey) filters[key].push(valueKey)
     }
   }
@@ -1019,15 +889,6 @@ export function extractScope(
         message: unknownValue(value, of, span.near, terms),
       })
     }
-  // A word after "by" that names no dimension is said, never dropped: not split by it.
-  const breakdowns =
-    structured.filters === undefined && (metrics.length || Object.keys(filters).length)
-      ? unknownBreakdowns(
-          found,
-          question,
-          terms.filter((term) => term.kind === 'dimension'),
-        )
-      : []
   let window: DateWindow | null = structured.window ?? null
   let assumed: AssumedDate | undefined
   let dates: DatesRead | undefined
@@ -1078,12 +939,9 @@ export function extractScope(
         word: asWritten(w).words,
       }))
   const namesRead: NamesRead = {
-    ...(found.loosely.length || sentLoose.length
-      ? { loose: [...sentLoose, ...found.loosely.map(asWritten)] }
-      : {}),
+    ...(found.loosely.length ? { loose: found.loosely.map(asWritten) } : {}),
     ...(unread.length ? { unread } : {}),
     ...(unknownValues.length ? { values: unknownValues } : {}),
-    ...(breakdowns.length ? { breakdowns } : {}),
   }
   const kept = unkept.length ? { unkept } : {}
   if (issues.length)
