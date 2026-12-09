@@ -2,8 +2,8 @@ import { expect, go, mode, onServiceOnly, test } from './go.ts'
 import type { Page } from '@playwright/test'
 
 // J45: a click answers at once. Pointing at a link fetches its page's code first, the click's
-// first frame shows where it went before the rows mount, and a first visit draws the rows the shell
-// already holds. A quick view reads its own item, never the lists the shell holds again.
+// first frame shows the page with its first rows already drawn, and a first visit draws the rows the
+// shell already holds. A quick view reads its own item, never the lists the shell holds again.
 
 const nav = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
@@ -25,11 +25,10 @@ test('pointing at a link or focusing it fetches the page before the click', asyn
   await definitions
 })
 
-test('the first frame after a click shows the page, and the rows follow', async ({ page }) => {
+test('the first frame after a click shows the page and its first rows', async ({ page }) => {
   await go(page, '/inbox')
   await expect(nav(page, 'Context')).toBeVisible()
-  // Go once, so the code and the data are held and the mount is all that is left. Slowed down, the
-  // rows can't mount within the frame, however fast the machine.
+  // Go once, so the code and the data are held and the mount is all that is left.
   await nav(page, 'Context').click()
   await expect(page.locator('main tbody tr').first()).toBeVisible()
   await nav(page, 'Inbox').click()
@@ -62,8 +61,9 @@ test('the first frame after a click shows the page, and the rows follow', async 
     return { first: seen[0]!, wait: seen[0]!.at - clicked }
   })
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-  expect(first.rows).toBe(0)
-  // At six times slower: before the rows moved out of this frame it took several times as long.
+  // The page and its first rows come in one frame: no skeleton, no empty body.
+  expect(first.rows).toBeGreaterThan(0)
+  // At six times slower: before the rows moved into this frame it took several times as long.
   expect(wait).toBeLessThan(1500)
 })
 
