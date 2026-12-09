@@ -1,5 +1,5 @@
-import type { ScopeIssue } from '../../domain/scope.ts'
-import { resolveTerm, type NearTerm, type Term } from '../../domain/vocabulary.ts'
+import type { ScopeIssue } from './scope.ts'
+import { resolveTerm, type NearTerm, type Term } from './vocabulary.ts'
 
 /** A candidate for a name Footnote does not know: what it is, where it lives and why it is close. */
 export type NameCandidate = { name: string; key: string; kind: string; why: string }

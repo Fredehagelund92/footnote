@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { extractScope, type ScopeIssue } from '../../../src/domain/scope.ts'
-import { namesOf, retryOf, retryWords } from '../../../src/server/mcp/names-fixes.ts'
+import { namesOf, retryOf, retryWords } from '../../../src/domain/names-fixes.ts'
 import { demoNames } from '../domain/names-fixtures.ts'
 
 /*

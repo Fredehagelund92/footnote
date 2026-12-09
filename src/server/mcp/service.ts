@@ -93,7 +93,7 @@ import {
   reviewedOutput,
   type FindArgs,
 } from './outcomes.ts'
-import { namesOf, retryOf, retryWords } from './names-fixes.ts'
+import { namesOf, retryOf, retryWords } from '../../domain/names-fixes.ts'
 import type { ServingReads } from './reads.ts'
 import { definitionEntry, definitionNamed, itemsAbout, optionOf } from './read-definition.ts'
 import {
