@@ -24,6 +24,7 @@ import {
   derivedFrom,
   figuresIn,
   gradeTurn,
+  isRounded,
   statesFigure,
   ungroundedByDerivation,
   ungroundedNumbers,
@@ -170,6 +171,47 @@ describe('a number derived from one result', () => {
     expect(ungroundedByDerivation(['12'], [[540162.86, 482288.27]], null)).toEqual([])
     expect(ungroundedByDerivation(['540'], [[540162.86]], null)).toEqual([])
     expect(ungroundedByDerivation(['77'], [[540162.86, 482288.27]], null)).toEqual(['77'])
+  })
+
+  it('passes a result number rounded to the precision shown, as it is, as a percent or as a ratio', () => {
+    // The data tool gives a share as a ratio; an answer says it as a percent, to one place or none.
+    const rate = [[0.9494, 0.9508, 748]]
+    for (const n of ['94.94', '94.9', '95', '95.1', '95.08'])
+      expect(isRounded(n, 0.9494) || isRounded(n, 0.9508), n).toBe(true)
+    expect(ungroundedByDerivation(['94.9', '95', '95.1', '94.94'], rate, null)).toEqual([])
+    // A percent the tool gave, said as a ratio, and the other way; a ratio too coarse is not it.
+    expect(ungroundedByDerivation(['0.4555', '0.46', '0.5'], [[45.55]], null)).toEqual(['0.5'])
+    expect(ungroundedByDerivation(['45.55', '45.6', '46'], [[0.4555]], null)).toEqual([])
+  })
+
+  it('fails what no result number rounds to, and a rounding too coarse or wrong', () => {
+    const rate = [[0.9494, 0.9508]]
+    // Not the number rounded, as a percent or as a ratio.
+    expect(ungroundedByDerivation(['94.8', '96', '9.4', '77'], rate, null)).toEqual([
+      '94.8',
+      '96',
+      '9.4',
+      '77',
+    ])
+    // More places than the tool had is no rounding of it: 94.95 is not 0.9494 as a percent.
+    expect(isRounded('94.95', 0.9494)).toBe(false)
+    // A whole number is no stand-in for a share far from it.
+    expect(isRounded('1', 0.6)).toBe(false)
+    expect(isRounded('1', 0.996)).toBe(true)
+    // Rounding is one result's own number: a number from another result is its own.
+    expect(ungroundedByDerivation(['95'], [[0.5], [3]], null)).toEqual(['95'])
+  })
+
+  it('grades a ratio said as a percent by the numbers check, and an invented one still fails', () => {
+    const load = 'load: {"data":[{"basket.on_time":0.9494},{"basket.on_time":0.9508}]}'
+    const said = (text: string) =>
+      gradeTurn({ ask: 'q' }, reply(text, { evidence: [load], figures: [[0.9494, 0.9508]] }), ctx)
+    expect(
+      said('On-time shipping held at 94.9 to 95.1%, about 95.').breaches.numbers,
+    ).toBeUndefined()
+    expect(said('On-time shipping held at 93.2%.').breaches.numbers).toEqual([
+      '93.2 is in no tool result or record',
+    ])
   })
 
   it("is bounded to one result's numbers, and the case's own key", () => {

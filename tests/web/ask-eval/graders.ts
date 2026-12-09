@@ -386,14 +386,16 @@ export function stateProblems(reply: Reply, ctx: Pick<GradeContext, 'readable'>)
  * Words that need words after them: two in a row, or one before a stop, is a reference lost
  * between. So is a colon with nothing after it ("Sales owners:."), a noun's "is" or "is in" before
  * a stop ("the definition of Orders is.", "its definition is in."), and "defined as" before a
- * word that leads into a name ("defined as in euros").
+ * word that leads into a name ("defined as in euros"). A question put in words ends in "is" and
+ * is whole: "asks where a parcel is.", "to see where the change came from,".
  */
 const LOST_BETWEEN = [
   /\b(?:from|between)\s+(?:to|and)\b/i,
   /\b(?:the|a|an)\s+(?:of|to|and|or|from|in)\b/,
-  /\b(?:the|a|an|of|from|between|than|and|or)\s*[.,;:!?)]/,
+  /\b(?:the|a|an|between|than|and|or)\s*[.,;:!?)]/,
+  /(?<!\b(?:where|what|how|who|whom|which|whether)\s(?:[^\s.,;:!?]+\s){1,5})\b(?:of|from)\s*[.,;:!?)]/,
   /:\s*[.,;]/,
-  /(?<!\b(?:it|that|this|there|they|which|what|who|he|she|so|as|here|one)\s)\b(?:is|are)\s*[.,;]/i,
+  /(?<!\b(?:it|that|this|there|they|which|what|who|he|she|so|as|here|one)\s|\b(?:where|what|how|who|when|why|whether|which)\s(?:[^\s.,;:!?]+\s){1,3})\b(?:is|are)\s*[.,;]/i,
   /\b(?:is|are|was|were)\s+(?:in|by|for|with|about|from|at|on)\s*[.,;:]/,
   /\bdefined as (?:in|and|of|from|by)\b/,
 ]
@@ -646,21 +648,53 @@ export function derivedFrom(group: readonly number[]): number[] {
 }
 
 /**
+ * How close a stated number must be to a tool number to be the same one, rounded: within half a
+ * unit of the last digit it shows ("95" for 94.94, "94.9" for 94.94), and never off by more than
+ * this share of the tool's number, so a coarse "1" is no stand-in for 0.6. The one place the
+ * rounding is set.
+ */
+const ROUNDED_WITHIN = 0.01
+
+/** The decimals a number is written with: "94.9" has one. */
+const decimalsOf = (n: string) => n.split('.')[1]?.length ?? 0
+
+/**
+ * Whether a stated number is a tool number rounded to the precision it shows, as it is, as a
+ * percent of it (a ratio of 0.949 said as 94.9 or 95) or as a ratio of it (45.55 said as 0.4555).
+ * It is no sum, ratio or share of anything: those are `derivedFrom`'s.
+ */
+export function isRounded(stated: string, value: number): boolean {
+  const shown = Math.abs(Number(stated))
+  const half = 0.5 * 10 ** -decimalsOf(stated)
+  return [value, value * 100, value / 100].map(Math.abs).some((v) => {
+    const off = Math.abs(shown - v)
+    return off <= half * (1 + 1e-9) && off <= ROUNDED_WITHIN * v * (1 + 1e-9)
+  })
+}
+
+/**
  * The numbers of a reply that no tool result, record or derivation of one figures result explains,
- * within rounding: a derived number passes when it is within half a percent of what the result's
- * numbers make (or within a twentieth, for a small one), at the size it is written in or in
- * thousands, millions or billions. An invented number is not within any of them.
+ * within rounding: a number a result gave passes when it is that number rounded to the precision
+ * shown, whole or as a percent or ratio of it; a derived number passes when it is within half a
+ * percent of what the result's numbers make (or within a twentieth, for a small one), at the size
+ * it is written in or in thousands, millions or billions. An invented number is none of these.
  */
 export function ungroundedByDerivation(
   numbers: readonly string[],
   figures: readonly (readonly number[])[],
   key: number | null | undefined,
 ): string[] {
+  const given = [...figures.flat(), ...(key == null ? [] : [key])]
   const made = [...figures.flatMap(derivedFrom), ...(key == null ? [] : [key])].map(Math.abs)
   return numbers.filter((n) => {
     const stated = Math.abs(Number(n))
-    return !made.some((d) =>
-      [1, 1e3, 1e6, 1e9].some((scale) => Math.abs(stated * scale - d) <= Math.max(0.005 * d, 0.05)),
+    return (
+      !given.some((v) => isRounded(n, v)) &&
+      !made.some((d) =>
+        [1, 1e3, 1e6, 1e9].some(
+          (scale) => Math.abs(stated * scale - d) <= Math.max(0.005 * d, 0.05),
+        ),
+      )
     )
   })
 }
