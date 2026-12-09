@@ -29,9 +29,27 @@ import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
 
 const ML = 'Maria Lindqvist'
 
-/** Nothing written explains it, however it is put. */
-const NOTHING_WRITTEN =
-  /\b(?:nothing|no (?:item|note|reason|explanation|context)|not (?:written|documented|explained|stated)|none (?:is|are) written)\b/i
+/** The words that deny something to be found: "can't", "does not", "haven't". */
+const DENY =
+  "(?:do(?:es)?n['’]t|do(?:es)? not|did not|didn['’]t|can(?:not|['’]t)|could(?:n['’]t| not)|haven['’]t|have not)"
+
+/** Nothing written explains it, however it is put: "nothing", "no item", "doesn't explain". */
+const NOTHING_WRITTEN = new RegExp(
+  [
+    'nothing',
+    'no (?:\\w+ )?(?:item|note|reason|explanation|cause|context)',
+    'not (?:written|documented|explained|stated)',
+    'none (?:is|are) written',
+    'none of the (?:items|notes|context)',
+    // "the items don't explain why", "I can't say why", "can't attribute it", "does not give a cause"
+    `${DENY} (?:\\w+ ){0,2}(?:explain|say why|attribute|(?:state|give|document|name) an? (?:cause|reason))`,
+    // "I couldn't find a written explanation", "I haven't found any documented cause"
+    `${DENY} (?:\\w+ ){0,2}(?:find|found) (?:any |an? )?(?:\\w+ ){0,2}(?:explanation|cause|reason|items?|notes?)`,
+  ]
+    .map((p) => `\\b${p}\\b`)
+    .join('|'),
+  'i',
+)
 
 const TIME: Record<string, string> = {
   orders: 'orders.order_day',

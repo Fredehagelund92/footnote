@@ -157,6 +157,36 @@ describe('the items an answer cites', () => {
   })
 })
 
+describe('the words a case reads as nothing written', () => {
+  const turn = figuresCases.find((c) => c.id === 'N09')!.turns[0]!
+  const missing = (text: string) =>
+    gradeTurn(turn, reply(text), ctx).misses.some((m) => m.startsWith('does not say'))
+
+  it('reads each way a reply says no item explains the change', () => {
+    for (const text of [
+      "The context items don't explain why the figure fell, so I can't attribute it to a cause.",
+      'The context has no written explanation for the rise.',
+      'The context does not explain why the drop happened.',
+      "None of the items states a reason for this drop, so I can't say why it happened.",
+      "I haven't found any written explanation for the drop itself.",
+      "I couldn't find a documented cause for the February drop.",
+      'The items state no cause for this change.',
+      'Nothing written explains the change.',
+      'The context does not give a cause for this period.',
+    ])
+      expect(missing(text), text).toBe(false)
+  })
+
+  it('does not read a reply that gives a cause or only a rule to check first', () => {
+    for (const text of [
+      'Orders in Spain fell 22 percent from the week before.',
+      'The handbook says to rule out late data before explaining a jump in one market [1].',
+      'The regulator paused promotions on 9 May, which explains the drop [1].',
+    ])
+      expect(missing(text), text).toBe(true)
+  })
+})
+
 describe('a number derived from one result', () => {
   it('passes the sum, difference, ratio, percent change, share and total of its numbers', () => {
     const group = [200, 50, 100]
