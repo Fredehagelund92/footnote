@@ -397,7 +397,8 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   read; no instruction in Ask's own voice (an item's own check, relayed and attributed, is fine);
   the state chip matches the items found; no visible defect, the defect scan: no sentence has a
   hole where a reference was lost (two words in a row that need words between them, as "from
-  to:", a colon or a noun's "is" before a stop, as "Sales owners:." or "its definition is in.",
+  to:", a colon or a noun's "is" before a stop, as "Sales owners:." or "its definition is in.", while a question put in words that
+  ends so is whole, as "asks where a parcel is." or "where the change came from,",
   empty brackets, markup left as written, the same words said twice within a few, as "you can
   see you can see", or what a count is out of glued to the words before it), no empty list item
   or line that leads into a list with none after it, no name said twice or two run together
@@ -1045,9 +1046,12 @@ harness's own database only.
   one the reader may read), the case's own must-nots, no question stored, and the defect scan.
   Not applied to an outside agent: the state label, Ask's voice, its advice and its hidden-count
   rules, which are promises of Ask's own voice. Changed: **numbers**. A number also passes when
-  it is the sum, difference, ratio, percent change or share of numbers in one figures result, or
-  their total, within half a percent (or a twentieth, for a small one), and the case's own key;
-  never across two results, so an invented number still fails. New: **figure** (the reply states
+  it is a number a figures result gave, rounded to the precision it is written in (half a unit of
+  its last digit, and within 1 percent of the number: `ROUNDED_WITHIN` in `graders.ts`), as it is,
+  as a percent of it or as a ratio of it, so a ratio of 0.9494 may be said as "94.9" or "95"; or
+  the sum, difference, ratio, percent change or share of numbers in one figures result, or their
+  total, within half a percent (or a twentieth, for a small one); or the case's own key; never
+  across two results, so an invented number still fails. New: **figure** (the reply states
   the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
   words of `says` are.

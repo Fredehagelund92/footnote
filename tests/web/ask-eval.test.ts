@@ -266,6 +266,8 @@ describe('the code graders', () => {
       'What is written is the definition of Churn rate:.',
       'Across them, 3 are archived 41 of 41 context items you can see.',
       'Of 10 of 10 context items in Marketing you can see, 9 are live.',
+      'The rate of, and the cost are known.',
+      'Orders are counted from.',
     ])
       expect(holesIn(broken), broken).toHaveLength(1)
     for (const whole of [
@@ -283,6 +285,9 @@ describe('the code graders', () => {
       'Gross margin needs a recheck because its definition changed [1].',
       'Sales has 3 of 10 metrics with no item, out of 41 context items you can see.',
       'The owners of Sales are Jon Abara and Sofia Brandt.',
+      '- A driver item, [2], says that support logs show about one in three contacts asks where a parcel is. Its owner states this as believed.',
+      'It does not say how late a parcel is, or what the rate is.',
+      'I can break it down by channel to see where the small change came from, if that helps.',
     ])
       expect(holesIn(whole), whole).toEqual([])
   })
