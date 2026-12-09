@@ -325,17 +325,21 @@ export function AskChat({
     [floor],
   )
   const lifted = React.useRef<number | null>(null)
-  // The motion's code comes while the box is up, ready for the first question.
-  const motion = React.useRef<typeof LiftMotion>(null)
+  // The motion's code comes with the thread, ready for the first question and for New chat.
   React.useEffect(() => {
-    if (up) void import('@/lib/lift-motion').then((m) => (motion.current = m))
-  }, [up])
+    void import('@/lib/lift-motion').then((m) => (motion = m))
+  }, [])
   React.useLayoutEffect(() => {
     const from = lifted.current
     lifted.current = null
     const el = dock.current
     if (up || from === null || !el || reducedMotion()) return
-    motion.current?.dockFrom(el, from)
+    motion?.dockFrom(el, from)
+  }, [up])
+  // A new chat opens with its box where the last one was docked, and lifts it back up. The pane is
+  // measured after it first draws, so the box is lifted a frame after it mounts.
+  React.useLayoutEffect(() => {
+    if (up && dock.current && !reducedMotion()) motion?.liftNewChat(dock.current)
   }, [up])
   const { fresh, answeredBy } = useSession()
   const me = useMe()
@@ -590,6 +594,7 @@ export function AskChat({
       <div
         ref={pane}
         data-touch-targets
+        data-lifts={(wide && !compact) || undefined}
         className={cn(
           '@container flex h-full min-h-0 flex-col',
           up && 'scrollbar-stable overflow-y-auto',
@@ -613,7 +618,7 @@ export function AskChat({
                   up ? 'pb-1' : 'pb-10',
                 )}
               >
-                <div className="px-2 text-center">
+                <div data-greeting className="px-2 text-center">
                   <h2 className="text-2xl font-medium tracking-tight text-balance">
                     What do you want to know about your metrics?
                   </h2>
@@ -722,8 +727,22 @@ export function AskChat({
 const DAYS: Day[] = ['Today', 'Yesterday', 'Earlier']
 const HISTORY_KEY = '⌥H'
 
-/** Starts an empty chat: a new `n` gives the thread a fresh start. */
-const startChat = () => setQuery({ example: undefined, chat: undefined, n: String(Date.now()) })
+/** The motion's code (lib/lift-motion), once it has come; a New chat before then is just as instant. */
+let motion: typeof LiftMotion | null = null
+
+/**
+ * Starts an empty chat: a new `n` gives the thread a fresh start. From a chat with its box docked,
+ * on a pane where the empty chat lifts it, the old thread fades out as a picture of itself and the
+ * box goes back up the way it came down (docs/design/motion.md).
+ */
+const startChat = () => {
+  const thread = document.querySelector<HTMLElement>('[data-thread]')
+  const box = document.querySelector<HTMLElement>('[data-dock]')
+  const host = thread?.closest('[data-lifts]')?.parentElement
+  if (motion && thread && box && host && thread.querySelector('[role=log]') && !reducedMotion())
+    motion.newChat(thread, box, host)
+  setQuery({ example: undefined, chat: undefined, n: String(Date.now()) })
+}
 
 /**
  * One chat. Its time sits on the right; on hover or focus, Rename and Delete fade in over the same
@@ -1446,23 +1465,25 @@ export function AskPage() {
     <div data-touch-targets className="flex h-full min-h-0 flex-col">
       <SiteHeader title="Ask" icon={<MessageSquareIcon />} fold>
         {shareable && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  aria-label="Share chat"
-                  aria-pressed={dock?.kind === 'share' && dock.id === shown.id}
-                  data-narrow="icon"
-                  onClick={() => openDock('share', shown.id)}
-                />
-              }
-            >
-              <ShareIcon />
-              <span data-narrow="gone">Share chat</span>
-            </TooltipTrigger>
-            <TooltipContent>Share chat as a link</TooltipContent>
-          </Tooltip>
+          <span className="inline-flex fade-arrive">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    aria-label="Share chat"
+                    aria-pressed={dock?.kind === 'share' && dock.id === shown.id}
+                    data-narrow="icon"
+                    onClick={() => openDock('share', shown.id)}
+                  />
+                }
+              >
+                <ShareIcon />
+                <span data-narrow="gone">Share chat</span>
+              </TooltipTrigger>
+              <TooltipContent>Share chat as a link</TooltipContent>
+            </Tooltip>
+          </span>
         )}
         <Tooltip>
           <TooltipTrigger

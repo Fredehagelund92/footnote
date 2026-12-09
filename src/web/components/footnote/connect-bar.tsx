@@ -109,7 +109,7 @@ function Bar({
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
         <span aria-hidden className="flex shrink-0 gap-1">
           {[claude, cursor, openai].map((logo) => (
-            <ToolLogo key={logo} c={{ logo }} size="sm" />
+            <ToolLogo key={logo} c={{ logo }} size="sm" fade />
           ))}
         </span>
         <p role="status" className="flex min-w-0 items-center gap-1.5 text-pretty [&>svg]:size-4">
@@ -145,7 +145,7 @@ function Bar({
                       c.id !== client && 'invisible',
                     )}
                   >
-                    {LOGOS[c.id] && <ToolLogo c={{ logo: LOGOS[c.id] }} size="sm" />}
+                    {LOGOS[c.id] && <ToolLogo c={{ logo: LOGOS[c.id] }} size="sm" fade />}
                     {c.name}
                   </span>
                 ))}

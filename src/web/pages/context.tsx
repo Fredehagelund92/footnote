@@ -114,7 +114,7 @@ import { plainText } from '@/lib/mentions'
 import { allLoaded, LoadError, RefreshError, useLoadPhase } from '@/components/footnote/load-state'
 import { TableBodySkeleton } from '@/components/footnote/list-skeleton'
 import { WindowRows, type WindowRowsHandle } from '@/components/footnote/window-rows'
-import { heldRows, useRowsAfterFirstFrame } from '@/lib/loading'
+import { heldRows } from '@/lib/loading'
 import { useLeavingRows } from '@/lib/presence'
 import { WhereChip } from '@/components/footnote/tag-chip'
 import { useRoute } from '@/lib/router'
@@ -360,7 +360,6 @@ function ContextList() {
   // same library, read again only once it is stale (api/queries.ts).
   const load = useQuery({ ...contextPageQuery(), placeholderData: heldRows(useFacts()) })
   const facts = useListed(load.data)
-  const showRows = useRowsAfterFirstFrame()
   // The pairs the person may read, most asked first: each item's conflict, and the Conflicts filter.
   const conflicts = useQuery(conflictsQuery('all'))
   const conflictOf = React.useMemo(() => conflictsByItem(conflicts.data ?? []), [conflicts.data])
@@ -392,7 +391,7 @@ function ContextList() {
   // knows. Nothing shows for 150ms, then skeleton rows (docs/design/motion.md).
   const { phase, refreshFailed } = useLoadPhase(onlyConflicts ? allLoaded(load, conflicts) : load)
   const ready = phase === 'content'
-  const rowsShown = showRows && ready
+  const rowsShown = ready
   const reduced = useReducedMotion()
   // A pointer change of what the list shows (All or Conflicts, a filter, the sort, the grouping,
   // Show archived) moves the rows on screen to their new places in one view transition; the

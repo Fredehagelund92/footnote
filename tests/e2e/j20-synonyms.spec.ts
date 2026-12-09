@@ -153,9 +153,12 @@ async function nextFrame(page: Page, event: 'keydown' | 'click', act: () => Prom
           seen.frame = {
             text: box.value,
             focused: document.activeElement === box,
-            tags: [...section.querySelectorAll('button[aria-label^="Remove the other name "]')].map(
-              (b) => b.getAttribute('aria-label')!.slice('Remove the other name '.length),
-            ),
+            // A tag on its way out (data-leaving, 90ms) is already going.
+            tags: [
+              ...section.querySelectorAll(
+                '[data-chip]:not([data-leaving]) button[aria-label^="Remove the other name "]',
+              ),
+            ].map((b) => b.getAttribute('aria-label')!.slice('Remove the other name '.length)),
             said: section.querySelector('[role="status"]')!.textContent,
           }
         }),

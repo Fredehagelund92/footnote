@@ -59,7 +59,7 @@ Each row shows which way with two arrows, the metric, why people believe it, whe
 
 To add one, press A on the metric's page, or click the last row of the tree. Pick the metric that moves it, which way, and write why in a sentence. Tick **Part of how it is calculated** when it is. The list of metrics says when one already moves this metric, and picking it opens that driver.
 
-Press Enter: it is published if you own the metric's domain, or sent to the owner. **Save as draft** keeps it as yours to finish later. Its panel opens beside the page.
+Press Enter: it is published if you own the metric's domain, or sent to the owner. **Save as draft** keeps it as yours to finish later. The page stays as it is: the new row opens in the tree, and the message that follows has an Open button, which opens its panel beside the page.
 
 The panel shows the sentence, the two metrics, why, and whose claim it is. **Edit** turns it into the same form, to change the metric, the way or why. Anyone else suggests a change there, and it goes to the owner.
 

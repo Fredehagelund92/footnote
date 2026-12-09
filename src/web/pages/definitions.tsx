@@ -113,7 +113,7 @@ import { byPointer, moveRows, type Press } from '@/lib/list-motion'
 import { plainText } from '@/lib/mentions'
 import { LoadError, RefreshError, useLoadPhase } from '@/components/footnote/load-state'
 import { TableBodySkeleton } from '@/components/footnote/list-skeleton'
-import { heldRows, useRowsAfterFirstFrame } from '@/lib/loading'
+import { heldRows } from '@/lib/loading'
 import { useLeavingRows } from '@/lib/presence'
 
 // Definitions: the data glossary, laid out like the Footnote app's catalogue. Views with counts (All,
@@ -303,12 +303,12 @@ export function DefinitionsPage() {
   // The shell's shared read holds these rows, so a first visit draws them and reads again behind them.
   const load = useQuery({ ...definitionsPageQuery(), placeholderData: heldRows(useDefinitions()) })
   const all = load.data ?? NO_DEFINITIONS
-  const showRows = useRowsAfterFirstFrame()
-  // The page's frame (header, bar, table head) is drawn at once; only the rows wait, as a skeleton
-  // after 150ms (docs/design/motion.md).
+  // The page's frame (header, bar, table head) and the rows on screen are drawn together, in the
+  // frame that answers the click; while the read is out, only the rows wait, as a skeleton after
+  // 150ms (docs/design/motion.md). The rows are windowed (WindowRows), so this is a screenful.
   const { phase, refreshFailed } = useLoadPhase(load)
   const ready = phase === 'content'
-  const rowsShown = showRows && ready
+  const rowsShown = ready
   const glossary = useGlossary()
   const domains = useDomains()
   const domainIds = useDomainList().map((d) => d.id)
@@ -1186,10 +1186,8 @@ export function DefinitionsPage() {
                     onKeyDown={sel.onKeyDown}
                     before={
                       <>
-                        {/* Hundreds of rows draw in a render of their own: their skeleton holds the place. */}
-                        {(phase === 'skeleton' || (ready && !showRows)) && (
-                          <TableBodySkeleton colSpan={cols} />
-                        )}
+                        {/* While the read is out, a skeleton holds the place of the rows, after 150ms. */}
+                        {phase === 'skeleton' && <TableBodySkeleton colSpan={cols} />}
                         {rowsShown && shown.length === 0 && (
                           <tr>
                             <td colSpan={cols} className="px-6 py-10 text-center text-sm">

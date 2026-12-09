@@ -107,7 +107,7 @@ import { todayMs } from '@/lib/today'
 import { pageKey } from '@/lib/keys'
 import { useListKeys } from '@/lib/list'
 import { marksExceptions } from '@/lib/marks'
-import { arriveRef, leaveThen, useLeavingRows } from '@/lib/presence'
+import { leaveAllThen, leaveThen, reduced, useLeavingRows } from '@/lib/presence'
 import { backToList, changeQuery, navigate, openFromList, setQuery, useRoute } from '@/lib/router'
 import { useOnline } from '@/lib/send'
 import { mayOpenSettings } from '@/lib/settings-access'
@@ -384,6 +384,7 @@ function InboxList({
   onSelect,
   sel,
   list,
+  search,
 }: {
   rows: InboxRow[]
   /** The part of the list each row is in, under its header: its kind, unless Display says else. */
@@ -406,6 +407,8 @@ function InboxList({
   onSelect: (id: string, pointer: boolean, key?: boolean) => void
   sel: RowSelection
   list: React.RefObject<HTMLUListElement | null>
+  /** What the search holds: a change of it shows and removes rows at once. */
+  search: string
 }) {
   const { opened } = useInbox()
   const me = useMe()
@@ -413,8 +416,38 @@ function InboxList({
   const reviews = useReviews()
   const look = rowLook ?? BY_WIDTH
   const leaving = useLeavingRows()
-  // Rows added after the list first shows open in; the first ones are simply there.
-  React.useEffect(() => arriveRef(list.current), [list])
+  // Rows added after the list first shows open in; the first ones are simply there. A search
+  // changes the list at once both ways, as does a group folded by key, so the mark is off in the
+  // commit that shows its rows.
+  const [armed, setArmed] = React.useState(false)
+  const [quiet, setQuiet] = React.useState(false)
+  const [calm, setCalm] = React.useState(0)
+  const [searched, setSearched] = React.useState(search)
+  if (searched !== search) {
+    setSearched(search)
+    setQuiet(true)
+  }
+  React.useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        setArmed(true)
+        setQuiet(false)
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [search, calm])
+  // A group folded with the pointer shuts its rows first, as a row that leaves does (150ms), and
+  // its chevron turns with them; a key, or a search, folds it at once.
+  const fold = (group: string, pointer: boolean) => {
+    if (!pointer) {
+      setQuiet(true)
+      setCalm((c) => c + 1)
+    } else if (!folded.has(group) && !reduced()) {
+      const ids = rows.filter((r) => sectionOf(r).key === group && drawn.has(rowId(r))).map(rowId)
+      return void leaveAllThen([`fold:${group}`, ...ids], () => onFold(group))
+    }
+    onFold(group)
+  }
   // What a suggestion needs is marked on its row, unless every row needs the same look.
   const plain = !marksExceptions(rows, (row) => !!rowCare(row, reviews))
   // How many rows each part of the list and each sync read holds, counted once.
@@ -450,6 +483,7 @@ function InboxList({
   return (
     <ul
       ref={list}
+      data-arrive={(armed && !quiet) || undefined}
       className="flex flex-col divide-y divide-border border-b"
       onKeyDown={sel.onKeyDown}
     >
@@ -490,7 +524,7 @@ function InboxList({
                 <button
                   type="button"
                   aria-expanded={!folded.has(group)}
-                  onClick={() => onFold(group)}
+                  onClick={(e) => fold(group, e.detail > 0)}
                   className="flex h-8 w-full items-end gap-1.5 px-4 pb-1.5 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset @md:px-6"
                 >
                   {section.label}
@@ -500,7 +534,10 @@ function InboxList({
                   </span>
                   <ChevronDownIcon
                     aria-hidden
-                    className={cn('size-3.5 shrink-0', folded.has(group) && '-rotate-90')}
+                    className={cn(
+                      'size-3.5 shrink-0 transition-[rotate] duration-(--dur-3) ease-move',
+                      (folded.has(group) || leaving.has(`fold:${group}`)) && '-rotate-90',
+                    )}
                   />
                 </button>
               </li>
@@ -1958,7 +1995,7 @@ export function InboxPage() {
     )
 
   const pane = (
-    <div ref={paneRef} className="h-full min-h-0">
+    <div ref={paneRef} data-pane className="h-full min-h-0">
       {detailOf(selected, nav, next)}
     </div>
   )
@@ -2059,6 +2096,7 @@ export function InboxPage() {
               rowLook={look}
               folded={folded}
               onFold={toggleFold}
+              search={search}
               drawn={new Set(drawn.map(rowId))}
               hidden={hidden}
               onMore={showMore}

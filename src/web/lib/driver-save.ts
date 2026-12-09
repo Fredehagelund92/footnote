@@ -1,6 +1,7 @@
 import { useWrite } from '@/api/queries'
 import { publishesNow } from '@/lib/bulk'
 import type { Definition } from '@/lib/definitions'
+import { openDock } from '@/lib/dock'
 import { toast } from '@/lib/toast'
 import { today } from '@/lib/today'
 import { useDomains, useMe } from '@/lib/workspace'
@@ -34,8 +35,22 @@ export function useSaveDriver() {
   const me = useMe()
   const domains = useDomains()
   const write = useWrite()
-  return async (fact: Fact, { isNew, asDraft = false }: { isNew: boolean; asDraft?: boolean }) => {
-    if (asDraft) return (await write('saveDraft', { fact: { ...fact, status: 'Draft' }, isNew })).id
+  return async (
+    fact: Fact,
+    {
+      isNew,
+      asDraft = false,
+      offerOpen = false,
+    }: { isNew: boolean; asDraft?: boolean; offerOpen?: boolean },
+  ) => {
+    // The toast of a driver written from the tree offers to open its panel, which stays shut.
+    const open = (id: string) =>
+      offerOpen ? { action: { label: 'Open', onClick: () => openDock('context', id) } } : {}
+    if (asDraft) {
+      const { id } = await write('saveDraft', { fact: { ...fact, status: 'Draft' }, isNew })
+      if (offerOpen) toast('Draft saved', { description: 'Only you can see it.', ...open(id) })
+      return id
+    }
     const domain = domains[fact.domain]
     if (publishesNow(fact, me, domains)) {
       const { id } = await write('saveItem', {
@@ -44,6 +59,7 @@ export function useSaveDriver() {
       })
       toast(isNew || fact.status === 'Draft' ? 'Published' : 'Saved', {
         description: 'People read it on both metrics.',
+        ...open(id),
       })
       return id
     }
@@ -61,6 +77,7 @@ export function useSaveDriver() {
     })
     toast(`Sent to ${to}, owner of ${domain?.name ?? fact.domain}`, {
       description: 'It is published once an owner decides.',
+      ...open(id),
     })
     return id
   }

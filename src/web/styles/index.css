@@ -75,7 +75,8 @@
 /* The sidebar folding because a dock opened, or unfolding as it closes, is instant: the page reflows
    once. A person's own fold keeps its motion. Everything inside the rail goes with it (the user button
    in the foot shrinks with the rail), but not the page, which the sidebar's wrapper also holds. */
-[data-fold='auto'] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *) {
+[data-fold='auto'] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *),
+[data-instant] :is([data-slot^='sidebar'], [data-slot='sidebar-container'] *) {
   transition-duration: 0ms !important;
 }
 
@@ -491,6 +492,39 @@
   }
 
   [data-arrive] & {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* A name chip arriving, in a list marked data-arrive: from 97% and nothing, in 150ms; leaving, back
+   to 97% and nothing, in 90ms (the popover's step). Its neighbours then slide into place in
+   220ms on the move curve (lib/lift-motion.ts). */
+@utility chip-presence {
+  transition-property: opacity, scale;
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-out);
+
+  &[data-leaving] {
+    opacity: 0;
+    scale: 0.97;
+    transition-duration: var(--dur-1);
+  }
+
+  [data-arrive] & {
+    @starting-style {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+}
+
+/* Something that appears while the page is open (not with the page): it fades in over --dur-fade. */
+@utility fade-arrive {
+  transition: opacity var(--dur-fade) var(--ease-out);
+
+  :root[data-ready] & {
     @starting-style {
       opacity: 0;
     }

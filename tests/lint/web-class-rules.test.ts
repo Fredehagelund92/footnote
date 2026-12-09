@@ -58,6 +58,10 @@ const mustFlag: [string, string][] = [
   ['data-closed:scale-y-0', 'scale-from-nothing'],
   ['motion-reduce:transition-none', 'reduced-motion-override'],
   ['motion-reduce:shimmer-none', 'reduced-motion-override'],
+  ['transition-[left,width]', 'layout-motion'],
+  ['transition-[width]', 'layout-motion'],
+  ['hover:transition-[top]', 'layout-motion'],
+  ['transition-[opacity,height]', 'layout-motion'],
   ['animate-[bounce_1s_infinite]', 'own-keyframes'],
   ['animate-[wiggle_200ms]', 'own-keyframes'],
   // Viewport variants inside the dock (contract 3.6); eslint.config.js applies it there only
@@ -121,7 +125,7 @@ const mustNotFlag = `
   rounded-frame rounded-surface rounded-composer rounded-xs rounded-sm rounded-md rounded-full
   rounded-none rounded-t-md rounded-l-sm rounded-b-frame rounded-(--cell-radius) rounded-s-(--cell-radius)
   z-base z-raised z-header z-overlay focus-visible:z-raised z-skip
-  transition-colors transition-opacity transition-[width] transition-[border-color,box-shadow]
+  transition-colors transition-opacity transition-[translate,scale] transition-[border-color,box-shadow]
   duration-(--dur-2) delay-(--dur-3) ease-out ease-move ease-panel ease-in-out
   animate-[countdown_2.6s_linear_forwards] animate-[readfill_1s_linear_forwards] animate-spin
   animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none scale-95 scale-100

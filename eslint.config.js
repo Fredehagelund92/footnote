@@ -222,6 +222,21 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: [...bannedImports, iconImports] }] },
   },
   {
+    // The few places whose width is the thing that moves: the sidebar's fold, which a person's own
+    // press keeps (docs/design/motion.md), and two bars that show a share or a count.
+    files: [
+      'src/web/components/ui/sidebar.tsx',
+      'src/web/components/obs/facet-rail.tsx',
+      'src/web/pages/inbox-run-mode.tsx',
+    ],
+    rules: {
+      'better-tailwindcss/no-restricted-classes': [
+        'error',
+        { restrict: restrict(webClassRulesExcept('viewport-variant', 'layout-motion')) },
+      ],
+    },
+  },
+  {
     files: webDockFiles,
     rules: {
       'better-tailwindcss/no-restricted-classes': ['error', { restrict: restrict(webClassRules) }],

@@ -16,7 +16,7 @@
 /**
  * The arbitrary values the app may write, each a name rather than a number: a token by its
  * variable (`bg-[var(--mark-add)]`; `bg-(--mark-add)` is never an arbitrary value), the
- * properties a transition names (`transition-[width,opacity]`), and the two keyframes of the app's
+ * properties a transition names (`transition-[translate,opacity]`), and the two keyframes of the app's
  * own (`animate-[countdown_...]` and `animate-[readfill_...]`, docs/design/motion.md). An
  * arbitrary property may set a variable to a token: `[--cell-size:--spacing(8)]`.
  */
@@ -88,7 +88,13 @@ export const webClassRules = [
     id: 'transition-all',
     pattern: String.raw`^(?:[^\s]*:)?transition-all$`,
     message:
-      '"$0" moves everything. Name what moves: transition-colors, transition-opacity or transition-[width].',
+      '"$0" moves everything. Name what moves: transition-colors, transition-opacity or transition-[translate].',
+  },
+  {
+    id: 'layout-motion',
+    pattern: String.raw`^(?:[^\s]*:)?transition-\[(?:[a-z-]+,)*(?:left|right|top|bottom|inset|width|height)(?:,[a-z-]+)*\]!?$`,
+    message:
+      '"$0" moves layout, which the main thread draws and which steps while the page is busy. Move with translate, scale, rotate or opacity; a height only opens through fold-motion or row-presence (docs/design/motion.md).',
   },
   {
     id: 'easing',

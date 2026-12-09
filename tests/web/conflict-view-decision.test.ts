@@ -149,7 +149,8 @@ const button = (within: ParentNode, name: string | RegExp) =>
   [...within.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
     typeof name === 'string' ? b.textContent?.trim() === name : name.test(b.textContent ?? ''),
   )
-const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')
+// A box on its way out stays mounted until its exit ends, and is already closed.
+const dialog = () => document.querySelector<HTMLElement>('[role=dialog]:not([data-closed])')
 const click = (el: Element | undefined) =>
   step(() => {
     if (!el) throw new Error('nothing to click')

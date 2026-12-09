@@ -318,6 +318,95 @@ test('a sheet comes in from its edge on the panel curve', async ({ page }) => {
   expect(await transitionMs(page, sheet)).toBe((await reduced(page)) ? 0 : 220)
 })
 
+/**
+ * The transitions that start on anything matching `selector` while `act` runs, as "property ms",
+ * once each. A transition of no length never starts, so none is listed with reduced motion.
+ */
+async function runsOn(page: Page, selector: string, act: () => Promise<unknown>) {
+  await page.evaluate((sel) => {
+    const w = window as unknown as { __seen: Set<string>; __off?: () => void }
+    w.__off?.()
+    w.__seen = new Set()
+    const on = (e: TransitionEvent) => {
+      const el = e.target as HTMLElement
+      if (!el.matches?.(sel)) return
+      const css = getComputedStyle(el)
+      const props = css.transitionProperty.split(', ')
+      const times = css.transitionDuration.split(', ')
+      const at = props.indexOf(e.propertyName)
+      const ms = parseFloat(times[(at < 0 ? 0 : at) % times.length]!) * 1000
+      w.__seen.add(`${e.propertyName} ${ms}`)
+    }
+    document.addEventListener('transitionrun', on, true)
+    w.__off = () => document.removeEventListener('transitionrun', on, true)
+  }, selector)
+  await act()
+  await page.waitForTimeout(450)
+  return page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen])
+}
+
+test('a person in Settings opens and closes on the sheet motion, as the keyboard and a press both ask', async ({
+  page,
+}) => {
+  await go(page, '/settings/people')
+  const row = page.getByRole('button', { name: /^TE Tomas Eriksen/ })
+  await expect(row).toBeVisible()
+  const sheet = '[role=dialog]'
+  const opening = await runsOn(page, sheet, () => row.click())
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeVisible()
+  const closing = await runsOn(page, sheet, () => page.keyboard.press('Escape'))
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeHidden()
+  if (await reduced(page)) {
+    expect(opening).toEqual([])
+    expect(closing).toEqual([])
+  } else {
+    expect(opening).toEqual(expect.arrayContaining(['translate 220', 'opacity 220']))
+    expect(closing).toEqual(expect.arrayContaining(['translate 150', 'opacity 150']))
+  }
+  // The sheet is still there for the next person, with that person's words.
+  await row.click()
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeVisible()
+})
+
+test('folding an Inbox group with the pointer shuts its rows in 150ms; a key folds and opens it at once', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const group = page.getByRole('button', { name: /^Nothing written yet/ }).first()
+  await expect(group).toBeVisible()
+  const rows = 'li[data-row]'
+  const slow = !(await reduced(page))
+  const shut = await runsOn(page, rows, () => group.click())
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  const open = await runsOn(page, rows, () => group.click())
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+  if (slow) {
+    expect(shut).toContain('grid-template-rows 150')
+    expect(open).toContain('grid-template-rows 220')
+  } else {
+    expect(shut).toEqual([])
+    expect(open).toEqual([])
+  }
+  // A key does it at once, in both directions.
+  await group.focus()
+  expect(await runsOn(page, rows, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  expect(await runsOn(page, rows, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('Search in the Inbox shows and removes rows at once, typing and clearing alike', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const search = page.getByRole('textbox', { name: 'Search the Inbox' })
+  await expect(search).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(await runsOn(page, 'li[data-row]', () => search.fill('Norway'))).toEqual([])
+  expect(await runsOn(page, 'li[data-row]', () => search.fill(''))).toEqual([])
+  await expect(page.locator('li[data-row]').nth(5)).toBeVisible()
+})
+
 test('a deleted row fades out before it goes, and does not come back on its way', async ({
   page,
 }) => {
@@ -513,6 +602,496 @@ test('moving between places never blanks the page on the way', async ({ page }) 
     }, to)
     expect(blank, to).toBe(0)
   }
+})
+
+test('a list opened from the sidebar draws its page and its first rows in one frame: no skeleton, no empty table', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  await expect(page.locator('main').getByRole('heading').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  for (const to of ['/context', '/definitions']) {
+    const seen = await page.evaluate(async (path) => {
+      const link = [...document.querySelectorAll('a')].find((a) => a.getAttribute('href') === path)
+      link?.click()
+      const frames = { skeleton: 0, empty: 0, rows: 0 }
+      const t0 = performance.now()
+      await new Promise<void>((done) => {
+        const tick = () => {
+          const rows = document.querySelectorAll('main tbody tr:not([data-skeleton-row])').length
+          if (document.querySelector('main tbody [data-skeleton-row]')) frames.skeleton++
+          // The page's table head is there but no row is: an empty table.
+          else if (document.querySelector('main thead') && !rows) frames.empty++
+          else if (rows) frames.rows++
+          if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+          else done()
+        }
+        requestAnimationFrame(tick)
+      })
+      return frames
+    }, to)
+    expect(seen, to).toMatchObject({ skeleton: 0, empty: 0 })
+    expect(seen.rows, to).toBeGreaterThan(0)
+  }
+})
+
+test('adding what moves a metric folds the form open and shut, and the new row opens in place, with the page staying put', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  const moves = page.getByRole('region', { name: 'What moves it' })
+  const add = moves.getByRole('button', { name: /^Add what moves Net revenue/ })
+  await expect(add).toBeVisible()
+  const slow = !(await reduced(page))
+  const fold = '[aria-label="What moves it"] [data-slot=collapsible-content]'
+  // A press: the add row shuts as the form opens.
+  const opening = await runsOn(page, fold, () => add.click())
+  if (slow) expect(opening).toEqual(expect.arrayContaining(['height 220', 'height 150']))
+  else expect(opening).toEqual([])
+  await page.keyboard.type('Discount')
+  await page.keyboard.press('Enter')
+  await page.getByPlaceholder(/Why people believe/).fill('Bigger discounts leave less net revenue.')
+  const publish = page.getByRole('button', { name: /^Publish/ })
+  const rows = '[aria-label="What moves it"] .row-presence'
+  const row = moves.getByRole('treeitem', { name: /Discount cost/ })
+  const published = await runsOn(page, `${fold}, ${rows}`, async () => {
+    await publish.click()
+    // The save takes its time; the form folds shut and the row opens when it lands.
+    await expect(row).toBeVisible()
+  })
+  if (slow) {
+    // The form folds shut in 150ms while the new row opens in 220ms.
+    expect(published).toEqual(expect.arrayContaining(['height 150', 'grid-template-rows 220']))
+  } else {
+    expect(published).toEqual([])
+  }
+  // The page stays: no side panel opens, and the toast offers Open.
+  await expect(page).not.toHaveURL(/dock=/)
+  await expect(
+    page.locator('[data-sonner-toast]').getByRole('button', { name: 'Open' }),
+  ).toBeVisible()
+})
+
+test('a name arrives on the popover step, and a removed one leaves in 90ms before its neighbours close the gap', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  await page.getByRole('button', { name: 'Add a name' }).click()
+  await page.waitForTimeout(300)
+  const slow = !(await reduced(page))
+  const chip = '[data-chip]'
+  const added = await runsOn(page, chip, async () => {
+    await page.keyboard.type('Revenue after returns')
+    await page.keyboard.press('Enter')
+  })
+  await expect(page.locator(chip).filter({ hasText: 'Revenue after returns' })).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as unknown as { __slid: boolean }
+    w.__slid = false
+    const t0 = performance.now()
+    const tick = () => {
+      // A slide is a script's animation of translate on a chip, not a CSS transition.
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (
+          effect?.target?.hasAttribute('data-chip') &&
+          !(a instanceof CSSTransition) &&
+          effect.getKeyframes().some((k) => 'translate' in k)
+        )
+          w.__slid = true
+      }
+      if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  const removed = await runsOn(page, chip, () =>
+    page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+  )
+  await expect(page.locator(chip).filter({ hasText: 'Turnover' })).toHaveCount(0)
+  const slid = await page.evaluate(() => (window as unknown as { __slid: boolean }).__slid)
+  if (slow) {
+    expect(added).toEqual(expect.arrayContaining(['opacity 150', 'scale 150']))
+    expect(removed).toEqual(expect.arrayContaining(['opacity 90', 'scale 90']))
+    expect(slid).toBe(true)
+  } else {
+    expect(added).toEqual([])
+    expect(removed).toEqual([])
+  }
+})
+
+test('Share chat fades in over the header when the first answer lands', async ({ page }) => {
+  await go(page, '/ask')
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await expect(box).toBeVisible()
+  const share = page.getByRole('button', { name: 'Share chat' })
+  const fade = await runsOn(page, 'span.fade-arrive', async () => {
+    await box.fill('Did discount cost in Norway fall after 9 May?')
+    await page.keyboard.press('Enter')
+    await expect(share).toBeVisible({ timeout: 20_000 })
+  })
+  // The fade is the content's own (--dur-fade): 150ms, and 90ms with reduced motion.
+  expect(fade).toEqual([`opacity ${(await reduced(page)) ? 90 : 150}`])
+})
+
+test('the switch underline slides and stretches on translate and scale, never on left or width', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const all = page.getByRole('radio', { name: /^All/ })
+  await expect(all).toBeVisible()
+  await page.waitForTimeout(300)
+  const line = '[role=radiogroup] > span.origin-left'
+  const props = await page
+    .locator(line)
+    .first()
+    .evaluate((el) => getComputedStyle(el).transitionProperty)
+  expect(props).not.toMatch(/left|width|top/)
+  const slid = await runsOn(page, line, () => all.click())
+  await expect(all).toBeChecked()
+  if (await reduced(page)) expect(slid).toEqual([])
+  else expect(slid).toEqual(expect.arrayContaining(['translate 220', 'scale 220']))
+})
+
+test("Ask's history pane folds by its content sliding and fading, and the chat following, with no width animated", async ({
+  page,
+}) => {
+  await go(page, '/ask')
+  const hide = page.getByRole('button', { name: 'Hide history' })
+  await expect(hide).toBeVisible()
+  await page.waitForTimeout(500)
+  const pane = page.locator('aside[aria-label=History]')
+  expect(await pane.evaluate((el) => getComputedStyle(el).transitionProperty)).not.toMatch(/width/)
+  // What the fold animates: translate on the pane's content and on the chat, opacity on the content.
+  await page.evaluate(() => {
+    const w = window as unknown as { __slides: Set<string> }
+    w.__slides = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (a instanceof CSSTransition || !effect?.target) continue
+        const inPane = !!effect.target.closest('aside[aria-label=History]')
+        for (const k of effect.getKeyframes())
+          for (const prop of ['translate', 'opacity'])
+            if (prop in k) w.__slides.add(`${prop} ${inPane ? 'pane' : 'beside'}`)
+      }
+      if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await hide.click()
+  await page.waitForTimeout(700)
+  const slides = await page.evaluate(() => [
+    ...(window as unknown as { __slides: Set<string> }).__slides,
+  ])
+  if (await reduced(page)) expect(slides).toEqual([])
+  else
+    expect(slides).toEqual(
+      expect.arrayContaining(['translate pane', 'opacity pane', 'translate beside']),
+    )
+  await expect(page.getByRole('button', { name: 'Show history' }).first()).toBeVisible()
+})
+
+test('New chat takes the Ask box back up the way it came down, with the thread fading out', async ({
+  page,
+}) => {
+  await go(page, '/ask')
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await expect(box).toBeVisible()
+  await box.fill('Did discount cost in Norway fall after 9 May?')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('log', { name: 'Questions and answers' })).toBeVisible()
+  await page.waitForTimeout(500)
+  // What the lift animates, sampled for a second from the press: a script's animations, by what
+  // they move.
+  await page.evaluate(() => {
+    const w = window as unknown as { __lift: Set<string> }
+    w.__lift = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        const el = effect?.target
+        if (a instanceof CSSTransition || !el) continue
+        const keys = new Set(effect.getKeyframes().flatMap((k) => Object.keys(k)))
+        if (el.matches('[data-dock]') && keys.has('transform')) w.__lift.add('box travels')
+        // The thread being left is a picture of itself, nothing can reach, that fades.
+        if (el.matches('[inert][aria-hidden=true]') && keys.has('opacity'))
+          w.__lift.add('thread fades')
+        if (el.matches('.rounded-composer') && keys.has('boxShadow')) w.__lift.add('shadow returns')
+        if (el.matches('[data-greeting]') && keys.has('opacity')) w.__lift.add('greeting fades in')
+      }
+      if (performance.now() - t0 < 1000) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.getByRole('button', { name: 'New chat' }).first().click()
+  await expect(page.getByRole('log', { name: 'Questions and answers' })).toHaveCount(0)
+  await page.waitForTimeout(900)
+  const lift = await page.evaluate(() => [...(window as unknown as { __lift: Set<string> }).__lift])
+  if (await reduced(page)) expect(lift).toEqual([])
+  else
+    expect(lift.sort()).toEqual(
+      ['box travels', 'greeting fades in', 'shadow returns', 'thread fades'].sort(),
+    )
+})
+
+/**
+ * Rule 2 of docs/design/motion.md: nothing a pointer press causes arrives or leaves in one frame.
+ * Runs `press`, then for a second watches the page: an element over 1,500 px² that was added or
+ * removed with no transition or animation on it, on any of its parts, or on a box around it, is a
+ * snap, and is named in what comes back. `instant` names the places the Instant tier lets snap (a
+ * selector each: moving between places, selection, Search).
+ */
+async function snaps(page: Page, press: () => Promise<unknown>, instant: string[] = []) {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __snap?: { stop: () => void; report: (i: string[]) => string[] }
+    }
+    w.__snap?.stop()
+    const AREA = 1500
+    // What paints something, by its size: a click-catcher or a spacer that leaves is not a snap.
+    const paints = (el: Element) => {
+      const css = getComputedStyle(el)
+      return (
+        !el.hasAttribute('inert') &&
+        (!!el.textContent?.trim() ||
+          css.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+          css.borderTopWidth !== '0px' ||
+          !!el.querySelector('img, svg, canvas, video'))
+      )
+    }
+    const areas = new WeakMap<Node, number>()
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect()
+      if (r.width * r.height >= AREA && paints(el)) areas.set(el, r.width * r.height)
+    }
+    const moving = new Set<Element>()
+    const added = new Set<Element>()
+    // A removed node is detached, so what held it is kept to tell where it left from.
+    const removed = new Map<Element, Element>()
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        r.addedNodes.forEach((n) => n instanceof Element && added.add(n))
+        r.removedNodes.forEach(
+          (n) => n instanceof Element && r.target instanceof Element && removed.set(n, r.target),
+        )
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    let frame = 0
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const target = (a.effect as KeyframeEffect | null)?.target
+        if (target) moving.add(target)
+      }
+      // Until the report: a press that waits on the server starts its motion late.
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    const name = (el: Element) =>
+      `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}${el.getAttribute('data-slot') ? `[${el.getAttribute('data-slot')}]` : ''} "${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`
+    // Moving: it is, holds or sits in something with a transition or an animation running.
+    const moves = (n: Element) => [...moving].some((m) => n.contains(m) || m.contains(n))
+    w.__snap = {
+      stop: () => {
+        observer.disconnect()
+        cancelAnimationFrame(frame)
+      },
+      report: (instant) => {
+        cancelAnimationFrame(frame)
+        const skipped = (n: Element) => instant.some((s) => n.matches(s) || !!n.closest(s))
+        const found: string[] = []
+        const roots = (set: Set<Element>) =>
+          [...set].filter((n) => ![...set].some((o) => o !== n && o.contains(n)))
+        for (const n of roots(added)) {
+          if (!n.isConnected || skipped(n)) continue
+          const r = n.getBoundingClientRect()
+          const onScreen = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+          if (r.width * r.height < AREA || !onScreen || getComputedStyle(n).visibility === 'hidden')
+            continue
+          if (n.closest('[inert], [hidden], [aria-hidden=true]') || moves(n)) continue
+          found.push(`arrived in one frame: ${name(n)}`)
+        }
+        for (const n of roots(new Set(removed.keys()))) {
+          if (n.isConnected || skipped(removed.get(n)!)) continue
+          const area = Math.max(
+            areas.get(n) ?? 0,
+            ...[...n.querySelectorAll('*')].map((c) => areas.get(c) ?? 0),
+          )
+          if (area >= AREA && !moves(n)) found.push(`left in one frame: ${name(n)}`)
+        }
+        return found
+      },
+    }
+  })
+  await press()
+  await page.waitForTimeout(1000)
+  return page.evaluate(
+    (i) =>
+      (window as unknown as { __snap: { report: (i: string[]) => string[] } }).__snap.report(i),
+    instant,
+  )
+}
+
+test.describe('nothing a pointer press causes arrives or leaves in one frame', () => {
+  // With reduced motion they all cut, by design: the other tests here hold that.
+  test.beforeEach(() => {
+    test.skip(test.info().project.name === 'reduced-motion', 'reduced motion cuts them all')
+  })
+
+  test('the check flags a block that appears in one frame', async ({ page }) => {
+    await go(page, '/inbox')
+    await expect(page.getByRole('button', { name: 'Filter' })).toBeVisible()
+    const found = await snaps(page, () =>
+      page.evaluate(() => {
+        const block = document.createElement('div')
+        block.style.cssText = 'position:fixed;left:400px;top:300px;width:300px;height:200px'
+        block.textContent = 'Appears at once'
+        document.body.append(block)
+      }),
+    )
+    // (Something that arrives late with the page may be named too; this block must be.)
+    expect(found).toContainEqual(
+      expect.stringMatching(/^arrived in one frame: div .*Appears at once/),
+    )
+  })
+
+  // Each flow is named, and all of them run: a break reports every snap, not only the first.
+  const held =
+    (page: Page) => async (what: string, press: () => Promise<unknown>, instant?: string[]) =>
+      expect.soft(await snaps(page, press, instant), what).toEqual([])
+
+  test('a person, a group, the add form, a name and the Ask box all take their motion', async ({
+    page,
+  }) => {
+    const flow = held(page)
+    await go(page, '/settings/people')
+    const person = page.getByRole('button', { name: /^TE Tomas Eriksen/ })
+    await expect(person).toBeVisible()
+    await flow('a person opens', () => person.click())
+    await flow('a person closes', () =>
+      page
+        .getByRole('dialog', { name: 'Tomas Eriksen' })
+        .getByRole('button', { name: 'Close' })
+        .click(),
+    )
+    await page.getByRole('button', { name: 'Invite people' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await flow('Invite people closes', () => page.getByRole('button', { name: 'Close' }).click())
+
+    await go(page, '/inbox')
+    const group = page.getByRole('button', { name: /^Nothing written yet/ }).first()
+    await expect(group).toBeVisible()
+    await page.waitForTimeout(300)
+    // The pane beside the list follows the card on show: a card that goes with its group is a
+    // change of selection, which is the Instant tier.
+    const pane = ['[data-pane]']
+    await flow('an Inbox group folds', () => group.click(), pane)
+    await flow('an Inbox group opens', () => group.click(), pane)
+
+    await go(page, '/definitions/Net%20revenue')
+    const add = page.getByRole('button', { name: /^Add what moves Net revenue/ })
+    await expect(add).toBeVisible()
+    await page.waitForTimeout(300)
+    await flow('the add form opens', () => add.click())
+    await flow('the add form closes', () => page.getByRole('button', { name: 'Cancel' }).click())
+    await add.click()
+    await page.keyboard.type('Discount')
+    await page.keyboard.press('Enter')
+    await page
+      .getByPlaceholder(/Why people believe/)
+      .fill('Bigger discounts leave less net revenue.')
+    await flow('a driver is published', async () => {
+      await page.getByRole('button', { name: /^Publish/ }).click()
+      await expect(page.getByRole('treeitem', { name: /Discount cost/ })).toBeVisible()
+    })
+    await page.getByRole('button', { name: 'Add a name' }).click()
+    await page.keyboard.type('Revenue after returns')
+    await page.keyboard.press('Enter')
+    await expect(
+      page.locator('[data-chip]').filter({ hasText: 'Revenue after returns' }),
+    ).toBeVisible()
+    await page.waitForTimeout(400)
+    // The toast that says so takes its own motion, held by the toast test above.
+    await flow(
+      'a name is removed',
+      () => page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+      ['[data-sonner-toast]'],
+    )
+
+    await go(page, '/ask')
+    const box = page.getByRole('textbox', { name: 'Ask a question' })
+    await box.fill('Did discount cost in Norway fall after 9 May?')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('log', { name: 'Questions and answers' })).toBeVisible()
+    // The mock reads for a few seconds first: New chat is pressed on a finished answer.
+    await expect(page.getByText(/Writing the answer/)).toHaveCount(0, { timeout: 20_000 })
+    await page.waitForTimeout(800)
+    await flow('New chat', () => page.getByRole('button', { name: 'New chat' }).first().click())
+  })
+})
+
+/** The glides the page makes while `act` runs: the length and the curve of each translate animation. */
+async function glides(page: Page, act: () => Promise<unknown>) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __glides: Set<string> }
+    w.__glides = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      const panel = document.querySelector('[data-slot=resizable-panel]')
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (effect?.target !== panel || a instanceof CSSTransition) continue
+        if (!effect.getKeyframes().some((k) => 'translate' in k)) continue
+        const timing = effect.getTiming()
+        w.__glides.add(`${String(timing.duration)} ${timing.easing}`)
+      }
+      if (performance.now() - t0 < 900) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await act()
+  await page.waitForTimeout(900)
+  return page.evaluate(() => [...(window as unknown as { __glides: Set<string> }).__glides])
+}
+
+test('the page glides with the side panel on a press, and moves at once on a key, Back or Forward', async ({
+  page,
+}) => {
+  await go(page, '/definitions/Net%20revenue')
+  const row = page.getByRole('button', { name: 'Net revenue in Spain includes VAT' }).first()
+  await expect(row).toBeVisible()
+  await page.waitForTimeout(400)
+  const slow = !(await reduced(page))
+  // Opening with a press: 220ms on the panel curve. Closing with one: 150ms on ease-out.
+  const opening = await glides(page, () => row.click())
+  await expect(page).toHaveURL(/dock=/)
+  expect(opening).toEqual(slow ? ['220 cubic-bezier(0.32, 0.72, 0, 1)'] : [])
+  const closing = await glides(page, () =>
+    page
+      .getByRole('button', { name: /^Close/ })
+      .last()
+      .click(),
+  )
+  await expect(page).not.toHaveURL(/dock=/)
+  expect(closing).toEqual(slow ? ['150 cubic-bezier(0.23, 1, 0.32, 1)'] : [])
+  // A key opens and closes it at once.
+  await row.focus()
+  expect(await glides(page, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(page).toHaveURL(/dock=/)
+  const close = page.getByRole('button', { name: /^Close/ }).last()
+  await close.focus()
+  expect(await glides(page, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(page).not.toHaveURL(/dock=/)
+  // So do Back and Forward.
+  await row.click()
+  await expect(page).toHaveURL(/dock=/)
+  await page.waitForTimeout(500)
+  expect(await glides(page, () => page.goBack())).toEqual([])
+  await expect(page).not.toHaveURL(/dock=/)
+  expect(await glides(page, () => page.goForward())).toEqual([])
+  await expect(page).toHaveURL(/dock=/)
 })
 
 const place = (page: Page, name: string) =>

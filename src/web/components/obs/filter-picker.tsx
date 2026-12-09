@@ -22,6 +22,7 @@ import {
   TagIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { useShown } from '@/lib/presence'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Kbd } from '@/components/ui/kbd'
@@ -247,12 +248,14 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 
 export function FilterPicker(props: PickerProps) {
   const mobile = useIsMobile()
-  const { at, onClose } = props
+  const { at: asked, onClose } = props
+  // Held through the exit: the picker keeps its words and its place while it leaves.
+  const at = useShown(asked)
   const box = React.useRef<HTMLInputElement>(null)
   const title = at?.step ? (at.step === 'all' ? 'All dimensions' : keyWords(at.step)) : 'Filter'
   if (mobile)
     return (
-      <Sheet open={!!at} onOpenChange={(o) => !o && onClose()}>
+      <Sheet open={!!asked} onOpenChange={(o) => !o && onClose()}>
         <SheetContent
           side="bottom"
           initialFocus={box}
@@ -271,7 +274,7 @@ export function FilterPicker(props: PickerProps) {
       </Sheet>
     )
   return (
-    <Popover open={!!at} onOpenChange={(o) => !o && onClose()}>
+    <Popover open={!!asked} onOpenChange={(o) => !o && onClose()}>
       <PopoverContent
         anchor={at?.anchor ?? undefined}
         align="start"

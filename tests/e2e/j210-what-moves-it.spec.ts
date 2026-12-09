@@ -73,11 +73,16 @@ for (const { name, width, height } of widths) {
         'higher',
         'When parcels arrive late, fewer people order again within the month.',
       )
-      // Published at once, with no source, and its panel opens on the published driver.
-      await expect(toasts(page).filter({ hasText: 'Published' })).toBeVisible()
+      // Published at once, with no source. The page stays as it is: the row opens in its tree and
+      // the toast offers Open, which opens the driver's panel.
+      const published = toasts(page).filter({ hasText: 'Published' })
+      await expect(published).toBeVisible()
       const tree = moves.getByRole('tree', { name: 'What moves Orders' })
       const row = tree.getByRole('treeitem', { name: /On-time shipping rate/ })
       await expect(row.getByTitle(/^Live/)).toBeVisible()
+      await expect(page).not.toHaveURL(/dock=/)
+      await expect(page.getByRole('region', { name: 'Driver' })).toHaveCount(0)
+      await published.getByRole('button', { name: 'Open' }).click()
       await expect(page).toHaveURL(/dock=context\./)
       const panel = page.getByRole('region', { name: 'Driver' })
       await expect(
@@ -117,6 +122,11 @@ test('a draft published from its panel stays open as the published driver', asyn
     .getByRole('tree', { name: 'What moves Orders' })
     .getByRole('treeitem', { name: /Marketing spend/ })
   await expect(row).toContainText('Draft')
+  await expect(page).not.toHaveURL(/dock=/)
+  await toasts(page)
+    .filter({ hasText: 'Draft saved' })
+    .getByRole('button', { name: 'Open' })
+    .click()
   const panel = page.getByRole('region', { name: 'Driver' })
   await expect(panel).toContainText('a draft by')
   await panel.getByRole('button', { name: /^Publish/ }).click()
@@ -148,7 +158,9 @@ test('someone who owns no domain sends what moves a metric to its owner', async 
     'lower',
     'People who wait for a refund do not order again.',
   )
-  await expect(toasts(page).filter({ hasText: /^Sent to .+, owner of Sales/ })).toBeVisible()
+  const sent = toasts(page).filter({ hasText: /^Sent to .+, owner of Sales/ })
+  await expect(sent).toBeVisible()
+  await sent.getByRole('button', { name: 'Open' }).click()
   const panel = page.getByRole('region', { name: 'Driver' })
   await expect(
     panel.getByRole('heading', { name: 'Higher Support contacts, lower Orders' }),
