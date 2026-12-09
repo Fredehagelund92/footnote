@@ -22,8 +22,8 @@ export type Retry = {
   dimension_filters?: { dimension: string; values: string[] }[]
 }
 type Args = {
-  metrics?: string[] | undefined
-  dimension_filters?: { dimension: string; values: string[] }[] | undefined
+  metrics?: readonly string[] | undefined
+  dimension_filters?: readonly { dimension: string; values: readonly string[] }[] | undefined
 }
 
 const SHOWN = 8
@@ -154,7 +154,7 @@ export function retryOf(
               return found.status === 'resolved' ? found.key : null
             })()
       if (dimension) fixed.add(dimension)
-      if (key === null) return filter
+      if (key === null) return { dimension: filter.dimension, values: [...filter.values] }
       return {
         dimension: key,
         values: filter.values.map((word) => {

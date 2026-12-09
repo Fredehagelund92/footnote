@@ -182,10 +182,10 @@ export function canRead(
   return withholding(bundle, item, today, window) === null
 }
 
-const areaShown = (bundle: LinkBundle, areaId: string) =>
+const areaShown = (bundle: Pick<LinkBundle, 'stopped'>, areaId: string) =>
   !bundle.stopped.all && !bundle.stopped.areas.includes(areaId)
 /** A term is hidden while its area is stopped (FR-333: counted, not listed). */
-export const termShown = (bundle: LinkBundle, term: LinkTerm) =>
+export const termShown = (bundle: Pick<LinkBundle, 'stopped'>, term: Pick<LinkTerm, 'areaId'>) =>
   !bundle.stopped.all && (!term.areaId || areaShown(bundle, term.areaId))
 /**
  * The states of the members that matter, by ref: a term's definitions in the views of the
