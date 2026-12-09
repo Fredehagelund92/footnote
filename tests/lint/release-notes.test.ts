@@ -127,7 +127,8 @@ describe('the release notes', () => {
   })
 
   it('never name the product the repository had before', () => {
-    expect(notes).not.toMatch(/heed/i)
+    // The former name, spelled by its letters' codes so this file does not say it.
+    expect(notes).not.toMatch(new RegExp(String.fromCharCode(104, 101, 101, 100), 'i'))
   })
 
   it("fail when What's new has no entry for the tag", () => {
