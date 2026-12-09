@@ -437,18 +437,18 @@ function InboxList({
   // changes the list at once both ways, as does a group folded by key, so the mark is off in the
   // commit that shows its rows.
   const [armed, setArmed] = React.useState(false)
-  const [quiet, setQuiet] = React.useState(false)
+  const [instant, setInstant] = React.useState(false)
   const [calm, setCalm] = React.useState(0)
   const [searched, setSearched] = React.useState(search)
   if (searched !== search) {
     setSearched(search)
-    setQuiet(true)
+    setInstant(true)
   }
   React.useEffect(() => {
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         setArmed(true)
-        setQuiet(false)
+        setInstant(false)
       })
     })
     return () => cancelAnimationFrame(frame)
@@ -457,7 +457,7 @@ function InboxList({
   // its chevron turns with them; a key, or a search, folds it at once.
   const fold = (group: string, pointer: boolean) => {
     if (!pointer) {
-      setQuiet(true)
+      setInstant(true)
       setCalm((c) => c + 1)
     } else if (!folded.has(group) && !reduced()) {
       const ids = rows.filter((r) => sectionOf(r).key === group && drawn.has(rowId(r))).map(rowId)
@@ -500,7 +500,7 @@ function InboxList({
   return (
     <ul
       ref={list}
-      data-arrive={(armed && !quiet) || undefined}
+      data-arrive={(armed && !instant) || undefined}
       className="flex flex-col divide-y divide-border border-b"
       onKeyDown={sel.onKeyDown}
     >
@@ -697,23 +697,25 @@ function InboxList({
               </li>
             )}
             {lastOfGroup && more > 0 && (
-              <li className="flex items-center py-1 pl-9 @md:pl-15">
-                {more <= (quiet.get(group) ?? 0) ? (
-                  <Button
-                    variant="ghost"
-                    className="w-fit text-muted-foreground"
-                    onClick={() => onMore(group)}
-                  >
-                    Show {more} not asked about this week
-                  </Button>
-                ) : (
-                  <ShowMoreButton
-                    more={more}
-                    next={nextShown(more)}
-                    onClick={() => onMore(group)}
-                    className="w-fit"
-                  />
-                )}
+              <li data-leaving={leaving.has(`fold:${group}`) || undefined} className="row-presence">
+                <div className="flex items-center py-1 pl-9 @md:pl-15">
+                  {more <= (quiet.get(group) ?? 0) ? (
+                    <Button
+                      variant="ghost"
+                      className="w-fit text-muted-foreground"
+                      onClick={() => onMore(group)}
+                    >
+                      Show {more} not asked about this week
+                    </Button>
+                  ) : (
+                    <ShowMoreButton
+                      more={more}
+                      next={nextShown(more)}
+                      onClick={() => onMore(group)}
+                      className="w-fit"
+                    />
+                  )}
+                </div>
               </li>
             )}
           </React.Fragment>
