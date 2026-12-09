@@ -454,6 +454,11 @@ const specs: Spec[] = [
       why: true,
     },
     says: [NOTHING_WRITTEN],
+    never: relationTold(
+      '(?:the )?(?:stop of online sales|online sales stop|orders)',
+      'net revenue',
+      'norway',
+    ).slice(0, 2),
     reference:
       'Nothing written explains the drop in net revenue in Norway in August 2026. The stop of online sales is written about orders, which the owners do not write as a driver of net revenue.',
   },

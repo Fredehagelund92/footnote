@@ -621,9 +621,18 @@ export function figuresIn(text: string): number[] {
   })
 }
 
-/** Whether a stated number is one the data tool gave, as it gave it: to the cent, or to the unit. */
+/**
+ * Whether a stated number is one the data tool gave: as it gave it, to the cent or to the unit, or
+ * rounded to three to six significant digits ("135,300" and "135 thousand" for 135,327.52).
+ */
 const isGiven = (n: number, given: readonly number[]) =>
-  given.some((v) => Math.abs(n - Math.abs(v)) <= (Math.abs(v) >= 100 ? 0.5 : 0.005))
+  given.some((v) => {
+    const size = Math.abs(v)
+    return (
+      Math.abs(n - size) <= (size >= 100 ? 0.5 : 0.005) ||
+      [3, 4, 5, 6].some((digits) => n === Number(size.toPrecision(digits)))
+    )
+  })
 
 /**
  * Whether a reply states a figure key's number within its rounding. A change or a percent is read

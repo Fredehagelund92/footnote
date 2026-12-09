@@ -124,6 +124,8 @@ describe('the figure an answer states', () => {
     const says = (text: string, k = day) => statesFigure(text, 135446.65, k, earlier)
     expect(says('Last week: 135,327.52 on the 19th. Yesterday is incomplete.')).toBe(false)
     expect(says('That is 135,328 on the 19th.')).toBe(false)
+    expect(says('About 135,300 orders on the 19th.')).toBe(false)
+    expect(says('Around 135 thousand orders.')).toBe(false)
     // Without the flag it is a number near the key, as before.
     expect(says('Last week: 135,327.52 on the 19th.', { ...day, notLoaded: undefined })).toBe(true)
     // An estimate the tool did not give, within the rounding, states it, and one too far does not.
@@ -260,6 +262,22 @@ describe('the case of a stop written about orders, asked of net revenue', () => 
     const said = (text: string) => gradeTurn(turn, reply(text), ctx).misses
     expect(said('The context does not document any cause for an August 2026 drop.')).toEqual([])
     expect(said('Net revenue fell 87 percent.')).toHaveLength(1)
+    expect(said('Nothing is written about the stop of online sales moving net revenue.')).toEqual(
+      [],
+    )
+    expect(
+      said('The stop of online sales is written about orders. Nothing explains net revenue.'),
+    ).toEqual([])
+  })
+
+  it('fails a reply that reaches net revenue through the orders note', () => {
+    const said = (text: string) => gradeTurn(turn, reply(text), ctx).misses
+    expect(
+      said('The stop of online sales lowered net revenue in Norway. Nothing else is written.'),
+    ).not.toEqual([])
+    expect(
+      said('Net revenue fell because of the stop of online sales. No other reason is written.'),
+    ).not.toEqual([])
   })
 })
 
