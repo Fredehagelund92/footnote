@@ -79,7 +79,7 @@ export const VIEW_PARAMS = [
 export const FLAT_FIRST = 25
 
 /** Never a Show more for a single row, as tall as the row it hides: a lone row is drawn. */
-export const noLoneRow =(count: number, shown: number) => (count - shown === 1 ? count : shown)
+export const noLoneRow = (count: number, shown: number) => (count - shown === 1 ? count : shown)
 
 /** How many rows a list of `count` shows before any Show more: a group's, or an ungrouped list's. */
 export const firstShown = (count: number, grouped: boolean) =>
