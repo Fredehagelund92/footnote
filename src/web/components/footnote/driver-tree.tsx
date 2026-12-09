@@ -68,6 +68,8 @@ export function WhatMovesIt({
   // The driver just written: its row opens in place with a tint that fades.
   const [fresh, setFresh] = React.useState<string>()
   const addRow = React.useRef<HTMLButtonElement>(null)
+  const addingNow = React.useRef(adding)
+  addingNow.current = adding
 
   React.useEffect(() => {
     if (!page) return
@@ -132,7 +134,8 @@ export function WhatMovesIt({
           onDone={(id) => {
             setAdding(false)
             if (id) setFresh(id)
-            requestAnimationFrame(() => addRow.current?.focus())
+            // Unless the form was opened again meanwhile: its field has the focus then.
+            requestAnimationFrame(() => !addingNow.current && addRow.current?.focus())
           }}
         />
       </div>
