@@ -189,7 +189,7 @@ same build, so go by the numbers CI prints.
   and tested, do the words follow the glossary, do the screens follow the design contract.
 - Push fixes as new commits while a review is open. The history on `main` is one commit per pull
   request, titled like `feat(web): ...`, `fix(server): ...` or `docs: ...`. The title is also the
-  line in `CHANGELOG.md` and the release notes ([Releasing Footnote](docs/releasing.md)).
+  line in `CHANGELOG.md` ([Releasing Footnote](docs/releasing.md)).
 - Rebase on `main` when it moves, and regenerate generated files rather than merging them by hand.
 
 ## Using a coding agent

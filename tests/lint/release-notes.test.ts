@@ -1,77 +1,91 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { changelogSection, parseImage, releaseNotes } from '../../scripts/release-notes.ts'
+import {
+  checkReleaseEntry,
+  parseImage,
+  releaseEntry,
+  releaseNotes,
+} from '../../scripts/release-notes.ts'
 
 /*
-  The notes of a GitHub Release (scripts/release-notes.ts) are made from the section release-please
-  wrote into CHANGELOG.md for the tagged version, in the shape it writes them.
+  The notes of a GitHub Release (scripts/release-notes.ts) are made from the version's entry in
+  What's new (docs/help/changelog.md), written by hand in the shape docs/help/README.md gives.
 */
 
-const compare = 'https://github.com/Fredehagelund92/footnote/compare'
-const changelog = `# Changelog
+const whatsNew = `---
+title: What's new
+line: Changes people notice, newest first.
+reviewed: 2026-11-14
+---
 
-## [0.2.0](${compare}/v0.1.0...v0.2.0) (2026-11-14)
+## 0.2.0
 
+2026-11-14
 
-### Features
+Every list sorts both ways. See [Lists](lists.md#sorting) and [the site](https://example.com/a.md).
 
-* **web:** sort every list both ways ([#120](https://github.com/Fredehagelund92/footnote/issues/120)) ([1234567](https://github.com/Fredehagelund92/footnote/commit/1234567))
+- A question that was not looked up says so.
 
+## Lists sort both ways
 
-### Fixes
+2026-11-13
 
-* **ask:** say a question was not looked up ([#121](https://github.com/Fredehagelund92/footnote/issues/121)) ([89abcde](https://github.com/Fredehagelund92/footnote/commit/89abcde))
+A change between releases.
 
-## [0.1.10](${compare}/v0.1.9...v0.1.10) (2026-11-10)
+## 0.1.10
 
+2026-11-10
 
-### Fixes
+A fix.
 
-* a fix in 0.1.10
+## 0.1.0, the first release
 
-## 0.1.0 (2026-10-31)
+2026-10-31
 
-
-### Features
-
-* the first release
+The first release.
 `
 
+const script = fileURLToPath(new URL('../../scripts/release-notes.ts', import.meta.url))
 const digest = (character: string) => `sha256:${character.repeat(64)}`
 const images = [
   { role: 'service', name: 'ghcr.io/fredehagelund92/footnote', digest: digest('a') },
   { role: 'web', name: 'ghcr.io/fredehagelund92/footnote-web', digest: digest('b') },
 ] as const
 
-describe('the CHANGELOG.md section of a version', () => {
-  it('is the body under its heading, up to the next version', () => {
-    expect(changelogSection(changelog, '0.2.0')).toBe(
+describe("the What's new entry of a version", () => {
+  it('is what it says under its heading and its day, up to the next entry', () => {
+    expect(releaseEntry(whatsNew, '0.2.0')).toBe(
       [
-        '### Features',
+        'Every list sorts both ways. See [Lists](lists.md#sorting) and [the site](https://example.com/a.md).',
         '',
-        '* **web:** sort every list both ways ([#120](https://github.com/Fredehagelund92/footnote/issues/120)) ([1234567](https://github.com/Fredehagelund92/footnote/commit/1234567))',
-        '',
-        '### Fixes',
-        '',
-        '* **ask:** say a question was not looked up ([#121](https://github.com/Fredehagelund92/footnote/issues/121)) ([89abcde](https://github.com/Fredehagelund92/footnote/commit/89abcde))',
+        '- A question that was not looked up says so.',
       ].join('\n'),
     )
   })
 
-  it('reads the first release, which has no compare link, and the last section of the file', () => {
-    expect(changelogSection(changelog, '0.1.0')).toBe('### Features\n\n* the first release')
+  it('reads a heading that goes on after the version, and the last entry of the page', () => {
+    expect(releaseEntry(whatsNew, '0.1.0')).toBe('The first release.')
   })
 
   it('names the version exactly: 0.1.1 is not 0.1.10, and a dot is not any character', () => {
-    expect(changelogSection(changelog, '0.1.1')).toBeUndefined()
-    expect(changelogSection(changelog, '0.1.10')).toBe('### Fixes\n\n* a fix in 0.1.10')
-    expect(changelogSection(changelog.replace('0.1.0 (', '0x1y0 ('), '0.1.0')).toBeUndefined()
+    expect(releaseEntry(whatsNew, '0.1.1')).toBeUndefined()
+    expect(releaseEntry(whatsNew, '0.1.10')).toBe('A fix.')
+    expect(releaseEntry(whatsNew.replace('## 0.1.0,', '## 0x1y0,'), '0.1.0')).toBeUndefined()
     // Every other character the pattern language reads is plain text too.
-    expect(changelogSection(changelog.replace('0.1.0 (', '0.1.0-rc+1 ('), '0.1.0-rc+1')).toBe(
-      '### Features\n\n* the first release',
+    expect(releaseEntry(whatsNew.replace('## 0.1.0,', '## 0.1.0-rc+1,'), '0.1.0-rc+1')).toBe(
+      'The first release.',
     )
-    expect(changelogSection(changelog, '0.1.(0|10)')).toBeUndefined()
+    expect(releaseEntry(whatsNew, '0.1.(0|10)')).toBeUndefined()
+  })
+
+  it('is missing when only a change between releases names it', () => {
+    expect(releaseEntry('## Lists in 0.3.0\n\n2026-11-15\n\nText.\n', '0.3.0')).toBeUndefined()
+    expect(() => checkReleaseEntry(whatsNew, '0.3.0')).toThrow(
+      'docs/help/changelog.md has no entry for 0.3.0.',
+    )
+    expect(() => checkReleaseEntry(whatsNew, '0.2.0')).not.toThrow()
   })
 })
 
@@ -79,16 +93,19 @@ describe('the release notes', () => {
   const notes = releaseNotes({
     version: '0.2.0',
     repository: 'Fredehagelund92/footnote',
-    changelog,
+    whatsNew,
     images,
   })
+  const at = 'https://github.com/Fredehagelund92/footnote/blob/v0.2.0'
 
-  it('say what a 0.x release is for, then list the changes and the images', () => {
+  it('are the entry, how to run it, every change and the images', () => {
     expect(notes).toBe(
       [
-        'Footnote 0.2 is for trying Footnote on one computer. It is not ready for production use. To run it, follow [Try it](https://github.com/Fredehagelund92/footnote/blob/v0.2.0/README.md#try-it) in the README at this tag.',
+        `Every list sorts both ways. See [Lists](${at}/docs/help/lists.md#sorting) and [the site](https://example.com/a.md).`,
         '',
-        changelogSection(changelog, '0.2.0'),
+        '- A question that was not looked up says so.',
+        '',
+        `To run it, follow [Try it](${at}/README.md#try-it) in the README at this tag. Every change is in [CHANGELOG.md](${at}/CHANGELOG.md).`,
         '',
         '## Images',
         '',
@@ -109,19 +126,13 @@ describe('the release notes', () => {
     )
   })
 
-  it('leave the 0.x line out from 1.0 on', () => {
-    const one = releaseNotes({
-      version: '1.0.0',
-      repository: 'Fredehagelund92/footnote',
-      changelog: '# Changelog\n\n## [1.0.0](x) (2027-01-01)\n\n### Features\n\n* stable\n',
-      images,
-    })
-    expect(one.startsWith('### Features\n\n* stable\n\n## Images\n')).toBe(true)
+  it('never name the product the repository had before', () => {
+    expect(notes).not.toMatch(/heed/i)
   })
 
-  it('fail when CHANGELOG.md has no section for the tag', () => {
-    expect(() => releaseNotes({ version: '0.3.0', repository: 'o/r', changelog, images })).toThrow(
-      'CHANGELOG.md has no section for 0.3.0.',
+  it("fail when What's new has no entry for the tag", () => {
+    expect(() => releaseNotes({ version: '0.3.0', repository: 'o/r', whatsNew, images })).toThrow(
+      'docs/help/changelog.md has no entry for 0.3.0.',
     )
   })
 })
@@ -145,13 +156,25 @@ describe('an image argument', () => {
 })
 
 describe('the script', () => {
-  it('fails and says why when this checkout has no section for the version', () => {
-    const run = spawnSync(
-      process.execPath,
-      [fileURLToPath(new URL('../../scripts/release-notes.ts', import.meta.url)), '99.0.0', 'o/r'],
-      { encoding: 'utf8' },
-    )
-    expect(run.status).toBe(1)
-    expect(run.stderr).toMatch(/99\.0\.0|no such file/)
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' })
+
+  it('fails and says why when this checkout has no entry for the version', () => {
+    const notes = run('99.0.0', 'o/r')
+    expect(notes.status).toBe(1)
+    expect(notes.stderr).toContain('docs/help/changelog.md has no entry for 99.0.0.')
+    const check = run('--check', '99.0.0')
+    expect(check.status).toBe(1)
+    expect(check.stderr).toContain('docs/help/changelog.md has no entry for 99.0.0.')
+  })
+
+  // So a release pull request, which raises the version, fails CI until What's new has its entry.
+  it("passes the check for the version in package.json, which What's new must have", () => {
+    const { version } = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as { version: string }
+    const check = run('--check', version)
+    expect(check.stderr).toBe('')
+    expect(check.status).toBe(0)
   })
 })

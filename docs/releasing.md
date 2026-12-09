@@ -18,8 +18,8 @@ there when it starts (`src/server/version.ts`) and names it in:
 `.release-please-manifest.json` names another version. Nobody changes the number by hand: the
 release pull request does.
 
-Before 1.0, Footnote is for trying it on one computer, not for production use, and every release says
-so in its notes.
+Before 1.0, Footnote is for trying it on one computer, not for production use, and every release's
+entry in **What's new** says so.
 
 ## How a release happens
 
@@ -44,8 +44,9 @@ so in its notes.
    merge like any other.
 3. **A maintainer tags the commit that merge made**, `v0.1.0`, and pushes the tag.
 4. **The tag runs `.github/workflows/release.yml`**:
-   1. it checks that the tag names the version in `package.json`, that the tagged commit is the
-      one that merged the release pull request into `main`, and that **CI gate** passed on it;
+   1. it checks that the tag names the version in `package.json`, that **What's new** has an entry
+      for that version, that the tagged commit is the one that merged the release pull request
+      into `main`, and that **CI gate** passed on it;
    2. it builds both images in the `Dockerfile`, the service and the web app, for `linux/amd64` and
       `linux/arm64`, each on a runner of that platform;
    3. it scans each image on each platform with [Trivy](https://trivy.dev), pushed by digest and
@@ -63,8 +64,9 @@ so in its notes.
       Until they pass, there is no GitHub Release;
    7. it builds the release's offline copy of the site at the tag ([The site](#the-site)), in parallel and apart
       from the release, so a failed site build never stops it;
-   8. it creates the GitHub Release `Footnote 0.1.0`: its notes are the version's section of
-      `CHANGELOG.md` (`scripts/release-notes.ts`) and the two images with their digests;
+   8. it creates the GitHub Release `Footnote 0.1.0`: its notes are the version's entry in
+      **What's new**, a link to `CHANGELOG.md` at the tag, and the two images with their digests
+      (`scripts/release-notes.ts`);
    9. it moves the release pull request's label from `autorelease: pending` to
       `autorelease: tagged`. release-please opens no new release pull request while a merged one
       is still pending;
@@ -82,8 +84,8 @@ demo's `APP_DEPLOY_HOOK` ([The maintainers' demo](#the-maintainers-demo)).
 ## The version number and the changelog
 
 The pull request title becomes the commit on `main` (one squash commit per pull request), and the
-commit title becomes the changelog line, so a title is written for the person who reads the
-release notes. The type decides where it goes and what it raises:
+commit title becomes the changelog line, so a title is written for the person who reads
+`CHANGELOG.md`. The type decides where it goes and what it raises:
 
 | Title                        | In the changelog | Raises, before 1.0 | Raises, from 1.0 |
 | ---------------------------- | ---------------- | ------------------ | ---------------- |
@@ -107,9 +109,14 @@ END_COMMIT_OVERRIDE
 To choose the next number yourself, end the message of the squash commit with the line
 `Release-As: 0.2.0` when you merge a pull request.
 
-**What's new** in the app (`docs/help/changelog.md`) is a different page: a few changes people
-notice, in the app's words, written by hand ([the help pages](help/README.md#whats-new)). Check
-that it is current before you merge a release pull request.
+`CHANGELOG.md` is the record of every change. A release's notes are shorter: its entry in
+**What's new** in the app (`docs/help/changelog.md`), three to six plain lines in the app's words,
+written by hand and headed with the version, `## 0.2.0` ([the help pages](help/README.md#whats-new)).
+Write it in a pull request of its own before you merge the release pull request; release-please
+makes the release pull request again on top of it. CI fails on a release pull request whose version
+has no entry (`tests/lint/release-notes.test.ts`), and the release workflow stops before it builds
+anything when the tag's version has none. The GitHub Release shows the entry, how to run it, a link
+to `CHANGELOG.md` at the tag, and the images.
 
 **The pictures** of the app, in the README and on the landing page, are captures of the demo taken
 by a script. Before you merge a release pull request, take them again ([the pictures](../site/README.md#the-pictures))
@@ -176,6 +183,10 @@ Before a maintainer merges that pull request:
    removes a section. It makes the release pull request again from `main` after every merge, so
    the change belongs on `main`, not in the release pull request.
 
+**What's new** already has the entry `## 0.1.0, the first release`, dated 9 December 2026. If the
+release is on another day, change its day in a pull request before the release pull request
+merges.
+
 Then make the release as below, with `0.1.0` where the steps say `0.2.0`. Once it is out, remove
 `release-as` and `last-release-sha` from `release-please-config.json`: as long as they are there,
 every release pull request is 0.1.0 again, with the whole history.
@@ -193,8 +204,10 @@ Every release takes the same steps, with its own version where these say `0.2.0`
 
 2. Read the new `CHANGELOG.md` and check that `package.json`, `package-lock.json`,
    `.release-please-manifest.json`, `docs/api/openapi.json`, `SECURITY.md` and
-   `compose.images.yaml` say `0.2.0`. Check
-   **What's new**. Choose **Approve workflows to run**, and wait for **CI gate**.
+   `compose.images.yaml` say `0.2.0`. Check that **What's new** has the entry `## 0.2.0`, dated
+   the day you release; if not, write it in a pull request of its own and merge that first
+   ([the changelog](#the-version-number-and-the-changelog)). Choose **Approve workflows to run**,
+   and wait for **CI gate**.
 3. Run Ask's speed gate on the release pull request's branch. On a quiet computer, with nothing
    else running, start the demo on a real model ([Start on a real model](model-providers.md#start-on-a-real-model))
    and run:
@@ -235,6 +248,10 @@ Every release takes the same steps, with its own version where these say `0.2.0`
 - **The tag does not name the version, or names another commit:** the first job stops before
   anything is built. Delete the tag (`git push origin :refs/tags/v0.1.0`, then
   `git tag -d v0.1.0`) and tag the commit that merged the release pull request.
+- **What's new has no entry for the version:** the first job stops before anything is built. The
+  tagged commit can no longer gain the entry, so delete the tag, move the merged release pull
+  request's label from `autorelease: pending` to `autorelease: tagged`, and write the entry for the
+  next version on `main`, ending that pull request's squash commit with `Release-As: 0.2.1`.
 - **CI gate has not passed on the tagged commit yet:** the first job stops. Once it has passed,
   open the run and choose **Re-run all jobs**.
 - **The scan found a critical or high vulnerability that has a fix:** nothing is tagged or
