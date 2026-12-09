@@ -80,19 +80,20 @@ import { useCommentActions, useNewReply, type MentionNote } from '@/lib/comments
 import { askInDock, openDock, openFromRow, useDock } from '@/lib/dock'
 import { safeHref } from '@/lib/host'
 import {
+  countBy,
   cutGroups,
   dueScope,
-  FLAT_FIRST,
-  GROUP_FIRST,
-  GROUP_STEP,
+  firstShown,
   groupOf,
   needs,
   nextInList,
+  nextShown,
   placeInGroup,
   rowId,
   rowTitle,
   kindSection,
   rowDomain,
+  shownAfterMore,
   startsFolded,
   subjectDomain,
   VIEW_PARAMS,
@@ -415,6 +416,9 @@ function InboxList({
   React.useEffect(() => arriveRef(list.current), [list])
   // What a suggestion needs is marked on its row, unless every row needs the same look.
   const plain = !marksExceptions(rows, (row) => !!rowCare(row, reviews))
+  // How many rows each part of the list and each sync read holds, counted once.
+  const inGroups = countBy(rows, (r) => sectionOf(r).key)
+  const inReads = countBy(rows, (r) => (r.kind === 'card' && r.card.source?.read) || '')
   // The selected row stays in sight: on a click, on J and K, and on a link straight to a card. A
   // card opened by its address is found before the list has its shape (the two panes and the week
   // line are still arriving), so the row is brought back as the list or its box changes size,
@@ -459,7 +463,7 @@ function InboxList({
         const lastOfGroup = i === rows.length - 1 || sectionOf(rows[i + 1]!).key !== group
         const more = folded.has(group) ? 0 : (hidden.get(group) ?? 0)
         const isDrawn = drawn.has(id)
-        const inGroup = rows.filter((r) => sectionOf(r).key === group).length
+        const inGroup = inGroups.get(group)
         const domain = domainOf(row)
         const days = daysOf(row)
         const source = row.kind === 'card' ? row.card.source : undefined
@@ -467,9 +471,7 @@ function InboxList({
         // Suggestions from one sync read sit under one header: "From Google Drive, today 06:00".
         const firstOfRead =
           source && !(prev?.kind === 'card' && prev.card.source?.read === source.read)
-        const fromRead = source
-          ? rows.filter((r) => r.kind === 'card' && r.card.source?.read === source.read).length
-          : 0
+        const fromRead = source ? inReads.get(source.read) : 0
         const done = row.kind === 'card' && !!row.done && !row.note
         // The dot is "not opened yet": it goes once the card was opened here or in the review.
         const unread = row.note
@@ -631,7 +633,7 @@ function InboxList({
               <li className="flex items-center py-1 pl-9 @md:pl-15">
                 <ShowMoreButton
                   more={more}
-                  next={Math.min(GROUP_STEP, more)}
+                  next={nextShown(more)}
                   onClick={() => onMore(group)}
                   className="w-fit"
                 />
@@ -1621,10 +1623,11 @@ export function InboxPage() {
   const linked = rows.find((r) => rowId(r) === query.get('card'))
   const linkedGroup = linked && sectionKey(linked)
   const sections = [...new Map(visible.map((r) => [sectionKey(r), sectionOf(r)])).values()]
+  const sizes = countBy(visible, sectionKey)
   const folded = new Set(
     sections
       .filter(({ key, group }) => {
-        const count = visible.filter((r) => sectionKey(r) === key).length
+        const count = sizes.get(key) ?? 0
         const kept = !!group && !(search || linkedGroup === key) && startsFolded(group, count)
         return key && count && (byHand[key] ?? kept)
       })
@@ -1648,12 +1651,13 @@ export function InboxPage() {
   // Each group shows its first six and a Show more, so a long group never buries the next; a search
   // shows every match. The card on show is always drawn, however far down its group it is.
   const [more, setMore] = React.useState<Partial<Record<string, number>>>({})
-  const first = (g: string) => (g ? GROUP_FIRST : FLAT_FIRST)
+  const first = (g: string) => firstShown(sizes.get(g) ?? 0, !!g)
   const limit = (g: string) => (search ? Infinity : (more[g] ?? first(g)))
   const place = selectedId ? placeInGroup(shown, selectedId, sectionKey) : undefined
   if (place && place.n > limit(place.group)) setMore((m) => ({ ...m, [place.group]: place.n }))
   const { drawn, hidden } = cutGroups(shown, limit, sectionKey)
-  const showMore = (g: string) => setMore((m) => ({ ...m, [g]: (m[g] ?? first(g)) + GROUP_STEP }))
+  const showMore = (g: string) =>
+    setMore((m) => ({ ...m, [g]: shownAfterMore(sizes.get(g) ?? 0, m[g] ?? first(g)) }))
   // How the card on show was picked: a pointer pick or a decision fades its body in, a key does not.
   const [picked, setPicked] = React.useState<{ id?: string; fade: boolean; key?: boolean }>({
     fade: false,
@@ -1888,13 +1892,16 @@ export function InboxPage() {
   )
 
   const back = isMobile ? () => select(undefined) : undefined
-  const at = ids.indexOf(selectedId ?? '')
+  // The place in the list as the tab counts it: folded groups are in it, so folding changes nothing.
+  const at = visible.findIndex((r) => rowId(r) === selectedId)
   const nav: PaneNav = {
     onStep: step,
     onBack: back,
     fade: !!selectedId && picked.id === selectedId && picked.fade,
     position:
-      at < 0 ? undefined : `${at + 1} of ${ids.length} in ${tab === 'all' ? 'All' : 'Needs me'}`,
+      at < 0
+        ? undefined
+        : `${at + 1} of ${visible.length} in ${tab === 'all' ? 'All' : 'Needs me'}`,
   }
   // The card's pane: in the list, the card selected; in a run, the card it shows, with its own way on.
   const detailOf = (selected: InboxRow | undefined, nav: PaneNav, next: () => void) =>
@@ -2014,8 +2021,7 @@ export function InboxPage() {
                   }
                 >
                   <ChevronRightIcon data-icon="inline-start" />
-                  Go through{' '}
-                  <span className="text-muted-foreground tabular-nums">{runnable.length}</span>
+                  Go through
                 </TooltipTrigger>
                 <TooltipContent>
                   One card at a time

@@ -10,13 +10,16 @@ import { expect, go, test } from './go.ts'
 // it is the card's own page with the same bar.
 
 const bar = (page: Page) => page.locator('section h2').first()
-const goThrough = (page: Page) => page.getByRole('button', { name: /^Go through \d+$/ })
+const goThrough = (page: Page) => page.getByRole('button', { name: 'Go through', exact: true })
+// The number of cards the button goes through is the tab's: it carries no count of its own.
+const needsMe = async (page: Page) =>
+  Number((await page.getByRole('radio', { name: /^Needs me \d+$/ }).innerText()).replace(/\D/g, ''))
 
 test('W goes through Needs me one card at a time, and a reload and Esc keep the place', async ({
   page,
 }) => {
   await go(page, '/inbox')
-  const total = Number((await goThrough(page).textContent())!.match(/\d+/)![0])
+  const total = await needsMe(page)
   expect(total).toBeGreaterThan(3)
   // W is the page's while nothing that takes typing has the focus.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
@@ -53,7 +56,7 @@ test('W goes through Needs me one card at a time, and a reload and Esc keep the 
 
 test('the arrows go through a run as J and K do, and a field keeps its own', async ({ page }) => {
   await go(page, '/inbox')
-  const total = Number((await goThrough(page).textContent())!.match(/\d+/)![0])
+  const total = await needsMe(page)
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('w')
   await expect(page).toHaveURL(/[?&]run=[a-z0-9]+/)
@@ -109,7 +112,7 @@ test('a run follows the search, ends, and goes through the cards passed again', 
   await expect(rows).not.toHaveCount(all)
   const n = await rows.count()
   expect(n).toBeGreaterThanOrEqual(2)
-  await expect(goThrough(page)).toHaveText(`Go through ${n}`)
+  await expect(goThrough(page)).toHaveText('Go through')
   await goThrough(page).click()
   await expect(bar(page)).toContainText(`1 of ${n}`)
   await expect(bar(page)).toContainText('Needs me, matching “Germany”')
@@ -140,7 +143,7 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await go(page, '/inbox')
-    const total = Number((await goThrough(page).textContent())!.match(/\d+/)![0])
+    const total = await needsMe(page)
     await goThrough(page).tap()
     await expect(bar(page)).toContainText(`1 of ${total}`)
     const back = page.getByRole('button', { name: 'Back to the list' })

@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { cards } from '@/api/mock/data/inbox'
 import type { Inbox } from '@/api'
 import {
+  countBy,
   cutGroups,
   dueScope,
+  firstShown,
   GROUP_FIRST,
   groupOf,
   inboxRows,
   INBOX_GROUPS,
   nextInList,
+  nextShown,
   placeInGroup,
   rowId,
+  shownAfterMore,
   startsFolded,
 } from '@/lib/inbox-rows'
 
@@ -148,5 +152,33 @@ describe('a suggestion an owner closed', () => {
     const { closed: _closed, ...open } = closedRow
     const rows = inboxRows(inbox({ cards: [], waiting: [open] }), jon.name, {})
     expect(rows.waiting).toHaveLength(1)
+  })
+})
+
+describe('how much of a group shows before Show more', () => {
+  it('draws a group of nine or fewer whole, and the first six of a longer one', () => {
+    expect(firstShown(7, true)).toBe(7)
+    expect(firstShown(9, true)).toBe(9)
+    expect(firstShown(10, true)).toBe(GROUP_FIRST)
+    expect(firstShown(200, true)).toBe(GROUP_FIRST)
+  })
+
+  it('never leaves a single row behind a Show more, in a group or in a list with no groups', () => {
+    expect(firstShown(26, false)).toBe(26)
+    expect(firstShown(27, false)).toBe(25)
+    expect(nextShown(11)).toBe(11)
+    expect(nextShown(12)).toBe(10)
+    expect(nextShown(3)).toBe(3)
+    expect(shownAfterMore(17, 6)).toBe(17)
+    expect(shownAfterMore(30, 6)).toBe(16)
+  })
+
+  it('counts the rows of each part of a list once', () => {
+    const counts = countBy(['a', 'b', 'a', 'c', 'a'], (x) => x)
+    expect([...counts]).toEqual([
+      ['a', 3],
+      ['b', 1],
+      ['c', 1],
+    ])
   })
 })
