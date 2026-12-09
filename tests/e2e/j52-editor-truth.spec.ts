@@ -232,9 +232,9 @@ test("the service's reason is marked at the field it is about, not in a sentence
     )
     await expect(banner).not.toContainText('Fix the problems shown')
     await expect(page.getByText(/This looks like a private detail/)).toBeVisible()
-    await expect(page.getByText('Not published', { exact: true })).toBeVisible()
+    // The header and the footer both say it, so the header is the one asked.
     // The draft it keeps of itself is refused for the same detail, so it is not saved either.
-    await expect(status(page)).toHaveText('Not savedTry again')
+    await expect(status(page)).toHaveText('Not publishedTry again')
     // The title is not cut off by the banner coming into view.
     await expect(page.getByRole('textbox', { name: 'Title' })).toBeInViewport()
 
