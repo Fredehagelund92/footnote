@@ -106,9 +106,6 @@
     "src/web/components/footnote/from-tool-chip.tsx": {
       "read-only": 1
     },
-    "src/web/components/footnote/load-state.tsx": {
-      "retry": 1
-    },
     "src/web/lib/agents.ts": {
       "url": 1
     },

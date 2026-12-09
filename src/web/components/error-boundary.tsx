@@ -2,9 +2,8 @@ import * as React from 'react'
 import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { mockControls } from '@/api'
 import { ApiError } from '@/api/errors'
-import { PRODUCT } from '@/lib/brand'
 import { CircleAlertIcon } from '@/components/icons'
-import { LoadError } from '@/components/footnote/load-state'
+import { failureWords, LoadError } from '@/components/footnote/load-state'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -56,6 +55,8 @@ export class ErrorBoundary extends React.Component<
   { error: Error | null }
 > {
   override state = { error: null as Error | null }
+  /** How many times Try again has been pressed: the request id comes from the second failure. */
+  private tries = 0
 
   static getDerivedStateFromError(error: Error) {
     return { error }
@@ -70,24 +71,22 @@ export class ErrorBoundary extends React.Component<
     const { children, what = 'page', frame = (body) => body, onReset, region } = this.props
     if (!error) return children
     const retry = () => {
+      this.tries += 1
       onReset?.()
       this.setState({ error: null })
     }
-    if (error instanceof ApiError && region) return <LoadError what={region} onRetry={retry} />
+    if (error instanceof ApiError && region)
+      return <LoadError what={region} error={error} failures={this.tries + 1} onRetry={retry} />
     if (error instanceof ApiError) {
-      const unanswered = error.kind === 'unanswered'
+      const words = failureWords(error, `this ${what}`)
       return frame(
         <Empty className="h-full" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <CircleAlertIcon />
             </EmptyMedia>
-            <EmptyTitle>{`This ${what} didn't load`}</EmptyTitle>
-            <EmptyDescription>
-              {unanswered
-                ? `${PRODUCT} didn't answer. Check your connection, then try again.`
-                : `${PRODUCT} couldn't read what this ${what} needs. Nothing is lost.`}
-            </EmptyDescription>
+            <EmptyTitle>{words.title}</EmptyTitle>
+            <EmptyDescription>{words.body}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={retry}>Try again</Button>

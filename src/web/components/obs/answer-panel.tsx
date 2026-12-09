@@ -195,7 +195,14 @@ function OverviewTab({ t }: { t: Topic }) {
   const beforeRead = useReplay(t.id, 'before')
   const [compare, setCompare] = React.useState(false)
   if (beforeRead.state === 'failed')
-    return <LoadError what="what agents got before" className="p-0" onRetry={beforeRead.retry} />
+    return (
+      <LoadError
+        what="what agents got before"
+        error={beforeRead.error}
+        failures={beforeRead.failures}
+        onRetry={beforeRead.retry}
+      />
+    )
   // The panel shows this tab once its own replay is ready, and a replay runs no model (about 30
   // ms), so there is nothing to show in between; a missing one is a topic gone, which the panel says.
   if (nowRead.state !== 'ready' || beforeRead.state !== 'ready') return null
@@ -262,7 +269,14 @@ function OverviewTab({ t }: { t: Topic }) {
 function StepsTab({ t, when }: { t: Topic; when: When }) {
   const read = useReplay(t.id, when)
   if (read.state === 'failed')
-    return <LoadError what="this replay" className="p-0" onRetry={read.retry} />
+    return (
+      <LoadError
+        what="this replay"
+        error={read.error}
+        failures={read.failures}
+        onRetry={read.retry}
+      />
+    )
   // As in the overview: a replay runs in about 30 ms, and a missing one is a topic gone.
   if (read.state !== 'ready') return null
   const run = read.data

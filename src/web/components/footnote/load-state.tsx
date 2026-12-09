@@ -7,9 +7,12 @@ import { NotFound } from '@/components/footnote/not-found'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ArrivedAfterWait, useDelayedBusy } from '@/lib/loading'
 import { useOnline } from '@/lib/send'
+import { toApiError } from '@/api/errors'
+import { PRODUCT } from '@/lib/brand'
+import { CopiedIcon, useCopied } from '@/components/footnote/copied-icon'
 
 // Loading, a failed load and being offline, said calmly in the page's own shape: skeleton rows
-// where the rows go, a sheet where the document goes, and one line with Retry when a load fails.
+// where the rows go, a sheet where the document goes, and one centred message with Try again when a load fails.
 
 /** Rows of a list while it loads: hairline rows at the list's own height. */
 export function ListSkeleton({ rows = 8, className }: { rows?: number; className?: string }) {
@@ -121,25 +124,90 @@ export function RowsSkeleton({ rows = 6, tall }: { rows?: number; tall?: boolean
   )
 }
 
+/** After this many failed tries the request id is offered: the first failure is likely a blip. */
+const ID_FROM_TRY = 2
+/** How long a read refused as too many at once waits before it is tried again, in seconds. */
+const BUSY_WAIT = 10
+
 /**
- * A load that failed: what didn't load, that nothing is lost, and Retry. Offline there is nothing to
- * retry: it says so, and the read goes again by itself when the connection is back.
+ * What a failed load says, by what failed: the service answering with an error, no answer at all,
+ * or too many requests at once. Nothing says "check the connection" unless the connection is out.
+ */
+export function failureWords(error: unknown, what: string) {
+  // A read that gave no reason failed; only one that is known to have got no answer says so.
+  const failure = toApiError(error)
+  if (error === undefined)
+    return {
+      title: `${PRODUCT} couldn't load ${what}.`,
+      body: 'The service hit an error. Nothing is lost.',
+    }
+  if (failure.status === 429)
+    return {
+      title: `${PRODUCT} is busy.`,
+      body: `Too many reads at once for ${what}. It tries again by itself.`,
+    }
+  if (failure.kind === 'unanswered')
+    return {
+      title: `No answer from ${PRODUCT}.`,
+      body: `Nothing is lost. ${what[0]?.toUpperCase() ?? ''}${what.slice(1)} loads by itself when ${PRODUCT} answers again.`,
+    }
+  return {
+    title: `${PRODUCT} couldn't load ${what}.`,
+    body: 'The service hit an error. Nothing is lost.',
+  }
+}
+
+/**
+ * A load that failed: what didn't load and why, that nothing is lost, and Try again, centred in the
+ * region that was to show it. From the second failure it also gives the request id, with Copy, for
+ * an admin to look up. A read refused as too many at once tries again by itself after ten seconds,
+ * counting down. Offline there is nothing to retry: it says so, and the read goes again by itself
+ * when the connection is back.
  */
 export function LoadError({
   what,
   onRetry,
   className,
+  error,
+  failures = 1,
 }: {
   what: string
   onRetry: () => void
   className?: string
+  /** What the read failed with: it words the failure and gives the request id. */
+  error?: unknown
+  /** How many times the read has failed: the request id comes from the second. */
+  failures?: number
 }) {
   const online = useOnline()
+  const failure = toApiError(error)
+  const words = failureWords(error, what)
+  const busy = failure.status === 429
+  const [left, setLeft] = React.useState(BUSY_WAIT)
+  const retry = React.useRef(onRetry)
+  React.useEffect(() => {
+    retry.current = onRetry
+  })
+  React.useEffect(() => {
+    if (!busy || !online) return
+    let n = BUSY_WAIT
+    const tick = window.setInterval(() => {
+      n -= 1
+      if (n <= 0) {
+        n = BUSY_WAIT
+        retry.current()
+      }
+      setLeft(n)
+    }, 1000)
+    return () => window.clearInterval(tick)
+  }, [busy, online, error])
+  const [copied, copy] = useCopied()
+  const id = failure.requestId
   return (
     <div
       role="alert"
       className={cn(
-        'flex animate-in flex-col items-start gap-3 p-4 duration-(--dur-2) fade-in-0 sm:flex-row sm:items-center',
+        'flex h-full min-h-48 animate-in flex-col items-center justify-center gap-3 p-6 text-center duration-(--dur-2) fade-in-0',
         className,
       )}
     >
@@ -148,19 +216,43 @@ export function LoadError({
       ) : (
         <WifiOffIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
       )}
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium">Couldn't load {what}.</p>
-        <p className="text-muted-foreground">
-          {online
-            ? 'Nothing is lost. Check the connection and try again.'
-            : "You're offline. It loads by itself when the connection is back."}
-        </p>
+      <div className="max-w-md min-w-0 text-sm">
+        {online ? (
+          <>
+            <p className="font-medium">{words.title}</p>
+            <p className="text-muted-foreground">
+              {words.body}
+              {busy && left > 0 ? ` Trying again in ${left} s.` : ''}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="font-medium">Couldn't load {what}.</p>
+            <p className="text-muted-foreground">
+              You're offline. It loads by itself when the connection is back.
+            </p>
+          </>
+        )}
       </div>
       {online && (
         <Button variant="outline" onClick={onRetry}>
           <RefreshCwIcon data-icon="inline-start" />
-          Retry
+          Try again
         </Button>
+      )}
+      {online && id && failures >= ID_FROM_TRY && (
+        <div className="flex max-w-full flex-col items-center gap-1 text-xs text-muted-foreground">
+          <p>If it keeps happening, give your admin this id.</p>
+          <button
+            type="button"
+            onClick={() => copy(id)}
+            className="inline-flex max-w-full items-center gap-1.5 rounded-sm font-mono break-all text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {id}
+            <CopiedIcon copied={copied} className="shrink-0" />
+            <span className="sr-only">Copy the id</span>
+          </button>
+        </div>
       )}
     </div>
   )
@@ -224,6 +316,9 @@ export type LoadState = {
   isFetching: boolean
   isPaused: boolean
   refetch: () => unknown
+  /** What the read failed with, and how many times it has: they word the failure (LoadError). */
+  error?: unknown
+  errorUpdateCount?: number
 }
 
 /**
@@ -239,6 +334,8 @@ export function allLoaded(...reads: LoadState[]): LoadState {
     isFetching: reads.some((r) => r.isFetching),
     isPaused: reads.some((r) => r.isPending && r.isPaused),
     refetch: () => failed.forEach((r) => r.refetch()),
+    error: failed[0]?.error,
+    errorUpdateCount: Math.max(0, ...failed.map((r) => r.errorUpdateCount ?? 0)),
   }
 }
 
@@ -276,7 +373,7 @@ export function useLoadPhase(query: LoadState) {
 /**
  * Shows its content, or the loading or failed state of `query`, the read it shows. A load that ends
  * within 150ms shows nothing in between; a longer one shows the page-shaped skeleton for at least
- * 300ms, and the content then fades in through a <ViewTransition>. A failed load says so with Retry,
+ * 300ms, and the content then fades in through a <ViewTransition>. A failed load says so with Try again,
  * which reads again. A refresh that fails on a page already shown keeps the page, and says so in one
  * line above it. `quiet` is a second region of the same load (a side panel): it shows its own
  * skeleton, and leaves the failure to the main region.
@@ -311,7 +408,13 @@ export function Loadable({
     return <div role="status" aria-busy="true" aria-label="Loading" className="min-h-24" />
   if (phase === 'failed')
     return quiet ? null : (
-      <LoadError what={what} className={errorClassName} onRetry={() => void query.refetch()} />
+      <LoadError
+        what={what}
+        className={errorClassName}
+        error={query.error}
+        failures={query.errorUpdateCount}
+        onRetry={() => void query.refetch()}
+      />
     )
   // The line takes its own place beside the content, so the content stays mounted as it comes and goes.
   return (

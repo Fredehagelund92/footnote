@@ -856,6 +856,8 @@ export function DefinitionsPage() {
           <LoadError
             what="the definitions"
             className="border-b"
+            error={load.error}
+            failures={load.errorUpdateCount}
             onRetry={() => void load.refetch()}
           />
         ) : (

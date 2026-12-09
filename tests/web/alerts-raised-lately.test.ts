@@ -5,7 +5,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { bindApi, type FootnoteApi } from '@/api'
+import { ApiError, bindApi, type FootnoteApi } from '@/api'
 import type { RaisedPage } from '@/model/alerts'
 
 // Raised lately as a person reads it: another rule's page loading never wears the old rule's count
@@ -100,17 +100,19 @@ describe('Raised lately', () => {
     expect(button(/Show 8 more/)).toBeTruthy()
   })
 
-  it("says a rule's first page failed, with Retry, not that nothing was raised", async () => {
+  it("says a rule's first page failed, with Try again, not that nothing was raised", async () => {
     let down = true
     mount(({ rule }) =>
-      rule && down ? Promise.reject(new Error('down')) : Promise.resolve(page(['n1'], 12, 9, null)),
+      rule && down
+        ? Promise.reject(new ApiError('failed', 'down'))
+        : Promise.resolve(page(['n1'], 12, 9, null)),
     )
     click(radio(/Not found/))
     await flush()
-    expect(host!.querySelector('[role=alert]')?.textContent).toContain("Couldn't load the raises")
+    expect(host!.querySelector('[role=alert]')?.textContent).toContain("couldn't load the raises")
     expect(text()).not.toContain('Nothing raised')
     down = false
-    click(button(/Retry/))
+    click(button(/Try again/))
     await flush()
     expect(host!.querySelector('[role=alert]')).toBeNull()
     expect(host!.querySelectorAll('li a')).toHaveLength(1)

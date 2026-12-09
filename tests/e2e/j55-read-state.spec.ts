@@ -34,12 +34,12 @@ test('a dock whose read fails keeps its frame, with Retry and Close', async ({ p
 
   const panel = dock(page)
   await expect(panel).toBeVisible()
-  const failed = panel.getByRole('alert').filter({ hasText: "Couldn't load this answer." })
+  const failed = panel.getByRole('alert').filter({ hasText: "couldn't load this answer." })
   await expect(failed).toBeVisible()
   await expect(panel.getByRole('heading', { name: 'Answer', exact: true })).toBeVisible()
 
   // Retry reads it again, and the answer comes.
-  await failed.getByRole('button', { name: 'Retry' }).click()
+  await failed.getByRole('button', { name: 'Try again' }).click()
   await expect(failed).toHaveCount(0)
   await expect(panel.getByText('as agents get it now')).toBeVisible()
 

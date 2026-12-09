@@ -19,8 +19,8 @@ test('a loading list draws its frame at once and its rows as a skeleton, not an 
 test('a failed load says so calmly, and Retry brings the page back', async ({ page }) => {
   await go(page, '/context/itm_norway_stop?state=failed')
   const alert = page.getByRole('alert')
-  await expect(alert).toContainText("Couldn't load this context item.")
-  await alert.getByRole('button', { name: 'Retry' }).click()
+  await expect(alert).toContainText("couldn't load this context item.")
+  await alert.getByRole('button', { name: 'Try again' }).click()
   await expect(
     page.getByRole('heading', { name: 'Online sales to Norway stopped on 4 August 2026' }),
   ).toBeVisible()

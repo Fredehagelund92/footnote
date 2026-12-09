@@ -8,7 +8,7 @@ import { onlineManager } from '@tanstack/react-query'
 
 export type Read<T> =
   | { state: 'loading' }
-  | { state: 'failed'; retry: () => void }
+  | { state: 'failed'; retry: () => void; error?: unknown; failures?: number }
   | { state: 'missing' }
   | { state: 'ready'; data: T }
 
@@ -19,6 +19,8 @@ export type ReadQuery<T> = {
   isFetching: boolean
   isPaused: boolean
   refetch: () => unknown
+  error?: unknown
+  errorUpdateCount?: number
 }
 
 /**
@@ -34,6 +36,11 @@ export function readOf<T>(
     return { state: 'ready', data: q.data }
   }
   if ((q.isError && !q.isFetching) || (q.isPaused && !onlineManager.isOnline()))
-    return { state: 'failed', retry: () => void q.refetch() }
+    return {
+      state: 'failed',
+      retry: () => void q.refetch(),
+      error: q.error,
+      failures: q.errorUpdateCount,
+    }
   return { state: 'loading' }
 }

@@ -3,6 +3,7 @@ import * as React from 'react'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/api/errors'
 import { allLoaded, Loadable, type LoadState } from '@/components/footnote/load-state'
 import {
   DEFINITIONS_LEAD,
@@ -12,7 +13,7 @@ import {
 
 // The loading states a list shares: the table's skeleton at the table's own heights, the same rows
 // inside a table body, Loadable's timing (nothing under 150ms, then the skeleton, then the content,
-// a failure with Retry, and a refresh that fails on a page already shown: the page stays, one line
+// a failure with Try again, and a refresh that fails on a page already shown: the page stays, one line
 // says so).
 
 declare global {
@@ -164,14 +165,66 @@ describe('Loadable', () => {
     expect(el.querySelector('[data-testid=skeleton]')).toBeNull()
   })
 
-  it('a failed load says what did not load, and Retry reads again', () => {
+  it('a failed load says what did not load, and Try again reads again', () => {
     const refetch = vi.fn()
     const el = render(view(state({ isError: true, refetch })))
     const alert = el.querySelector('[role=alert]')!
-    expect(alert.textContent).toContain("Couldn't load the definitions.")
+    expect(alert.textContent).toContain("couldn't load the definitions.")
+    expect(alert.textContent).toContain('The service hit an error. Nothing is lost.')
     expect(el.querySelector('[data-testid=rows]')).toBeNull()
     act(() => alert.querySelector('button')!.click())
     expect(refetch).toHaveBeenCalledOnce()
+  })
+
+  describe('what failed', () => {
+    const failedWith = (error: unknown, errorUpdateCount = 1, refetch = vi.fn()) =>
+      render(view(state({ isError: true, error, errorUpdateCount, refetch })))
+
+    it('a service that answered with an error says so, and never blames the connection', () => {
+      const text = failedWith(new ApiError('failed', 'x', { status: 500 })).textContent
+      expect(text).toContain("couldn't load the definitions.")
+      expect(text).toContain('The service hit an error. Nothing is lost.')
+      expect(text).not.toContain('connection')
+    })
+
+    it('a request that got no answer says so, and that it loads by itself', () => {
+      const text = failedWith(new ApiError('unanswered', 'x')).textContent
+      expect(text).toContain('No answer from')
+      expect(text).toContain('loads by itself when')
+    })
+
+    it('gives the request id only from the second failure, and Copy puts it on the clipboard', () => {
+      const error = new ApiError('failed', 'x', { status: 500, requestId: 'req_01ABC' })
+      expect(failedWith(error, 1).textContent).not.toContain('req_01ABC')
+      act(() => root?.unmount())
+      host?.remove()
+      const writeText = vi.fn(() => Promise.resolve())
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      const el = failedWith(error, 2)
+      expect(el.textContent).toContain('If it keeps happening, give your admin this id.')
+      const copy = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('req_01ABC'),
+      )
+      act(() => copy!.click())
+      expect(writeText).toHaveBeenCalledWith('req_01ABC')
+      Reflect.deleteProperty(navigator, 'clipboard')
+    })
+
+    it('a read refused as too many at once counts down and tries again by itself', () => {
+      vi.useFakeTimers()
+      const refetch = vi.fn()
+      const el = failedWith(new ApiError('failed', 'x', { status: 429 }), 1, refetch)
+      expect(el.textContent).toContain('Trying again in 10 s.')
+      act(() => {
+        vi.advanceTimersByTime(4_000)
+      })
+      expect(el.textContent).toContain('Trying again in 6 s.')
+      expect(refetch).not.toHaveBeenCalled()
+      act(() => {
+        vi.advanceTimersByTime(6_000)
+      })
+      expect(refetch).toHaveBeenCalledOnce()
+    })
   })
 
   describe('offline', () => {
@@ -183,7 +236,7 @@ describe('Loadable', () => {
     }
     afterEach(() => vi.restoreAllMocks())
 
-    it('a first load waiting for the connection says so, with no skeleton and no Retry', () => {
+    it('a first load waiting for the connection says so, with no skeleton and no Try again', () => {
       vi.useFakeTimers()
       goOffline(false)
       const el = render(view(state({ isPending: true, isPaused: true })))

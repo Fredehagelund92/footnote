@@ -25,7 +25,7 @@ for (const { name, width, height } of widths) {
       page,
     }) => {
       await page.goto('/inbox?shared=fail&read=inbox')
-      const alert = page.getByRole('alert').filter({ hasText: "This page didn't load" })
+      const alert = page.getByRole('alert').filter({ hasText: "couldn't load this page." })
       await expect(alert).toBeVisible()
       await expect(alert).toContainText('req_01SHAREDFAIL')
       await appStaysUp(page)
@@ -43,7 +43,7 @@ for (const { name, width, height } of widths) {
       page,
     }) => {
       await page.goto('/context?shared=fail&read=library')
-      const alert = page.getByRole('alert').filter({ hasText: "This page didn't load" })
+      const alert = page.getByRole('alert').filter({ hasText: "couldn't load this page." })
       await expect(alert).toBeVisible()
       await appStaysUp(page)
       await alert.getByRole('button', { name: 'Try again' }).click()
@@ -59,9 +59,9 @@ for (const { name, width, height } of widths) {
       await expect(
         page.getByRole('heading', { name: 'Online sales to Norway stopped on 4 August 2026' }),
       ).toBeVisible()
-      const alert = page.getByRole('alert').filter({ hasText: "Couldn't load the comments." })
+      const alert = page.getByRole('alert').filter({ hasText: "couldn't load the comments." })
       await expect(alert).toBeVisible()
-      await alert.getByRole('button', { name: 'Retry' }).click()
+      await alert.getByRole('button', { name: 'Try again' }).click()
       await expect(alert).toHaveCount(0)
       await expect(page.getByRole('region', { name: /^Comments/ })).toBeVisible()
     })
