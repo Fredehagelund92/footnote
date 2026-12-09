@@ -1642,7 +1642,7 @@ export function InboxPage() {
   const viewed = VIEW_PARAMS.some((p) => query.has(p))
   const {
     chips,
-    rows: visible,
+    rows: shaped,
     sectionOf,
     days,
     outside,
@@ -1657,6 +1657,13 @@ export function InboxPage() {
     : AS_IT_COMES(listed)
   useClearFilters(!!search || chips > 0, clearAll)
   const sectionKey = (r: InboxRow) => sectionOf(r).key
+  const visible =
+    tab === 'needs'
+      ? [...new Set(shaped.map(sectionKey))].flatMap((key) => {
+          const rs = shaped.filter((r) => sectionKey(r) === key)
+          return [...rs.filter((r) => !isQuietGap(r)), ...rs.filter(isQuietGap)]
+        })
+      : shaped
   // Groups fold by hand; a long run of checks starts folded, unless a link points into it. A
   // search shows every match. A list with no grouping has no header to fold.
   const [byHand, setByHand] = React.useState<Partial<Record<string, boolean>>>({})
