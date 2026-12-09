@@ -402,7 +402,7 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   came from,", unless a stop comes between the question word and the end; empty brackets, markup
   left as written, the same words said twice within a few, as "you can
   see you can see", or what a count is out of glued to the words before it), no empty list item
-  or line that leads into a list with none after it, no name said twice or two run together
+  or line that leads into a list or table with none after it, no name said twice or two run together
   ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
   checked on [1]", or "since [1]" when neither that sentence nor the one before names a date), and no line about how the answer was made ("Ask's answer, rewritten:"),
   while the answer check's own line that a part of the answer is not shown, in place or as a

@@ -523,7 +523,7 @@ export function holesIn(text: string): string[] {
   const lines = text.split('\n').map((l) => l.trim())
   lines.forEach((line, i) => {
     const next = lines.slice(i + 1).find(Boolean)
-    const listed = !!next && /^(?:[-•*]\s|\d+[.)]\s)/.test(next)
+    const listed = !!next && /^(?:[-•*]\s|\d+[.)]\s|\|)/.test(next)
     if (line.endsWith(':') && !listed && !found.some((f) => f.includes(line)))
       found.push(`empty list: "${line.slice(0, 120)}"`)
   })

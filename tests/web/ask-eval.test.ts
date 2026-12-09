@@ -300,6 +300,10 @@ describe('the code graders', () => {
     expect(
       kinds('Here is the full list of the top ten topics:\nA topic asked less is not listed.'),
     ).toEqual(['empty list'])
+    // A table is what a line that ends in a colon may lead into, as a list is.
+    expect(
+      kinds('The figures (Norway, EUR):\n\n| Month | Net revenue |\n|---|---|\n| June | 566 |'),
+    ).toEqual([])
     expect(kinds('Owner of Marketing: Tomas Eriksen (Tomas Eriksen).')).toEqual(['doubled name'])
     expect(kinds('Jon Abara Sofia Brandt The item names its checker.')).toEqual(['doubled name'])
     expect(kinds('It sits with Support contacts On-time shipping rate.')).toEqual(['doubled name'])
