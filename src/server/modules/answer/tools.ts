@@ -244,13 +244,13 @@ async function viewOf(reads: ToolReads): Promise<View> {
   const catalogue = await reads.catalogue()
   const areas = await reads.areas()
   const people = await reads.people()
-  // The drivers the person may read, only while the lab switch reads them (FR-150).
-  const drivers = reads.drivers ? await reads.drivers() : undefined
+  // The drivers the person may read (FR-150).
+  const drivers = await reads.drivers()
   const readable = new Set(listed.map((i) => i.id))
   const mine: ServingBundle = {
     ...bundle,
     items: bundle.items.filter((i) => readable.has(i.id)),
-    ...(drivers ? { drivers } : {}),
+    drivers,
   }
   const names = new Map(people.map((p) => [p.id, p.name]))
   const area = (id: string | null | undefined) => areas.find((a) => a.id === id)
@@ -1051,8 +1051,8 @@ const getOutput = z.object({
   withoutConflict: z.optional(z.enum(answerStates)),
   /**
    * What moves the metrics read and what they move, as get_context gives it to agents (FR-150):
-   * published drivers, apart from the items, never setting the state. Only while the lab switch is
-   * on, and drawn under the answer by code.
+   * published drivers, apart from the items, never setting the state. Drawn under the answer by
+   * code.
    */
   drivers: z.optional(driversToldSchema),
   notCovered: z.array(z.string()),
@@ -1497,7 +1497,7 @@ function getContext(
           }))
       : null
   const state = coveredState(counted)
-  // FR-150: what moves the metrics read, while the lab switch put drivers in the view. The page
+  // FR-150: what moves the metrics read. The page
   // draws them in a frame of their own: they are never a source the answer cites (Ask's prompt).
   // Only drivers whose two metrics and every place they hold in the person may see: a name hidden
   // from them is never said, as for an item's.

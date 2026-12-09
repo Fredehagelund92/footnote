@@ -106,11 +106,6 @@ export const signInMethodSchema = z.object({
   name: z.nullable(z.string()),
   start: z.nullable(z.string()),
   demo: z.boolean(),
-  /**
-   * Whether agents and Ask are told drivers here (FOOTNOTE_LAB_DRIVERS, on for the demo, never in
-   * production): what the pages say of drivers and agents follows it.
-   */
-  drivers: z.boolean(),
   profileLabel: z.nullable(z.string()),
   /**
    * Whether the picker has nobody to offer yet: a workspace on its own data, before anyone is in

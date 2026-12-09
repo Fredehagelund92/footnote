@@ -20,7 +20,7 @@ export type ServingItem = ResolverItem & {
 }
 /**
  * A published driver as the drivers part of a reply reads it (FR-150): what a served item says,
- * and what it moves. Only an edition source made with the lab switch on reads them.
+ * and what it moves.
  */
 export type ServingDriver = Omit<ServingItem, 'kind'> & { kind: 'driver'; moves: Moves }
 export type { DefinitionState, RawLink } from '../../../domain/links.ts'
@@ -57,10 +57,7 @@ export type ServingBundle = Omit<EditionBundle, 'items'> & {
   areas: { id: string; name: string; team: string | null; summary: string; description: string }[]
   refMarks: Record<string, Record<string, string>>
   retired: RetiredItem[]
-  /**
-   * The published drivers of the edition, apart from its items: only while the lab switch
-   * FOOTNOTE_LAB_DRIVERS is on, which production refuses. Without it, no reply tells a driver.
-   */
+  /** The published drivers of the edition, apart from its items. */
   drivers?: readonly ServingDriver[]
 }
 export type ClientPolicy = {

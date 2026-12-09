@@ -40,7 +40,6 @@ const DEFAULTS: Record<string, string | null> = {
   CUBE_COMPILE_MEMORY_MB: '1024',
   FOOTNOTE_PRODUCT_NAME: PRODUCT,
   FOOTNOTE_WEB_READ_LOOPBACK: 'off',
-  FOOTNOTE_LAB_DRIVERS: 'off',
 }
 
 /** Every value Hosting shows in the demo, in the page's order. */

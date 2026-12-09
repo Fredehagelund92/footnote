@@ -47,11 +47,8 @@ export type ToolReads = {
   index: () => Promise<ScopedIndex>
   /** Which items the Context list gives the person, with each one's kind and status, read now. */
   readable: () => Promise<readonly { id: string; kind: string; status: string }[]>
-  /**
-   * The published drivers of the live edition the person may read (FR-150): only while the lab
-   * switch FOOTNOTE_LAB_DRIVERS is on, which production refuses. Without it, no read tells one.
-   */
-  drivers?: () => Promise<readonly ServingDriver[]>
+  /** The published drivers of the live edition the person may read (FR-150). */
+  drivers: () => Promise<readonly ServingDriver[]>
   /** The Context list's items as the records keep them, with when each was published. */
   records: () => Promise<readonly RecordsItem[]>
   /**
@@ -203,8 +200,6 @@ export function toolReadsIn(
   services: ToolServices,
   calendar: Calendar,
   kept: TurnReads = new Map(),
-  /** The lab switch FOOTNOTE_LAB_DRIVERS: get_context tells the published drivers too. */
-  { drivers: tellsDrivers = false }: { drivers?: boolean } = {},
 ): ToolReads {
   const turn = inTurn()
   const keep = keptFor(kept)
@@ -213,7 +208,7 @@ export function toolReadsIn(
       name,
       once(() => turn(read)),
     )
-  // Ask's model is told no driver until a test shows it gives better answers (FR-150): every read
+  // Drivers are told by the one read that draws them under the answer (FR-150): every other read
   // here leaves out drivers, suggestions of one, and what names one.
   const drivers = serial('drivers', async () => {
     const [row] = await tx.query<{ items: string[]; proposals: string[] }>(
@@ -235,17 +230,13 @@ export function toolReadsIn(
     bundle,
     index,
     readable: keep('readable', async () => (await listed()).filter((i) => i.kind !== 'driver')),
-    ...(tellsDrivers
-      ? {
-          // They wait for the bundle and the list first, then take their turn.
-          drivers: keep('drivers told', async () => {
-            const live = await bundle()
-            const mine = new Set((await listed()).map((i) => i.id))
-            const all = await turn(() => loadServingDrivers(tx, live))
-            return all.filter((driver) => mine.has(driver.id))
-          }),
-        }
-      : {}),
+    // They wait for the bundle and the list first, then take their turn.
+    drivers: keep('drivers told', async () => {
+      const live = await bundle()
+      const mine = new Set((await listed()).map((i) => i.id))
+      const all = await turn(() => loadServingDrivers(tx, live))
+      return all.filter((driver) => mine.has(driver.id))
+    }),
     // The records wait for the index first, then take their turn: never a read inside a read.
     records: keep('records', async () => {
       const listed = await index()

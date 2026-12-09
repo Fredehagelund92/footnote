@@ -395,8 +395,7 @@ export type ToldDriver = z.infer<typeof toldDriverSchema>
 
 /**
  * The drivers part of a read (FR-150), apart from its items: what moves the metrics read
- * (`moved_by`) and what they move (`moves`), with the sentences that say them. Told only while the
- * lab switch FOOTNOTE_LAB_DRIVERS is on, which production refuses.
+ * (`moved_by`) and what they move (`moves`), with the sentences that say them.
  */
 export const driversToldSchema = z.object({
   say: z.string(),
@@ -451,7 +450,7 @@ export const loopTurnSchema = z.object({
   notTold: z.optional(notToldSchema),
   /**
    * What moves the subject's metrics and what they move, as its read told it (FR-150): drawn under
-   * the answer in a frame of its own, never a source. Only while the lab switch is on.
+   * the answer in a frame of its own, never a source.
    */
   drivers: z.optional(driversToldSchema),
   /** Under Conflict, two of its sources that disagree, by id, as the reads mark them. */

@@ -55,7 +55,7 @@ grant insert on item_version_mentions to :api;
 grant execute on function serving_links(bigint) to :api, :serve;
 grant execute on function serving_family_splits(bigint) to :api, :serve;
 -- The published drivers, which a new driver's clash is read from (FR-150), and which get_context
--- tells only while the lab switch FOOTNOTE_LAB_DRIVERS is on, never in production.
+-- and Ask's reads tell.
 grant execute on function serving_drivers(bigint), cl_is_driver(text) to :api;
 grant execute on function serving_drivers(bigint) to :serve;
 grant execute on function cl_short_id(text), cl_person(), cl_is_admin_now(), cl_is_owner_now(text) to :serve;

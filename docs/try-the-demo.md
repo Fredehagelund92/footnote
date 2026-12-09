@@ -41,7 +41,7 @@ The demo is a retailer that sells in twelve countries: its people, [domains](hel
 
 **View as**, in the top right corner, shows the same company as Jon Abara, who owns Sales, or as Maria Lindqvist, who can read and suggest. Jon's Inbox holds suggestions waiting for him: [Review a suggestion](help/review-a-suggestion.md) says what he does with them. Sign out to pick any other demo person.
 
-The demo also holds a few [drivers](help/definitions.md#what-moves-a-metric): what owners say moves a metric. Open Net revenue in Definitions and look at **What moves it**. Gross sales, Returns and Discount cost make it up, and it moves Gross margin and Return on ad spend in turn. It says Beta because drivers are new. Agents don't get them yet.
+The demo also holds a few [drivers](help/definitions.md#what-moves-a-metric): what owners say moves a metric. Open Net revenue in Definitions and look at **What moves it**. Gross sales, Returns and Discount cost make it up, and it moves Gross margin and Return on ad spend in turn. It says Beta because drivers are new. Agents and Ask read them when a question asks why.
 
 Switching person can take a few seconds on the hosted demo: the page dims under "Switching to" and the person's name until it is done.
 

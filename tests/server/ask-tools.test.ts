@@ -36,6 +36,7 @@ const noReads: ToolReads = {
   bundle: unread,
   index: unread,
   readable: unread,
+  drivers: () => Promise.resolve([]),
   records: unread,
   pending: () => Promise.resolve([]),
   areas: unread,
@@ -95,7 +96,7 @@ describe("Ask's tool registry", () => {
       'send_draft',
     ])
     expect(toolSchemaDigest).toBe(
-      'ebc326c5f755be5aa3f9493a67686bf405499d424eb7ed732770e63d8d9e8bbd',
+      'ebdf0b10b527cc7f98b4ee4af5909af61ce01c2efc88702ff219f7b6e9cfce58',
     )
     // No Ask tool writes, reports or suggests: none is an agent tool that is not a read.
     expect(
@@ -1160,13 +1161,13 @@ describe("Ask's get_context and drivers (FR-150)", () => {
     domain: { areaId: 'finance', source: 'vocabulary' },
     definition: null,
   })
-  const readsWith = (drivers?: (typeof driver)[]) =>
+  const readsWith = (drivers: (typeof driver)[] = []) =>
     ({
       ...noReads,
       today: '2026-08-20',
       bundle: () => Promise.resolve(edition),
       readable: () => Promise.resolve(edition.items.map((i) => ({ ...i, status: 'accepted' }))),
-      ...(drivers ? { drivers: () => Promise.resolve(drivers) } : {}),
+      drivers: () => Promise.resolve(drivers),
       areas: () => Promise.resolve([{ id: 'finance', name: 'Finance', ownerIds: [] }]),
       people: () => Promise.resolve([]),
       glossary: () => Promise.resolve({ terms: [] }),
@@ -1181,7 +1182,7 @@ describe("Ask's get_context and drivers (FR-150)", () => {
     }) as unknown as ToolReads
   const about = 'Orders in Norway in August 2026'
 
-  it('tells no driver unless the lab switch reads them', async () => {
+  it('tells no driver when the edition has none', async () => {
     const result = await createAskTools(readsWith()).run('get_context', { about })
     expect(result).not.toHaveProperty('drivers')
   })

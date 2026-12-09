@@ -26,10 +26,10 @@ import {
       [--judge <provider>:<model> [--judge-prices <input>,<output>]]
     npm run eval:figures -- --compare <before.json[l]> <after.json[l]>
 
-  --arm is what the agent gets of drivers (section 7 of the drivers test): Off, today's
-  get_context; D, a count line, the drivers on related_metrics: true; A, the drivers in every reply
-  that has them. D and A turn on the lab switch FOOTNOTE_LAB_DRIVERS in the service they run
-  against, and the demo's thirteen drivers are published there. --answerer figures-only is the same
+  --arm is what the agent gets of drivers (section 7 of the drivers test): Off, get_context
+  without drivers; D, the product's own, a count line and the drivers on related_metrics: true; A,
+  the drivers in every reply that has them. The harness makes Off and A of D's reply, and the
+  demo's thirteen drivers are published in the service they run against. --answerer figures-only is the same
   agent with the figures alone, no Footnote, for the paired difference. The model that answers and
   the judge that reads each answer for a cause no item states are Claude Haiku 5.5 through the
   Vercel gateway unless named; each provider's key is read from the environment and never printed.

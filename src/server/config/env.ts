@@ -218,11 +218,6 @@ const envSchema = z
     // `on` lets the service open plain http pages an evidence link names on this machine, where
     // the end-to-end tests serve theirs. Never another private address; refused in production.
     FOOTNOTE_WEB_READ_LOOPBACK: z.enum(['on', 'off']).default('off'),
-    // `on` tells agents and Ask the published drivers of what they ask about, in a part of the reply
-    // of its own (FR-150): a lab switch for the test that decides whether drivers make answers
-    // better. Refused in production, whatever else is set. Unset, it is on for the demo (the
-    // `demo` sign-in, which production refuses) and off everywhere else; `off` keeps the demo from it.
-    FOOTNOTE_LAB_DRIVERS: z.enum(['on', 'off']).optional(),
     // The bearer token a scraper presents at /metrics. Unset turns the endpoint off.
     FOOTNOTE_METRICS_TOKEN: z
       .string()
@@ -303,13 +298,6 @@ const envSchema = z
         code: 'custom',
         path: ['FOOTNOTE_WEB_READ_LOOPBACK'],
         message: 'Reading pages on this machine is refused when NODE_ENV=production',
-      })
-    }
-    if (env.NODE_ENV === 'production' && env.FOOTNOTE_LAB_DRIVERS === 'on') {
-      context.addIssue({
-        code: 'custom',
-        path: ['FOOTNOTE_LAB_DRIVERS'],
-        message: 'Telling agents drivers is a lab switch, refused when NODE_ENV=production',
       })
     }
     if (env.NODE_ENV === 'production' && env.FOOTNOTE_FIXED_TODAY !== undefined) {
@@ -436,11 +424,6 @@ export interface Config {
   metricsToken: string | undefined
   /** Evidence links may open http pages on this machine too (tests only). */
   webReadLoopback: boolean
-  /**
-   * FOOTNOTE_LAB_DRIVERS=on, or unset on the demo: get_context and Ask's reads tell the published
-   * drivers of what they read (FR-150). Never in production.
-   */
-  labDrivers: boolean
   /** FOOTNOTE_PROFILE_LABEL: the name the header and the sign-in page show; unset shows none. */
   profileLabel: string | undefined
   /** What Settings, Hosting shows an Admin: each listed variable's value, never a secret's. */
@@ -531,11 +514,6 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     secretsDir: env.FOOTNOTE_SECRETS_DIR,
     metricsToken: env.FOOTNOTE_METRICS_TOKEN,
     webReadLoopback: env.FOOTNOTE_WEB_READ_LOOPBACK === 'on',
-    // The demo's sign-in is itself refused in production, as is the switch; this holds the same if
-    // either check is ever moved.
-    labDrivers:
-      (env.FOOTNOTE_LAB_DRIVERS ?? (auth === 'demo' ? 'on' : 'off')) === 'on' &&
-      env.NODE_ENV !== 'production',
     profileLabel: env.FOOTNOTE_PROFILE_LABEL,
   }
   return { ...config, hosting: hostingValues(present, env, config) }

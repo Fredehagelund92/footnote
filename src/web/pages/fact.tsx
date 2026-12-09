@@ -38,7 +38,6 @@ import {
   itemPageQuery,
   useInbox,
   useLibrary,
-  useDriversTold,
   useSession,
   useWorkspace,
   useWrite,
@@ -46,7 +45,7 @@ import {
 import { useUndo } from '@/lib/undo'
 import { useCommentActions } from '@/lib/comments'
 import { useDomains, useFacts, useMe } from '@/lib/workspace'
-import { agentsAndDrivers } from '@/model/drivers-told'
+import { agentsReadDrivers } from '@/model/drivers-told'
 import { questionAbout } from '@/model/ask'
 import { questionDates } from '@/model/validity'
 import type { Fact, LogEntry } from '@/model/items'
@@ -88,7 +87,6 @@ export function FactPage({ id }: { id: string }) {
   const write = useWrite()
   const { query } = useRoute()
   const { install } = useSession()
-  const driversTold = useDriversTold()
   const { setup } = useWorkspace()
   const undo = useUndo()
   const commentActions = useCommentActions()
@@ -184,7 +182,7 @@ export function FactPage({ id }: { id: string }) {
       undo.offer(done.sent.length ? `Sent to the owners of ${done.to}` : 'Published', done.undo, {
         description:
           fact.kind === 'driver'
-            ? agentsAndDrivers(driversTold)
+            ? agentsReadDrivers
             : done.sent.length
               ? 'Agents get it once an owner publishes it.'
               : 'Agents get it from the next question.',
@@ -542,7 +540,7 @@ export function FactPage({ id }: { id: string }) {
                   <CircleCheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
                   Published {published} by you.{' '}
                   {fact.kind === 'driver'
-                    ? agentsAndDrivers(driversTold)
+                    ? agentsReadDrivers
                     : 'Agents get it from the next question.'}
                 </p>
                 {again && (

@@ -453,7 +453,6 @@ describe('the sign-in screen', () => {
       start: '/api/v1/auth/oidc/start',
       // A company install with its own data, and no label set.
       demo: false,
-      drivers: false,
       profileLabel: null,
       first: false,
     })

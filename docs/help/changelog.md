@@ -13,6 +13,14 @@ In the Inbox, each Nothing written yet row now says how often agents asked, such
 - A gap nobody asked about this week waits behind one line at the end of its group on Needs me, and All lists it as before.
 - On a list under 512 px wide the domain is a dot, and a screen reader still reads its name.
 
+## Agents read drivers everywhere
+
+2026-12-09
+
+Agents and Ask read drivers in every workspace, not only on the hosted demo and under `footnote dev`. A `get_context` reply says how many drivers the owners wrote for the metrics asked about, and gives them when the agent asks, which it does for a question about why a metric moved or what affects it. A question about what a figure was gets the count only.
+
+Each driver is still its owner's claim and never proof of a cause. The setting `FOOTNOTE_LAB_DRIVERS` is gone: a value left in your environment is ignored. See [Tools](tools.md) and [Definitions](definitions.md#what-moves-a-metric).
+
 ## The Inbox counts what it shows
 
 2026-12-09

@@ -409,10 +409,10 @@ export type BulkChange = {
 /**
  * How this workspace signs people in: the person picker (a demo, or development), or the company's
  * OpenID Connect provider, by its name, with the address that starts a sign-in. With it, what the
- * sign-in page says of the install: whether it is the invented demo, whether agents are told
- * drivers (the demo's lab), and the label naming it (FOOTNOTE_PROFILE_LABEL), null when none is set.
+ * sign-in page says of the install: whether it is the invented demo, and the label naming it
+ * (FOOTNOTE_PROFILE_LABEL), null when none is set.
  */
-export type SignInMethod = { demo: boolean; drivers: boolean; profileLabel: string | null } & (
+export type SignInMethod = { demo: boolean; profileLabel: string | null } & (
   | {
       kind: 'picker'
       /**

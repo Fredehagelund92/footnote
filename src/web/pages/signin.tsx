@@ -127,7 +127,6 @@ export function SignInPage() {
     kind: 'picker',
     first: false,
     demo: false,
-    drivers: false,
     profileLabel: null,
   }
   if (method.data?.kind !== 'oidc') {

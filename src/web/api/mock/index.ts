@@ -800,8 +800,6 @@ export function createMockApi() {
         kind: 'picker' as const,
         first: firstVisit,
         demo: hostedDemo,
-        // As the hosted demo tells agents drivers, which no other install does yet.
-        drivers: hostedDemo,
         profileLabel: profileLabel(),
       })),
     readInvite: ({ token }) => now(() => workspace.readInvite(token)),

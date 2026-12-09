@@ -151,14 +151,9 @@ export async function loadServingPolicy(tx: Queryable, label: string): Promise<S
 
 /**
  * Pointer checks stay outside the cache: a failed database check must never serve a stale stop
- * switch. With `drivers` (the lab switch FOOTNOTE_LAB_DRIVERS, which production refuses), each
- * bundle also holds the edition's published drivers; without it, none is read.
+ * switch. Each bundle also holds the edition's published drivers.
  */
-export function createEditionSource(
-  pool: pg.Pool,
-  capacity = 4,
-  { drivers = false }: { drivers?: boolean } = {},
-): EditionSource {
+export function createEditionSource(pool: pg.Pool, capacity = 4): EditionSource {
   const cache = new Map<string, { bundle: ServingBundle; expires: number }>()
   return {
     policy(label) {
@@ -201,9 +196,7 @@ export function createEditionSource(
             (await client.query<Row>(sql, values)).rows,
         }
         const served = await loadServingBundle(tx, head)
-        const bundle = drivers
-          ? { ...served, drivers: await loadServingDrivers(tx, served) }
-          : served
+        const bundle = { ...served, drivers: await loadServingDrivers(tx, served) }
         await client.query('commit')
         cache.set(key, { bundle, expires: Date.now() + 15000 })
         while (cache.size > capacity) cache.delete(cache.keys().next().value!)
@@ -427,7 +420,7 @@ export async function loadServingBundle(
 /**
  * The published drivers of a bundle's edition (FR-150), as the drivers part of a reply reads them:
  * each as a served item says it, with what it moves, its check flag as it is now and its domain's
- * team. Read only while the lab switch is on; serving_items never holds one.
+ * team. serving_items never holds one.
  */
 export async function loadServingDrivers(
   tx: Queryable,

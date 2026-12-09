@@ -106,7 +106,7 @@ function wrap(
         const read =
           result.structuredContent ??
           result.content.map((part) => (part.type === 'text' ? part.text : '')).join('\n')
-        const given = shaped ? replyFor(arm, tool.name, read, sent.optedIn) : read
+        const given = shaped ? replyFor(arm, tool.name, read) : read
         trace.push({ tool: tool.name, input, result: textOf(given) })
         return given
       } catch (error) {

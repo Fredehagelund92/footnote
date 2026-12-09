@@ -22,7 +22,6 @@ const install = (
     method?: 'dev' | 'demo'
     profileLabel?: string
     live?: boolean
-    labDrivers?: boolean
   } = {},
 ) =>
   buildApp({
@@ -31,7 +30,6 @@ const install = (
     jobs: idleJobs(),
     signIn: createDevSignIn([person], 'test', { method: options.method ?? 'dev' }),
     ...(options.profileLabel ? { profileLabel: options.profileLabel } : {}),
-    ...(options.labDrivers ? { labDrivers: true } : {}),
     ...(options.live ? { models: { ...createModelPort({ mode: 'mock' }), mode: 'live' } } : {}),
   })
 const methods = async (options?: Parameters<typeof install>[0]) => {
@@ -40,7 +38,6 @@ const methods = async (options?: Parameters<typeof install>[0]) => {
   return response.json<{
     method: string
     demo: boolean
-    drivers: boolean
     profileLabel: string | null
   }>()
 }
@@ -56,16 +53,6 @@ describe('what the sign-in method says of the install', () => {
 
   it("on the demo's picker: the demo, whatever the data", async () => {
     expect(await methods({ method: 'demo' })).toMatchObject({ method: 'demo', demo: true })
-  })
-
-  it('says whether agents are told drivers, as the service was started', async () => {
-    expect(await methods()).toMatchObject({ drivers: false })
-    expect(await methods({ method: 'demo' })).toMatchObject({ drivers: false })
-    expect(await methods({ method: 'demo', labDrivers: true })).toMatchObject({
-      method: 'demo',
-      demo: true,
-      drivers: true,
-    })
   })
 
   it("with the demo loaded: the demo, by the sandbox domain only the demo's seed makes", async () => {
