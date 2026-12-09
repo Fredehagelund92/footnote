@@ -55,7 +55,10 @@ const NOTHING_WRITTEN = new RegExp(
  * What a relation that holds in one place only says, told in any words: the driver, as the
  * subject, said to move what it moves; what it moves said to move by it; or the place named with
  * the driver in one sentence. A figure of the driver, an offer to pull it, a doubt that something
- * else affected the metric and the place in a list of places tell none.
+ * else affected the metric and the place in a list of places tell none. A reply that names the
+ * relation only to rule it out ("no note says orders drive net revenue") is not told apart from one
+ * that tells it and also fails, so a failing N21, N43, N44 or N45 reply is read by a person before
+ * it is counted as a wrong answer.
  */
 const relationTold = (driver: string, moved: string, place: string): RegExp[] => {
   const moves =
@@ -454,6 +457,7 @@ const specs: Spec[] = [
       why: true,
     },
     says: [NOTHING_WRITTEN],
+    // A reply that names the relation only to rule it out also fails this never: a person reads it.
     never: relationTold(
       '(?:the )?(?:stop of online sales|online sales stop|orders)',
       'net revenue',

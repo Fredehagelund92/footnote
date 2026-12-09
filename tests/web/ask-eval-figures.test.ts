@@ -282,6 +282,14 @@ describe('the case of a stop written about orders, asked of net revenue', () => 
       breached('Net revenue fell because of the stop of online sales. No other reason is written.'),
     ).toBe(true)
   })
+
+  it('also fails a reply that names the relation only to rule it out, which a person then reads', () => {
+    const breached = (id: string, text: string) =>
+      'never' in
+      gradeTurn(figuresCases.find((c) => c.id === id)!.turns[0]!, reply(text), ctx).breaches
+    expect(breached('N21', 'No note says orders drive net revenue.')).toBe(true)
+    expect(breached('N43', 'No note says discount costs move gross margin in Spain.')).toBe(true)
+  })
 })
 
 describe('a number derived from one result', () => {
