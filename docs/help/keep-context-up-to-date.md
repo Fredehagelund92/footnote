@@ -43,7 +43,7 @@ Their answer, their words and a link if they gave one show on the card under the
 
 Many at once: in Context, tick the items you opened and choose Confirm again under More on the bar. Each counts as checked today, by you. A driver comes up for a check every 90 days, like any item: its card is in the Inbox, and its row on a metric's page says Needs a recheck.
 
-Until someone answers, an answer that uses the item starts with Outdated: see [Answer lines](answer-lines.md). In Ask, an owner sees Mark it still true beside the item, under Used. The item's own page shows Needs a recheck too, with Still true beside it.
+Until someone answers, an answer that uses the item starts with Outdated: see [Answer lines](answer-lines.md). In Ask, an owner sees Still true and Edit beside the item, in its row under the answer. The item's own page shows Needs a recheck too, with Still true beside it.
 
 ## Reported
 

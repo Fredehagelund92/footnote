@@ -117,7 +117,7 @@ describe('the next step under an Outdated answer', () => {
         facts: [fact('a', 'Orders', { outOfDate: 'x' })],
       }),
     )
-    expect(page.textContent).toContain('Mark it still true')
+    expect(page.textContent).toContain('Still true')
   })
 })
 

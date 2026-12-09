@@ -12,7 +12,7 @@ import { expect, go, mode, signInAs, test } from './go.ts'
   first minute: the words said in the dock become a draft field by field, marked, with one
   question; the person's words win in a field they are typing in, with Writing help's under it to
   use or dismiss; and Undo takes back one turn at a time, the latest first. Ask's Write context and
-  Update it open the dock with what Ask found, also after the person closed it.
+  Edit open the dock with what Ask found, also after the person closed it.
 
   The service in http mode has no model, so the no-model part runs there, and on the mock with
   ?model=none; the parts that need a model run on the mock, whose writing help plays the first
@@ -343,7 +343,7 @@ test.describe('with a model', () => {
     await expect(box(page)).toBeFocused()
   })
 
-  test('Ask hands over what it found: Write context and Update it open the dock with it', async ({
+  test('Ask hands over what it found: Write context and Edit open the dock with it', async ({
     page,
   }) => {
     await turnOn(page)
@@ -366,7 +366,7 @@ test.describe('with a model', () => {
 
     // An Outdated answer's item opens in its editor, asking what changed since it was checked.
     await go(page, '/ask?example=loop-stale')
-    await page.getByRole('link', { name: /^Update it: / }).click()
+    await page.getByRole('link', { name: /^Edit: / }).click()
     await expect(page).toHaveURL(/\/context\/[^/]+\/edit\?from=ask&dock=write$/)
     await expect(
       dock(page).getByText(/^From Ask: this item was last checked on \d+ \w+ 2026\.$/),

@@ -7,6 +7,7 @@ import type { Kind, Status } from '@/model/items'
 import type { AnswerActions, ReportLine, SomethingWrong } from '@/components/footnote/answer'
 import type { LoopPartsOfAsk } from '@/components/footnote/loop-parts'
 import { Marks, answerCode } from '@/components/footnote/source-text'
+import { sinceDay } from '@/model/receipt'
 import { safeHref } from '@/lib/host'
 
 /** What the loop's answer uses of Ask, handed to it by Ask (loop-parts.ts). */
@@ -362,31 +363,66 @@ const kindOf = (kind: string): Kind =>
       ? kind
       : 'note'
 
-/** A row's status as the Context list says it, with its day: "Live · checked 12 Sep 2026". */
-export function statusWords(item: Pick<LoopItem, 'status' | 'checked' | 'outOfDate'>) {
-  const due = item.status === 'due' || !!item.outOfDate
-  return {
-    due,
-    words: (item.status === 'archived' ? 'Archived' : due ? 'Needs a recheck' : 'Live') as Status,
-    day: item.outOfDate ?? (item.checked ? `checked ${dayText(item.checked, true)}` : null),
+/** Why an item is due is its check date passing: a read gives no reason, or says so. */
+const datePassed = (why: string | null | undefined) => !why || /check date/i.test(why)
+
+/** Whether an item needs a recheck: due, or a read said it may be out of date; archived never does. */
+export const needsRecheck = (item: Pick<LoopItem, 'status' | 'outOfDate'>) =>
+  item.status !== 'archived' && (item.status === 'due' || !!item.outOfDate)
+
+/**
+ * What the library says of an item an answer cites, which the answer's own row does not hold: who
+ * last checked it, and the day its check date passed when that is why it needs a recheck.
+ */
+export function useNoteChecks() {
+  const facts = useParts().useFacts()
+  return (item: Pick<LoopItem, 'id' | 'status' | 'outOfDate'>) => {
+    const fact = facts.find((f) => f.id === item.id)
+    return {
+      by: fact?.checkedBy || null,
+      since:
+        needsRecheck(item) && datePassed(item.outOfDate) && fact?.reviewDate
+          ? fact.reviewDate
+          : null,
+    }
   }
 }
 
 /**
- * Why an item needs a look before its words are trusted, or null when it is fine: archived, may be
- * out of date (a read said so), or needing a recheck. The words are the page's, from the one list.
+ * A row's status as the Context list says it, with its day: "Live · checked 12 Sep 2026". An item
+ * that needs a recheck says since when, when it is known: "Needs a recheck since 2 Oct 2026"; a
+ * reason that is no date ("its definition changed") is said as the read gave it.
+ */
+export function statusWords(
+  item: Pick<LoopItem, 'status' | 'checked' | 'outOfDate'>,
+  since?: string | null,
+) {
+  const due = item.status === 'due' || !!item.outOfDate
+  const day = due
+    ? since
+      ? `since ${sinceDay(since)}`
+      : datePassed(item.outOfDate)
+        ? null
+        : item.outOfDate
+    : item.checked
+      ? `checked ${dayText(item.checked, true)}`
+      : null
+  return {
+    due,
+    words: (item.status === 'archived' ? 'Archived' : due ? 'Needs a recheck' : 'Live') as Status,
+    day,
+    /** A day that follows the words as part of them ("Needs a recheck since 2 Oct 2026"). */
+    joined: due && !!since,
+  }
+}
+
+/**
+ * Why an item needs a look before its words are trusted, or null when it is fine: archived, or
+ * needing a recheck (due, or a read said it may be out of date). One name for it, the page's.
  */
 export function useNeedsLook() {
-  const { ANSWER_LINES } = useParts()
-  const stale = ANSWER_LINES.find((l) => l.state === 'stale')!.long
   return (item: Pick<LoopItem, 'status' | 'outOfDate'>) =>
-    item.status === 'archived'
-      ? 'Archived'
-      : item.outOfDate
-        ? stale
-        : item.status === 'due'
-          ? 'Needs a recheck'
-          : null
+    item.status === 'archived' ? 'Archived' : needsRecheck(item) ? 'Needs a recheck' : null
 }
 
 /** A status with its dot, as the Context list draws it: live green, needs a recheck amber. */
@@ -451,7 +487,7 @@ function ItemCard({ item }: { item: LoopItem }) {
   const fact = P.useFacts().find((f) => f.id === item.id)
   const domain = useDomainOf(item.domain)
   const Icon = P.kindIcons[kindOf(item.kind)]
-  const status = statusWords(item)
+  const status = statusWords(item, useNoteChecks()(item).since)
   return (
     <>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -461,9 +497,10 @@ function ItemCard({ item }: { item: LoopItem }) {
       <p className="text-sm leading-snug font-medium">{item.title}</p>
       <p className="text-xs text-muted-foreground">
         {status.words}
+        {status.joined && ` ${status.day}`}
         {fact?.checkedBy
           ? ` · checked by ${fact.checkedBy}, ${fact.checkedOn}`
-          : status.day
+          : status.day && !status.joined
             ? ` · ${status.day}`
             : ''}
       </p>
@@ -662,7 +699,7 @@ export function ItemRow({
   const P = useParts()
   const ahead = P.useReadAhead()
   const Icon = P.kindIcons[kindOf(item.kind)]
-  const status = statusWords(item)
+  const status = statusWords(item, useNoteChecks()(item).since)
   const values = item.about.filter((id) => id.startsWith('value:'))
   return (
     <li className="flex flex-col gap-1">
@@ -690,7 +727,7 @@ export function ItemRow({
         {/* One run of words, a no-break space before each dot: a wrapped line never starts with one. */}
         <span className="min-w-0">
           <StatusMark status={status.words} />
-          {status.day && `\u00a0· ${status.day}`}
+          {status.day && `\u00a0${status.joined ? '' : '· '}${status.day}`}
           {twin && '\u00a0· another item with the same title'}
         </span>
       </span>
@@ -710,24 +747,34 @@ export function ItemRow({
 export function CompactItemRow({
   item,
   action,
+  note,
   day,
 }: {
   item: LoopItem
   action?: React.ReactNode
+  /** A line of its own under the row, such as who can check it. */
+  note?: React.ReactNode
   day?: boolean
 }) {
   const P = useParts()
   const ahead = P.useReadAhead()
   const { light } = React.useContext(LitSource)
   const Icon = P.kindIcons[kindOf(item.kind)]
-  const why = useNeedsLook()(item)
+  const domain = useDomainOf(item.domain)
+  const status = statusWords(item, useNoteChecks()(item).since)
+  const named = useNeedsLook()(item)
+  // The one name for an item that needs a recheck, with its day or reason: "Needs a recheck since 2 Oct 2026".
+  const why =
+    named === 'Needs a recheck' && status.day
+      ? `${named}${status.joined ? ' ' : ': '}${status.day}`
+      : named
   const muted = why === 'Archived'
   const on = () => light(item.n ?? null)
   const off = () => light(null)
   const end = why ? (
     <>
       <span
-        className={`inline-flex items-center gap-1.5 text-xs font-medium ${muted ? 'text-muted-foreground' : 'text-caution'}`}
+        className={`inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap ${muted ? 'text-muted-foreground' : 'text-caution'}`}
       >
         <span aria-hidden className={`size-2 rounded-full ${muted ? 'bg-off' : 'bg-caution'}`} />
         {why}
@@ -766,10 +813,11 @@ export function CompactItemRow({
           item.checked && (
             <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground @max-md/sources:sr-only">
               <span className="sr-only">, </span>
-              checked {dayText(item.checked, true)}
+              {domain && `${domain.name}, `}checked {dayText(item.checked, true)}
             </span>
           )
         )}
+        {note && <span className="basis-full text-xs text-muted-foreground">{note}</span>}
       </span>
     </li>
   )

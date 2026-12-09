@@ -40,7 +40,7 @@ When what you wrote to Ask says what happened, such as "Orders are not being pro
 
 Nothing is sent until you say them, and you can change them first. A question is never brought along, and your words are not in the page's address: they stay in your browser for that page only.
 
-Under an Outdated answer, Update it opens that item's editor, and writing help asks what changed since it was last checked. A Nothing written yet card in the Inbox, and Update it on a Needs a recheck card, open the same way.
+Under an Outdated answer, Edit opens that item's editor, and writing help asks what changed since it was last checked. A Nothing written yet card in the Inbox, and Update it on a Needs a recheck card, open the same way.
 
 These open the panel on a tablet too, and also after you closed it.
 

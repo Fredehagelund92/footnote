@@ -94,30 +94,30 @@ for (const { name, viewport } of widths)
       )
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
       await expect(sources.getByRole('button', { name: 'Show 1 more source' })).toBeVisible()
-      const pinned = rows.filter({ hasText: /Needs a recheck|May be out of date/ })
+      const pinned = rows.filter({ hasText: /Needs a recheck/ })
       await expect(pinned).toHaveCount(2)
       await expect(pinned.nth(0).getByRole('button', { name: /^Source 2: / })).toBeVisible()
       await expect(pinned.nth(0)).toContainText('Needs a recheck')
       await expect(pinned.nth(1).getByRole('button', { name: /^Source 3: / })).toBeVisible()
-      await expect(pinned.nth(1)).toContainText('May be out of date')
+      await expect(pinned.nth(1)).toContainText('Needs a recheck')
       // One line at 1440; on a phone why and the action go under the title, which keeps its words.
       for (const row of await pinned.all()) {
-        const title = row.getByRole('button', { name: /^(?!Source |Mark it)/ })
+        const title = row.getByRole('button', { name: /^(?!Source |Still true)/ })
         expect((await row.boundingBox())!.height).toBeLessThanOrEqual(name === '1440' ? 28 : 52)
         // "Regulato..." once had eight letters beside them.
         expect((await title.boundingBox())!.width).toBeGreaterThan(200)
       }
-      // Each row marks its own item still true, and says which (an admin reads it here).
+      // Each row marks its own item Still true, and says which (an admin reads it here).
       const titles = [
         'Payment provider switched in France on 12 May 2026',
         'Net revenue in Spain includes VAT',
       ]
       for (const [k, title] of titles.entries())
         await expect(
-          pinned.nth(k).getByRole('button', { name: `Mark it still true: ${title}`, exact: true }),
+          pinned.nth(k).getByRole('button', { name: `Still true: ${title}`, exact: true }),
         ).toBeVisible()
-      // The footer still says which item may be out of date (FR-720.5).
-      await expect(turn).toContainText(/“.+” may be out of date: its check date has passed\./)
+      // The footer no longer says again which item needs a recheck: its row says it.
+      await expect(turn).not.toContainText(/may be out of date/)
     })
   })
 
