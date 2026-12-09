@@ -594,33 +594,8 @@ function chats(moving: boolean, ground: Field | undefined) {
   seen.observe(root)
 }
 
-/** What scrolls into view arrives once. The statement's words come up to full strength in reading order. */
+/** What scrolls into view arrives once. */
 function arrive(moving: boolean, tour: ReturnType<typeof walk>) {
-  const statement = document.querySelector<HTMLElement>('#state')
-  if (statement && moving) {
-    let n = 0
-    // A copy of the list, as the loop replaces its nodes.
-    for (const node of Array.from(statement.childNodes)) {
-      if (node.nodeType !== Node.TEXT_NODE && node.nodeName !== 'B') continue
-      const words = document.createDocumentFragment()
-      for (const w of (node.textContent ?? '').split(/(\s+)/)) {
-        if (!w.trim()) {
-          words.append(w)
-          continue
-        }
-        const span = document.createElement('span')
-        span.className = 'sw'
-        span.style.setProperty('--i', String(n++))
-        span.textContent = w
-        words.append(span)
-      }
-      if (node.nodeType === Node.TEXT_NODE) node.replaceWith(words)
-      else {
-        node.textContent = ''
-        node.appendChild(words)
-      }
-    }
-  }
   const parts = [...document.querySelectorAll<HTMLElement>('.rv')]
   if (!moving) {
     for (const part of parts) part.classList.add('in')

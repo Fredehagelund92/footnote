@@ -4,6 +4,8 @@
   reads (docs/design/demo-world.md, sections 11 and 14). The first screen's footnote is the Norway
   note (landing/chats.ts). Titles, quotes, sources, names and dates are the
   demo's own. test/landing.test.ts holds Germany's note to the story facts and the rest to the demo's design.
+  The Norway note's check date, 1 Jan 2027, is 90 days after 3 Oct 2026, as the demo sets a published
+  item's (docs/design/demo-world.md, section 10: a driver publishes with a check date 90 days on).
   Each line is the one get_context gave on a fresh install of the demo on 26 Nov 2026: Germany's
   is Outdated, because its note's check date, 6 Sep 2026, has passed. The window around them is
   drawn: it is an example of an agent's answer, and its caption says so.
@@ -26,6 +28,8 @@ export type Note = {
   who: readonly Who[]
   /** The day its check date passed, when it has. */
   due?: string
+  /** The day it is next to be checked, when that has not come yet. */
+  checkBy?: string
   dont?: string
 }
 
@@ -68,6 +72,7 @@ export const answers: readonly Answer[] = [
       {
         title: 'Online sales to Norway stopped on 4 August 2026',
         scope: ['Orders', 'Norway', 'From 4 Aug 2026'],
+        checkBy: '1 Jan 2027',
         quote: {
           text: 'Parcels from webshops outside Norway are held at the border from 4 August 2026 until further notice.',
           source: 'customs.example/norway/notices/2026-08-04',

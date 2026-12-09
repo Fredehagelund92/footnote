@@ -17,6 +17,7 @@ import withoutFootnote from '../landing/runs/norway-without-footnote.json'
 import { answers, lines } from '../landing/demo.ts'
 import { dimensions, drivers, listed, metrics, notes } from '../landing/definitions.ts'
 import * as meaning from '../landing/meaning.ts'
+import { asks, dayWords, fits, monthWords, note as scoped, row, rows } from '../landing/scope.ts'
 import { caption, checked, note, steps, thread } from '../landing/said.ts'
 import { repoRoot } from '../lib/pages.ts'
 
@@ -50,6 +51,8 @@ const words = (path: string) =>
     .replace(/\s+/g, ' ')
 
 const world = words('docs/design/demo-world.md')
+const shortMonth = (name: string) =>
+  ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].indexOf(name)
 
 describe("the window's four questions", () => {
   it('name notes and people the demo holds', () => {
@@ -170,6 +173,84 @@ describe('the definitions window', () => {
   it('lists only metrics and dimensions it can open', () => {
     for (const key of listed.metrics) expect(metrics.map((m) => m.key)).toContain(key)
     for (const key of listed.dimensions) expect(dimensions.map((d) => d.key)).toContain(key)
+  })
+})
+
+describe('the notes section', () => {
+  const person = (text: string) =>
+    [
+      ...answers.flatMap((a) => a.notes.flatMap((n) => n.who.map((w) => w.name))),
+      meaning.note.writer,
+    ].some((name) => text.includes(name))
+
+  it("shows the demo's Norway note, the first screen's footnote, with its place, dates and check date", () => {
+    const norway = answers[0]!.notes[0]!
+    expect(world.includes(scoped.title), scoped.title).toBe(true)
+    expect(scoped.title).toBe(chats.withIt.footnote.title)
+    expect([scoped.about, scoped.place, scoped.dates]).toEqual(norway.scope)
+    expect(scoped.dates).toBe(`From ${dayWords(scoped.from).replace(' August', ' Aug')}`)
+    expect(scoped.checkBy).toBe(dayWords(scoped.checkOn).replace(' January', ' Jan'))
+  })
+
+  it('gives the note a check date 90 days after its owner checked it, as the demo sets one', () => {
+    const [day, month, year] = meaning.note.checkedOn.split(' ')
+    const checkedOn = Date.UTC(Number(year), shortMonth(month!), Number(day))
+    expect(Date.parse(scoped.checkOn) - checkedOn).toBe(90 * 24 * 60 * 60 * 1000)
+    expect(scoped.checked).toContain(meaning.note.checkedOn)
+  })
+
+  it('decides each question by the note: lit when its place and month fit, struck when not', () => {
+    expect(rows.map(({ fit }) => [fit.place, fit.dates, fit.sent, fit.outdated])).toEqual([
+      [true, true, true, false],
+      [false, true, false, false],
+      [true, false, false, false],
+      [true, true, true, true],
+    ])
+  })
+
+  it('takes the first day of the note as inside it, and the day before as outside', () => {
+    expect(fits({ place: 'Norway', month: '2026-08' }).dates).toBe(true)
+    expect(fits({ place: 'Norway', month: '2026-07' }).dates).toBe(false)
+    expect(fits({ place: 'Norway', month: '2026-10', on: '2026-12-31' }).outdated).toBe(false)
+    expect(fits({ place: 'Norway', month: '2026-10', on: '2027-01-01' }).outdated).toBe(true)
+  })
+
+  it('never warns about a note it does not send', () => {
+    expect(fits({ place: 'Sweden', month: '2026-10', on: '2027-06-01' })).toMatchObject({
+      sent: false,
+      outdated: false,
+    })
+  })
+
+  it("badges each row in the app's words: Sent and Not sent are new, Outdated is the answer line's", () => {
+    expect(rows.map((r) => r.label)).toEqual([
+      'Sent',
+      'Not sent',
+      'Not sent',
+      `Sent, marked ${lines.stale.label}`,
+    ])
+    expect(Object.values(lines).map((l) => l.label)).not.toContain('Sent')
+    expect(Object.values(lines).map((l) => l.label)).not.toContain('Not sent')
+  })
+
+  it('says why in the note’s own words, with its dates and check date', () => {
+    const [sent, sweden, march, late] = rows
+    expect(sent!.why).toContain('place and the dates both fit')
+    expect(sweden!.why).toContain(`about ${scoped.place}`)
+    expect(sweden!.why).toContain('Sweden')
+    expect(march!.why).toContain('starts on 4 August 2026')
+    expect(march!.why).toContain('March')
+    expect(late!.why).toContain(`check date, ${scoped.checkBy}, has passed`)
+  })
+
+  it('asks about the months and days it names, and names no person', () => {
+    expect(monthWords('2026-10')).toBe('October 2026')
+    expect(dayWords('2027-01-02')).toBe('2 January 2027')
+    for (const r of rows) {
+      expect(person(`${r.label} ${r.why}`), r.why).toBe(false)
+      expect(asks).toContain(r.ask)
+    }
+    expect(row({ place: 'Norway', month: '2026-10' })).toEqual(rows[0])
   })
 })
 
@@ -336,7 +417,7 @@ describe('the two chats with Claude', () => {
 
   it('puts under them the note the reply named first, as the demo holds it', () => {
     const norway = answers.find((answer) => answer.key === 'norway')!.notes[0]!
-    expect(chats.footnote.title).toBe(withFootnote.get_context.first_item.title)
+    expect(chats.withIt.footnote.title).toBe(withFootnote.get_context.first_item.title)
     expect(chats.footnote).toEqual({ title: norway.title, quote: norway.quote, who: norway.who })
   })
 })
