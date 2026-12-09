@@ -201,18 +201,14 @@ describe('Loadable', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const busy = new ApiError('failed', 'x', { status: 429 })
       const text = render(
-        <ErrorBoundary>
-          <Throws error={busy} />
-        </ErrorBoundary>,
+        h(ErrorBoundary, null, h(Throws, { error: busy })),
       ).textContent
       expect(text).toContain('Try again in a moment.')
       expect(text).not.toContain('by itself')
       act(() => root?.unmount())
       host?.remove()
       const quiet = render(
-        <ErrorBoundary>
-          <Throws error={new ApiError('unanswered', 'x')} />
-        </ErrorBoundary>,
+        h(ErrorBoundary, null, h(Throws, { error: new ApiError('unanswered', 'x') })),
       ).textContent
       expect(quiet).toContain('Try again when')
       expect(quiet).not.toContain('by itself')
