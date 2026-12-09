@@ -204,7 +204,7 @@ test('a save that fails keeps the word, marked, and says so in place; Try again 
 }) => {
   await go(page, '/definitions/Gross%20sales?state=failed')
   // The mock fails the page's own first load too.
-  if (mode === 'mock') await page.getByRole('button', { name: 'Retry' }).click()
+  if (mode === 'mock') await page.getByRole('button', { name: 'Try again' }).click()
   const box = await nameField(page, 'Gross sales')
   const tag = page.getByRole('button', { name: 'Remove the other name Sales Value' })
   await box.pressSequentially('Sales Value')
