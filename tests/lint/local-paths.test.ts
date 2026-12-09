@@ -43,11 +43,7 @@ function localPaths(path: string, text: string): string[] {
 
 /** Every file git tracks, with its text; a binary file is skipped. */
 function repositoryFiles(): { path: string; text: string }[] {
-  const listed = spawnSync(
-    'git',
-    ['ls-files', '-z'],
-    { cwd: root, encoding: 'utf8' },
-  )
+  const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
   if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`)
   return [...new Set(listed.stdout.split('\0').filter(Boolean))]
     .filter((path) => existsSync(`${root}${path}`))
