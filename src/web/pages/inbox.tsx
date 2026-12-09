@@ -93,6 +93,7 @@ import {
   rowTitle,
   kindSection,
   rowDomain,
+  noLoneRow,
   shownAfterMore,
   startsFolded,
   subjectDomain,
@@ -1654,7 +1655,10 @@ export function InboxPage() {
   const first = (g: string) => firstShown(sizes.get(g) ?? 0, !!g)
   const limit = (g: string) => (search ? Infinity : (more[g] ?? first(g)))
   const place = selectedId ? placeInGroup(shown, selectedId, sectionKey) : undefined
-  if (place && place.n > limit(place.group)) setMore((m) => ({ ...m, [place.group]: place.n }))
+  if (place && place.n > limit(place.group)) {
+    const to = noLoneRow(sizes.get(place.group) ?? 0, place.n)
+    setMore((m) => ({ ...m, [place.group]: to }))
+  }
   const { drawn, hidden } = cutGroups(shown, limit, sectionKey)
   const showMore = (g: string) =>
     setMore((m) => ({ ...m, [g]: shownAfterMore(sizes.get(g) ?? 0, m[g] ?? first(g)) }))
@@ -1718,7 +1722,10 @@ export function InboxPage() {
     if (row) return then(row)
     asked.current = { id, then }
     const p = placeInGroup(shown, id, sectionKey)
-    if (p) setMore((m) => ({ ...m, [p.group]: Math.max(m[p.group] ?? first(p.group), p.n) }))
+    if (p) {
+      const to = noLoneRow(sizes.get(p.group) ?? 0, p.n)
+      setMore((m) => ({ ...m, [p.group]: Math.max(m[p.group] ?? first(p.group), to) }))
+    }
   }
   // Ticked rows, read: the dot goes, and a mention or a new reply is marked seen.
   const markRead = () => {
