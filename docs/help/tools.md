@@ -118,6 +118,10 @@ Pass on `say`, which starts with the [answer line](answer-lines.md). If the repl
 - `may_be_out_of_date` and `disagrees_with`: on an item, when they hold.
 - `about`: on a reply about several metrics, the ones an item is about. Never give them as one figure.
 - `published_without_review`: on an item, in place of its checked stamp, when an owner's permission published it and nobody read it. It names the role whose permission it was and the day. Say that nobody checked it.
+- `drivers`: only on the maintainers' hosted demo and under `footnote dev`, on the first page of a question that asks why. Say each driver as its owner's claim, never as proof of a cause or as a checked source.
+  - `moved_by`: the drivers that move the metrics asked about.
+  - `moves`: what those metrics move. `more` counts the drivers left out.
+  - Each driver has its `way`, how its owner knows it, why, and when and where it holds.
 
 Set `response_format` to `full` for each item's body, every source, owner and links, and for how the dates were read.
 
