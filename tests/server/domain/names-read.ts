@@ -6,12 +6,13 @@ import type { NameCase } from './names-cases.ts'
 /**
  * What Footnote does with a bad name, as an agent meets it:
  * - `read`: it read the name as the one right thing, with no refusal
+ * - `placed`: it refused, and said the word is the right thing of another kind (wrong place)
  * - `first`: it refused, and the right thing is the first name it offers
  * - `listed`: it refused, and the right thing is among the names it offers, not first
  * - `list`: it refused with every name of that kind, nothing close
  * - `named`: it refused and offers names that are not the right thing (or the word has none)
  */
-export type NameOutcome = 'read' | 'first' | 'listed' | 'list' | 'named'
+export type NameOutcome = 'read' | 'placed' | 'first' | 'listed' | 'list' | 'named'
 
 /** The one right key of a case, or null when nothing in the vocabulary is the right thing. */
 export const rightKey = (want: NameCase[3]): string | null => ('key' in want ? want.key : null)
@@ -47,6 +48,7 @@ export function readName(
   // A word that fits several things is read right when it offers exactly those.
   if (several && options.length === several.length && several.every((key) => options.includes(key)))
     return 'first'
+  if ('wrong' in want && read.issues[0]?.elsewhere?.key === want.wrong) return 'placed'
   // Every name of the kind is no answer, whether or not the right one is among them.
   if (options.length >= held(slot, names).length) return 'list'
   if (right && options[0] === right) return 'first'

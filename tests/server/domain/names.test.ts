@@ -9,7 +9,7 @@ import { readName, rightKey } from './names-read.ts'
  * outcome to a better one in that file, so a review sees what it fixed, and a case that gets worse
  * fails here.
  */
-const rank = { named: 0, list: 1, listed: 2, first: 3, read: 4 } as const
+const rank = { named: 0, list: 1, listed: 2, first: 3, placed: 3, read: 4 } as const
 
 describe('bad names, read with no model', () => {
   it.each(nameCases.map((c) => [`${c[0]}: ${c[1]} (${c[2]})`, c] as const))('%s', (_, row) => {

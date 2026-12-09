@@ -5,13 +5,14 @@ import { resolveTerm, type NearTerm, type Term } from '../../domain/vocabulary.t
 export type NameCandidate = { name: string; key: string; kind: string; why: string }
 /**
  * One name an agent sent that Footnote does not know, with the names that are close to it. `found`
- * is `near` when some are, and `none` when nothing is close: then `candidates` has the first of the
- * names that field takes, and `more` how many others there are.
+ * is `near` when some are, `elsewhere` when it is exactly another kind of name (a value of another
+ * dimension, a dimension sent as a metric), and `none` when nothing is close: then `candidates` has
+ * the first of the names that field takes, and `more` how many others there are.
  */
 export type NameEntry = {
   field: string
   input: string
-  found: 'near' | 'none'
+  found: 'near' | 'none' | 'elsewhere'
   candidates: NameCandidate[]
   more?: number
 }
@@ -66,6 +67,16 @@ export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): 
     const named = (key: string, why: string): NameCandidate | null => {
       const term = terms.find((t) => t.key === key)
       return term ? { name: term.name, key, kind: kindOf(term, terms), why } : null
+    }
+    if (issue.elsewhere) {
+      const there = named(issue.elsewhere.key, issue.elsewhere.words)
+      if (there)
+        return {
+          field: issue.field,
+          input: issue.input,
+          found: 'elsewhere' as const,
+          candidates: [there],
+        }
     }
     if (issue.near?.length)
       return {

@@ -303,6 +303,56 @@ describe('get_context says, for each status', () => {
     )
   })
 
+  it('reads a plural or other form of a name sent in a field, and says so in read_as', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['order'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'matched',
+      read_as: [{ words: 'order', name: 'Orders', by: 'form' }],
+    })
+  })
+
+  it('says where a name lives when it is another kind of name', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['Norway'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [
+        {
+          input: 'Norway',
+          found: 'elsewhere',
+          candidates: [
+            {
+              key: 'val:market/norway',
+              kind: 'value of Market',
+              why: 'a value of Market, not a metric',
+            },
+          ],
+        },
+      ],
+    })
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(sayOf(reply)).toContain('it is a value of Market, not a metric')
+  })
+
+  it('says a word after by that names no dimension, never drops it', async () => {
+    const reply = await setup()('get_context', {
+      question: 'Orders by country in August 2026',
+    })
+    expect(reply.structuredContent).toMatchObject({
+      unread: [{ word: 'country', as: 'dimension', closest: [] }],
+    })
+    expect(sayOf(reply)).toContain('"country" is not a dimension here, so this is not split by it.')
+    expect(nextOf(reply)).toContain('Tell the person the answer is not split by "country".')
+    // A dimension it is a spelling of is named, and a dimension or a time word is read as before.
+    const typo = await setup()('get_context', { question: 'Orders by markt in August 2026' })
+    expect(typo.structuredContent).toMatchObject({
+      unread: [{ word: 'markt', closest: ['Market'] }],
+    })
+    for (const read of ['Orders by Market in August 2026', 'Orders by month in August 2026'])
+      expect(
+        (await setup()('get_context', { question: read })).structuredContent,
+      ).not.toHaveProperty('unread')
+  })
+
   it('need_more_detail for a name nothing is near: the names, and no call to send again', async () => {
     const reply = await setup()('get_context', ask({ metrics: ['EBITDA'] }))
     expect(reply.structuredContent).toMatchObject({

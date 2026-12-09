@@ -36,6 +36,7 @@ import {
   type ResolvedScope,
   type ScopeIssue,
   type ScopeResult,
+  type UnknownBreakdownWord,
   type UnknownValueWord,
 } from '../../domain/scope.ts'
 import {
@@ -116,6 +117,7 @@ import {
   unreadSaid,
   whenWords,
   type Said,
+  type UnknownBreakdownSaid,
   type UnknownValueSaid,
 } from '../../domain/say.ts'
 import {
@@ -329,6 +331,21 @@ function valuesSaid(
     const of = names(v.dimensions)
     return of.length ? [{ word: v.word, of, closest: names(v.near) }] : []
   })
+}
+
+/** The words after "by" that name no dimension, by the names an agent is shown. */
+function breakdownsSaid(
+  bundle: ServingBundle,
+  words: readonly UnknownBreakdownWord[] = [],
+): UnknownBreakdownSaid[] {
+  const dimensions = bundle.terms.filter((t) => t.kind === 'dimension' && termShown(bundle, t))
+  const names = (keys: readonly string[]) =>
+    keys.flatMap((key) => dimensions.filter((t) => t.key === key).map((t) => t.name))
+  return words.map((w) => ({
+    word: w.word,
+    closest: names(w.near),
+    dimensions: dimensions.map((t) => t.name).sort((a, b) => a.localeCompare(b, 'en')),
+  }))
 }
 
 /**
@@ -1448,6 +1465,7 @@ export function createToolService(
         }))
         // The value words that name no value here: the reply is for every value, and says so.
         const values = valuesSaid(bundle, scope.values)
+        const breakdowns = breakdownsSaid(bundle, scope.breakdowns)
         const base = report(
           resolution.status,
           resolution.report.matched,
@@ -1663,6 +1681,7 @@ export function createToolService(
                 about: metrics.length > 1,
                 unread,
                 values,
+                breakdowns,
                 readAs,
                 ...(scope.unkept ? { unkept: scope.unkept } : {}),
                 suggests,
@@ -1708,11 +1727,16 @@ export function createToolService(
             ...(readAs.length ? { read_as: readAs } : {}),
             ...(nameEntries.length ? { names: nameEntries } : {}),
             ...(retry ? { retry } : {}),
-            ...(unread.length || values.length
+            ...(unread.length || values.length || breakdowns.length
               ? {
                   unread: [
                     ...unread,
                     ...values.map((v) => ({ word: v.word, closest: v.closest, value_of: v.of })),
+                    ...breakdowns.map((b) => ({
+                      word: b.word,
+                      closest: [...b.closest],
+                      as: 'dimension',
+                    })),
                   ],
                 }
               : {}),
