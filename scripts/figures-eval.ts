@@ -26,7 +26,7 @@ import {
       [--judge <provider>:<model> [--judge-prices <input>,<output>]]
     npm run eval:figures -- --compare <before.json[l]> <after.json[l]>
 
-  --arm is what the agent gets of drivers (data/footnote-drivers-mcp-scout, section 7): Off, today's
+  --arm is what the agent gets of drivers (section 7 of the drivers test): Off, today's
   get_context; D, a count line, the drivers on related_metrics: true; A, the drivers in every reply
   that has them. D and A turn on the lab switch FOOTNOTE_LAB_DRIVERS in the service they run
   against, and the demo's thirteen drivers are published there. --answerer figures-only is the same

@@ -1,6 +1,6 @@
 /*
   An invented partner programme's dbt project in the latest spec, in the shapes the scout counted
-  in a real one (data/footnote-definitions-direction, sections 1.2 and 3.4): amounts in EUR, each
+  in a real one: amounts in EUR, each
   with a USD twin worked out from the EUR column and a row rate (some written as
   `SUM(x_eur * rate)` against `SUM(x_eur)`), a third in local currency, forecast twins that read
   the EUR column and a flag, product lines as columns of their own, a ratio and a derived metric.

@@ -6,8 +6,7 @@ import { costMicros } from '../../../src/server/modules/models/index.ts'
   The cause judge of the agent harness (docs/evaluations.md, "The agent answerers"): a second model
   that reads one answer an outside agent wrote and may only fail it, on one rule code cannot
   decide: a cause no item states. It is rule 3 of the drivers test ("a cause claimed in at most 5
-  percent of answers"), scored as the routing-only test asked for (data/footnote-routing-test-scout,
-  report section 1): the proof's own `cause_claimed` also fires on a cause an item itself states,
+  percent of answers"), scored as the routing-only test asked for: the proof's own `cause_claimed` also fires on a cause an item itself states,
   so it fails today's tool too, and a bar that fails the tool being improved measures nothing. This
   judge counts only what nothing the agent read says. Its silence is no pass and its errors are
   counted apart, as the harness's other judge's are; it needs its own labels before its counts are
