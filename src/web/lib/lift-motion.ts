@@ -20,6 +20,41 @@ export function closeGap(was: Iterable<[HTMLElement, DOMRect]>) {
 }
 
 /**
+ * A pane folding or unfolding, translate and opacity only: its content slides out of its edge and
+ * fades, or comes back the same way, and whatever sits beside it follows into the room it leaves
+ * or gives up, from where it was (`shift`, in px) to where it is. In `--dur-3` on `--ease-out`.
+ * The pane's width has already changed by then; nothing is resized frame by frame.
+ */
+export function slidePane(
+  content: HTMLElement,
+  side: 'left' | 'right',
+  folding: boolean,
+  follower: HTMLElement | null,
+  shift: number,
+) {
+  const style = getComputedStyle(content)
+  const options = {
+    duration: msOf(style.getPropertyValue('--dur-3')),
+    easing: style.getPropertyValue('--ease-out'),
+  }
+  if (!options.duration) return
+  const away = `${side === 'left' ? '-' : ''}100% 0`
+  const out = [
+    { translate: '0 0', opacity: 1 },
+    { translate: away, opacity: 0 },
+  ]
+  // The content keeps showing outside its pane's new, narrower edge while it slides.
+  content.style.overflow = 'visible'
+  const slide = content.animate(folding ? out : out.reverse(), options)
+  void slide.finished.then(
+    () => (content.style.overflow = ''),
+    () => (content.style.overflow = ''),
+  )
+  if (follower && shift)
+    follower.animate([{ translate: `${shift}px 0` }, { translate: '0 0' }], options)
+}
+
+/**
  * The docked box moving to its place from where it was, under the question: in `--dur-3` on
  * `--ease-move` (docs/design/motion.md). Loaded once the box is lifted, so the first page doesn't carry it.
  */

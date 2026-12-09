@@ -2,6 +2,8 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useSettled } from '@/hooks/use-wide'
 import { clamp, readWidth, saveWidth } from '@/lib/pane-width'
+import { reduced } from '@/lib/presence'
+import type * as LiftMotion from '@/lib/lift-motion'
 
 /**
  * A side pane whose edge can be dragged to resize it, between a minimum and a maximum, with its
@@ -10,7 +12,9 @@ import { clamp, readWidth, saveWidth } from '@/lib/pane-width'
  *
  * With `onCollapsedChange` the pane can also fold away, like the left nav: a click on the handle or
  * Enter folds and unfolds it, and dragging it well past the minimum folds it on release. The
- * content keeps its width while the pane folds, so it slides out of view instead of reflowing.
+ * content keeps its width while the pane folds, so it slides out of view instead of reflowing: the
+ * pane's width changes at once, its content slides out and fades, and what is beside it glides into
+ * the room (translate only, `slidePane` in lib/lift-motion.ts).
  * A folded pane never just disappears: pass `rail` and it folds down to that slim strip, whose
  * toggle sits where the pane's own hide button was, so the same spot opens it again.
  */
@@ -54,6 +58,28 @@ export function ResizableAside({
   const folded = collapsed && drag === null
   // Taking its place on arrival is not a fold: nothing animates until the page has drawn.
   const settled = useSettled()
+  const pane = React.useRef<HTMLElement>(null)
+  const content = React.useRef<HTMLDivElement>(null)
+  // The motion's code comes while the pane can fold, ready for the first fold.
+  const motion = React.useRef<typeof LiftMotion>(null)
+  React.useEffect(() => {
+    if (collapsible) void import('@/lib/lift-motion').then((m) => (motion.current = m))
+  }, [collapsible])
+  // Whether the pane was folded after the last draw, and where what sits beside it was.
+  const seen = React.useRef<{ folded: boolean; left: number } | null>(null)
+  React.useLayoutEffect(() => {
+    const el = pane.current
+    if (!el) return
+    let at: Element = el
+    while (at.parentElement && getComputedStyle(at.parentElement).display === 'contents')
+      at = at.parentElement
+    const follower = at.nextElementSibling as HTMLElement | null
+    const left = follower?.getBoundingClientRect().left ?? 0
+    const before = seen.current
+    seen.current = { folded, left }
+    if (!before || before.folded === folded || !settled || reduced() || !content.current) return
+    motion.current?.slidePane(content.current, side, folded, follower, before.left - left)
+  })
 
   const commit = (w: number) => {
     const next = clamp(w, min, max)
@@ -67,24 +93,22 @@ export function ResizableAside({
 
   return (
     <aside
+      ref={pane}
       aria-label={label}
       data-collapsed={folded || undefined}
       style={{ width: shown }}
-      className={cn(
-        'relative shrink-0',
-        settled && drag === null && 'transition-[width] duration-(--dur-3) ease-out',
-        className,
-      )}
+      className={cn('relative shrink-0', className)}
     >
       <div
+        ref={content}
         className={cn(
-          'flex h-full overflow-hidden transition-opacity duration-(--dur-3) ease-out',
+          'flex h-full overflow-hidden',
           side === 'left' ? 'justify-end' : 'justify-start',
           folded && rail && 'opacity-0',
         )}
         inert={folded}
       >
-        <div className="h-full shrink-0" style={{ width: Math.max(shown, min) }}>
+        <div className="h-full shrink-0" style={{ width: Math.max(folded ? width : shown, min) }}>
           {children}
         </div>
       </div>

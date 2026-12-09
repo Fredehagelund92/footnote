@@ -193,13 +193,15 @@ export function TextSwitch<T extends string>({
           )
         })}
         {bar && (
+          // A 1px line placed by translate and stretched by scale from its left edge, so it slides
+          // and grows on the compositor, however busy the page is.
           <span
             aria-hidden
             className={cn(
-              'pointer-events-none absolute h-0.5 rounded-full bg-foreground',
-              bar.slide && 'transition-[left,width] duration-(--dur-3) ease-out',
+              'pointer-events-none absolute top-0 left-0 h-0.5 w-px origin-left bg-foreground',
+              bar.slide && 'transition-[translate,scale] duration-(--dur-3) ease-out',
             )}
-            style={{ left: bar.left, top: bar.top, width: bar.width }}
+            style={{ translate: `${bar.left}px ${bar.top}px`, scale: `${bar.width} 1` }}
           />
         )}
       </div>

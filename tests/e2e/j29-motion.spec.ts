@@ -733,6 +733,65 @@ test('Share chat fades in over the header when the first answer lands', async ({
   expect(fade).toEqual([`opacity ${(await reduced(page)) ? 90 : 150}`])
 })
 
+test('the switch underline slides and stretches on translate and scale, never on left or width', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const all = page.getByRole('radio', { name: /^All/ })
+  await expect(all).toBeVisible()
+  await page.waitForTimeout(300)
+  const line = '[role=radiogroup] > span.origin-left'
+  const props = await page
+    .locator(line)
+    .first()
+    .evaluate((el) => getComputedStyle(el).transitionProperty)
+  expect(props).not.toMatch(/left|width|top/)
+  const slid = await runsOn(page, line, () => all.click())
+  await expect(all).toBeChecked()
+  if (await reduced(page)) expect(slid).toEqual([])
+  else expect(slid).toEqual(expect.arrayContaining(['translate 220', 'scale 220']))
+})
+
+test("Ask's history pane folds by its content sliding and fading, and the chat following, with no width animated", async ({
+  page,
+}) => {
+  await go(page, '/ask')
+  const hide = page.getByRole('button', { name: 'Hide history' })
+  await expect(hide).toBeVisible()
+  await page.waitForTimeout(500)
+  const pane = page.locator('aside[aria-label=History]')
+  expect(await pane.evaluate((el) => getComputedStyle(el).transitionProperty)).not.toMatch(/width/)
+  // What the fold animates: translate on the pane's content and on the chat, opacity on the content.
+  await page.evaluate(() => {
+    const w = window as unknown as { __slides: Set<string> }
+    w.__slides = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        if (a instanceof CSSTransition || !effect?.target) continue
+        const inPane = !!effect.target.closest('aside[aria-label=History]')
+        for (const k of effect.getKeyframes())
+          for (const prop of ['translate', 'opacity'])
+            if (prop in k) w.__slides.add(`${prop} ${inPane ? 'pane' : 'beside'}`)
+      }
+      if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await hide.click()
+  await page.waitForTimeout(700)
+  const slides = await page.evaluate(() => [
+    ...(window as unknown as { __slides: Set<string> }).__slides,
+  ])
+  if (await reduced(page)) expect(slides).toEqual([])
+  else
+    expect(slides).toEqual(
+      expect.arrayContaining(['translate pane', 'opacity pane', 'translate beside']),
+    )
+  await expect(page.getByRole('button', { name: 'Show history' }).first()).toBeVisible()
+})
+
 const place = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
 const highlight = (page: Page) => page.locator('.nav-highlight')
