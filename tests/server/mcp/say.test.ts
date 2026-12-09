@@ -284,6 +284,15 @@ describe('get_context says, for each status', () => {
     )
   })
 
+  it('never names a metric of a stopped area, nor sends the call again with it', async () => {
+    const reply = await setup((data) => {
+      data.stopped = { all: false, areas: ['finance'], items: [] }
+    })('get_context', ask({ metrics: ['Ordrs'] }))
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(JSON.stringify(reply.structuredContent.names)).not.toContain('metric:orders')
+    expect(nextOf(reply)).not.toContain('metric:orders')
+  })
+
   it('a caller that sends retry back as it stands is read on the second call', async () => {
     const call = setup()
     const typo = ask({
