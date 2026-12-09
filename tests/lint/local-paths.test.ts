@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
   No file says where its author's machine keeps things: a home directory of a real user, a
   worktree pool, a folder of notes outside the repository. A path in a document or a test is
   repo-relative, or a placeholder such as /Users/you, or it is left out. Names that are only
-  examples (you, me, a, ana) pass. This fails on the rest in any file git tracks, or would track,
+  examples (you, me, a, ana) pass. This fails on the rest in any file git tracks,
   outside the written-by-a-tool records below. It is shown failing, then run on the repository.
 */
 
@@ -41,7 +41,7 @@ function localPaths(path: string, text: string): string[] {
   return found
 }
 
-/** Every file git tracks or would track, with its text; a binary file is skipped. */
+/** Every file git tracks, with its text; a binary file is skipped. */
 function repositoryFiles(): { path: string; text: string }[] {
   const listed = spawnSync(
     'git',
