@@ -47,6 +47,30 @@ describe('a suggestion row in sentences', () => {
     )
   })
 
+  it('says on a Nothing written yet row how often agents asked since the first time, and this week', () => {
+    const history = (total: number | null, atLeast = false) => ({
+      first: '2026-09-29',
+      total,
+      atLeast,
+    })
+    expect(gapRowWords({ times: 4, told: 0, history: history(30) })).toBe(
+      'Agents asked 30 times since 29 Sept, 4 this week.',
+    )
+    expect(gapRowWords({ times: null, told: 0, history: history(17, true) })).toBe(
+      'Agents asked 17+ times since 29 Sept, fewer than 5 this week.',
+    )
+    expect(gapRowWords({ times: 0, told: 0, history: history(27) })).toBe(
+      'Agents asked 27 times since 29 Sept, none this week.',
+    )
+    // Under the minimum the total is hidden, and so is this week's.
+    expect(gapRowWords({ times: null, told: 0, history: history(null) })).toBe(
+      'Agents asked fewer than 5 times since 29 Sept.',
+    )
+    expect(gapRowWords({ times: 6, told: 1, history: history(6), acrossMonths: 'x' })).toBe(
+      'Agents asked 6 times since 29 Sept, 6 this week. Someone in Ask told you too. Counted across two months.',
+    )
+  })
+
   it('says who reported it, quotes their words, and writes no empty quotes when it has none', () => {
     const maria = { by: 'Maria Lindqvist', via: 'Ask' }
     expect(

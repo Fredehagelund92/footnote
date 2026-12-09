@@ -4,6 +4,15 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-09
 ---
 
+## Nothing written yet rows say how often agents asked
+
+2026-12-09
+
+In the Inbox, each Nothing written yet row now says how often agents asked, such as 30 asks, and the ones asked about most come first. Its second line says since when and how many this week.
+
+- A gap nobody asked about this week waits behind one line at the end of its group on Needs me, and All lists it as before.
+- On a list under 512 px wide the domain is a dot, and a screen reader still reads its name.
+
 ## The Inbox counts what it shows
 
 2026-12-09

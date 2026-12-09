@@ -9,6 +9,7 @@ import {
   GROUP_FIRST,
   groupOf,
   inboxRows,
+  isQuietGap,
   INBOX_GROUPS,
   nextInList,
   nextShown,
@@ -180,5 +181,42 @@ describe('how much of a group shows before Show more', () => {
       ['b', 1],
       ['c', 1],
     ])
+  })
+})
+
+describe('the gaps, in the order of demand', () => {
+  const gapCard = (id: string, times: number | null, total: number | null, told = 0) => {
+    const base = cards.find((c) => c.type === 'gap')!
+    return {
+      ...base,
+      id,
+      for: jon.name,
+      gap: {
+        ...base.gap!,
+        times,
+        told,
+        history: { ...base.gap!.history, total },
+      },
+    }
+  }
+
+  it('lists the most asked first, then this week, and a gap nobody asked about this week last', () => {
+    const feed = inbox({
+      cards: [
+        gapCard('quiet-big', 0, 90),
+        gapCard('few', 5, 6),
+        gapCard('many', 3, 30),
+        gapCard('many-now', 8, 30),
+        gapCard('hidden', null, null),
+      ],
+    })
+    const { rows } = inboxRows(feed, jon.name, {})
+    expect(rows.map(rowId)).toEqual(['many-now', 'many', 'few', 'hidden', 'quiet-big'])
+    expect(rows.filter(isQuietGap).map(rowId)).toEqual(['quiet-big'])
+  })
+
+  it('keeps a gap someone told the owners about out of the quiet ones', () => {
+    const { rows } = inboxRows(inbox({ cards: [gapCard('told', 0, 4, 2)] }), jon.name, {})
+    expect(rows.some(isQuietGap)).toBe(false)
   })
 })

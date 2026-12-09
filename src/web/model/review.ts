@@ -1,4 +1,5 @@
 import type { NotTold } from '@contract/answer'
+import { dayMonth } from '@/lib/dates'
 import type { NamedMoves } from '@contract/review-path'
 import type { AnswerState } from './ask'
 import type { Kind } from './items'
@@ -121,7 +122,12 @@ export function flagRowWords(flag: Reported) {
  * A Not found row's line: what agents found this week, and whether someone told the owners from
  * Ask (Tell the owner), who are the only ones the row reaches.
  */
-export function gapRowWords(gap: { times: number | null; told?: number; acrossMonths?: string }) {
+export function gapRowWords(gap: {
+  times: number | null
+  told?: number
+  acrossMonths?: string
+  history?: { first: string; total: number | null; atLeast?: boolean }
+}) {
   const told = gap.told ?? 0
   const people =
     told === 1
@@ -130,13 +136,28 @@ export function gapRowWords(gap: { times: number | null; told?: number; acrossMo
   const toldToo = told
     ? ` ${told === 1 ? 'Someone in Ask told you too.' : `People in Ask told you too, ${told} times.`}`
     : ''
+  const { history } = gap
+  // What agents asked since the first time, then this week: "Agents asked 30 times since 29 Sept, 4 this week."
+  const since = history && dayMonth(history.first)
+  const overall =
+    history &&
+    (history.total === null
+      ? `fewer than 5 times since ${since}`
+      : history.total === 1
+        ? `once, on ${since}`
+        : `${history.total}${history.atLeast ? '+' : ''} times since ${since}`)
+  const week = gap.times === 0 ? 'none this week' : `${gap.times ?? 'fewer than 5'} this week`
   // A count under the minimum is hidden, never none: what agents asked raised the card.
   const agents =
     gap.times === 0
       ? told
         ? people
-        : 'Agents found nothing, and did not ask this week.'
-      : `${askedWords(gap.times)} They found nothing.${toldToo}`
+        : overall && history?.total
+          ? `Agents asked ${overall}, ${week}.`
+          : 'Agents found nothing, and did not ask this week.'
+      : overall
+        ? `Agents asked ${overall}${history?.total === null || history?.total === 1 ? '' : `, ${week}`}.${toldToo}`
+        : `${askedWords(gap.times)} They found nothing.${toldToo}`
   return `${agents}${gap.acrossMonths ? ' Counted across two months.' : ''}`
 }
 

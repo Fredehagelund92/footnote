@@ -168,6 +168,33 @@ export const groupOf = (r: InboxRow): InboxGroup =>
 
 const order = (r: InboxRow) => INBOX_GROUPS.findIndex((g) => g.id === groupOf(r))
 
+/** A gap card's gap, when the row is one. */
+const gapOf = (r: InboxRow) => (r.kind === 'card' ? r.card.gap : undefined)
+
+/** How often agents asked about a gap since the first time; a count under the minimum is hidden, so it ranks last. */
+export const totalAsks = (gap: NonNullable<InboxCard['gap']>) => gap.history.total ?? 0
+
+/**
+ * A gap nobody asked about this week and nobody told the owners about: it stays in the list, after
+ * the ones that were asked about, behind one quiet line.
+ */
+export const isQuietGap = (r: InboxRow) => {
+  const gap = gapOf(r)
+  return !!gap && groupOf(r) === 'gap' && gap.times === 0 && !gap.told
+}
+
+/** Gaps in the order of demand: those asked about this week first, the most asked since the first time first, then this week's asks. */
+function gapOrder(a: InboxRow, b: InboxRow) {
+  const x = gapOf(a)
+  const y = gapOf(b)
+  if (!x || !y || groupOf(a) !== 'gap' || groupOf(b) !== 'gap') return 0
+  return (
+    Number(isQuietGap(a)) - Number(isQuietGap(b)) ||
+    totalAsks(y) - totalAsks(x) ||
+    (y.times ?? 0) - (x.times ?? 0)
+  )
+}
+
 /** A part of the list under its own header: a kind, a domain or how long; none for no grouping. */
 export type Section = {
   key: string
@@ -296,10 +323,10 @@ export function inboxRows(
       .sort((a, b) => Number(!!b.note) - Number(!!a.note)),
     ...finished.map((card) => ({ kind: 'card' as const, card, done: done[card.id] })),
   ]
-  // By need, then as they came in.
+  // By need, then (among the gaps) by how much agents asked, then as they came in.
   const sorted = rows
     .map((r, i) => ({ r, i }))
-    .sort((a, b) => order(a.r) - order(b.r) || a.i - b.i)
+    .sort((a, b) => order(a.r) - order(b.r) || gapOrder(a.r, b.r) || a.i - b.i)
     .map((x) => x.r)
   return {
     needing: sorted.filter((r) => needs(r, inbox.opened)),
