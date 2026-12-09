@@ -3,7 +3,7 @@ title: Ask
 line: Ask about a number, read how the answer was made, ask again at other dates, and tell the owner what is missing.
 group: Ask
 order: 1
-minutes: 7
+minutes: 8
 reviewed: 2026-11-30
 open:
   label: Open Ask
@@ -48,7 +48,11 @@ While Ask works, one line above the answer says what it is reading and how many 
 
 A number after a sentence is the context item it comes from. Point at it to see who checked it and when, and open it from there.
 
-Under the answer, its sources show by title, the first three and a count for the rest. Point at one to see which sentences it backs, and press it to open it. An item that is archived or needs a recheck shows on its own line under them, with the day it fell due, so you never miss it.
+Under the answer, its sources show by title, the first three and a count for the rest. Point at one to see which sentences it backs, and press it to open it.
+
+In the words, each source is a small raised number; one that needs a recheck has an amber edge.
+
+Point at it, or tap it on a phone, to see its card first: who owns the item, when it was last checked and by whom, and when it is next due. Press Open it on the card to open the item. An item that is archived or needs a recheck shows on its own line under them, with the day it fell due, so you never miss it.
 
 Beside the answer's line, a short receipt says what it rests on: how many notes, who last checked them and when. For an Outdated answer it says how many of them need a recheck, and since when.
 

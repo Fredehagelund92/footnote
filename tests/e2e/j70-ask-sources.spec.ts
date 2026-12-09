@@ -63,11 +63,10 @@ for (const { name, viewport } of widths)
         timeout: 20_000,
       })
       const mark = turn.locator('[data-answer-words]').getByRole('button', { name: /^Source 2: / })
-      const before = await mark.evaluate((el) => getComputedStyle(el).backgroundColor)
+      const paint = (el: Element) => getComputedStyle(el.firstElementChild!).backgroundColor
+      const before = await mark.evaluate(paint)
       await turn.getByRole('list', { name: 'Sources' }).getByRole('listitem').nth(1).hover()
-      await expect
-        .poll(() => mark.evaluate((el) => getComputedStyle(el).backgroundColor))
-        .not.toBe(before)
+      await expect.poll(() => mark.evaluate(paint)).not.toBe(before)
     })
 
     test('the items that need a look are rows of the same shape, in the order of their numbers', async ({

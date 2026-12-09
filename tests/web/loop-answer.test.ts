@@ -538,6 +538,59 @@ describe("Ask's loop answer, state by state", () => {
     expect(text(conflict)).toContain('Two items say different things.')
   })
 
+  it('a citation mark: a note that needs a recheck has an amber edge, and says so to a screen reader', () => {
+    const marks = (id: 'loop-stale' | 'loop-checked') =>
+      buttons(render(example(id)).querySelector('[data-answer-words]')!, /^Source 1: /)
+    const [due] = marks('loop-stale')
+    expect(due!.firstElementChild!.className).toContain('ring-caution')
+    expect(due!.getAttribute('aria-label')).toMatch(/, needs a recheck$/)
+    const [live] = marks('loop-checked')
+    expect(live!.className).not.toContain('ring-caution')
+    expect(live!.getAttribute('aria-label')).not.toContain('recheck')
+  })
+
+  describe("a citation mark's card", () => {
+    // A click as a browser sends it: with the kind of pointer that made it.
+    const press = (el: Element, pointerType: 'touch' | 'mouse') => {
+      const click = new MouseEvent('click', { bubbles: true })
+      Object.defineProperty(click, 'pointerType', { value: pointerType })
+      act(() => void el.dispatchEvent(click))
+    }
+    const mark = () => {
+      world.facts = [
+        {
+          id: 'itm_pfet8zj3',
+          checkedBy: 'Tomas Eriksen',
+          checkedOn: '20 Jun 2026',
+          reviewDate: '2026-09-18',
+        },
+      ]
+      const el = render(example('loop-stale'))
+      return buttons(el.querySelector('[data-answer-words]')!, /^Source 1: /)[0]!
+    }
+
+    it('a tap shows it first, with Open full width, and Open then opens the item', () => {
+      const m = mark()
+      vi.mocked(openDock).mockClear()
+      press(m, 'touch')
+      expect(vi.mocked(openDock)).not.toHaveBeenCalled()
+      const card = document.body.querySelector('[role="dialog"]')!
+      expect(text(card)).toContain('Checked20 Jun 2026, by Tomas Eriksen')
+      expect(text(card)).toContain('Next checkwas due 18 Sept')
+      const open = buttons(card, /^Open it$/)[0]!
+      expect(open.className).toContain('h-11')
+      act(() => (open as HTMLElement).click())
+      expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('context', 'itm_pfet8zj3')
+    })
+
+    it('a click with a pointer opens the item at once', () => {
+      const m = mark()
+      vi.mocked(openDock).mockClear()
+      press(m, 'mouse')
+      expect(vi.mocked(openDock)).toHaveBeenLastCalledWith('context', 'itm_pfet8zj3')
+    })
+  })
+
   it('the receipt: no note, no receipt', () => {
     expect(render(example('loop-missing')).querySelector('[data-receipt]')).toBeNull()
   })
@@ -564,14 +617,20 @@ describe("Ask's loop answer, state by state", () => {
     const marks = () =>
       buttons(el.querySelector('[data-answer-words]')!, /^Source 2: /) as HTMLElement[]
     expect(marks().length).toBeGreaterThan(0)
-    expect(marks().every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
     act(() => chip.focus())
-    expect(marks().every((m) => m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
     // Only its own number's marks.
     const first = buttons(el.querySelector('[data-answer-words]')!, /^Source 1: /) as HTMLElement[]
-    expect(first.every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(first.every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(true)
     act(() => chip.blur())
-    expect(marks().every((m) => !m.className.includes('bg-foreground'))).toBe(true)
+    expect(marks().every((m) => !m.firstElementChild!.className.includes('bg-foreground'))).toBe(
+      true,
+    )
   })
 
   it('Sources: an item due, out of date or archived is a row of the same shape, in its place, ending in why', () => {
@@ -1276,7 +1335,7 @@ describe("Ask's loop answer, state by state", () => {
       if (mark) {
         const [, n, named] = /^Source (\d+): (.*)$/.exec(mark.getAttribute('aria-label')!)!
         expect(row.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-        expect(named).toBe(title)
+        expect((named ?? '').replace(/, needs a recheck$/, '')).toBe(title)
         return [{ n: Number(n), title }]
       }
       // The number is the title's last words.
