@@ -397,9 +397,10 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   read; no instruction in Ask's own voice (an item's own check, relayed and attributed, is fine);
   the state chip matches the items found; no visible defect, the defect scan: no sentence has a
   hole where a reference was lost (two words in a row that need words between them, as "from
-  to:", a colon or a noun's "is" before a stop, as "Sales owners:." or "its definition is in.", while a question put in words that
-  ends so is whole, as "asks where a parcel is." or "where the change came from,",
-  empty brackets, markup left as written, the same words said twice within a few, as "you can
+  to:", a colon or a noun's "is" before a stop, as "Sales owners:." or "its definition is in.",
+  but not a question put in words that ends so, as "asks where a parcel is." or "where the change
+  came from,", unless a stop comes between the question word and the end; empty brackets, markup
+  left as written, the same words said twice within a few, as "you can
   see you can see", or what a count is out of glued to the words before it), no empty list item
   or line that leads into a list with none after it, no name said twice or two run together
   ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
