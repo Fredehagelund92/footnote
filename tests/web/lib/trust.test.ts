@@ -26,4 +26,18 @@ describe('the trust of a context item', () => {
     expect(tip).toContain('Needs a recheck')
     expect(tip).not.toMatch(/overdue|needs checking|outdated|due for a check/i)
   })
+
+  it("ends a due item's tooltip with one full stop, though its reason already ends with one", () => {
+    const tip = checkedTip(
+      fact({
+        status: 'Needs a recheck',
+        checkedOn: '1 Oct 2026',
+        checkedBy: 'Ines Duarte',
+        outOfDate: 'Its check date passed on 22 Oct 2026.',
+      }),
+    )
+    expect(tip).toContain('Its check date passed on 22 Oct 2026.')
+    expect(tip).not.toContain('..')
+    expect(tip.endsWith('2026.')).toBe(true)
+  })
 })

@@ -1,8 +1,18 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-08
+reviewed: 2026-12-09
 ---
+
+## The Inbox counts what it shows
+
+2026-12-09
+
+The place in the bar above a card, such as 3 of 20 in Needs me, now counts every card in the list, folded groups included, so folding a group no longer changes it.
+
+- Go through no longer carries a number of its own: Needs me says how many cards are in it.
+- A group of nine cards or fewer shows all of them.
+- A longer group no longer ends in a Show more for a single card.
 
 ## The demo's agents read drivers
 

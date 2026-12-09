@@ -124,5 +124,6 @@ export function checkedTip(f: Fact) {
   else if (trust === 'due') lines.push(f.outOfDate ?? 'Needs a recheck')
   else if (trust === 'ageing') lines.push('Its check date has not passed')
   else lines.push('Checked in the last 30 days')
-  return lines.join('. ') + '.'
+  // A line may already end its sentence (a due item's reason does): one full stop between them.
+  return lines.map((l) => l.replace(/\.$/, '')).join('. ') + '.'
 }

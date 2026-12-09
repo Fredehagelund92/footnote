@@ -52,7 +52,11 @@ export const CHECKS_FOLDED_ABOVE = 10
 export const startsFolded = (group: InboxGroup, count: number) =>
   group === 'check' && count > CHECKS_FOLDED_ABOVE
 
-/** A group shows its first six rows; Show more adds ten at a time, so a long group never buries the next. */
+/**
+ * A group of up to nine rows is drawn whole; a longer one shows its first six, and Show more adds
+ * ten at a time, so a long group never buries the next.
+ */
+export const GROUP_WHOLE = 9
 export const GROUP_FIRST = 6
 export const GROUP_STEP = 10
 
@@ -73,6 +77,29 @@ export const VIEW_PARAMS = [
 
 /** A list with no grouping shows its first 25 rows, then Show more. */
 export const FLAT_FIRST = 25
+
+/** Never a Show more for a single row, as tall as the row it hides: a lone row is drawn. */
+export const noLoneRow = (count: number, shown: number) => (count - shown === 1 ? count : shown)
+
+/** How many rows a list of `count` shows before any Show more: a group's, or an ungrouped list's. */
+export const firstShown = (count: number, grouped: boolean) =>
+  grouped ? (count <= GROUP_WHOLE ? count : GROUP_FIRST) : noLoneRow(count, FLAT_FIRST)
+
+/** How many rows a Show more adds, with `hidden` kept back: ten, or the rest when one would be left. */
+export const nextShown = (hidden: number) => Math.min(noLoneRow(hidden, GROUP_STEP), hidden)
+
+/** How many rows show after a Show more, which was showing `shown` of `count`. */
+export const shownAfterMore = (count: number, shown: number) => shown + nextShown(count - shown)
+
+/** How many rows each part of the list holds, counted once. */
+export function countBy<T>(rows: readonly T[], keyOf: (row: T) => string) {
+  const counts = new Map<string, number>()
+  for (const r of rows) {
+    const key = keyOf(r)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return counts
+}
 
 /**
  * The rows a list draws: each group's first `limit(group)`, in the list's order. `hidden` is how

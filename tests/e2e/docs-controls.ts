@@ -25,7 +25,6 @@ export type DocControl = {
 }
 
 export const docControls: DocControl[] = [
-  // The button carries its count after its words: "Go through 20".
   { phrase: 'Go through', page: 'review-a-suggestion', at: '/inbox', drawn: 'text' },
   { phrase: 'Settings', page: 'connect-an-agent', at: '/inbox', drawn: 'link' },
   { phrase: 'Agents and access', page: 'connect-an-agent', at: '/settings/general', drawn: 'link' },
