@@ -69,7 +69,9 @@ export function WhatMovesIt({
   const [fresh, setFresh] = React.useState<string>()
   const addRow = React.useRef<HTMLButtonElement>(null)
   const addingNow = React.useRef(adding)
-  addingNow.current = adding
+  React.useLayoutEffect(() => {
+    addingNow.current = adding
+  }, [adding])
 
   React.useEffect(() => {
     if (!page) return

@@ -1013,8 +1013,11 @@ test.describe('nothing a pointer press causes arrives or leaves in one frame', (
       page.locator('[data-chip]').filter({ hasText: 'Revenue after returns' }),
     ).toBeVisible()
     await page.waitForTimeout(400)
-    await flow('a name is removed', () =>
-      page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+    // The toast that says so takes its own motion, held by the toast test above.
+    await flow(
+      'a name is removed',
+      () => page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+      ['[data-sonner-toast]'],
     )
 
     await go(page, '/ask')
@@ -1022,6 +1025,8 @@ test.describe('nothing a pointer press causes arrives or leaves in one frame', (
     await box.fill('Did discount cost in Norway fall after 9 May?')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('log', { name: 'Questions and answers' })).toBeVisible()
+    // The mock reads for a few seconds first: New chat is pressed on a finished answer.
+    await expect(page.getByText(/Writing the answer/)).toHaveCount(0, { timeout: 20_000 })
     await page.waitForTimeout(800)
     await flow('New chat', () => page.getByRole('button', { name: 'New chat' }).first().click())
   })
