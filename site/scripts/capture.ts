@@ -456,7 +456,7 @@ async function takeReadmePicture() {
     .getByText('How did orders in Norway change in October 2026?', { exact: true })
     .first()
     .evaluate((el) => {
-      for (let up: HTMLElement | null = el; up; up = up.parentElement) up.scrollTop = 0
+      for (let up: Element | null = el; up; up = up.parentElement) up.scrollTop = 0
     })
   await page.waitForTimeout(400)
   // A hairline frame, so the white app keeps its edges on GitHub's white page.
