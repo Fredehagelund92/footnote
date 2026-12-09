@@ -15,6 +15,7 @@ import Definitions from '../components/Definitions.astro'
 import Head from '../components/Head.astro'
 import Header from '../components/Header.astro'
 import Said from '../components/Said.astro'
+import Scope from '../components/Scope.astro'
 import Sprite from '../components/Sprite.astro'
 import { released, releaseWords } from '../release.ts'
 import * as meaning from '../meaning.ts'
@@ -132,27 +133,15 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
         </div>
       </section>
 
-      <section class="sec" id="why" aria-label="What Footnote is for">
+      <section class="sec nt" id="why" aria-labelledby="h-why">
         <div class="wrap">
-          <p class="state-big rv" id="state"><b>Ask an AI agent why orders in Norway fell and it may guess.</b> With Footnote, it answers from what your team wrote down and the owner checked.</p>
-          <ol class="trio">
+          <div class="sec-head rv">
+            <h2 id="h-why">Your agent gets a note only when the question fits it</h2>
+            <p>Every note says which place and which dates it holds for, and the day to check it by. Ask about anything else and this note stays out of the answer.</p>
+          </div>
+          <Scope />
+          <ol class="nt-one">
             <li class="rv">
-              <div class="frag" aria-hidden="true">
-                <div class="row a1"><span class="chipx">Orders</span><span class="chipx">Netherlands</span><span class="chipx">13 Feb to 24 Sep 2026</span></div>
-                <div class="year"><i class="span"></i><i class="q a2" style="--x:45.8%" data-l="June: told"></i><i class="q out a3" style="--x:87.5%" data-l="November: not told"></i></div>
-              </div>
-              <h2>A note covers one place and one stretch of time</h2>
-              <p>A market that closed for a month, or a report that arrived a day late. Each context item names its dates and its place, and agents get it only for a question about those. This page also calls it a note.</p>
-            </li>
-            <li class="rv" style="--d:120ms">
-              <div class="frag" aria-hidden="true">
-                <div class="row"><span class="swap"><span class="badge was"><svg class="ic"><use href="#i-check"></use></svg>Checked</span><span class="badge b-old now"><svg class="ic"><use href="#i-old"></use></svg>Outdated</span></span><i class="due"></i><span class="a3" style="--t:1400ms">check date passed</span></div>
-                <div class="row a3" style="--t:1700ms"><span class="pill">Still true</span><span class="pill">Edit</span></div>
-              </div>
-              <h2>Old notes carry a warning</h2>
-              <p>A note can have an end date, and agents stop getting it after that date. Most notes also have a check date. Past it, agents are told the note may be out of date until its owner looks again.</p>
-            </li>
-            <li class="rv" style="--d:240ms">
               <div class="frag" aria-hidden="true">
                 <div class="row a1"><s class="struck">This may reflect weaker marketing performance.</s></div>
                 <div class="row a3"><span class="badge b-missing"><svg class="ic"><use href="#i-none"></use></svg>Not found</span><span>nothing is written down</span></div>

@@ -787,14 +787,6 @@ button.ref:focus-visible,
   opacity: 1;
   transform: none;
 }
-.anim .state-big .sw {
-  opacity: 0.2;
-  transition: opacity 600ms var(--ease) calc(var(--i) * 24ms);
-}
-.anim .state-big.in .sw {
-  opacity: 1;
-}
-
 /* The window's steps, shown one after another; without motion they are all there at once. */
 .anim .win .step {
   opacity: 0;
@@ -835,7 +827,7 @@ button.ref:focus-visible,
   color: var(--fg-2);
 }
 .sec h3,
-.trio h2 {
+.nt-one h2 {
   font-weight: 510;
   font-size: 15px;
   line-height: 24px;
@@ -843,195 +835,203 @@ button.ref:focus-visible,
   color: var(--fg);
 }
 
-.state-big {
-  max-width: 23em;
-  font-weight: 510;
-  font-size: clamp(26px, 3.06vw, 44px);
-  line-height: 1.1;
-  letter-spacing: -0.022em;
-  color: var(--fg-3);
-  text-wrap: balance;
+/* The notes section: the demo's Norway note and four questions about it. A word lit in the note
+   and in a question fits; a dashed one does not. */
+.nt .sec-head {
+  margin-bottom: 64px;
 }
-.state-big b {
+.nt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  align-items: start;
+}
+.nt-note {
+  position: sticky;
+  top: 96px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+.nt-note .head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.nt-note .head .ref {
+  flex: none;
+  margin: 1px 0 0;
+}
+.nt-note h3 {
+  line-height: 22px;
+}
+.nt-fields {
+  display: grid;
+}
+.nt-fields > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.nt-fields dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-3);
+}
+.nt-fields dt .ic {
+  color: var(--fg-4);
+}
+.nt-fields dd {
+  margin: 0;
   font-weight: 510;
   color: var(--fg);
 }
-.trio {
-  margin-top: 96px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.nt-by {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 20px;
 }
-.trio li {
-  padding: 0 32px;
-  border-left: 1px solid var(--line);
+.nt mark {
+  background: var(--mark);
+  color: inherit;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin: 0 -1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.nt mark.late {
+  background: var(--bg-3);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.nt-miss {
+  text-decoration: underline dashed var(--bad);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
+}
+.nt-qs-h {
+  padding-bottom: 14px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--fg-3);
+}
+.nt-qs ol {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.nt-q {
+  display: grid;
+  gap: 12px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+.nt-ask {
+  font-weight: 510;
+  font-size: 22px;
+  line-height: 32px;
+  letter-spacing: -0.016em;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.nt-on {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+  color: var(--fg-3);
+}
+.nt-res {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--fg-3);
+}
+.nt-res .badge {
+  flex: none;
+  margin-top: -3px;
+}
+.anim .nt-q {
+  transition:
+    opacity 500ms var(--ease),
+    transform 500ms var(--ease);
+}
+.anim .nt-qs:not(.in) .nt-q {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.nt-q:nth-child(2) {
+  transition-delay: 240ms;
+}
+.nt-q:nth-child(3) {
+  transition-delay: 480ms;
+}
+.nt-q:nth-child(4) {
+  transition-delay: 720ms;
+}
+
+/* The third card: what an agent gets when nothing is written */
+.nt-one {
+  margin-top: 72px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.nt-one li {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  column-gap: 56px;
+  align-items: center;
   min-width: 0;
 }
-.trio li:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.trio .frag {
-  height: 132px;
+.nt-one .frag {
+  grid-row: 1 / span 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 12px;
-  margin-bottom: 32px;
   font-size: 13px;
   line-height: 20px;
   letter-spacing: 0;
   color: var(--fg-3);
 }
-.trio .frag .row {
+.nt-one .frag .row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-.trio .frag b {
-  font-weight: 510;
-  color: var(--fg);
-}
-.trio .frag .title {
-  font-size: 15px;
-  line-height: 22px;
-  letter-spacing: -0.011em;
-  color: var(--fg);
-}
-.trio .frag .mono {
-  margin-left: auto;
-  color: var(--fg-4);
-  white-space: nowrap;
-}
-.trio .frag .pill {
-  height: 28px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 6px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  font-weight: 510;
-  color: var(--fg);
-}
-.frag .a1,
-.frag .a2,
-.frag .a3 {
+.nt-one .a1,
+.nt-one .a3 {
   transition:
     opacity 500ms var(--ease) var(--t, 0ms),
     transform 500ms var(--ease) var(--t, 0ms);
 }
-.anim .trio li:not(.in) .a1,
-.anim .trio li:not(.in) .a2,
-.anim .trio li:not(.in) .a3 {
+.nt-one .a3 {
+  --t: 1200ms;
+}
+.anim .nt-one li:not(.in) .a1,
+.anim .nt-one li:not(.in) .a3 {
   opacity: 0;
   transform: translateY(6px);
 }
-.frag .a2 {
-  --t: 600ms;
-}
-.frag .a3 {
-  --t: 1200ms;
-}
-.frag .year {
-  position: relative;
-  height: 44px;
-}
-.frag .year::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 6px;
-  height: 7px;
-  border-bottom: 1px solid var(--line-2);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--line-2) 0 1px,
-    transparent 1px calc(100% / 12)
-  );
-}
-.frag .year .span {
-  position: absolute;
-  left: 11.9%;
-  width: 61.4%;
-  top: 11px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-  transform-origin: left;
-  transition: transform 900ms var(--ease) 300ms;
-}
-.anim .trio li:not(.in) .year .span {
-  transform: scaleX(0);
-}
-.frag .year .q {
-  position: absolute;
-  left: var(--x);
-  top: 8px;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 3px var(--bg);
-}
-.frag .year .q.out {
-  background: var(--bg);
-  border: 1.5px dashed var(--fg-3);
-}
-.frag .year .q::after {
-  content: attr(data-l);
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-style: normal;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--fg-3);
-}
-.frag .year .q.out::after {
-  transform: translateX(-78%);
-}
-.frag .swap {
-  position: relative;
-  display: inline-grid;
-}
-.frag .swap > * {
-  grid-area: 1 / 1;
-  justify-self: start;
-  transition: opacity 400ms var(--ease) 1300ms;
-}
-.frag .swap .was {
-  opacity: 0;
-}
-.anim .trio li:not(.in) .swap .was {
-  opacity: 1;
-}
-.anim .trio li:not(.in) .swap .now {
-  opacity: 0;
-}
-.frag .due {
-  flex: 1;
-  height: 1px;
-  background: var(--line-2);
-  position: relative;
-  overflow: hidden;
-}
-.frag .due::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--fg-3);
-  transform-origin: left;
-  transition: transform 1200ms linear 200ms;
-}
-.anim .trio li:not(.in) .due::after {
-  transform: scaleX(0);
-}
-.frag .struck {
+.nt-one .struck {
   font-size: 14px;
   line-height: 20px;
   color: var(--fg-3);
@@ -1039,10 +1039,10 @@ button.ref:focus-visible,
   background: linear-gradient(var(--bad), var(--bad)) no-repeat 0 56% / 100% 1.5px;
   transition: background-size 520ms var(--ease) 500ms;
 }
-.anim .trio li:not(.in) .struck {
+.anim .nt-one li:not(.in) .struck {
   background-size: 0% 1.5px;
 }
-.trio p {
+.nt-one p {
   margin-top: 4px;
   max-width: 22rem;
   font-size: 14px;
@@ -3096,23 +3096,20 @@ button.ref:focus-visible,
   .sec-head p {
     grid-column: 1 / -1;
   }
-  .trio {
-    grid-template-columns: 1fr;
-    margin-top: 56px;
+  .nt-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
   }
-  .trio li {
-    padding: 32px 0 0;
-    margin-top: 32px;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  .nt-note {
+    position: static;
   }
-  .trio li:first-child {
-    padding-top: 0;
-    margin-top: 0;
-    border-top: 0;
+  .nt-one {
+    margin-top: 48px;
   }
-  .trio .frag {
-    height: auto;
+  .nt-one li {
+    display: block;
+  }
+  .nt-one .frag {
     margin-bottom: 20px;
   }
   .tour {
@@ -3263,5 +3260,26 @@ button.ref:focus-visible,
   .sb-says {
     font-size: 18px;
     line-height: 28px;
+  }
+  .nt .sec-head {
+    margin-bottom: 40px;
+  }
+  .nt-note {
+    padding: 16px;
+  }
+  .nt-fields > div {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .nt-ask {
+    font-size: 19px;
+    line-height: 28px;
+  }
+  .nt-res {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .nt-res .badge {
+    margin-top: 0;
   }
 }

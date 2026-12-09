@@ -1,0 +1,69 @@
+---
+import { dayWords, monthWords, note, rows } from '../scope.ts'
+
+/* The notes section's example (landing/scope.ts): the demo's Norway note, and under it four
+   questions with what the note gets for each. The words that fit the note are lit, the one that
+   does not is dashed, and each row ends in a badge. All of it is drawn finished, so the page shows
+   it whole without a script and with reduced motion; with motion, the rows come up one after
+   another as the section scrolls into view (the `.rv` reveal in landing/page.ts). */
+
+const icons = { sent: 'i-check', none: 'i-none', old: 'i-old' } as const
+---
+
+<div class="nt-grid">
+  <article class="nt-note rv" aria-label="The note">
+    <div class="head">
+      <span class="ref">1</span>
+      <h3>{note.title}</h3>
+    </div>
+    <dl class="nt-fields">
+      <div>
+        <dt><svg class="ic" aria-hidden="true"><use href="#i-bars"></use></svg>About</dt>
+        <dd>{note.about}</dd>
+      </div>
+      <div>
+        <dt><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg>Place</dt>
+        <dd><mark>{note.place}</mark></dd>
+      </div>
+      <div>
+        <dt><svg class="ic" aria-hidden="true"><use href="#i-cal"></use></svg>Dates</dt>
+        <dd><mark>{note.dates}</mark></dd>
+      </div>
+      <div>
+        <dt><svg class="ic" aria-hidden="true"><use href="#i-old"></use></svg>Check by</dt>
+        <dd><mark class="late">{note.checkBy}</mark></dd>
+      </div>
+    </dl>
+    <p class="nt-by">{note.checked}</p>
+  </article>
+  <div class="nt-qs rv" style="--d:120ms">
+    <p class="nt-qs-h">Four questions your agent might be asked</p>
+    <ol>
+      {
+        rows.map((row) => (
+            <li class={`nt-q ${row.badge}`}>
+              <p class="nt-ask">
+                Why did orders in {row.fit.place ? <mark>{row.ask.place}</mark> : <s class="nt-miss">{row.ask.place}</s>} fall in{' '}
+                {row.fit.dates ? <mark>{monthWords(row.ask.month)}</mark> : <s class="nt-miss">{monthWords(row.ask.month)}</s>}?
+                {row.ask.on && (
+                  <Fragment>
+                    {' '}
+                    <span class="nt-on">
+                      Asked on <mark class="late">{dayWords(row.ask.on)}</mark>
+                    </span>
+                  </Fragment>
+                )}
+              </p>
+              <p class="nt-res">
+                <span class={`badge${row.badge === 'none' ? ' b-missing' : row.badge === 'old' ? ' b-old' : ''}`}>
+                  <svg class="ic" aria-hidden="true"><use href={`#${icons[row.badge]}`}></use></svg>
+                  {row.label}
+                </span>
+                <span>{row.why}</span>
+              </p>
+            </li>
+        ))
+      }
+    </ol>
+  </div>
+</div>

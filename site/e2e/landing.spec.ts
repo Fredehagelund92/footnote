@@ -495,6 +495,104 @@ test.describe('the two chats with Claude', () => {
   })
 })
 
+/** The notes section: the note, and four questions with what each gets. */
+test.describe('the notes section', () => {
+  const rows = [
+    {
+      ask: 'Why did orders in Norway fall in October 2026?',
+      badge: 'Sent',
+      lit: ['Norway', 'October 2026'],
+      struck: [],
+    },
+    {
+      ask: 'Why did orders in Sweden fall in October 2026?',
+      badge: 'Not sent',
+      lit: ['October 2026'],
+      struck: ['Sweden'],
+    },
+    {
+      ask: 'Why did orders in Norway fall in March 2026?',
+      badge: 'Not sent',
+      lit: ['Norway'],
+      struck: ['March 2026'],
+    },
+    {
+      ask: 'Why did orders in Norway fall in October 2026? Asked on 2 January 2027',
+      badge: 'Sent, marked Outdated',
+      lit: ['Norway', 'October 2026', '2 January 2027'],
+      struck: [],
+    },
+  ]
+
+  test('shows the Norway note and four questions, each with its badge and the words that fit', async ({
+    page,
+  }) => {
+    await open(page)
+    const section = page.locator('#why')
+    await expect(section.locator('#h-why')).toHaveText(
+      'Your agent gets a note only when the question fits it',
+    )
+    const note = section.getByRole('article', { name: 'The note' })
+    await expect(note.getByRole('heading')).toHaveText(
+      'Online sales to Norway stopped on 4 August 2026',
+    )
+    await expect(note.locator('dt')).toHaveText(['About', 'Place', 'Dates', 'Check by'])
+    await expect(note.locator('dd')).toHaveText([
+      'Orders',
+      'Norway',
+      'From 4 Aug 2026',
+      '1 Jan 2027',
+    ])
+    await expect(note).toContainText('Checked by Jon Abara, owner of Sales, 3 Oct 2026')
+    const questions = section.locator('.nt-q')
+    await expect(questions).toHaveCount(rows.length)
+    for (const [i, row] of rows.entries()) {
+      const item = questions.nth(i)
+      await expect(item.locator('.nt-ask')).toHaveText(row.ask)
+      await expect(item.locator('.badge')).toHaveText(row.badge)
+      await expect(item.locator('.nt-ask mark')).toHaveText(row.lit)
+      await expect(item.locator('.nt-ask .nt-miss')).toHaveText(row.struck)
+    }
+  })
+
+  test('keeps the card for nothing written under it, and no longer the statement or the old cards', async ({
+    page,
+  }) => {
+    await open(page)
+    const section = page.locator('#why')
+    await expect(section.locator('.nt-one li')).toHaveCount(1)
+    await expect(section.locator('.nt-one h2')).toHaveText(
+      'If nothing is written, the answer says so',
+    )
+    await expect(section.locator('#state')).toHaveCount(0)
+    await expect(section).not.toContainText('Context item')
+    await expect(section).not.toContainText('Old notes carry a warning')
+  })
+
+  test('with motion, the four questions come up one after another and end shown', async ({
+    page,
+  }) => {
+    await open(page)
+    const questions = page.locator('#why .nt-q')
+    await questions.first().scrollIntoViewIfNeeded()
+    for (let i = 0; i < 4; i++)
+      await expect(questions.nth(i)).toHaveCSS('opacity', '1', { timeout: 5000 })
+    await expectAxeClean(page)
+  })
+
+  test('on a phone, stacks with nothing wider than the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page)
+    const note = await page.locator('#why .nt-note').evaluate((el) => el.getBoundingClientRect())
+    const first = await page
+      .locator('#why .nt-q')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect())
+    expect(first.top).toBeGreaterThanOrEqual(note.bottom)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+})
+
 test('with motion, the chats play as the page opens, Footnote first, its footnote lands, and they play again', async ({
   page,
 }) => {
@@ -582,8 +680,10 @@ const shots = [
   }),
 ] as const
 
-/** A section alone, as it opens: the meaning section, and the two chats with Claude. */
+/** A section alone, as it opens: the notes section, the meaning section, and the two chats with Claude. */
 const sectionShots = [
+  { name: 'why-1440-dark', viewport: { width: 1440, height: 900 }, theme: 'dark' },
+  { name: 'why-390-dark', viewport: { width: 390, height: 844 }, theme: 'dark' },
   { name: 'meaning-1440-dark', viewport: { width: 1440, height: 900 }, theme: 'dark' },
   { name: 'meaning-768-light', viewport: { width: 768, height: 1024 }, theme: 'light' },
   { name: 'meaning-390-dark', viewport: { width: 390, height: 844 }, theme: 'dark' },
