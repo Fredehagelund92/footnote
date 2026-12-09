@@ -93,8 +93,9 @@ export function disclose(quantities: readonly Quantity[], minimum: number): Set<
   // What a reader can work out from what is shown: a total whose parts of a split are all known,
   // and the one part of a split left over when the total and every other part are known.
   let known = new Set<string>()
-  function close() {
-    known = new Set(shown)
+  /** Adds what one split gives away on its own: the total, or the one part left over. */
+  function propagate(): boolean {
+    let any = false
     for (let changed = true; changed;) {
       changed = false
       for (const q of quantities)
@@ -109,7 +110,56 @@ export function disclose(quantities: readonly Quantity[], minimum: number): Set<
             changed = true
           }
         }
+      any ||= changed
     }
+    return any
+  }
+  /**
+   * Adds what several splits give away together, though none does alone: two sums that each leave
+   * two counts open can leave one of them fixed. The splits still open are rows of unknowns, and
+   * a count is worked out when elimination leaves a row of it alone.
+   */
+  function combine(): boolean {
+    const rows: Map<string, number>[] = []
+    for (const q of quantities)
+      for (const split of q.parts) {
+        if (!split.length) continue
+        const row = new Map<string, number>()
+        for (const [id, n] of [[q.id, 1] as const, ...split.map((p) => [p, -1] as const)])
+          if (!known.has(id)) row.set(id, (row.get(id) ?? 0) + n)
+        for (const [id, n] of row) if (!n) row.delete(id)
+        if (row.size > 1) rows.push(row)
+      }
+    const pivots: { id: string; row: Map<string, number> }[] = []
+    const take = (row: Map<string, number>, by: { id: string; row: Map<string, number> }) => {
+      const f = row.get(by.id)
+      if (!f) return
+      for (const [id, n] of by.row) {
+        const m = (row.get(id) ?? 0) - f * n
+        if (Math.abs(m) < 1e-9) row.delete(id)
+        else row.set(id, m)
+      }
+    }
+    for (const row of rows) {
+      for (const p of pivots) take(row, p)
+      const [id] = row.keys()
+      if (id === undefined) continue
+      const f = row.get(id)!
+      for (const [k, n] of row) row.set(k, n / f)
+      for (const p of pivots) take(p.row, { id, row })
+      pivots.push({ id, row })
+    }
+    let any = false
+    for (const p of pivots)
+      if (p.row.size === 1) {
+        known.add(p.id)
+        any = true
+      }
+    return any
+  }
+  function close() {
+    known = new Set(shown)
+    while (propagate() || combine());
     memo.clear()
   }
 
@@ -281,11 +331,30 @@ export function disclose(quantities: readonly Quantity[], minimum: number): Set<
     return false
   }
 
+  /**
+   * Stops a count being worked out from several sums together, where no one split gives it away:
+   * the smallest shown count that stops it, protected ones last, goes.
+   */
+  function sever(q: Quantity): boolean {
+    const candidates = [...shown]
+      .map(quantity)
+      .filter((p) => p.value > 0 && !p.anchor)
+      .sort((a, b) => Number(!!a.protect) - Number(!!b.protect) || order(a, b))
+    for (const p of candidates) {
+      shown.delete(p.id)
+      close()
+      if (!known.has(q.id)) return true
+      shown.add(p.id)
+    }
+    close()
+    return false
+  }
+
   /** Mends a count that gives a hidden one away; false when it is safe, or nothing more can be done. */
   function mend(q: Quantity, workedOut: boolean): boolean {
     if (!known.has(q.id)) return false
     // A count under the minimum that is not shown, but can be worked out from what is.
-    if (!shown.has(q.id) && !fine(q.value)) return workedOut && unravel(q)
+    if (!shown.has(q.id) && !fine(q.value)) return workedOut && (unravel(q) || sever(q))
     for (const [index, split] of q.parts.entries()) {
       if (!split.length) continue
       const left = q.value - coveredBy(split)

@@ -594,7 +594,47 @@ describe('the facets', () => {
           }
         }
       }),
-      { numRuns: 200 },
+      {
+        numRuns: 200,
+        // Seed 976703589: two sums of states, over every subject, fixed a hidden month together.
+        examples: [
+          [
+            {
+              subjects: [
+                {
+                  domain: 'sales',
+                  metric: 'Orders',
+                  market: 'Norway',
+                  months: [
+                    [0, 1, 0, 0, 0],
+                    [1, 4, 0, 0, 1],
+                  ],
+                },
+                {
+                  domain: 'sales',
+                  metric: 'Orders',
+                  market: 'Norway',
+                  months: [
+                    [0, 0, 0, 1, 4],
+                    [4, 0, 5, 8, 0],
+                  ],
+                },
+                {
+                  domain: 'sales',
+                  metric: 'Orders',
+                  market: 'Norway',
+                  months: [
+                    [3, 5, 0, 3, 3],
+                    [3, 0, 0, 2, 2],
+                  ],
+                },
+              ],
+              reported: Array<boolean>(12).fill(false),
+            },
+            [],
+          ],
+        ],
+      },
     )
   })
 })
