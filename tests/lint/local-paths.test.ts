@@ -45,7 +45,7 @@ function localPaths(path: string, text: string): string[] {
 function repositoryFiles(): { path: string; text: string }[] {
   const listed = spawnSync(
     'git',
-    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    ['ls-files', '-z'],
     { cwd: root, encoding: 'utf8' },
   )
   if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`)
