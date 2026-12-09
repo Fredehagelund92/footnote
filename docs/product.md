@@ -238,7 +238,7 @@ A context item has one of four statuses, each a circle icon with a word on hover
 One rule everywhere: **from agents, Footnote keeps only what a question was about and how often (scopes and counts). It never keeps the words, and it never keeps who asked.**
 
 1. **Scopes and counts only.** A question an agent asked becomes a topic: its domain, its metric, the value of each dimension it names, whatever the dimension is (a country, a channel, a segment or any other the source defines), and the month its dates start in. Nothing else about it is stored.
-2. **Fewer than 5.** A count under 5 reads "Fewer than 5". No total is shown when a hidden part could be worked out by subtraction (it reads "13+").
+2. **Fewer than 5.** A count under 5 reads "Fewer than 5". No total is shown when a hidden part could be worked out by subtraction (it reads "13+"). This holds when several sums are put together too: where two or more totals shown side by side would let a reader work out a hidden count, the smallest shown count that stops it is hidden as well.
 3. **Words are kept only when a person sends them on purpose, and then with their name.** That means a suggestion, a named report, a saved question and a comment.
 4. **Ask chats are the person's own.** They stay in the person's browser and are seen only by them. Ask says so, and its empty state says what is kept.
 5. **Agents never read comments, reports or saved questions.** An agent's answer is built from published context only.
