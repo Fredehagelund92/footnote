@@ -55,6 +55,81 @@ export function slidePane(
 }
 
 /**
+ * The thread of the chat being left, fading out in `--dur-1` where it was: a picture of it (a copy
+ * that nothing can reach), since the chat itself is gone the moment the new one starts. `host`
+ * outlives the old thread and holds the copy until it has faded.
+ */
+export function ghostThread(thread: HTMLElement, host: HTMLElement) {
+  const at = thread.getBoundingClientRect()
+  const copy = thread.cloneNode(true) as HTMLElement
+  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>('*')])
+    for (const name of el.getAttributeNames())
+      if (name === 'id' || name === 'role' || name.startsWith('data-') || name === 'for')
+        el.removeAttribute(name)
+  // It keeps the reading width its container gives it, and the place it was scrolled to.
+  const ghost = document.createElement('div')
+  ghost.className = '@container'
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.inert = true
+  copy.style.height = '100%'
+  ghost.append(copy)
+  Object.assign(ghost.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: `${at.width}px`,
+    height: `${at.height}px`,
+    pointerEvents: 'none',
+  })
+  host.append(ghost)
+  copy.scrollTop = thread.scrollTop
+  // Where it sits is in the window's terms, whatever holds a fixed box.
+  const origin = ghost.getBoundingClientRect()
+  ghost.style.left = `${at.left - origin.left}px`
+  ghost.style.top = `${at.top - origin.top}px`
+  const style = getComputedStyle(thread)
+  const fade = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: msOf(style.getPropertyValue('--dur-1')),
+    easing: style.getPropertyValue('--ease-out'),
+    fill: 'forwards',
+  })
+  const gone = () => ghost.remove()
+  void fade.finished.then(gone, gone)
+}
+
+/**
+ * The box going back up under the question of a new chat, the way it came down: from where it was
+ * docked to its place in `--dur-3` on `--ease-move`, the shadow it lost coming back over the same
+ * time, and the greeting fading in over `--dur-fade`.
+ */
+export function liftFrom(
+  box: HTMLElement,
+  from: number,
+  shadowed: HTMLElement | null,
+  greeting: HTMLElement | null,
+) {
+  const style = getComputedStyle(box)
+  const time = msOf(style.getPropertyValue('--dur-3'))
+  if (!time) return
+  box.animate(
+    [
+      { transform: `translateY(${from - box.getBoundingClientRect().top}px)` },
+      { transform: 'none' },
+    ],
+    { duration: time, easing: style.getPropertyValue('--ease-move') },
+  )
+  if (shadowed)
+    shadowed.animate([{ boxShadow: 'none' }, { boxShadow: getComputedStyle(shadowed).boxShadow }], {
+      duration: time,
+      easing: style.getPropertyValue('--ease-move'),
+    })
+  greeting?.animate([{ opacity: 0 }, { opacity: 1 }], {
+    duration: msOf(style.getPropertyValue('--dur-fade')),
+    easing: style.getPropertyValue('--ease-out'),
+  })
+}
+
+/**
  * The docked box moving to its place from where it was, under the question: in `--dur-3` on
  * `--ease-move` (docs/design/motion.md). Loaded once the box is lifted, so the first page doesn't carry it.
  */

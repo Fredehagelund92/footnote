@@ -792,6 +792,50 @@ test("Ask's history pane folds by its content sliding and fading, and the chat f
   await expect(page.getByRole('button', { name: 'Show history' }).first()).toBeVisible()
 })
 
+test('New chat takes the Ask box back up the way it came down, with the thread fading out', async ({
+  page,
+}) => {
+  await go(page, '/ask')
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await expect(box).toBeVisible()
+  await box.fill('Did discount cost in Norway fall after 9 May?')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('log', { name: 'Questions and answers' })).toBeVisible()
+  await page.waitForTimeout(500)
+  // What the lift animates, sampled for a second from the press: a script's animations, by what
+  // they move.
+  await page.evaluate(() => {
+    const w = window as unknown as { __lift: Set<string> }
+    w.__lift = new Set()
+    const t0 = performance.now()
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const effect = a.effect as KeyframeEffect | null
+        const el = effect?.target
+        if (a instanceof CSSTransition || !el) continue
+        const keys = new Set(effect.getKeyframes().flatMap((k) => Object.keys(k)))
+        if (el.matches('[data-dock]') && keys.has('transform')) w.__lift.add('box travels')
+        // The thread being left is a picture of itself, nothing can reach, that fades.
+        if (el.matches('[inert][aria-hidden=true]') && keys.has('opacity'))
+          w.__lift.add('thread fades')
+        if (el.matches('.rounded-composer') && keys.has('boxShadow')) w.__lift.add('shadow returns')
+        if (el.matches('[data-greeting]') && keys.has('opacity')) w.__lift.add('greeting fades in')
+      }
+      if (performance.now() - t0 < 1000) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.getByRole('button', { name: 'New chat' }).first().click()
+  await expect(page.getByRole('log', { name: 'Questions and answers' })).toHaveCount(0)
+  await page.waitForTimeout(900)
+  const lift = await page.evaluate(() => [...(window as unknown as { __lift: Set<string> }).__lift])
+  if (await reduced(page)) expect(lift).toEqual([])
+  else
+    expect(lift.sort()).toEqual(
+      ['box travels', 'greeting fades in', 'shadow returns', 'thread fades'].sort(),
+    )
+})
+
 const place = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
 const highlight = (page: Page) => page.locator('.nav-highlight')
