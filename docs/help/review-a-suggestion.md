@@ -45,7 +45,7 @@ Press J, or the Down or Right arrow, to go on without deciding: that card stays 
 
 ## The review
 
-![The review of Ines Duarte's suggestion to raise the test-account count from 312 to 340. Fields shows the source as it is now beside the suggested one, with the change marked. Beside it, Try it and decide shows what agents will say, with Send back with a note and Publish.](../images/docs/review-light.webp)
+![The review of Ines Duarte's suggestion to raise the test-account count from 312 to 340. Fields shows the source as it is now beside the suggested one, with the change marked. Beside it, Try it and decide shows what agents will say, with Send back, Don't publish and Publish.](../images/docs/review-light.webp)
 
 - The change, as agents will read it: the fields that change as a table, then the text with what was taken out and what was added. N and P step through the changes.
 - Preview: the item as its page will read once you publish it. The review keeps to the source or the preview as you go through the waiting suggestions.
