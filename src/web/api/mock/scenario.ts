@@ -18,12 +18,18 @@ import type { ObsState } from '@/model/observability'
 //   one another owner is reviewing, so the row the review moved on from says why.
 // - ?replay=fail fails each Observability topic's first replay, so the answer panel's failed read
 //   can be seen, and Retry brings it back.
+// - ?shared=fail&read=inbox,library fails each shared read it names (the names
+//   are in SHARED_READS), as the service failing one of the reads every screen shares, so the
+//   screen that shows it says so in its own frame. It fails each time, as a service that is down
+//   does, until Try again is pressed (retried). ?shared=hold&read=session leaves the read
+//   without an answer, as a service that is slow to answer does.
 // - ?change=fail has someone else save a connected tool's settings just before its first change
 //   is sent, so that change is refused as a conflict.
 //
 // Integrations keep their own ?state for a sync, and Observability its own for its data, so only
-// offline counts there. Only the reads a screen's loading state shows (pageReads) wait or fail;
-// the shared reads every screen needs never do. The http binding has none of this.
+// offline counts there. Only the reads a screen's loading state shows (pageReads) wait or fail
+// with ?state; a shared read fails only when ?shared=fail names it. The http binding has none of
+// this.
 
 export type Fault = 'loading' | 'failed' | 'offline' | null
 
@@ -33,6 +39,28 @@ export const SLOW_LOAD = 900
 export const RETRY_TIME = 700
 /** How long a write (Publish, Save, a decision) takes: a little longer with Slow network on. */
 export const sendTime = (slow: boolean) => (slow ? 1500 : 600)
+
+/** The shared reads ?shared=fail&read= can name, by the short name the address uses. */
+export const SHARED_READS = {
+  session: 'getSession',
+  workspace: 'getWorkspace',
+  vocabulary: 'getVocabulary',
+  library: 'getLibrary',
+  comments: 'getComments',
+  definitions: 'getDefinitions',
+  inbox: 'getInbox',
+  reviews: 'getReviews',
+  'saved-questions': 'getSavedQuestions',
+  alerts: 'getAlerts',
+  'saved-views': 'getSavedViews',
+  'ask-examples': 'getAskExamples',
+  chats: 'listChats',
+  settings: 'getSettings',
+  'agent-connections': 'listAgentConnections',
+} as const satisfies Record<string, FootnoteApiMethod>
+
+/** The request id a failed shared read carries, which the error page shows. */
+export const SHARED_FAIL_ID = 'req_01SHAREDFAIL'
 
 export type Address = { path: string; query: Record<string, string | undefined> }
 
@@ -68,6 +96,8 @@ export function createScenario() {
   const failed = new Set<string>()
   /** Page loads and kinds of send that already failed once under a fault flag. */
   const failedOnce = new Set<string>()
+  /** The shared reads ?shared=fail names that Try again has read since: they answer again. */
+  const tried = new Set<string>()
   /** Loads waiting for ?state=loading to go. */
   let waiting: (() => void)[] = []
   const listeners = new Set<() => void>()
@@ -81,6 +111,8 @@ export function createScenario() {
     setAddress(next: Address): { fault: boolean; data: boolean } {
       const before = fault
       const flagsBefore = this.dataFlags()
+      if (next.query.shared !== address.query.shared || next.query.read !== address.query.read)
+        tried.clear()
       address = next
       fault = faultOf(next)
       if (before === 'loading' && fault !== 'loading') {
@@ -146,6 +178,29 @@ export function createScenario() {
         loaded.add(id)
       }
       return run()
+    },
+
+    /** The shared reads ?shared=fail names, as the methods that read them. */
+    namedShared(flag: 'fail' | 'hold' = 'fail'): string[] {
+      if (address.query.shared !== flag) return []
+      return (address.query.read ?? '')
+        .split(',')
+        .flatMap((n) => (SHARED_READS as Record<string, string>)[n.trim()] ?? [])
+    },
+    /**
+     * Whether ?shared=fail names this shared read, and Try again has not read it since: it fails
+     * every time until then, as a service that is down does, however many screens ask.
+     */
+    failsShared(method: FootnoteApiMethod): boolean {
+      return this.namedShared().includes(method) && !tried.has(method)
+    },
+    /** Whether ?shared=hold names this shared read: it never answers. */
+    holdsShared(method: FootnoteApiMethod): boolean {
+      return this.namedShared('hold').includes(method)
+    },
+    /** Try again was pressed: the service is back for the reads ?shared=fail names. */
+    retried() {
+      for (const method of this.namedShared()) tried.add(method)
     },
 
     /** Whether a ?<flag>=fail address fails this kind of change: once, on its first try. */

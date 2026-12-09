@@ -97,7 +97,7 @@ import { publishEffects, touchedBy } from './publish'
 import { SAVED_TREND } from './data/saved-questions'
 import { createSaved } from './saved'
 import { tryDraft } from './try-draft'
-import { createScenario, type Address } from './scenario'
+import { createScenario, SHARED_FAIL_ID, type Address } from './scenario'
 import { searchWorld } from './search'
 import {
   createScopeSearch,
@@ -2620,6 +2620,22 @@ export function createMockApi() {
       })) as never
   }
 
+  // A shared read fails as the service failing it does when ?shared=fail names it (api/mock/scenario.ts).
+  for (const method of readMethods) {
+    const run = api[method] as (...args: unknown[]) => Promise<unknown>
+    api[method] = ((...args: unknown[]) =>
+      scenario.holdsShared(method)
+        ? new Promise(() => {})
+        : scenario.failsShared(method)
+          ? Promise.reject(
+              new ApiError('failed', "Couldn't load this.", {
+                status: 500,
+                requestId: SHARED_FAIL_ID,
+              }),
+            )
+          : run(...args)) as never
+  }
+
   const controls = {
     /** The app moved: the review flags in the address may change what the mock answers. */
     setAddress: (address: Address) => {
@@ -2696,6 +2712,7 @@ export function createMockApi() {
       }
     },
     offline: scenario.offline,
+    retried: () => scenario.retried(),
     showsLoads: scenario.showsLoads,
     slowSwitch: scenario.slowSwitch,
     setSlow: scenario.setSlow,

@@ -1,5 +1,6 @@
 import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import type { ErrorComponentProps } from '@tanstack/react-router'
+import { mockControls } from '@/api'
 import { toApiError } from '@/api/errors'
 import { CircleAlertIcon } from '@/components/icons'
 import { Logo } from '@/components/footnote/logo'
@@ -22,8 +23,33 @@ import { usePageTitle } from '@/lib/page-title'
  * request id, which an admin can look up.
  */
 export function AppErrorPage({ error, reset }: ErrorComponentProps) {
-  usePageTitle("Didn't open")
   const queries = useQueryErrorResetBoundary()
+  return (
+    <AppError
+      error={error}
+      onRetry={() => {
+        mockControls?.retried()
+        queries.reset()
+        reset()
+      }}
+    />
+  )
+}
+
+/**
+ * The same page for a failure the app catches itself: the session check that failed (App.tsx),
+ * which no route's error page ever sees. `trying` holds Try again while it is read again.
+ */
+export function AppError({
+  error,
+  onRetry,
+  trying = false,
+}: {
+  error: unknown
+  onRetry: () => void
+  trying?: boolean
+}) {
+  usePageTitle("Didn't open")
   const failure = toApiError(error)
   return (
     <main className="flex min-h-svh flex-col items-center justify-center bg-muted p-4 md:p-10">
@@ -44,13 +70,8 @@ export function AppErrorPage({ error, reset }: ErrorComponentProps) {
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button
-              onClick={() => {
-                queries.reset()
-                reset()
-              }}
-            >
-              Try again
+            <Button disabled={trying} onClick={onRetry}>
+              {trying ? 'Trying again…' : 'Try again'}
             </Button>
             {failure.requestId && (
               <div className="flex flex-col items-center gap-1 text-xs">

@@ -3,6 +3,7 @@ import { toast } from '@/lib/toast'
 import { MessageSquarePlusIcon } from '@/components/icons'
 import { cn, midSentence } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { RegionBoundary } from '@/components/error-boundary'
 import {
   useCommentActions,
   useComments,
@@ -65,7 +66,16 @@ function AnchoredState({
   )
 }
 
-export function CommentBox({
+/** The comments under an item or a suggestion: their read failing says so here, nowhere else. */
+export function CommentBox(props: React.ComponentProps<typeof CommentBoxBody>) {
+  return (
+    <RegionBoundary what="the comments">
+      <CommentBoxBody {...props} />
+    </RegionBoundary>
+  )
+}
+
+function CommentBoxBody({
   subject,
   me,
   owners,

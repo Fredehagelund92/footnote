@@ -93,6 +93,8 @@ Do and do not:
 | "Fewer than 5"                                                            | "0" or a number that gives a hidden part away                     |
 | "Looked up 2 context items, followed 1 link"                              | "Executed graph traversal over 2 nodes."                          |
 
+A read that failed is said where it is shown, never as a page that says the item does not exist: "This page didn't load" with Try again and the request id, "Couldn't load the comments." under an item that did load, and a dash for the sidebar's Inbox count. Only the session and the workspace stop the app: a session check that fails says "Your workspace didn't open" with Try again, and one that is slow says "Still connecting to Footnote…" after 6 seconds.
+
 ## 3. The vocabularies
 
 Each list below is one source in the code (a map or a constant), drawn by every place that shows it. A new word goes into the list first, in a reviewed pull request.

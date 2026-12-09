@@ -15,5 +15,5 @@ function Start() {
 function Opening() {
   const { install } = useSession()
   const count = useNeedsYou()
-  return <Navigate to={count || install === 'new' ? '/inbox' : '/ask'} replace />
+  return <Navigate to={count !== 0 || install === 'new' ? '/inbox' : '/ask'} replace />
 }
