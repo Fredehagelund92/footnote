@@ -183,7 +183,8 @@ export function LoadError({
   const failure = toApiError(error)
   const words = failureWords(error, what)
   const busy = failure.status === 429
-  const [left, setLeft] = React.useState(BUSY_WAIT)
+  const [count, setCount] = React.useState({ error, left: BUSY_WAIT })
+  const left = count.error === error ? count.left : BUSY_WAIT
   const retry = React.useRef(onRetry)
   React.useEffect(() => {
     retry.current = onRetry
@@ -197,7 +198,7 @@ export function LoadError({
         n = BUSY_WAIT
         retry.current()
       }
-      setLeft(n)
+      setCount({ error, left: n })
     }, 1000)
     return () => window.clearInterval(tick)
   }, [busy, online, error])
