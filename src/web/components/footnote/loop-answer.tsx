@@ -2349,11 +2349,14 @@ function StateRow({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <P.StateHelp state={loop.state} words={words} arrive={arrive} />
         {/* The receipt says what Outdated's sentence did, with the notes and the day. */}
-        {loop.state !== 'grounded' && !(loop.state === 'stale' && receipt) && (
-          <span className="text-sm text-muted-foreground">
-            {P.ANSWER_LINES.find((l) => l.state === loop.state)!.sentence}
-          </span>
-        )}
+        {loop.state !== 'grounded' &&
+          !(
+            loop.state === 'stale' && receipt?.some((p) => typeof p === 'object' && 'late' in p)
+          ) && (
+            <span className="text-sm text-muted-foreground">
+              {P.ANSWER_LINES.find((l) => l.state === loop.state)!.sentence}
+            </span>
+          )}
         {receipt && <Receipt parts={receipt} />}
       </div>
     )
