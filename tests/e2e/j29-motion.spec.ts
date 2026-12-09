@@ -879,14 +879,14 @@ async function snaps(page: Page, press: () => Promise<unknown>, instant: string[
       }
     })
     observer.observe(document.body, { childList: true, subtree: true })
-    const started = performance.now()
     let frame = 0
     const tick = () => {
       for (const a of document.getAnimations()) {
         const target = (a.effect as KeyframeEffect | null)?.target
         if (target) moving.add(target)
       }
-      if (performance.now() - started < 1000) frame = requestAnimationFrame(tick)
+      // Until the report: a press that waits on the server starts its motion late.
+      frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     const name = (el: Element) =>
@@ -899,6 +899,7 @@ async function snaps(page: Page, press: () => Promise<unknown>, instant: string[
         cancelAnimationFrame(frame)
       },
       report: (instant) => {
+        cancelAnimationFrame(frame)
         const skipped = (n: Element) => instant.some((s) => n.matches(s) || !!n.closest(s))
         const found: string[] = []
         const roots = (set: Set<Element>) =>

@@ -432,6 +432,8 @@ function AddDriver({
     <Collapsible open={open}>
       <CollapsibleContent
         data-settled={(open && (settled || reduced)) || undefined}
+        // A form folding shut gives up its focus, so a key pressed meanwhile reaches the page.
+        inert={!open}
         onTransitionEnd={(e) => {
           if (e.target === e.currentTarget && open) setSettled(true)
         }}
