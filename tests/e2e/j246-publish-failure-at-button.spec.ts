@@ -58,15 +58,30 @@ test.describe('the review refuses a publish', () => {
       const toast = page.locator('[data-sonner-toast]').filter({ hasText: "Couldn't publish" })
       await expect(toast).toBeVisible()
       await expect(toast).toContainText('“Returns changed definition on 28 April…”')
-      const reason = (await toast
-        .getByText('Another owner is already reviewing this suggestion.')
-        .boundingBox())!
-      const open = (await toast.getByRole('button', { name: 'Open' }).boundingBox())!
-      const whole = (await toast.boundingBox())!
-      // Open is on its own line under the reason, and the toast is no taller than a few lines.
-      expect(open.y).toBeGreaterThan(reason.y + reason.height - 1)
-      expect(whole.height).toBeLessThan(200)
-      expect(reason.width).toBeGreaterThan(200)
+      // The toast slides in, so the three boxes are read in one synchronous pass, and again until
+      // they hold: read one by one they straddle the move.
+      await expect
+        .poll(() =>
+          toast.evaluate((el) => {
+            const box = (node: Element | null | undefined) => node!.getBoundingClientRect()
+            const reason = box(
+              [...el.querySelectorAll('p')].find((p) =>
+                p.textContent?.includes('Another owner is already reviewing this suggestion.'),
+              ),
+            )
+            const open = box(
+              [...el.querySelectorAll('button')].find((b) => b.textContent === 'Open'),
+            )
+            return {
+              // Open is on its own line under the reason.
+              under: open.y > reason.y + reason.height - 1,
+              // The toast is no taller than a few lines.
+              short: box(el).height < 200,
+              wide: reason.width > 200,
+            }
+          }),
+        )
+        .toEqual({ under: true, short: true, wide: true })
     })
   })
 })
