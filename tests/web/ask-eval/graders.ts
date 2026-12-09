@@ -393,9 +393,9 @@ const LOST_BETWEEN = [
   /\b(?:from|between)\s+(?:to|and)\b/i,
   /\b(?:the|a|an)\s+(?:of|to|and|or|from|in)\b/,
   /\b(?:the|a|an|between|than|and|or)\s*[.,;:!?)]/,
-  /(?<!\b(?:where|what|how|who|whom|which|whether)\s(?:\S+\s){1,5})\b(?:of|from)\s*[.,;:!?)]/,
+  /(?<!\b(?:where|what|how|who|whom|which|whether)\s(?:[^\s.,;:!?]+\s){1,5})\b(?:of|from)\s*[.,;:!?)]/,
   /:\s*[.,;]/,
-  /(?<!\b(?:it|that|this|there|they|which|what|who|he|she|so|as|here|one)\s|\b(?:where|what|how|who|when|why|whether|which)\s(?:\S+\s){1,3})\b(?:is|are)\s*[.,;]/i,
+  /(?<!\b(?:it|that|this|there|they|which|what|who|he|she|so|as|here|one)\s|\b(?:where|what|how|who|when|why|whether|which)\s(?:[^\s.,;:!?]+\s){1,3})\b(?:is|are)\s*[.,;]/i,
   /\b(?:is|are|was|were)\s+(?:in|by|for|with|about|from|at|on)\s*[.,;:]/,
   /\bdefined as (?:in|and|of|from|by)\b/,
 ]

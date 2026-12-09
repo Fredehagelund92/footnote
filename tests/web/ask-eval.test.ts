@@ -310,6 +310,8 @@ describe('the code graders', () => {
       'stray line',
     ])
     expect(kinds('Your answer did not match what Ask read.')).toEqual(['stray line'])
+    for (const lost of ['Where possible, the definition of Orders is.', 'Check what. The cost of.'])
+      expect(kinds(lost), lost).toEqual(['hole'])
     // The answer check's own line, in place or as a footer, is the page's: it says what is missing.
     for (const line of [
       'Orders lag. This part of the answer did not match what Ask read, so it is not shown.',
