@@ -61,7 +61,10 @@ const unknownNames = (issues: readonly ScopeIssue[]) =>
       issue.message !== undefined && !issue.meanings && !['dates', 'scope'].includes(issue.field),
   )
 
-/** What each name Footnote did not know could have been, for the agent to pick from. */
+/**
+ * What each name Footnote did not know could have been, for the agent to pick from. `terms` are the
+ * names the asker may see: a name that is hidden reads as one that is not known.
+ */
 export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): NameEntry[] {
   return unknownNames(issues).map((issue) => {
     const named = (key: string, why: string): NameCandidate | null => {
@@ -78,13 +81,11 @@ export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): 
           candidates: [there],
         }
     }
-    if (issue.near?.length)
-      return {
-        field: issue.field,
-        input: issue.input,
-        found: 'near' as const,
-        candidates: issue.near.slice(0, 3).flatMap((hit) => named(hit.key, whyWords(hit)) ?? []),
-      }
+    const near = (issue.near ?? [])
+      .slice(0, 3)
+      .flatMap((hit) => named(hit.key, whyWords(hit)) ?? [])
+    if (near.length)
+      return { field: issue.field, input: issue.input, found: 'near' as const, candidates: near }
     const all = takenBy(issue.field, terms)
       .map((t) => t.key)
       .sort()
@@ -104,7 +105,8 @@ export function namesOf(terms: readonly Term[], issues: readonly ScopeIssue[]): 
  * any of them is not. A name is a spelling of one name when exactly one name is within the spelling
  * budget of it and the nearest, with no other as near: a tie, a word only held, or a reading
  * that is much like it is the person's to settle, never a retry. Anything else wrong with the call
- * (dates, a word with two meanings) gives none either: the fix is not only the names.
+ * (dates, a word with two meanings) gives none either: the fix is not only the names. `terms` are
+ * the names the asker may see: a retry never holds one that is hidden.
  */
 export function retryOf(
   terms: readonly Term[],
@@ -122,6 +124,7 @@ export function retryOf(
   for (const issue of unknown) {
     const [first, second] = issue.near ?? []
     if (!first || (first.why !== 'spelling' && first.why !== 'form')) return null
+    if (!terms.some((t) => t.key === first.key)) return null
     if (second && second.why === first.why && second.edits === first.edits) return null
     best.set(issue, first.key)
   }
