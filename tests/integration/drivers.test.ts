@@ -269,12 +269,10 @@ describe('a published driver', () => {
     expect(await ids('serving_drivers')).toEqual([first])
   })
 
-  it('is told to agents beside their context only by an edition source the lab switch made', async () => {
+  it('is told to agents beside their context: counted always, given on related_metrics: true', async () => {
     const pool = servingPool(url)
     try {
-      // As the service reads without FOOTNOTE_LAB_DRIVERS, and in production: no driver is read.
-      expect((await createEditionSource(pool).bundle()).drivers).toBeUndefined()
-      const source = createEditionSource(pool, undefined, { drivers: true })
+      const source = createEditionSource(pool)
       const bundle = await source.bundle()
       expect(bundle.items.map((i) => i.id)).not.toContain(first)
       expect(bundle.drivers).toMatchObject([
@@ -297,14 +295,25 @@ describe('a published driver', () => {
         { write: () => Promise.resolve(), reportGap: () => Promise.resolve(null) } as never,
         () => new Date('2026-10-08T12:00:00Z'),
       )
-      const reply = await execute(
-        'get_context',
-        { question: 'Orders in Norway in October 2026' },
-        { client: 'test', scopes: ['read'], caller: 'agent', canSelectEdition: false },
-        100000,
-        () => {},
-      )
-      expect(reply.structuredContent).toMatchObject({
+      const ask = (input: Record<string, unknown>) =>
+        execute(
+          'get_context',
+          { question: 'Orders in Norway in October 2026', ...input },
+          { client: 'test', scopes: ['read'], caller: 'agent', canSelectEdition: false },
+          100000,
+          () => {},
+        )
+      // Without related_metrics the reply says how many drivers there are, and gives none.
+      const counted = (await ask({})).structuredContent
+      expect(counted).not.toHaveProperty('drivers')
+      expect(counted.drivers_available).toMatchObject({ count: 1 })
+      expect(
+        (await ask({ related_metrics: false })).structuredContent.drivers_available,
+      ).toMatchObject({ count: 1 })
+      // With it, the drivers and no count line.
+      const given = (await ask({ related_metrics: true })).structuredContent
+      expect(given).not.toHaveProperty('drivers_available')
+      expect(given).toMatchObject({
         drivers: { moved_by: [{ id: first, metric: 'Sessions', how: 'believed' }], moves: [] },
       })
     } finally {

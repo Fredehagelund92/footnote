@@ -98,6 +98,7 @@ const reads: ToolReads = {
   index: unread,
   readable: () =>
     Promise.resolve(helpDesk().items.map((i) => ({ id: i.id, status: 'accepted', kind: i.kind }))),
+  drivers: () => Promise.resolve([]),
   records: unread,
   pending: () => Promise.resolve([]),
   areas: () => Promise.resolve([{ id: 'area_support', name: 'Support', ownerIds: ['p_ada'] }]),

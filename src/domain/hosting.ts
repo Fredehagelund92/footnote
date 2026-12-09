@@ -271,11 +271,6 @@ export const hostingGroups = [
         name: 'Read pages on this computer, for tests',
         hint: 'Refused in production.',
       },
-      {
-        key: 'FOOTNOTE_LAB_DRIVERS',
-        name: 'Tell agents drivers, for the drivers test',
-        hint: 'On for the demo unless off. Refused in production.',
-      },
     ],
   },
 ] as const satisfies readonly HostingGroup[]

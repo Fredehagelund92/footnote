@@ -11,7 +11,6 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useShowMore } from '@/hooks/use-show-more'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { toApiError } from '@/api/errors'
-import { useDriversTold } from '@/api/queries'
 import { canChange } from '@/lib/bulk'
 import { useSaveDriver, withFields, type DriverFields } from '@/lib/driver-save'
 import { listIndex, useGlossary, type Definition } from '@/lib/definitions'
@@ -30,7 +29,7 @@ import { arriveRef, useLinger } from '@/lib/presence'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useDomainList, useDomains, useFacts, useMe } from '@/lib/workspace'
-import { agentsAndDrivers } from '@/model/drivers-told'
+import { agentsReadDrivers } from '@/model/drivers-told'
 import { homeDomain } from '@/model/people'
 
 /*
@@ -39,7 +38,7 @@ import { homeDomain } from '@/model/people'
   written about the metric that moves it, and whether it is published. Then what the metric itself
   moves. The last row adds one in the driver's compact form: which metric, which way and why,
   published by an owner, sent to them by anyone else, or kept as the writer's draft. On a metric's
-  page, where A adds one, and in its quick view. No figure is read. Agents read drivers on the demo only.
+  page, where A adds one, and in its quick view. No figure is read. Agents read drivers on why questions.
 */
 
 const said = (n: number) => n.toLocaleString('en-GB')
@@ -59,7 +58,6 @@ export function WhatMovesIt({
 }) {
   const facts = useFacts()
   const glossary = useGlossary()
-  const driversTold = useDriversTold()
   const drivers = React.useMemo(() => facts.filter(shownDriver), [facts])
   const index = React.useMemo(() => listIndex(glossary.all, facts), [glossary, facts])
   const first = driversOf(d.name, drivers)
@@ -143,7 +141,7 @@ export function WhatMovesIt({
       </div>
       <p className="max-w-reading text-xs text-muted-foreground">
         People write these, and an owner publishes each. A count is the published context about that
-        metric. No figure is read. {agentsAndDrivers(driversTold)}
+        metric. No figure is read. {agentsReadDrivers}
       </p>
       {moved.length > 0 && (
         <>

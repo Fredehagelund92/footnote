@@ -72,20 +72,12 @@ describe('what the parts are given', () => {
     FOOTNOTE_SERVER_FOLDERS: '{"dbt-metricflow":"/mine"}',
     CUBE_MODEL_DIR: '/my/model',
     FOOTNOTE_PRODUCT_NAME: 'Acme Facts',
-    FOOTNOTE_LAB_DRIVERS: 'on',
     PORT: '9999',
     NODE_ENV: 'production',
   }
 
-  it('tells agents drivers on the demo, unless the shell says off', () => {
-    const { FOOTNOTE_LAB_DRIVERS: _on, ...quiet } = shell
-    expect(serviceEnv(quiet, wiring)).toMatchObject({ FOOTNOTE_LAB_DRIVERS: 'on' })
-    expect(serviceEnv({ ...quiet, FOOTNOTE_LAB_DRIVERS: '' }, wiring)).toMatchObject({
-      FOOTNOTE_LAB_DRIVERS: 'on',
-    })
-    expect(serviceEnv({ ...quiet, FOOTNOTE_LAB_DRIVERS: 'off' }, wiring)).toMatchObject({
-      FOOTNOTE_LAB_DRIVERS: 'off',
-    })
+  it('passes no lab switch for drivers on: the demo reads them as every install does', () => {
+    expect(serviceEnv(shell, wiring)).not.toHaveProperty('FOOTNOTE_LAB_DRIVERS')
   })
 
   it("runs the service as the demo on this checkout's database, ports and scripted models", () => {
@@ -103,8 +95,6 @@ describe('what the parts are given', () => {
       MODELS: 'mock',
       CUBE_MODEL_DIR: '/work/footnote/db/seed/cube',
       FOOTNOTE_PRODUCT_NAME: 'Acme Facts',
-      // The drivers lab is on in the demo, which runs as development.
-      FOOTNOTE_LAB_DRIVERS: 'on',
       FOOTNOTE_SECRETS_DIR: '/work/footnote/.footnote/dev/secrets',
     })
     // Nothing of the shell's points it at another database, provider, sign-in or definitions.

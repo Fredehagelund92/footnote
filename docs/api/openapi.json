@@ -27535,9 +27535,6 @@
                     "demo": {
                       "type": "boolean"
                     },
-                    "drivers": {
-                      "type": "boolean"
-                    },
                     "profileLabel": {
                       "anyOf": [
                         {
@@ -27557,7 +27554,6 @@
                     "name",
                     "start",
                     "demo",
-                    "drivers",
                     "profileLabel",
                     "first"
                   ]

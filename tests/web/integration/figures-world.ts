@@ -20,8 +20,8 @@ import { askWorld } from './ask-world.ts'
   answerers"): the week at scale, as Ask's reach test has it, with the demo's thirteen published
   drivers (db/seed/fixtures/drivers.ts) told through the service's own API by the owners who tell
   them in the demo, which the week alone does not hold. Footnote's MCP then runs on the same
-  database, two ways: with the lab switch FOOTNOTE_LAB_DRIVERS off, which is arm Off, and on, which
-  arms D and A read (ask-eval/arms.ts). Each gateway is the real MCP server code on a loopback
+  database, which every arm reads: the service's own get_context, which arms Off and A are made
+  of by the harness (ask-eval/arms.ts). Each gateway is the real MCP server code on a loopback
   port, as the eval arm (src/server/modules/evals/arm.ts) runs it, answering as of noon of the day
   the case is asked on, and counting nothing as demand.
 */
@@ -142,15 +142,15 @@ export function figuresWorld() {
   })
 
   /**
-   * Footnote's MCP on the week's database with the lab switch on or off, on a loopback port:
+   * Footnote's MCP on the week's database, on a loopback port:
    * its address and the token of its `eval` client. Nothing it serves counts as demand.
    */
-  async function footnote(switchOn: boolean): Promise<FootnoteSide> {
+  async function footnote(): Promise<FootnoteSide> {
     await seeding
     const app = Fastify({ logger: false })
     const discard = () => Promise.resolve()
     registerMcpRoutes(app, {
-      source: createEditionSource(servingPool(world.url), undefined, { drivers: switchOn }),
+      source: createEditionSource(servingPool(world.url)),
       store: {
         write: discard,
         reportGap: () => Promise.resolve(''),

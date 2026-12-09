@@ -2,7 +2,7 @@
 
 exports[`locks the production prompt, schemas, annotations and digest 1`] = `
 {
-  "digest": "ebc326c5f755be5aa3f9493a67686bf405499d424eb7ed732770e63d8d9e8bbd",
+  "digest": "ebdf0b10b527cc7f98b4ee4af5909af61ce01c2efc88702ff219f7b6e9cfce58",
   "tools": [
     {
       "_meta": {
@@ -14,7 +14,7 @@ exports[`locks the production prompt, schemas, annotations and digest 1`] = `
         "openWorldHint": false,
         "readOnlyHint": true,
       },
-      "description": "The context that applies to a question about a metric, with one sentence to relay. Call it before you answer a question about company numbers, never to browse or to look a name up (call find_context). Pass structured metrics, dimension_filters and inclusive UTC dates when known. Send one scope per call: for two questions, such as orders in Norway and returns in Spain, call it twice. Without window, the dates in the question are read (such as 2026, last quarter or 1 Jan to 30 Sep) and say says how; without any dates, the question is read at today and say says so. Pass period with the person's own words for the period (such as August last year or early May) to read them as people write dates; period_read gives the days every reply read and where they came from. When the question's dates can't be read, need_more_detail offers the likely days in options: confirm them with the person, then call again with them as window. The member names you just queried in the data tool work as names, and a name that isn't known comes back with the closest that is. A dimension filter with no values names the dimension for every value, as in a breakdown by channel. Returns status, the answer state; say, the sentence to relay, which starts with the answer line; asked, what was looked up; defined, the first sentence of each asked metric's definition, so you say a figure as the amount or count it is; and context, each item that applies with its kind, when and where it applies, who checked it and when, its source, its not_to_conclude line, whether it may be out of date and which item it disagrees with; then reply_id, for report, and the edition. The items come in one order, the one Ask reads too: first those whose title, summary or not_to_conclude line hold the question's own words (those that name no metric, value or domain), a rarer word weighing more; then whole matches, higher risk and newer start. A reply gives max_items of them, 10 by default; when more apply, next_cursor passed back as cursor with the same question gives the next ones. A metric is read by its name, another name, another form or order of it, its initials (such as ROAS) or a word only its name holds (such as churn). When the question names no metric, unread gives each word that could have named one, with the names that hold it: ask the person, or search it with find_context, and never read it as one of them yourself. A synonym written in Definitions reads as the metric or dimension it names; terms gives each word of the question a person defined there, with its meaning as written, who wrote it as a role and when: read the question by it, never as a checked source. With response_format full, each item also has its body, every source and its links. A link neither widens where an item applies nor proves a cause. Read a linked item with read_context only when it helps answer the question.",
+      "description": "The context that applies to a question about a metric, with one sentence to relay. Call it before you answer a question about company numbers, never to browse or to look a name up (call find_context). Pass structured metrics, dimension_filters and inclusive UTC dates when known. Send one scope per call: for two questions, such as orders in Norway and returns in Spain, call it twice. Without window, the dates in the question are read (such as 2026, last quarter or 1 Jan to 30 Sep) and say says how; without any dates, the question is read at today and say says so. Pass period with the person's own words for the period (such as August last year or early May) to read them as people write dates; period_read gives the days every reply read and where they came from. When the question's dates can't be read, need_more_detail offers the likely days in options: confirm them with the person, then call again with them as window. The member names you just queried in the data tool work as names, and a name that isn't known comes back with the closest that is. A dimension filter with no values names the dimension for every value, as in a breakdown by channel. Returns status, the answer state; say, the sentence to relay, which starts with the answer line; asked, what was looked up; defined, the first sentence of each asked metric's definition, so you say a figure as the amount or count it is; and context, each item that applies with its kind, when and where it applies, who checked it and when, its source, its not_to_conclude line, whether it may be out of date and which item it disagrees with; then reply_id, for report, and the edition. The items come in one order, the one Ask reads too: first those whose title, summary or not_to_conclude line hold the question's own words (those that name no metric, value or domain), a rarer word weighing more; then whole matches, higher risk and newer start. A reply gives max_items of them, 10 by default; when more apply, next_cursor passed back as cursor with the same question gives the next ones. A metric is read by its name, another name, another form or order of it, its initials (such as ROAS) or a word only its name holds (such as churn). When the question names no metric, unread gives each word that could have named one, with the names that hold it: ask the person, or search it with find_context, and never read it as one of them yourself. A synonym written in Definitions reads as the metric or dimension it names; terms gives each word of the question a person defined there, with its meaning as written, who wrote it as a role and when: read the question by it, never as a checked source. With response_format full, each item also has its body, every source and its links. A link neither widens where an item applies nor proves a cause. Read a linked item with read_context only when it helps answer the question. Pass related_metrics: true only when the person asks why a metric moved or what affects it: the reply then also tells how the owners say other metrics move this one.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -99,6 +99,10 @@ exports[`locks the production prompt, schemas, annotations and digest 1`] = `
           "question": {
             "maxLength": 2000,
             "type": "string",
+          },
+          "related_metrics": {
+            "description": "true to also get how the owners say other metrics move the asked ones. Leave out for a question about what a figure was.",
+            "type": "boolean",
           },
           "response_format": {
             "default": "concise",
@@ -254,6 +258,54 @@ exports[`locks the production prompt, schemas, annotations and digest 1`] = `
               "type": "object",
             },
             "type": "array",
+          },
+          "drivers": {
+            "additionalProperties": {},
+            "description": "What moves the asked metrics (moved_by) and what they move (moves), as their owners' claims, given with related_metrics: true. Never proof of a cause, and never part of the answer state.",
+            "properties": {
+              "more": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "moved_by": {
+                "items": {},
+                "type": "array",
+              },
+              "moves": {
+                "items": {},
+                "type": "array",
+              },
+              "say": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "say",
+              "moved_by",
+              "moves",
+              "more",
+            ],
+            "type": "object",
+          },
+          "drivers_available": {
+            "additionalProperties": false,
+            "description": "How many drivers the owners wrote for the metrics asked, when the reply does not give them: pass related_metrics: true to get them, only when the person asks why a metric moved or what affects it.",
+            "properties": {
+              "count": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "note": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "count",
+              "note",
+            ],
+            "type": "object",
           },
           "edition": {
             "type": "string",

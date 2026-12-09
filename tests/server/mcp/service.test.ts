@@ -1914,19 +1914,69 @@ describe('the drivers part of get_context (FR-150)', () => {
   const status = async (s: ReturnType<typeof setup>, input: Record<string, unknown>) =>
     (await s.call('get_context', input)).structuredContent
 
-  it('tells nothing of a driver unless the lab switch put the drivers in the bundle', async () => {
+  it('tells nothing of drivers when the edition has none', async () => {
     const s = withDriver(setup())
     delete s.data.drivers
-    const reply = await s.call('get_context', { question, response_format: 'full' })
-    expect(reply.structuredContent).not.toHaveProperty('drivers')
-    expect(JSON.stringify(reply)).not.toMatch(/itm_driver01|On-time shipping rate, higher/)
+    for (const related_metrics of [undefined, true]) {
+      const reply = await s.call('get_context', {
+        question,
+        response_format: 'full',
+        related_metrics,
+      })
+      expect(reply.structuredContent).not.toHaveProperty('drivers')
+      expect(reply.structuredContent).not.toHaveProperty('drivers_available')
+      expect(JSON.stringify(reply)).not.toMatch(/itm_driver01|On-time shipping rate, higher/)
+    }
+  })
+
+  it('says how many drivers there are and gives none, unless related_metrics is true', async () => {
+    const s = withDriver(setup())
+    for (const input of [{ question }, { question, related_metrics: false }]) {
+      const reply = await s.call('get_context', { ...input, response_format: 'full' })
+      expect(reply.structuredContent).not.toHaveProperty('drivers')
+      expect(reply.structuredContent).toMatchObject({
+        drivers_available: {
+          count: 1,
+          note: 'Owners wrote how 1 other metric relates to the metrics asked. They are not part of this answer. Pass related_metrics: true only when the person asks why a metric moved or what affects it.',
+        },
+      })
+      expect(JSON.stringify(reply)).not.toMatch(/itm_driver01|On-time shipping rate, higher/)
+    }
+    const given = await status(s, { question, related_metrics: true })
+    expect(given).not.toHaveProperty('drivers_available')
+    expect(given).toHaveProperty('drivers')
+  })
+
+  it('counts every driver the reply would give, the ones past the cap too', async () => {
+    const s = withDriver(setup())
+    const [orders, onTime] = s.data.terms.slice(0, 1).concat(s.data.terms.slice(-1))
+    const first = s.data.drivers![0]!
+    const extras = []
+    for (let i = 0; i < 6; i++) {
+      s.data.terms.push({ ...onTime!, key: `metric:extra_${i}`, name: `Extra ${i}` })
+      extras.push({
+        ...first,
+        id: `itm_extra${i}`,
+        title: `Higher Extra ${i}, higher Orders`,
+        moves: { from: `metric:extra_${i}`, to: orders!.key, way: 'same' as const, part: false },
+      })
+    }
+    s.data.drivers = [...s.data.drivers!, ...extras]
+    const given = await status(s, { question, related_metrics: true })
+    const drivers = given.drivers as { moved_by: unknown[]; moves: unknown[]; more: number }
+    const told = new Set(
+      [...drivers.moved_by, ...drivers.moves].map((driver) => (driver as { id: string }).id),
+    ).size
+    const reply = await status(s, { question })
+    expect(reply.drivers_available).toMatchObject({ count: told + drivers.more })
+    expect(told + drivers.more).toBe(7)
   })
 
   it('tells what moves the asked metric apart from its context, and keeps the answer state', async () => {
     const s = setup()
     const before = await status(s, { question })
     withDriver(s)
-    const reply = await status(s, { question })
+    const reply = await status(s, { question, related_metrics: true })
     expect(reply.status).toBe(before.status)
     expect(reply.context).toEqual(before.context)
     expect(reply.drivers).toEqual({
@@ -1965,7 +2015,7 @@ describe('the drivers part of get_context (FR-150)', () => {
       more: 0,
     })
     // A full reply gives why whole and the source with its quote.
-    const full = await status(s, { question, response_format: 'full' })
+    const full = await status(s, { question, response_format: 'full', related_metrics: true })
     expect((full.drivers as { moved_by: Record<string, unknown>[] }).moved_by[0]).toMatchObject({
       why: 'When parcels arrive late, fewer people order again within the month. Repeat orders fell after each late week.',
       source: {
@@ -1978,24 +2028,28 @@ describe('the drivers part of get_context (FR-150)', () => {
   it('tells a driver past its check date as possibly out of date, and never one that ended', async () => {
     const s = withDriver(setup())
     s.data.drivers = [{ ...s.data.drivers![0]!, reviewDate: '2026-09-01' }]
-    const due = await status(s, { question })
+    const due = await status(s, { question, related_metrics: true })
     expect(due.drivers).toMatchObject({ moved_by: [{ may_be_out_of_date: true }] })
     s.data.drivers = [
       { ...s.data.drivers[0]!, validity: { start: '1900-01-01', end: '2026-08-01' } },
     ]
-    expect(await status(s, { question })).not.toHaveProperty('drivers')
+    const ended = await status(s, { question, related_metrics: true })
+    expect(ended).not.toHaveProperty('drivers')
+    expect(ended).not.toHaveProperty('drivers_available')
   })
 
   it('tells nothing of drivers for a question that names no metric', async () => {
     const s = withDriver(setup())
-    expect(await status(s, { question: 'Norway August 2026' })).not.toHaveProperty('drivers')
+    const named = await status(s, { question: 'Norway August 2026', related_metrics: true })
+    expect(named).not.toHaveProperty('drivers')
+    expect(named).not.toHaveProperty('drivers_available')
   })
 
   it('leaves the drivers part out before any item when the reply cannot fit it', async () => {
     const s = withDriver(setup())
-    const whole = await s.call('get_context', { question })
+    const whole = await s.call('get_context', { question, related_metrics: true })
     const limit = byteSize(whole) - 200
-    const cut = await s.call('get_context', { question, max_bytes: limit })
+    const cut = await s.call('get_context', { question, related_metrics: true, max_bytes: limit })
     expect(byteSize(cut)).toBeLessThanOrEqual(limit)
     expect(cut.structuredContent).not.toHaveProperty('drivers')
     expect(cut.structuredContent).toMatchObject({ context: [{ id: 'itm_norway01' }] })

@@ -1064,12 +1064,13 @@ harness's own database only.
   is a judge's, so a grade by code alone leaves it out, and the judge needs its own labels before
   its counts are published.
 - **The three arms** are what the agent gets of drivers in `get_context`'s reply
-  (`arms.ts`). **Off**: the lab switch `FOOTNOTE_LAB_DRIVERS` off, today's reply. **A**: the switch
-  on, the drivers part in every reply that has one. **D**: the switch on, and the harness holds
-  the part back: a count line says how many drivers there are, and the whole part comes only when
-  the agent passes `related_metrics: true`, a field and a sentence of `get_context`'s description
-  that the harness adds, the shape D6 would ship. The product has none of it: the service tells
-  the switch and no more.
+  (`arms.ts`). **D** is the product (shipped 9 December 2026, FR-150): a count line says how many
+  drivers there are, and the whole part comes only when the agent passes `related_metrics: true`,
+  a field and a sentence of `get_context`'s description. **Off** and **A** are made of D's reply by
+  the harness: Off offers no field and cuts the drivers part and the count line, today's reply
+  before drivers; A offers no field and passes `related_metrics: true` for the agent, the drivers
+  part in every reply that has one. A is not shipped. The lab switch `FOOTNOTE_LAB_DRIVERS`, which
+  the arms used to turn on, is gone.
 - **Measured** beside Ask's tables (`figures-report.ts`): pass@1 by kind with its margin; under
   arm D how often `related_metrics` was asked for, on why questions and on the others, from the
   tool log; on "what" questions how many loads name a measure other than the asked one; whether

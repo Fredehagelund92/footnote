@@ -227,11 +227,6 @@ export interface ApiServices {
   profileLabel?: string | null
   /** What Settings, Hosting shows an Admin (config/hosting.ts); none by default. */
   hosting?: readonly HostingValue[]
-  /**
-   * FOOTNOTE_LAB_DRIVERS, a lab switch production refuses: Ask's get_context tells the published
-   * drivers of what it reads (FR-150). Off by default; writing help never tells them.
-   */
-  labDrivers?: boolean
 }
 type RequestContext = { request: FastifyRequest; reply: FastifyReply }
 /** For work in a transaction of its own, which keeps nothing outside the database. */
@@ -337,8 +332,6 @@ export function askToolsOf(
   services: ReturnType<typeof requestServices>,
   calendar: Calendar,
   kept?: TurnReads,
-  /** The lab switch FOOTNOTE_LAB_DRIVERS: get_context tells the published drivers too. */
-  drivers = false,
 ) {
   return createAskTools(
     toolReadsIn(
@@ -348,7 +341,6 @@ export function askToolsOf(
       { ...services, people: () => listMembers(tx) },
       calendar,
       kept,
-      { drivers },
     ),
   )
 }
@@ -373,7 +365,6 @@ export function createRouter({
   modelChecks,
   profileLabel = null,
   hosting = [],
-  labDrivers = false,
 }: ApiServices) {
   const limitGapReports = createLimiter(() => clock.now())
   // The editions the answer engine reads, kept until they change: one for every person.
@@ -565,7 +556,6 @@ export function createRouter({
             requestServices(tx, person, { clock, answerBundles, models, hooks: noHooks }),
             calendar,
             kept,
-            labDrivers,
           ),
         model,
         limits,
@@ -805,7 +795,6 @@ export function createRouter({
         // seed makes (db/seed). An install with its own data on the dev picker is not the demo.
         const install = {
           demo: signIn.method === 'demo' || (await holdsDemo(context.tx)),
-          drivers: labDrivers,
           profileLabel,
           first: await signIn.first(context.tx),
         }

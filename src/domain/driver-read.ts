@@ -1,8 +1,8 @@
 /*
   What moves a metric, told beside an answer (FR-150): the published drivers of the metrics a
   question asks about, and what is written about the metric at each driver's other end for the
-  same dates and place. get_context and Ask's reads tell them in a part of their own, only while
-  the lab switch FOOTNOTE_LAB_DRIVERS is on, which production refuses.
+  same dates and place. get_context and Ask's reads tell them in a part of their own: get_context
+  says how many there are, and gives them when the agent passes related_metrics: true.
 
   A driver is read by the resolver, on a list of its own, so the rules of any item hold: published
   only, dates that overlap, a place that fits or is marked, audience, stop switch, check date, and

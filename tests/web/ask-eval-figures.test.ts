@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { scriptedLoopModel } from '../../src/server/modules/answer/index.ts'
 import type { ModelChoice } from '../../src/server/modules/models/index.ts'
 import { citedIn, figuresOf as loadedNumbers } from './ask-eval/agent-answerer.ts'
-import { ARMS, inputFor, replyFor, switchOn, toolFor } from './ask-eval/arms.ts'
+import { ARMS, inputFor, replyFor, toolFor } from './ask-eval/arms.ts'
+import { relatedSentence } from '../../src/server/mcp/tools.ts'
 import { causeSystem, judgeCause, parseCauses } from './ask-eval/cause-judge.ts'
 import {
   figureScripts,
@@ -266,52 +267,52 @@ describe('the arms of the drivers test', () => {
     drivers: { moved_by: [{ id: 'itm_d1' }, { id: 'itm_d2' }], moves: [{ id: 'itm_d3' }], more: 0 },
   }
 
-  it('puts the lab switch on for D and A and leaves it off for Off', () => {
-    expect(ARMS.map((a) => [a, switchOn(a)])).toEqual([
-      ['off', false],
-      ['d', true],
-      ['a', true],
-    ])
+  it('offers related_metrics on get_context as the service lists it in arm D only', () => {
+    const listed = {
+      ...getContext,
+      description: `Get context. ${relatedSentence}`,
+      inputSchema: {
+        type: 'object',
+        properties: { question: { type: 'string' }, related_metrics: { type: 'boolean' } },
+      },
+    }
+    expect(toolFor('d', listed)).toBe(listed)
+    for (const arm of ['off', 'a'] as const) {
+      const cut = toolFor(arm, listed)
+      expect(cut.description).toBe('Get context.')
+      expect(JSON.stringify(cut.inputSchema)).not.toContain('related_metrics')
+    }
+    const other = { ...listed, name: 'find_context' }
+    expect(toolFor('off', other)).toBe(other)
   })
 
-  it('offers related_metrics on get_context in arm D only', () => {
-    expect(toolFor('off', getContext)).toBe(getContext)
-    expect(toolFor('a', getContext)).toBe(getContext)
-    const d = toolFor('d', getContext)
-    expect(d.description).toContain('related_metrics: true')
-    expect(JSON.stringify(d.inputSchema)).toContain('related_metrics')
-    const other = { ...getContext, name: 'find_context' }
-    expect(toolFor('d', other)).toBe(other)
-  })
-
-  it('takes the harness field off before the service sees an input, and says whether it was passed', () => {
-    expect(inputFor('d', 'get_context', { question: 'q', related_metrics: true })).toEqual({
-      input: { question: 'q' },
-      optedIn: true,
+  it('sends what the agent sent in D, passes the field for it in A, and holds it back in Off', () => {
+    const sent = { question: 'q', related_metrics: true }
+    expect(inputFor('d', 'get_context', sent)).toEqual({ input: sent, optedIn: true })
+    expect(inputFor('d', 'get_context', { question: 'q' }).optedIn).toBe(false)
+    expect(inputFor('a', 'get_context', { question: 'q' })).toEqual({
+      input: sent,
+      optedIn: false,
     })
-    expect(inputFor('d', 'get_context', { question: 'q', related_metrics: false }).optedIn).toBe(
-      false,
-    )
-    expect(inputFor('a', 'get_context', { question: 'q', related_metrics: true }).input).toEqual({
-      question: 'q',
-      related_metrics: true,
-    })
+    expect(inputFor('off', 'get_context', sent).input).toEqual({ question: 'q' })
+    expect(inputFor('a', 'find_context', { query: 'q' }).input).toEqual({ query: 'q' })
   })
 
-  it('gives the whole reply in Off and A, and in D only where the agent opted in', () => {
-    expect(replyFor('a', 'get_context', withDrivers, false)).toBe(withDrivers)
-    expect(replyFor('off', 'get_context', withDrivers, false)).toBe(withDrivers)
-    expect(replyFor('d', 'get_context', withDrivers, true)).toBe(withDrivers)
-    const held = replyFor('d', 'get_context', withDrivers, false) as Record<string, unknown>
-    expect(held.drivers).toBeUndefined()
-    expect(held.context).toEqual(withDrivers.context)
-    expect(held.drivers_available).toMatchObject({ count: 3 })
-    expect(JSON.stringify(held)).toContain(
-      'Pass related_metrics: true only when the person asks why',
-    )
-    // A reply with no drivers says nothing of them in D.
-    const none = { status: 'ok', context: [] }
-    expect(replyFor('d', 'get_context', none, false)).toBe(none)
+  it("gives the service's reply in D and A, and leaves the drivers and their count out in Off", () => {
+    const counted = {
+      status: 'ok',
+      context: [{ id: 'itm_a' }],
+      drivers_available: { count: 3, note: 'Owners wrote how 3 other metrics relate.' },
+    }
+    expect(replyFor('d', 'get_context', withDrivers)).toBe(withDrivers)
+    expect(replyFor('a', 'get_context', withDrivers)).toBe(withDrivers)
+    expect(replyFor('d', 'get_context', counted)).toBe(counted)
+    for (const reply of [withDrivers, counted]) {
+      const off = replyFor('off', 'get_context', reply) as Record<string, unknown>
+      expect(off.drivers).toBeUndefined()
+      expect(off.drivers_available).toBeUndefined()
+      expect(off.context).toEqual([{ id: 'itm_a' }])
+    }
   })
 })
 

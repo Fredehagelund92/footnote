@@ -1961,7 +1961,7 @@ describe('the read line under a question', () => {
   })
 })
 
-describe('What moves it, under the answer (FR-150, the lab switch only)', () => {
+describe('What moves it, under the answer (FR-150)', () => {
   const told = (id: string, extra: Partial<ToldDriver> = {}): ToldDriver => ({
     id,
     title: 'Higher On-time shipping rate, higher Orders',

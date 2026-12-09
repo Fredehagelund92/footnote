@@ -515,8 +515,8 @@ export function contextEntry(
   }
 }
 /**
- * The published drivers a reply may tell (FR-150): only while the lab switch put them in the
- * bundle, and only those whose two metrics an agent may see.
+ * The published drivers a reply may tell (FR-150): only those whose two metrics an agent may
+ * see.
  */
 export function tellableDrivers(bundle: ServingBundle): readonly ServingDriver[] {
   return (bundle.drivers ?? []).filter((driver) =>
@@ -598,6 +598,15 @@ export function driversPart(
     more: read.more,
   }
 }
+
+/**
+ * What a reply says of drivers when the agent did not pass `related_metrics: true` (FR-150): one
+ * line, how many drivers there are, and how to ask for them. The drivers are not in the reply.
+ */
+export const driversAvailable = (count: number) => ({
+  count,
+  note: `Owners wrote how ${count === 1 ? '1 other metric relates' : `${count} other metrics relate`} to the metrics asked. They are not part of this answer. Pass related_metrics: true only when the person asks why a metric moved or what affects it.`,
+})
 
 /** The fields a full reply's item has beside the entry: what the entry already says, it leaves out. */
 const entryKeys = new Set(['id', 'title', 'summary', 'kind', 'not_to_conclude', 'url'])
@@ -1490,9 +1499,10 @@ export function createToolService(
               : {}),
           }
         })
-        // FR-150: what moves the asked metrics, apart from context, while the lab switch put the
-        // drivers in the bundle. It never changes the status, never takes an item's place, and a
-        // later page leaves it out: the first page told it.
+        // FR-150: what moves the asked metrics, apart from context. It never changes the status,
+        // never takes an item's place, and a later page leaves it out: the first page told it.
+        // The reply says in one line how many drivers there are; the drivers themselves come only
+        // when the agent passes related_metrics: true.
         const tellable = tellableDrivers(bundle)
         const told =
           resolution.scope && tellable.length && !offset
@@ -1511,6 +1521,13 @@ export function createToolService(
               scoped.response_format === 'concise',
             )
           : null
+        const relatedCount = drivers
+          ? new Set([...drivers.moved_by, ...drivers.moves].map((driver) => driver.id)).size +
+            drivers.more
+          : 0
+        if (!relatedCount) drivers = null
+        const available = drivers && !scoped.related_metrics ? driversAvailable(relatedCount) : null
+        if (available) drivers = null
         // A definition question gets the definitions first: the source's words, where they come
         // from and what Footnote adds, as find_context gives them (FR-338). A cut never takes them.
         const defined =
@@ -1699,6 +1716,7 @@ export function createToolService(
                 ...head,
                 context: entries(false),
                 ...(drivers ? { drivers } : {}),
+                ...(available ? { drivers_available: available } : {}),
                 ...(terms.length ? { terms } : {}),
                 ...(definitions.length ? { definitions } : {}),
                 // Which one a word means is the person's to say: the agent needs what to pass back.
@@ -1710,6 +1728,7 @@ export function createToolService(
                 ...head,
                 context: entries(true),
                 ...(drivers ? { drivers } : {}),
+                ...(available ? { drivers_available: available } : {}),
                 ...(terms.length ? { terms } : {}),
                 reply_id: delivery,
                 ...common,

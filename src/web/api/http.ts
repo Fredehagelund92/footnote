@@ -1403,7 +1403,6 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const method = await read(() => client.auth.methods())
       const install = {
         demo: method.demo,
-        drivers: method.drivers,
         profileLabel: method.profileLabel,
       }
       return method.method === 'oidc' && method.start

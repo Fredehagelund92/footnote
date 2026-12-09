@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
   way, its sentence and why its owner believes it, how they know, where it holds and whether it
   needs a recheck, with the items written about its other metric for the same dates and place.
   A press opens the driver, or the item, in the side panel. All of it is the read's, by code; the
-  answer never cites a driver. Only while the lab switch FOOTNOTE_LAB_DRIVERS is on.
+  answer never cites a driver.
 */
 
 const said = (n: number) => n.toLocaleString('en-GB')

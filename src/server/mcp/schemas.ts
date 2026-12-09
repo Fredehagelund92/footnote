@@ -118,6 +118,12 @@ export const getContextInput = z.strictObject({
       "The next_cursor of a reply to the same question: the context items after that reply's, in the same order.",
     ),
   response_format: contextFormat.default('concise'),
+  related_metrics: z
+    .boolean()
+    .optional()
+    .describe(
+      'true to also get how the owners say other metrics move the asked ones. Leave out for a question about what a figure was.',
+    ),
 })
 export type GetContextInput = z.infer<typeof getContextInput>
 /**
@@ -706,6 +712,23 @@ export const contextOutput = z
         'What each metric asked for is: the first sentence of its definition, in the words of the tool it comes from. Say a figure as this says it is, such as an amount or a count.',
       ),
     context: z.array(contextEntry).optional(),
+    drivers_available: z
+      .object({ count: z.number().int(), note: z.string() })
+      .optional()
+      .describe(
+        'How many drivers the owners wrote for the metrics asked, when the reply does not give them: pass related_metrics: true to get them, only when the person asks why a metric moved or what affects it.',
+      ),
+    drivers: z
+      .looseObject({
+        say: z.string(),
+        moved_by: z.array(z.unknown()),
+        moves: z.array(z.unknown()),
+        more: z.number().int(),
+      })
+      .optional()
+      .describe(
+        "What moves the asked metrics (moved_by) and what they move (moves), as their owners' claims, given with related_metrics: true. Never proof of a cause, and never part of the answer state.",
+      ),
     terms,
     next_cursor: z
       .string()

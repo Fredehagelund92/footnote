@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createModelPort, type ModelRef } from '../../../src/server/modules/models/index.ts'
 import { agentAnswerer, agentName } from '../ask-eval/agent-answerer.ts'
 import { scriptedAgent } from '../ask-eval/agent-script.ts'
-import { ARMS, switchOn, type Arm } from '../ask-eval/arms.ts'
+import { ARMS, type Arm } from '../ask-eval/arms.ts'
 import { judgeCause } from '../ask-eval/cause-judge.ts'
 import { keyOf } from '../ask-eval/figure-key.ts'
 import { figureScripts, figuresCases } from '../ask-eval/figures-cases.ts'
@@ -100,9 +100,9 @@ afterAll(async () => {
   await Promise.all(opened.map((a) => a.close()))
 })
 
-/** An answerer with the scripted model, on an arm; Footnote's service holds the switch that arm needs. */
+/** An answerer with the scripted model, on an arm. */
 async function scripted(answerer: 'agent' | 'figures-only', arm: Arm) {
-  const footnote = answerer === 'agent' ? await world.footnote(switchOn(arm)) : null
+  const footnote = answerer === 'agent' ? await world.footnote() : null
   const agent = agentAnswerer({
     model: scriptedAgent(figureScripts),
     footnote,
@@ -177,7 +177,7 @@ describe.runIf(!real)('the figures harness, on the scripted agent', () => {
       }
   }, 1_800_000)
 
-  it('gives drivers through the lab switch, by arm', async () => {
+  it('gives drivers as the arm decides: none in Off, in every reply in A, on request in D', async () => {
     const asked = async (arm: Arm, id: string) => {
       const answerer = await scripted('agent', arm)
       const c = figuresCases.find((x) => x.id === id)!
@@ -232,7 +232,7 @@ describe.runIf(!real)('the figures harness, on the day a case is asked on', () =
           ],
         ]),
       ),
-      footnote: await world.footnote(false),
+      footnote: await world.footnote(),
       arm: 'off',
       asOf: world.asOf,
     })
@@ -267,7 +267,7 @@ describe.runIf(real)('the figures harness, on the real model', () => {
     const out = process.env.ASK_FIGURES_OUT
     const journal = out ? `${out}.jsonl` : undefined
     if (journal) writeFileSync(journal, '')
-    const footnote = answererName === 'agent' ? await world.footnote(switchOn(armName)) : null
+    const footnote = answererName === 'agent' ? await world.footnote() : null
     const answerer = agentAnswerer({
       model: metered(models.choose('assistant', MODEL), meter, ceiling),
       footnote,
