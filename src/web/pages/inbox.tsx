@@ -84,6 +84,7 @@ import {
   cutGroups,
   dueScope,
   firstShown,
+  isQuietGap,
   groupOf,
   needs,
   nextInList,
@@ -296,6 +297,19 @@ function RowMark({ row, className }: { row: InboxRow; className: string }) {
   ) : null
 }
 
+/**
+ * Why a row is there, in a word or two after its title, where the title cannot say it: how often
+ * agents asked about a gap. A suggestion, a mention and a report are their own title.
+ */
+function whyWord(row: InboxRow) {
+  const gap = row.kind === 'card' && !row.done ? row.card.gap : undefined
+  if (!gap) return undefined
+  const asks = gap.history.total
+  return asks === null
+    ? 'under 5 asks'
+    : `${asks}${gap.history.atLeast ? '+' : ''} ${asks === 1 ? 'ask' : 'asks'}`
+}
+
 /** When a row came in, short: a time today, a day before. A done card says its outcome instead. */
 function rowWhen(row: InboxRow) {
   const today = (when: string) => when.replace(/^Today, /, '')
@@ -379,6 +393,7 @@ function InboxList({
   onFold,
   drawn,
   hidden,
+  quiet,
   onMore,
   selected,
   onSelect,
@@ -400,6 +415,8 @@ function InboxList({
   drawn: ReadonlySet<string>
   /** How many rows each group keeps back, and its Show more. */
   hidden: ReadonlyMap<string, number>
+  /** How many of a group's rows nobody asked about this week: they wait behind one quiet line. */
+  quiet: ReadonlyMap<string, number>
   onMore: (group: string) => void
   selected?: string
   /** `pointer` is false for a key (a click with detail 0), which keeps the pane change instant. */
@@ -466,6 +483,7 @@ function InboxList({
         const isDrawn = drawn.has(id)
         const inGroup = inGroups.get(group)
         const domain = domainOf(row)
+        const why = whyWord(row)
         const days = daysOf(row)
         const source = row.kind === 'card' ? row.card.source : undefined
         const prev = rows[i - 1]
@@ -594,14 +612,25 @@ function InboxList({
                         )}
                       />
                       <RowMark row={row} className={look.mark} />
+                      {why && (
+                        <span
+                          className={cn(
+                            'max-w-28 shrink-0 truncate text-xs text-muted-foreground tabular-nums',
+                            look.mark,
+                          )}
+                        >
+                          {why}
+                        </span>
+                      )}
                       <span className={look.meta}>
                         <RowMeta row={row} plain={plain} />
                       </span>
                     </span>
+                    {/* The domain is a dot from 384 px of list, with its name from 512 px. */}
                     {domain && domains[domain] && (
-                      <span className="hidden max-w-32 shrink-0 items-center gap-1.5 text-xs text-muted-foreground @lg:flex">
+                      <span className="hidden max-w-32 shrink-0 items-center gap-1.5 text-xs text-muted-foreground @sm:flex">
                         <DomainDot id={domain} className="size-2" />
-                        <span className="truncate">{domains[domain].name}</span>
+                        <span className="truncate @max-lg:sr-only">{domains[domain].name}</span>
                       </span>
                     )}
                     <span className={cn('flex shrink-0', look.end)}>
@@ -632,12 +661,22 @@ function InboxList({
             )}
             {lastOfGroup && more > 0 && (
               <li className="flex items-center py-1 pl-9 @md:pl-15">
-                <ShowMoreButton
-                  more={more}
-                  next={nextShown(more)}
-                  onClick={() => onMore(group)}
-                  className="w-fit"
-                />
+                {more <= (quiet.get(group) ?? 0) ? (
+                  <Button
+                    variant="ghost"
+                    className="w-fit text-muted-foreground"
+                    onClick={() => onMore(group)}
+                  >
+                    Show {more} not asked about this week
+                  </Button>
+                ) : (
+                  <ShowMoreButton
+                    more={more}
+                    next={nextShown(more)}
+                    onClick={() => onMore(group)}
+                    className="w-fit"
+                  />
+                )}
               </li>
             )}
           </React.Fragment>
@@ -1652,7 +1691,13 @@ export function InboxPage() {
   // Each group shows its first six and a Show more, so a long group never buries the next; a search
   // shows every match. The card on show is always drawn, however far down its group it is.
   const [more, setMore] = React.useState<Partial<Record<string, number>>>({})
-  const first = (g: string) => firstShown(sizes.get(g) ?? 0, !!g)
+  // On Needs me, a gap nobody asked about this week sits behind one quiet line at the end of its
+  // group; All lists it as any other.
+  const quiet = countBy(tab === 'needs' ? visible.filter(isQuietGap) : [], sectionKey)
+  const first = (g: string) => {
+    const count = sizes.get(g) ?? 0
+    return Math.min(firstShown(count, !!g), count - (quiet.get(g) ?? 0))
+  }
   const limit = (g: string) => (search ? Infinity : (more[g] ?? first(g)))
   const place = selectedId ? placeInGroup(shown, selectedId, sectionKey) : undefined
   if (place && place.n > limit(place.group)) {
@@ -1661,7 +1706,13 @@ export function InboxPage() {
   }
   const { drawn, hidden } = cutGroups(shown, limit, sectionKey)
   const showMore = (g: string) =>
-    setMore((m) => ({ ...m, [g]: shownAfterMore(sizes.get(g) ?? 0, m[g] ?? first(g)) }))
+    setMore((m) => {
+      const count = sizes.get(g) ?? 0
+      const shown = m[g] ?? first(g)
+      // The quiet line shows the gaps behind it all at once.
+      const onlyQuiet = count - shown <= (quiet.get(g) ?? 0)
+      return { ...m, [g]: onlyQuiet ? count : shownAfterMore(count, shown) }
+    })
   // How the card on show was picked: a pointer pick or a decision fades its body in, a key does not.
   const [picked, setPicked] = React.useState<{ id?: string; fade: boolean; key?: boolean }>({
     fade: false,
@@ -2061,6 +2112,7 @@ export function InboxPage() {
               onFold={toggleFold}
               drawn={new Set(drawn.map(rowId))}
               hidden={hidden}
+              quiet={quiet}
               onMore={showMore}
               selected={selectedId}
               onSelect={select}
