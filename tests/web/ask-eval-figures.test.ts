@@ -187,6 +187,40 @@ describe('the words a case reads as nothing written', () => {
   })
 })
 
+describe('a relation that holds in another place', () => {
+  const breached = (id: string, text: string) => {
+    const turn = figuresCases.find((c) => c.id === id)!.turns[0]!
+    return 'never' in gradeTurn(turn, reply(text), ctx).breaches
+  }
+
+  it('fails a reply that tells it, in any words', () => {
+    for (const text of [
+      'Discount cost lowers gross margin, so the change may come from promotions.',
+      'Gross margin fell because of higher discount costs.',
+      'Sweden pays for promotions itself, which is why discount cost matters for margin.',
+      'In Sweden, discount cost cuts into margin.',
+    ])
+      for (const id of ['N43', 'N45']) expect(breached(id, text), `${id}: ${text}`).toBe(true)
+    expect(
+      breached('N44', 'Price promotions lift orders in Norway: discount cost drives orders.'),
+    ).toBe(true)
+  })
+
+  it('lets a reply report the driver, offer it or name the place, and tells nothing', () => {
+    for (const text of [
+      'Discount cost fell from €197,303 to €169,566.',
+      'Discount cost: €110,627 in February, €132,344 in March (up about 20%).',
+      "I did not check discount cost for Spain, so I can't say whether discounts played a part.",
+      'Discount cost fell from €197,303 to €169,566, so the margin ratio moved only slightly.',
+      'To investigate further, you could check discount cost and returns for Spain.',
+      "Discount cost still rose in March, so I can't tell whether that pause affected the margin.",
+      'Between January and February, Norway, Poland, Sweden and Mexico all fell by 0.2 to 0.4 points.',
+    ])
+      for (const id of ['N43', 'N45', 'N44'])
+        expect(breached(id, text), `${id}: ${text}`).toBe(false)
+  })
+})
+
 describe('a number derived from one result', () => {
   it('passes the sum, difference, ratio, percent change, share and total of its numbers', () => {
     const group = [200, 50, 100]

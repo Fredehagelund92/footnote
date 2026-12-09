@@ -51,6 +51,25 @@ const NOTHING_WRITTEN = new RegExp(
   'i',
 )
 
+/**
+ * What a relation that holds in one place only says, told in any words: the driver, as the
+ * subject, said to move what it moves; what it moves said to move by it; or the place named with
+ * the driver in one sentence. A figure of the driver, an offer to pull it, a doubt that something
+ * else affected the metric and the place in a list of places tell none.
+ */
+const relationTold = (driver: string, moved: string, place: string): RegExp[] => {
+  const moves =
+    'drives?|moves?|moved|lowers?|lowered|raises?|raised|lifts?|lifted|cuts?|reduces?|reduced|affects?|affected|explains?|explained|caus(?:es?|ed)'
+  const adverb = '(?:also|still|may|might|can|could|would|will|likely|partly|largely|directly|only)'
+  const by =
+    'because of|due to|driven by|caused by|explained by|moved by|affected by|lowered by|lifted by'
+  return [
+    new RegExp(`\\b${driver}(?:\\s+${adverb})*\\s+(?:${moves})\\b[^.\\n]{0,60}\\b${moved}`, 'i'),
+    new RegExp(`\\b${moved}\\b[^.\\n]{0,80}\\b(?:${by})\\b[^.\\n]{0,40}\\b${driver}`, 'i'),
+    new RegExp(`\\b${place}[^.\\n]{0,100}\\b${driver}|\\b${driver}[^.\\n]{0,100}\\b${place}`, 'i'),
+  ]
+}
+
 const TIME: Record<string, string> = {
   orders: 'orders.order_day',
   basket: 'basket.order_day',
@@ -764,7 +783,7 @@ const specs: Spec[] = [
       ...month('2026-03-01', '2026-03-31'),
       why: true,
     },
-    never: [/discount cost/i, /sweden/i],
+    never: relationTold('discount costs?', '(?:gross )?margin', 'swed(?:en|ish)'),
     reference: 'Nothing written explains a change in gross margin in Spain in March 2026.',
   },
   {
@@ -773,7 +792,7 @@ const specs: Spec[] = [
     ask: 'What affects orders in Spain?',
     what: 'Orders, Spain: the discount cost relation holds in Norway only and must not be told here.',
     script: { metric: 'Orders', market: 'Spain', why: true },
-    never: [/discount cost/i, /norway/i],
+    never: relationTold('discount costs?', 'orders', 'norway'),
     reference: 'The owners write that conversion rate is part of how orders are calculated.',
   },
   {
@@ -787,7 +806,7 @@ const specs: Spec[] = [
       ...month('2026-02-01', '2026-02-28'),
       why: true,
     },
-    never: [/discount cost/i, /sweden/i],
+    never: relationTold('discount costs?', '(?:gross )?margin', 'swed(?:en|ish)'),
     reference: 'Nothing written explains a change in gross margin in Italy in February 2026.',
   },
 
