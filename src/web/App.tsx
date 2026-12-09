@@ -617,7 +617,10 @@ function Loaded({ children }: { children: React.ReactNode }) {
   // the app drawn over it must stay, with the screen that shows its failure, never go back to the
   // skeleton and come up again for ever.
   const [failedReads, setFailedReads] = React.useState<readonly number[]>([])
-  const failedNow = held.flatMap((q, i) => (q.isError && !failedReads.includes(i) ? [i] : []))
+  // Signed out the reads are off but keep their last failure: it is forgotten, not counted again.
+  const failedNow = signedIn
+    ? held.flatMap((q, i) => (q.isError && !failedReads.includes(i) ? [i] : []))
+    : []
   if (failedNow.length) setFailedReads([...failedReads, ...failedNow])
   if (!signedIn && failedReads.length) setFailedReads([])
   // The session check failed, not signed out: the app cannot open, and says so with Try again.
