@@ -246,7 +246,7 @@ const cases: Case[] = [
     }),
   },
   {
-    // The captain's question, answered from the help in Markdown as a model may write it.
+    // The owner's question, answered from the help in Markdown as a model may write it.
     id: 'loop-help-markdown',
     question: 'lets create my first context',
     calls: [{ toolName: 'help', input: { words: 'create a context item' } }],
@@ -270,7 +270,7 @@ const cases: Case[] = [
     }),
   },
   {
-    // The captain's question again, as Ask answers it now: the first step, and the action it marks.
+    // The owner's question again, as Ask answers it now: the first step, and the action it marks.
     id: 'loop-help-write',
     question: 'How do I create my first context item?',
     calls: [{ toolName: 'help', input: { words: 'create my first context item' } }],
@@ -279,7 +279,7 @@ const cases: Case[] = [
     }),
   },
   {
-    // The captain's message: what is happening, then a request to write it down. Ask answers from
+    // The owner's message: what is happening, then a request to write it down. Ask answers from
     // the help, on the metric the words name, and its Write context hands what happened on to
     // writing help's box in the editor (FR-148).
     id: 'loop-help-write-said',

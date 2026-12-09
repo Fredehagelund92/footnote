@@ -92,7 +92,7 @@ const noMarkdown = (body: readonly LoopBlock[]) => {
 }
 
 describe("the model's Markdown in an answer from the help", () => {
-  it("draws each list line's bold label in bold, not with its asterisks (the captain's answer)", () => {
+  it("draws each list line's bold label in bold, not with its asterisks (the owner's answer)", () => {
     const written = [
       'To write your first context item, open Write and fill in what agents should know.',
       '',

@@ -393,7 +393,7 @@ describe("an AI agent sends a draft of the person's, after they say yes", () => 
   })
 
   it('carries the drafting guide, and refuses a summary over its limit instead of cutting it', async () => {
-    // The captain's report: an agent saved a summary of more than 280 characters.
+    // The owner's report: an agent saved a summary of more than 280 characters.
     // A fresh minute: every test signs in anew, and sign-ups are counted per minute.
     harness.advance(61)
     const count = (await agentDrafts()).length

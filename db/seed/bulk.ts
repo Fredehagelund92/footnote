@@ -120,7 +120,7 @@ export type LibraryExtras = {
   earlier?: Readonly<Record<string, Readonly<Record<number, NonNullable<VersionDays['patch']>>>>>
   /**
    * A domain that holds nothing yet: no item and no vocabulary term, while the Cube model maps a
-   * view's members to it (the captain's pilot, where the domain's name had a typo and its members
+   * view's members to it (the pilot, where the domain's name had a typo and its members
    * were never proposed as terms).
    */
   emptyDomain?: {

@@ -536,7 +536,7 @@ describe('what a family means (M1)', () => {
 describe('Ask on a family', () => {
   it("gives the family's words with the look-up of it, as Definitions gives them", async () => {
     // Asked why its USD variant differs from its EUR one, Ask read only the look-up and said
-    // nothing was written (captain's install, 21 November 2026): the words were only in Definitions.
+    // nothing was written (the owner's install, 21 November 2026): the words were only in Definitions.
     type Defined = {
       definitions?: {
         name: string
@@ -571,7 +571,7 @@ describe('Ask on a family', () => {
 
   it('answers a why-question from its definition under the Definition label, in words of its own', async () => {
     // Answered from the definition, in words of its own, the answer still showed Not found
-    // (captain's install, 22 November 2026): only a run of five of its words made it a Definition.
+    // (the owner's install, 22 November 2026): only a run of five of its words made it a Definition.
     const why = (words: (id: string) => string) => {
       decide = ({ step, results }) => {
         if (step === 0)

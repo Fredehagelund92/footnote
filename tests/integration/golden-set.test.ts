@@ -61,7 +61,7 @@ it('gives the held-out cases what they expect too, reported as counts only', asy
 })
 
 /*
-  Every domain that exists is served (the captain's decision, 14 October 2026; FR-320): a
+  Every domain that exists is served (the owner's decision, 14 October 2026; FR-320): a
   question about a metric gets the items of every domain about it, and the reply names the
   metric's domain with what its owner wrote about it (FR-813). Nothing says a domain is live or
   not.
@@ -105,7 +105,7 @@ it("serves the items of every domain, and names the asked metric's domain with w
 /*
   Round 4 of the real-model test, "a different dead end": asked in the natural wording, the agent
   called get_facts with plain names and no dates, got need_more_detail with no items, and gave
-  up, although with dates the same question got 6 of 6. The captain's decision (14 October 2026):
+  up, although with dates the same question got 6 of 6. The owner's decision (14 October 2026):
   a question without dates is read at today, and the reply says so. Stage 0 of the composer (option
   B, 14 October 2026) reads the dates the words give instead: "this past week" is the 7 days to the
   as-of day, the case's own window, so the call gets the case's items and assumes nothing.

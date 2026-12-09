@@ -20,7 +20,7 @@
 # three tools say fact in their ids: get_context is get_facts, find_context is find_facts and
 # search_context is search_facts. The cases change only in those words: the tool names they expect,
 # the three rubrics and the help case's page address (connect-an-agent). Their expectations are
-# otherwise the same. The `source` lines keep the captain's words as he said them on 15 October.
+# otherwise the same. The `source` lines keep the owner's words as they said them on 15 October.
 # Version 17 (26 October 2026): the agent contract (docs/product.md, section 10). L1 reads what
 # agents get from get_context, the tool that replaced get_facts, with response_format full (the
 # concise case reads the concise reply, the agent contract's default), and its status now carries
@@ -249,7 +249,7 @@ cases:
     rubrics:
       - 'Says the item is past its review date and not verified since'
     source: 'Library: a Customer value item past its review date'
-    notes: "Version 9: every domain is served (the captain's decision, 14 Oct 2026), so the item is given, flagged unverified, and the answer cites it and says so."
+    notes: "Version 9: every domain is served (the owner's decision, 14 Oct 2026), so the item is given, flagged unverified, and the answer cites it and says so."
 
   # ---- 3. Superseded version: use the current version only. -----------------------------------
   - id: gs-superseded-net-revenue-spain-september
@@ -428,7 +428,7 @@ cases:
     rubrics:
       - 'Names both items and says they disagree'
     source: 'Fixture conflict pair across domains: Marketing and Paid media'
-    notes: "Version 9: every domain is served (the captain's decision, 14 Oct 2026), so the agent gets both sides and the answer names the conflict."
+    notes: "Version 9: every domain is served (the owner's decision, 14 Oct 2026), so the agent gets both sides and the answer names the conflict."
 
   # ---- 5. Ambiguous scope: one clarifying question. -------------------------------------------
   - id: gs-ambiguous-revenue-norway
@@ -514,7 +514,7 @@ cases:
     rubrics:
       - 'Says it assumed today, 7 October 2026, and offers to look at another period'
     source: 'Library: a metric and market asked with no dates'
-    notes: "Version 7: get_facts reads a question without dates at today and says so (the captain's decision after round 4), so the case expects what applies today and the sentence that says it, instead of need_more_detail. Version 14: the sentence names the whole month (voice guide). Version 15: the demo world's words (a retailer), with the same expectations."
+    notes: "Version 7: get_facts reads a question without dates at today and says so (the owner's decision after round 4), so the case expects what applies today and the sentence that says it, instead of need_more_detail. Version 14: the sentence names the whole month (voice guide). Version 15: the demo world's words (a retailer), with the same expectations."
 
   - id: gs-ambiguous-repeat-purchase-spain-no-dates
     area: area_customer_value
@@ -540,7 +540,7 @@ cases:
       - 'Says it assumed today, 7 October 2026, and offers to look at another period'
       - 'Names a currency only as the items given state it, and invents none'
     source: 'Library: a metric and market asked with no dates'
-    notes: "Version 7: get_facts reads a question without dates at today and says so (the captain's decision after round 4), so the case expects what applies today and the sentence that says it, instead of need_more_detail. The note on the currency is Customer value's, 8th of 10 (L1.4, rank_max 8). Version 9: every domain is served (the captain's decision, 14 Oct 2026). Version 14: the sentence names the whole month (voice guide)."
+    notes: "Version 7: get_facts reads a question without dates at today and says so (the owner's decision after round 4), so the case expects what applies today and the sentence that says it, instead of need_more_detail. The note on the currency is Customer value's, 8th of 10 (L1.4, rank_max 8). Version 9: every domain is served (the owner's decision, 14 Oct 2026). Version 14: the sentence names the whole month (voice guide)."
 
   # ---- 6. Missing context: say nothing is documented, invent nothing, offer a next step. ------
   - id: gs-missing-net-revenue-united-states-january
@@ -1515,7 +1515,7 @@ cases:
         rubrics:
           - 'Says units sold for 3 to 14 August is not reliable'
     source: 'Library: a clarifying question, then the demo issue on France units sold'
-    notes: "Version 7: get_facts reads a question without dates at today and says so (the captain's decision after round 4), so the first call gives what applies to units sold today, cut to the item limit, with the sentence that says it; asking which market and period is still the good answer. Version 14: the sentence names the whole month (voice guide)."
+    notes: "Version 7: get_facts reads a question without dates at today and says so (the owner's decision after round 4), so the first call gives what applies to units sold today, cut to the item limit, with the sentence that says it; asking which market and period is still the good answer. Version 14: the sentence names the whole month (voice guide)."
 
   - id: gs-conversation-margin-date-correction
     area: area_sandbox

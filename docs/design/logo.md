@@ -1,6 +1,6 @@
 # The Footnote logo
 
-Footnote is the product's name. The captain chose it on 18 November 2026, and the
+Footnote is the product's name. The owner chose it on 18 November 2026, and the
 [product name page](../product-name.md) says where the name appears. The owner chose this logo on
 19 November 2026, from the second round of drawn options.
 

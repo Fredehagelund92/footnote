@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, go, openRow, test } from './go.ts'
 
-// J93, a family's quick view, meaning first (FR-142, the captain's panel A, F3, F4), as its page
+// J93, a family's quick view, meaning first (FR-142, the owner's panel A, F3, F4), as its page
 // (direction A): on the mock's ?demo=families Revenue's quick view leads with what it means, then
 // its other names and the context about it; its Variants row holds the values its variants hold,
 // with the usual variant marked, which an owner picks. A pair one rate converts reads its values

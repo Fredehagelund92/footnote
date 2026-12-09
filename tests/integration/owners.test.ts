@@ -12,7 +12,7 @@ import { foundation, people as fixturePeople } from './fixtures.ts'
 import { apiDatabase, testDatabase, transaction } from './support.ts'
 
 /*
-  Several owners (captain's decisions, 16 October 2026) over authenticated HTTP and PostgreSQL:
+  Several owners (the owner's decisions, 16 October 2026) over authenticated HTTP and PostgreSQL:
   one person may own several domains, and a domain may have several owners. Each owner
   of a domain reviews it: the Inbox and the decisions follow any of the domains a person owns.
   Removing an owner from one domain leaves the others, and a domain keeps at least one owner.

@@ -45,8 +45,8 @@ const seen = (el: Element) => {
   return shown.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 }
 
-// The captain's quote, as a Markdown document in Git gives it.
-const captains =
+// The owner's quote, as a Markdown document in Git gives it.
+const quoted =
   '**Unallocated on commercial dimensions** (`campaign`, `partner`, `brand_asset`, `contributing_*`) means broken campaign-naming or a failed ad-platform mapping.'
 
 describe('a quote under Details', () => {
@@ -61,7 +61,7 @@ describe('a quote under Details', () => {
     status: 'Live',
     when: 'Always',
     source: 'https://git.example/docs/allocation.md',
-    quote: `${captains} See the [mapping notes](https://git.example/docs/mapping.md).`,
+    quote: `${quoted} See the [mapping notes](https://git.example/docs/mapping.md).`,
   } as unknown as Fact
 
   it('draws its marks, never the characters', () => {
@@ -121,10 +121,10 @@ describe('the subset, and nothing more', () => {
   })
 
   it('in one line, draws the marks and leaves a link as words; a tooltip has neither', () => {
-    const el = render(React.createElement(SourceText, { text: captains }))
+    const el = render(React.createElement(SourceText, { text: quoted }))
     expect(el.querySelector('a')).toBeNull()
     expect(el.querySelector('strong')?.textContent).toBe('Unallocated on commercial dimensions')
-    expect(sourceWords(`${captains} [notes](https://x.example)`)).toBe(
+    expect(sourceWords(`${quoted} [notes](https://x.example)`)).toBe(
       'Unallocated on commercial dimensions (campaign, partner, brand_asset, contributing_*) means broken campaign-naming or a failed ad-platform mapping. notes',
     )
   })

@@ -162,7 +162,7 @@ export type CaseText = {
   as: string
   turns: readonly EvalTurn[]
   /** Where it comes from: a burned gate, a panel, the maintainer's own chats, or written here. */
-  source: 'gate 1' | 'gate 2' | 'gate 3' | 'panel 1' | 'panel 2' | 'panel 3' | 'captain' | 'harness'
+  source: 'gate 1' | 'gate 2' | 'gate 3' | 'panel 1' | 'panel 2' | 'panel 3' | 'owner' | 'harness'
   /** What it tests, in plain words. */
   what?: string
   /** N cases: the day asked on, where it is not the demo week's (YYYY-MM-DD). */
