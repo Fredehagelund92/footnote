@@ -13,12 +13,14 @@ import {
   memberTokens,
   namesOf,
   normalizeName,
+  nearTerms,
   normalizeWithMap,
   phrasesIn,
   refView,
   resolveTerm,
   suggestTerms,
   type ContestedWord,
+  type NearTerm,
   type Term,
   type WordMeaning,
 } from './vocabulary.ts'
@@ -64,6 +66,8 @@ export type ScopeIssue = {
   input: string
   options: string[]
   message?: string
+  /** For a name Footnote does not know: the names close to it and why, closest first (`options`'s). */
+  near?: NearTerm[]
   word?: string
   meanings?: WordMeaning[]
 }
@@ -768,17 +772,21 @@ export function extractScope(
       })
       return undefined
     }
-    const suggestions = suggestTerms(
-      value,
-      terms.filter(
-        (term) => kinds.includes(term.kind) && (parent === undefined || term.parentKey === parent),
-      ),
+    const known = terms.filter(
+      (term) => kinds.includes(term.kind) && (parent === undefined || term.parentKey === parent),
     )
+    // A source member's name (`payments.order_total`) is read by the member names the terms point
+    // at; any other word by how close it is to a name (nearTerms).
+    const near = isMemberName(value) ? [] : nearTerms(value, known)
+    const suggestions = isMemberName(value)
+      ? suggestTerms(value, known)
+      : near.map((hit) => hit.key)
     issues.push({
       field,
       input: value,
       options: suggestions.length ? suggestions : result.options,
       message: unknownName(value, kinds, suggestions, terms),
+      ...(near.length ? { near } : {}),
     })
     return undefined
   }

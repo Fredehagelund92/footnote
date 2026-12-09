@@ -3,13 +3,13 @@ import { findArea, rankItems, readQuery } from '../../../src/domain/context-sear
 import {
   domainReadAs,
   domainsInText,
-  editDistance,
   knownWords,
   matchDomain,
   misspeltAgainstId,
   misspeltWords,
   storedNameNote,
 } from '../../../src/domain/domain-match.ts'
+import { editDistance } from '../../../src/domain/edit-distance.ts'
 import { terms } from './fixtures.ts'
 
 /*

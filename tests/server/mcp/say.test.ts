@@ -258,8 +258,59 @@ describe('get_context says, for each status', () => {
       `${notLookedUp} "Atlantis" doesn't match a name in the library. Try Norway.`,
     )
     expect(nextOf(reply)).toBe(
-      "Fix it from options and call again. There is no value named 'Atlantis'. Choices: Norway.",
+      "Call again with one of the names in names, if that is what the person meant; if none is, ask them, and never guess. There is no value named 'Atlantis'. Choices: Norway.",
     )
+  })
+
+  it('need_more_detail for a typo: the name it is, and the call again, in the concise reply', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['Ordrs'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [
+        {
+          field: 'metrics',
+          input: 'Ordrs',
+          found: 'near',
+          candidates: [
+            { name: 'Orders', key: 'metric:orders', kind: 'metric', why: 'one letter off' },
+          ],
+        },
+      ],
+      retry: { metrics: ['metric:orders'] },
+    })
+    expect(reply.structuredContent).not.toHaveProperty('options')
+    expect(nextOf(reply)).toMatch(
+      /^Call again with metrics \["metric:orders"\], if that is what the person meant; if it may be another name, ask them, and never guess\. /,
+    )
+  })
+
+  it('a caller that sends retry back as it stands is read on the second call', async () => {
+    const call = setup()
+    const typo = ask({
+      metrics: ['Ordrs'],
+      dimension_filters: [{ dimension: 'Market', values: ['Norwy'] }],
+    })
+    const first = await call('get_context', typo)
+    const { retry } = first.structuredContent as { retry: object }
+    expect(retry).toEqual({
+      metrics: ['metric:orders'],
+      dimension_filters: [{ dimension: 'dim:market', values: ['val:market/norway'] }],
+    })
+    const second = await call('get_context', { ...typo, ...retry })
+    expect(second.structuredContent.status).toBe('matched')
+    expect(sayOf(second)).toBe(
+      '1 context item applies to Orders in Norway in August 2026. Nothing else was looked up.',
+    )
+  })
+
+  it('need_more_detail for a name nothing is near: the names, and no call to send again', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['EBITDA'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [{ field: 'metrics', input: 'EBITDA', found: 'none' }],
+    })
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(nextOf(reply)).toMatch(/^Call again with one of the names in names, /)
   })
 
   it('need_more_detail with no name in the question: never an absence', async () => {

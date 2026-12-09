@@ -490,6 +490,18 @@ export function unknownValuesNext(values: readonly UnknownValueSaid[]) {
   )}.${near.length ? ` If they meant ${list(near, 'or')}, call again with that name.` : ''}`
 }
 
+/**
+ * How an agent puts right the names that were not known: `retry` is the arguments to send again
+ * (written with keys), `names` that the reply lists the names close to each.
+ */
+export type NameFix = { retry: string | null; names: boolean }
+const fixWords = ({ retry, names }: NameFix) =>
+  retry
+    ? `Call again with ${retry}, if that is what the person meant; if it may be another name, ask them, and never guess.`
+    : names
+      ? 'Call again with one of the names in names, if that is what the person meant; if none is, ask them, and never guess.'
+      : 'Fix it from options and call again.'
+
 /** A reply whose question could not be read (`need_more_detail`): what to fix, and that it read nothing. */
 export function unreadSaid(
   bundle: Names,
@@ -497,7 +509,10 @@ export function unreadSaid(
   question?: string,
   /** The words that could have named a metric, when the question names none. */
   unread: readonly UnreadSaid[] = [],
+  /** How the names that were not known are put right: the call again, or the names to pick from. */
+  fix: NameFix = { retry: null, names: false },
 ): Said {
+  const fixFrom = fixWords(fix)
   const contested = issues.find((issue) => issue.meanings)
   if (contested) {
     const ask = { word: contested.word ?? contested.input, meanings: contested.meanings! }
@@ -516,15 +531,13 @@ export function unreadSaid(
         unreadWordsSay(unread),
       ].join(' '),
       next: [
-        ...(named.length
-          ? [`Fix it from options and call again. ${issueWords(bundle, named)}`]
-          : []),
+        ...(named.length ? [`${fixFrom} ${issueWords(bundle, named)}`] : []),
         unreadNext(unread, contextVoice),
       ].join(' '),
     }
   return {
     say: `${notLookedUp} ${issueSay(bundle, issues, question)}`,
-    next: `Fix it from options and call again. ${issueWords(bundle, issues)}`,
+    next: `${fixFrom} ${issueWords(bundle, issues)}`,
   }
 }
 
@@ -593,6 +606,8 @@ export type ContextSay = {
   status: string
   scope: ResolvedScope | null
   issues: readonly ScopeIssue[]
+  /** How the names that were not known are put right, when any were not. */
+  fix?: NameFix
   question: string
   /** Facts given, after any cut. */
   delivered: number
@@ -664,7 +679,7 @@ export function contextSaid(bundle: Names, c: ContextSay, voice: Voice): Said {
     return voice.stateFirst ? { ...failed, say: `${stateWords('failed')} ${failed.say}` } : failed
   }
   if (c.status === 'need_more_detail' || !c.scope)
-    return unreadSaid(bundle, c.issues, c.question, c.unread)
+    return unreadSaid(bundle, c.issues, c.question, c.unread, c.fix)
   const scope = scopeWords(bundle, c.scope, {
     show: !c.assumed,
     readsAs: c.readsAs ?? null,

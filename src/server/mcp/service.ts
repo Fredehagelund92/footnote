@@ -92,6 +92,7 @@ import {
   reviewedOutput,
   type FindArgs,
 } from './outcomes.ts'
+import { namesOf, retryOf, retryWords } from './names-fixes.ts'
 import type { ServingReads } from './reads.ts'
 import { definitionEntry, definitionNamed, itemsAbout, optionOf } from './read-definition.ts'
 import {
@@ -1560,6 +1561,10 @@ export function createToolService(
         const options = resolution.issues.map((issue) =>
           loose && issue.field === 'dates' ? { ...issue, options: [loose] } : issue,
         )
+        // The names the call sent that Footnote does not know, with the close ones, and the call
+        // again when each is one spelling of one name: the agent never has to guess.
+        const nameEntries = namesOf(bundle.terms, resolution.issues)
+        const retry = retryOf(bundle.terms, resolution.issues, scoped)
         const looseNext = loose
           ? `Read as people write dates, it is ${loose.reads_as}, in options: if the person meant that, call again with it as window, or with period words.`
           : null
@@ -1640,6 +1645,9 @@ export function createToolService(
                 status: statusNow(),
                 scope: resolution.scope,
                 issues: resolution.issues,
+                ...(nameEntries.length
+                  ? { fix: { retry: retry ? retryWords(retry) : null, names: true } }
+                  : {}),
                 question: scoped.question,
                 delivered: items.length,
                 partial: items.filter((item) => item.match === 'partial').length,
@@ -1698,6 +1706,8 @@ export function createToolService(
             ...(period ? { period_read: period } : {}),
             ...(meant.length ? { defined: meant } : {}),
             ...(readAs.length ? { read_as: readAs } : {}),
+            ...(nameEntries.length ? { names: nameEntries } : {}),
+            ...(retry ? { retry } : {}),
             ...(unread.length || values.length
               ? {
                   unread: [

@@ -96,7 +96,7 @@ describe("Ask's tool registry", () => {
       'send_draft',
     ])
     expect(toolSchemaDigest).toBe(
-      'ebdf0b10b527cc7f98b4ee4af5909af61ce01c2efc88702ff219f7b6e9cfce58',
+      'deca22655fcbc0741bbac3121d40dde63a1759abae850691df5484e8ca043827',
     )
     // No Ask tool writes, reports or suggests: none is an agent tool that is not a read.
     expect(

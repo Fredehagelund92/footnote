@@ -748,6 +748,37 @@ export const contextOutput = z
       .describe(
         "The question's words read as a name they are not exactly: another form or order of it (form), its initials (initials), or a word only its name holds (part). Say a part reading to the person, since the word may mean something else.",
       ),
+    names: z
+      .array(
+        z.object({
+          field: z
+            .string()
+            .describe(
+              'Where the name was sent: metrics, filters (a dimension) or a dimension key (a value of it).',
+            ),
+          input: z.string(),
+          found: z.enum(['near', 'none']),
+          candidates: z.array(
+            z.object({ name: z.string(), key: z.string(), kind: z.string(), why: z.string() }),
+          ),
+          more: z.number().optional(),
+        }),
+      )
+      .optional()
+      .describe(
+        'Each name you sent that is not known here, with the names close to it and why (near), or the names that field takes when none is close (none). Never pick one for the person unless retry says it is a spelling of one name.',
+      ),
+    retry: z
+      .object({
+        metrics: z.array(z.string()).optional(),
+        dimension_filters: z
+          .array(z.object({ dimension: z.string(), values: z.array(z.string()) }))
+          .optional(),
+      })
+      .optional()
+      .describe(
+        'The arguments to send again, written with keys, when every name that was not known is a spelling of one name. Absent when a name has several candidates or none close: ask the person.',
+      ),
     unread: z
       .array(
         z.object({

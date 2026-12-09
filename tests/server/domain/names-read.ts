@@ -47,7 +47,8 @@ export function readName(
   // A word that fits several things is read right when it offers exactly those.
   if (several && options.length === several.length && several.every((key) => options.includes(key)))
     return 'first'
+  // Every name of the kind is no answer, whether or not the right one is among them.
+  if (options.length >= held(slot, names).length) return 'list'
   if (right && options[0] === right) return 'first'
-  if (right && options.includes(right)) return 'listed'
-  return options.length >= held(slot, names).length ? 'list' : 'named'
+  return right && options.includes(right) ? 'listed' : 'named'
 }

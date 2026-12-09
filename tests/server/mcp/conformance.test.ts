@@ -838,7 +838,7 @@ describe.each(['legacy', 'auto'] as const)('a result read alone (FR-344), %s', (
     expect(JSON.parse(text(unknown))).toMatchObject({
       status: 'need_more_detail',
       say: 'Nothing was looked up yet. "Atlantis" doesn\'t match a name in the library. Try Norway.',
-      next: "Fix it from options and call again. There is no value named 'Atlantis'. Choices: Norway.",
+      next: "Call again with one of the names in names, if that is what the person meant; if none is, ask them, and never guess. There is no value named 'Atlantis'. Choices: Norway.",
       asked: null,
       context: [],
     })

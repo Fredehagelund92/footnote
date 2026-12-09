@@ -1,4 +1,5 @@
 import * as z from 'zod/mini'
+import { editDistance } from './edit-distance.ts'
 import { normalizeName } from './normalize-name.ts'
 
 export { normalizeName }
@@ -340,6 +341,94 @@ export function nameSimilarity(a: string, b: string): number {
 /** A member's own name in words, without its view: `orders.refund_total` is "refund total". */
 const memberWords = (member: string) =>
   memberOf(normalizeName(member)).split('.').at(-1)!.replaceAll('_', ' ')
+
+/**
+ * Why a name is close to the words: the same name written another way (case, hyphen, underscore),
+ * spelt a letter or two apart, holding a word of them, or reading much like them.
+ */
+export type NearWhy = 'form' | 'spelling' | 'word' | 'alike'
+export type NearTerm = {
+  key: string
+  why: NearWhy
+  /** The name it is close to: the term's own name or another of its names. */
+  name: string
+  /** The letters apart, for a spelling. */
+  edits: number
+}
+
+const plain = (text: string) =>
+  normalizeName(text)
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+const singular = (word: string) =>
+  word.length > 3 && word.endsWith('s') ? word.slice(0, -1) : word
+/** Words that join other words and say nothing about which name is meant. */
+const joiningWords = new Set(['per', 'the', 'and', 'for', 'all'])
+const wordsOf = (text: string) =>
+  plain(text)
+    .split(' ')
+    .filter((word) => word.length >= 3 && !joiningWords.has(word))
+    .map(singular)
+/** The letters a spelling may be apart: none for a short word, one from four letters, two from eight. */
+const typoBudget = (length: number) => (length < 4 ? 0 : length < 8 ? 1 : length < 16 ? 2 : 3)
+const nearOrder: Record<NearWhy, number> = { form: 0, spelling: 1, word: 2, alike: 3 }
+
+/**
+ * The names close to a word, closest first, each with why. A spelling is within a number of letters
+ * that grows with its length (none under four letters), starts with the same letter and is never a
+ * guess about another meaning; a name that only holds a word of it, or reads much like it (0.6 or
+ * more), is a weaker candidate. Letters shared by chance (England and Poland, 0.33) are no
+ * candidate, unlike `suggestTerms`, which keeps the looser reading for a look-alike warning.
+ */
+export function nearTerms(
+  input: string,
+  terms: readonly Pick<Term, 'key' | 'name' | 'aliases'>[],
+): NearTerm[] {
+  const wanted = plain(input)
+  if (!wanted) return []
+  const words = wordsOf(input)
+  const allowed = typoBudget([...wanted].length)
+  const near: (NearTerm & { shared: number; alike: number })[] = []
+  for (const term of terms) {
+    let best: (NearTerm & { shared: number; alike: number }) | null = null
+    for (const name of [term.name, ...term.aliases]) {
+      const text = plain(name)
+      const edits = editDistance(wanted, text)
+      const own = new Set(wordsOf(name))
+      const shared = words.filter((word) => own.has(word)).length
+      const alike = nameSimilarity(wanted, text)
+      const why: NearWhy | null =
+        edits === 0
+          ? 'form'
+          : edits <= allowed && wanted[0] === text[0]
+            ? 'spelling'
+            : shared
+              ? 'word'
+              : alike >= 0.6
+                ? 'alike'
+                : null
+      if (!why) continue
+      const hit = { key: term.key, why, name, edits, shared, alike }
+      if (
+        !best ||
+        nearOrder[why] < nearOrder[best.why] ||
+        (why === best.why && (edits < best.edits || shared > best.shared || alike > best.alike))
+      )
+        best = hit
+    }
+    if (best) near.push(best)
+  }
+  return near
+    .sort(
+      (a, b) =>
+        nearOrder[a.why] - nearOrder[b.why] ||
+        a.edits - b.edits ||
+        b.shared - a.shared ||
+        b.alike - a.alike ||
+        (a.key < b.key ? -1 : 1),
+    )
+    .map(({ key, why, name, edits }) => ({ key, why, name, edits }))
+}
 
 /**
  * Typo matches are suggestions, never silently selected scope. A source member name Footnote does
