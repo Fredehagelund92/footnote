@@ -375,7 +375,7 @@ export const goldenExtras: LibraryExtras = {
     'metric:gross_margin': ['Margin rate'],
   },
   renames: { 'cube:basket.margin_rate': 'cube:basket.gross_margin' },
-  // The captain's pilot (15 Oct 2026): a domain created with a typo in its name, whose view's
+  // The pilot (15 Oct 2026): a domain created with a typo in its name, whose view's
   // members were never proposed as terms. The assistant must say what Cube has for it.
   emptyDomain: {
     id: 'stores_suppliers',

@@ -47,10 +47,10 @@ describe('the release words elsewhere', () => {
     expect(released, 'flip these words with the switch').toBe(false)
     // The docs pages, as the site publishes them in llms-full.txt.
     const docs = flat(llmsFiles(readSettings({})).full)
-    expect(docs).toContain('Footnote has not had its first release yet')
+    expect(docs).toContain("Footnote's images are not published yet")
     expect(docs).toContain('The images are not published until the first release')
     // README.md is the published front page: an owned text contract, read as the file it is.
     const readme = flat(readFileSync(`${repoRoot}/README.md`, 'utf8'))
-    expect(readme).toContain('Footnote has not had its first release yet.')
+    expect(readme).toContain('Its images are not published yet')
   })
 })

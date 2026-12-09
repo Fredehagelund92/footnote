@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, go, test } from './go.ts'
 
-// J101, words a source wrote in Markdown (the captain's quote: asterisks and backticks drawn as
+// J101, words a source wrote in Markdown (the owner's quote: asterisks and backticks drawn as
 // characters inside the quote block). An item's quote copied from a wiki, opened under Details in
 // the quick view, and Cost per acquisition's description, which Cube holds in Markdown, in Ask's
 // definition card (?example=loop-definition-markdown) and in its quick view: each draws bold,

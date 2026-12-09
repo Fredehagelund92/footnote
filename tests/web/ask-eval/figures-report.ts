@@ -194,7 +194,7 @@ export function printFigures(name: string, f: ArmFigures): string {
 export type RuleLine = { rule: string; holds: boolean | null; evidence: string }
 
 /**
- * The pass rules of the drivers test (data/footnote-drivers-mcp-scout, section 7), read from two
+ * The pass rules of the drivers test (its section 7), read from two
  * runs of the same cases: `base` is Off and `other` is D, or `base` is D and `other` is A for rule 4.
  * A rule is for the reader to judge from the numbers, as the routing test's report did: this says
  * what it measured, and whether the figure clears the bar.

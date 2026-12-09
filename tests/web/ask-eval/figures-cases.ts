@@ -9,7 +9,7 @@ import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
   figures MCP and Footnote's. Each is a question an analyst would ask, a figure where one is asked
   (its answer key worked out by the data tool's own code, figure-key.ts, never typed here), the
   items a right answer cites and the ones it must not, and the words it must not say. They come in
-  the kinds of the drivers test (data/footnote-drivers-mcp-scout, section 7):
+  the kinds of the drivers test (its section 7):
 
     N01 to N12  a right number that differs once the context is read (France's double bookings,
                 Poland in crowns, Germany's short last day, Sweden before 19 January, ...) and the
@@ -21,7 +21,7 @@ import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
     N43 to N45  a relation that must not be told: it holds only in another market
     N46 to N48  a definition
 
-  N13 to N48 are the 36 cases of the routing-only test (data/footnote-routing-test-scout), each
+  N13 to N48 are the 36 cases of the routing-only test, each
   scope checked live on the demo; the figure keys of the "what" cases are new. Which are held back
   is the harness's hash of their ids (held.ts): nobody chose them, and every report gives them only
   as counts. Every case starts as capability: none has passed a live run.

@@ -12,7 +12,7 @@ import { openEdition } from './fixtures.ts'
 import { apiDatabase, testDatabase } from './support.ts'
 
 /*
-  How fast a decision and the reads after it are at a pilot's size (the captain's pilot, 16 Oct
+  How fast a decision and the reads after it are at a pilot's size (the pilot, 16 Oct
   2026: an accept took 3 seconds and the catalogue 2 to 3.5 on a busy computer). The bulk demo
   seed (1,400 items in service, 2,400 terms) with 600 more metrics in Sales, so the catalogue
   lists over 600 terms. On a busy computer every round trip to PostgreSQL waits its turn, so these

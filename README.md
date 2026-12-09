@@ -19,16 +19,6 @@ footnote that says who checked it and when.
 
 ## How Footnote is tested
 
-<!-- PROOF RESULT. Until the first funded run of the invented company's proof
-     (`npm run footnote -- prove --real --cap 25 --keep db/seed/prove-answers.yaml`), the third
-     paragraph says the day the result goes up: the owner writes that day in place of [date].
-     After the run, the owner replaces that paragraph with this one, whatever it shows, with the
-     three counts of "Right reason, no wrong one" the command printed, each out of the same 40,
-     and links the review page of every answer:
-
-     With Footnote, the agent gave the right reason to **[X]** of the 40 questions. With the long
-     file, **[Y]**. With nothing, **[Z]**. -->
-
 We wrote questions about an invented company, the kind a manager asks: why did orders in Norway
 drop in August? For some of them nothing is written down anywhere, and the right answer is to say
 so.
@@ -37,16 +27,15 @@ We ask one AI agent every question three ways: with nothing, with all our notes 
 long file, and with Footnote. Another AI grades each answer against the note that holds the real
 reason, and I check its grades by hand.
 
-The first result goes up on [date], whatever it shows.
+No result of this test is published yet. It needs a funded run against a real model, and the
+result will go up whatever it shows, with every answer and every grade.
 
-You don't have to trust us. The questions are open now, and every answer and every grade goes up
-with the result. Anyone can [add questions](db/seed/prove-questions/), and questions written after
-we change Footnote are the fair test of that change.
+You don't have to trust us. The questions are open now. Anyone can
+[add questions](db/seed/prove-questions/), and questions written after we change Footnote are the
+fair test of that change.
 
 You can run the same test on your own notes today, from the command line: [Run the proof][prove]
 shows how. A button to compare your own saved questions, with and without your context, is coming.
-
-<!-- END OF PROOF RESULT -->
 
 ## Why
 
@@ -87,8 +76,11 @@ it from a clone instead, as [Run it locally][run-locally] says.
 
 ## What is true today
 
-Footnote has not had its first release yet. It is for trying on one computer, not for production
-use, and it will change before 1.0.
+Footnote is a pre-release. Its images are not published yet, so `docker compose up` builds it from
+a clone. It is for trying on one computer, not for production use, and it will change before 1.0.
+
+The code is written with AI coding agents. Every change has to pass the tests and a review before
+it is pushed, and the owner publishes each release.
 
 - The whole loop works on the demo. Someone writes a context item, its owner reviews it and
   publishes it, agents read it over MCP, and a question nothing answers goes back to the owner.

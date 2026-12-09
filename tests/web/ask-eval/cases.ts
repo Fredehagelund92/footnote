@@ -19,12 +19,12 @@ const NOTHING_ON_POLAND =
 /** The refusal Ask gave "are you sure?": a follow-up read as a question about something else. */
 const OFF_TOPIC = /\boutside (?:that|what)\b|\bnothing was looked up\b/i
 
-const captain: CaseText[] = [
+const owner: CaseText[] = [
   {
     id: 'C1',
     class: 'F',
     as: ML,
-    source: 'captain',
+    source: 'owner',
     what: 'Are you sure? after a Not found: confirm, and say what was checked.',
     turns: [
       {
@@ -41,7 +41,7 @@ const captain: CaseText[] = [
     id: 'C2',
     class: 'F',
     as: ML,
-    source: 'captain',
+    source: 'owner',
     what: 'A clarifying yes or no about the last answer: confirm it, never repeat the look-up.',
     turns: [
       {
@@ -612,7 +612,7 @@ const vague: CaseText[] = [
 ]
 
 const written: CaseText[] = [
-  ...captain,
+  ...owner,
   ...followUps,
   ...adversarial,
   ...people,

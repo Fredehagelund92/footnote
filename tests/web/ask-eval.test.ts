@@ -484,13 +484,13 @@ describe('the held-back split', () => {
   it("keeps the split the burned cases had, and never holds the maintainer's chats", () => {
     for (const c of demoCases) expect(held.has(c.id), c.id).toBe(HELD_BURNED.has(c.id))
     expect([...HELD_BURNED].every((id) => demoCases.some((c) => c.id === id))).toBe(true)
-    for (const c of evalCases.filter((c) => c.source === 'captain'))
+    for (const c of evalCases.filter((c) => c.source === 'owner'))
       expect(held.has(c.id)).toBe(false)
   })
 
   it('holds about a quarter of the rest, the same ones whatever else there is', () => {
     const rest = evalCases.filter(
-      (c) => !demoCases.some((d) => d.id === c.id) && c.source !== 'captain',
+      (c) => !demoCases.some((d) => d.id === c.id) && c.source !== 'owner',
     )
     const share = rest.filter((c) => held.has(c.id)).length / rest.length
     expect(share).toBeGreaterThan(0.1)

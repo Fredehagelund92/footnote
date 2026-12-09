@@ -39,7 +39,7 @@ export function heldOf(cases: readonly CaseText[]): Set<string> {
   return new Set(
     cases
       .filter((c) =>
-        isBurned(c.id) ? HELD_BURNED.has(c.id) : c.source !== 'captain' && inFirstQuarter(c.id),
+        isBurned(c.id) ? HELD_BURNED.has(c.id) : c.source !== 'owner' && inFirstQuarter(c.id),
       )
       .map((c) => c.id),
   )

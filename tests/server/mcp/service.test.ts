@@ -1282,7 +1282,7 @@ describe('the member names a data tool queried (CON-517)', () => {
 
 /*
   Round 4 of the real-model test: an agent asked about "this past week" without dates, got
-  need_more_detail with no items, and gave up although the items exist. The captain's decision
+  need_more_detail with no items, and gave up although the items exist. The owner's decision
   (14 October 2026): a question without dates is read at today, and the reply always says so. Since
   stage 0 of the composer (option B, 14 October 2026), "this past week" is read as the dates it
   gives, the 7 days to today, and the reply says how it read them.
