@@ -72,7 +72,8 @@ Send a draft of the person's own to the owner, after the person says yes.
 
 ## Ask about a question: get_context
 
-- Takes: `question`, and `metrics`, `dimension_filters` and `window` if you have them. Pass `related_metrics: true` only when the person asks why a metric moved or what affects it.
+- Takes: `question`, and `metrics`, `dimension_filters` and `window` if you have them.
+- Also takes `related_metrics: true`, only when the person asks why a metric moved or what affects it.
 - Gives back: `status`, `say`, `context` and `reply_id`.
 - One scope per call: two questions, such as orders in Norway and returns in Spain, are two calls. One call would read every metric with every value, and count them as one topic.
 
@@ -117,8 +118,8 @@ Pass on `say`, which starts with the [answer line](answer-lines.md). If the repl
 - `options`: on a word with two meanings. Ask the person which they mean, using `say`, and pass the choice in `metrics`.
 - `may_be_out_of_date` and `disagrees_with`: on an item, when they hold.
 - `about`: on a reply about several metrics, the ones an item is about. Never give them as one figure.
-- `drivers_available`: when owners wrote drivers for the metrics asked about and `related_metrics` was not `true`. It has a `count` and a `note`. The drivers are not in the reply.
-- `drivers`: on the first page, when `related_metrics` is `true` and owners wrote drivers for the metrics asked about. Say each driver as its owner's claim, never as proof of a cause or as a checked source.
+- `drivers_available`: when owners wrote drivers for the metrics asked about and the agent did not ask for them. It has a `count` and a `note`. The drivers are not in the reply.
+- `drivers`: on the first page, when the agent asked for them and owners wrote drivers for the metrics asked about. Say each driver as its owner's claim, never as proof of a cause or as a checked source.
   - `moved_by`: the drivers that move the metrics asked about.
   - `moves`: what those metrics move. `more` counts the drivers left out.
   - Each driver has its `way`, how its owner knows it, why, and when and where it holds.

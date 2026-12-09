@@ -1521,7 +1521,9 @@ export function createToolService(
               scoped.response_format === 'concise',
             )
           : null
-        const relatedCount = drivers ? drivers.moved_by.length + drivers.moves.length : 0
+        const relatedCount = drivers
+          ? new Set([...drivers.moved_by, ...drivers.moves].map((driver) => driver.id)).size + drivers.more
+          : 0
         if (!relatedCount) drivers = null
         const available = drivers && !scoped.related_metrics ? driversAvailable(relatedCount) : null
         if (available) drivers = null

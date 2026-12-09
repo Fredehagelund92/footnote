@@ -1947,6 +1947,29 @@ describe('the drivers part of get_context (FR-150)', () => {
     expect(given).toHaveProperty('drivers')
   })
 
+  it('counts every driver the reply would give, the ones past the cap too', async () => {
+    const s = withDriver(setup())
+    const [orders, onTime] = s.data.terms.slice(0, 1).concat(s.data.terms.slice(-1))
+    const first = s.data.drivers![0]!
+    for (let i = 0; i < 6; i++) {
+      s.data.terms.push({ ...onTime!, key: `metric:extra_${i}`, name: `Extra ${i}` })
+      s.data.drivers!.push({
+        ...first,
+        id: `itm_extra${i}`,
+        title: `Higher Extra ${i}, higher Orders`,
+        moves: { from: `metric:extra_${i}`, to: orders!.key, way: 'same', part: false },
+      })
+    }
+    const given = await status(s, { question, related_metrics: true })
+    const drivers = given.drivers as { moved_by: unknown[]; moves: unknown[]; more: number }
+    const told = new Set(
+      [...drivers.moved_by, ...drivers.moves].map((driver) => (driver as { id: string }).id),
+    ).size
+    const reply = await status(s, { question })
+    expect(reply.drivers_available).toMatchObject({ count: told + drivers.more })
+    expect(told + drivers.more).toBe(7)
+  })
+
   it('tells what moves the asked metric apart from its context, and keeps the answer state', async () => {
     const s = setup()
     const before = await status(s, { question })
