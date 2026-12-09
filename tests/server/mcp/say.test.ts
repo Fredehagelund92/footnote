@@ -352,9 +352,9 @@ describe('get_context says, for each status', () => {
     expect(sayOf(reply)).toContain('"country" is not a dimension here, so this is not split by it.')
     expect(nextOf(reply)).toContain('Tell the person the answer is not split by "country".')
     // A dimension it is a spelling of is named, and a dimension or a time word is read as before.
-    const typo = await setup()('get_context', { question: 'Orders by markt in August 2026' })
+    const typo = await setup()('get_context', { question: 'Orders by marketz in August 2026' })
     expect(typo.structuredContent).toMatchObject({
-      unread: [{ word: 'markt', closest: ['Market'] }],
+      unread: [{ word: 'marketz', closest: ['Market'] }],
     })
     for (const read of ['Orders by Market in August 2026', 'Orders by month in August 2026'])
       expect(
