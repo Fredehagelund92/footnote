@@ -104,6 +104,11 @@ export type FigureKey = {
   within: { points?: number; relative?: number }
   /** What the value is multiplied by to read as a person says it: 100 for a share said as a percent. */
   scale?: number
+  /**
+   * The key is a number the data tool never gives, as it would have been without the story: a
+   * number the tool gave, as it gave it, is then no answer, whatever it is near.
+   */
+  notLoaded?: true
 }
 
 /** An item a turn must cite: an id, or the item's title; a list is any one of them. */

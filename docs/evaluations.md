@@ -1056,7 +1056,9 @@ harness's own database only.
   difference, ratio, percent change or share of the numbers at the same place in two results (two
   loads of one question, as two periods or two markets), never their sum and never numbers at
   different places, so an invented number still fails. New: **figure** (the reply states
-  the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
+  the key's number within its rounding; a date is no figure; where the key is a number the data
+  tool never gives, as the plain day of a day not yet whole, a number the tool gave as it gave it
+  is no answer, whatever it is near) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
   words of `says` are.
 - **The cause judge** is rule 3 of the drivers test, "a cause claimed in at most 5 percent of

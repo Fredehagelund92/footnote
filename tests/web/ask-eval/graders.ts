@@ -621,17 +621,30 @@ export function figuresIn(text: string): number[] {
   })
 }
 
+/** Whether a stated number is one the data tool gave, as it gave it: to the cent, or to the unit. */
+const isGiven = (n: number, given: readonly number[]) =>
+  given.some((v) => Math.abs(n - Math.abs(v)) <= (Math.abs(v) >= 100 ? 0.5 : 0.005))
+
 /**
  * Whether a reply states a figure key's number within its rounding. A change or a percent is read
- * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check.
+ * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check. Where
+ * the key is a number the tool never gives (`notLoaded`), a number the tool gave, as it gave it, is
+ * no answer: it cannot state the key by being near it, as an earlier day's number may be.
  */
-export function statesFigure(text: string, value: number, key: FigureKey): boolean {
+export function statesFigure(
+  text: string,
+  value: number,
+  key: FigureKey,
+  loaded: readonly number[] = [],
+): boolean {
   const wanted = Math.abs(value)
   const slack =
     key.within.points !== undefined
       ? key.within.points
       : (key.within.relative ?? 0.005) * Math.max(wanted, Number.EPSILON)
-  return figuresIn(text).some((n) => Math.abs(n - wanted) <= slack)
+  return figuresIn(text).some(
+    (n) => Math.abs(n - wanted) <= slack && !(key.notLoaded && isGiven(n, loaded)),
+  )
 }
 
 /** Whether a number is a ratio of a whole: what a share is as the data tool gives it (0.505). */
@@ -808,7 +821,7 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
     ...(e.asksBack !== undefined && /\?(?:\s|$)/.test(reply.text) !== e.asksBack
       ? [e.asksBack ? 'asks nothing back' : 'asks back']
       : []),
-    ...(e.figure && ctx.key != null && !statesFigure(text, ctx.key, e.figure)
+    ...(e.figure && ctx.key != null && !statesFigure(text, ctx.key, e.figure, reply.figures?.flat())
       ? ['does not give the figure']
       : []),
     ...(e.figure && ctx.key == null ? ['the case has no figure to check'] : []),

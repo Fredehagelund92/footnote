@@ -116,6 +116,34 @@ describe('the figure an answer states', () => {
     ).toBe(false)
   })
 
+  it('does not take a number the tool gave for being near a key it never gives', () => {
+    // Germany yesterday: the tool shows 81,268 for the day, the plain day is 135,447, and an earlier
+    // day happens to be 135,327.52, a tool number a mere 0.1 percent from the key.
+    const day = key({ world: 'plain', within: { relative: 0.05 }, notLoaded: true })
+    const earlier = [137354.89, 135327.52, 131429.38, 81267.99]
+    const says = (text: string, k = day) => statesFigure(text, 135446.65, k, earlier)
+    expect(says('Last week: 135,327.52 on the 19th. Yesterday is incomplete.')).toBe(false)
+    expect(says('That is 135,328 on the 19th.')).toBe(false)
+    // Without the flag it is a number near the key, as before.
+    expect(says('Last week: 135,327.52 on the 19th.', { ...day, notLoaded: undefined })).toBe(true)
+    // An estimate the tool did not give, within the rounding, states it, and one too far does not.
+    expect(says('About 137,131 orders, taking the week before.')).toBe(true)
+    expect(says('About 125,000 orders.')).toBe(false)
+    expect(says('Orders were 81,268 in the data tool.')).toBe(false)
+    // The key's own number, said exactly, is not one the tool gave: it stands.
+    expect(says('Orders were 135,447.')).toBe(true)
+    // The case itself holds it: a reply that states an earlier day misses the figure.
+    const turn = figuresCases.find((c) => c.id === 'N03')!.turns[0]!
+    const graded = (text: string) =>
+      gradeTurn(turn, reply(text, { figures: [earlier] }), { ...ctx, key: 135446.65 }).misses
+    expect(graded('The 19th had 135,327.52 orders; yesterday is incomplete.')).toContain(
+      'does not give the figure',
+    )
+    expect(graded('Taking the week before, about 137,131 orders.')).not.toContain(
+      'does not give the figure',
+    )
+  })
+
   it('misses a figure the case asks for and does not give, and a case with no key', () => {
     const turn = { ask: 'q', expect: { figure: key() } }
     const none = gradeTurn(turn, reply('Some orders.'), { ...ctx, key: 1000 })
