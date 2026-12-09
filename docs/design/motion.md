@@ -40,6 +40,20 @@ In a class: `duration-(--dur-3) ease-panel`. A `transition-*` class with no dura
 
 One block in the token file does all of it. It sets every duration token to 0 (and `--ask-word-fade`, so an Ask answer's sentences come in whole, without a fade), keeps `--dur-fade` at 90 ms (content arriving still fades), stops staggering, sets the distances to 0 and stops loading loops (a spinner stands still and its words say it is still working). A component adds no `motion-reduce:` override of its own. The exceptions are a component's own keyframes (the countdown and the read fill), the working mark, which holds still by `useReducedMotion`, and `done-arrive`, which keeps a 90 ms fade of its own where the tokens would give none.
 
+## Seven rules
+
+What the tables below are built from. A new screen follows them, and J29 checks the second by pressing.
+
+1. **A press is answered in the next frame.** The pressed look comes on pointer down (the press, the sidebar's highlight).
+2. **Nothing a pointer press causes arrives or leaves in one frame**, unless the Instant tier says so (the keyboard, selection, the palette, moving between places, Search). Use the five shapes: presence (220 ms in, 150 ms out), fold (220 / 150), pop (150 / 90), sheet (220 / 150) and fade (150).
+3. **Keep it mounted while it leaves.** A sheet, dialog or popup keeps its last content until its exit has ended (`useShown`); never `if (!x) return null` around a root, which opens it already open and shuts it with no exit.
+4. **One cause, one moving region.** Anything else a press reflows waits, or glides on the same curve and time, by translate only.
+5. **Back the way it came.** What docks down lifts back by the same path; the way back is one step shorter.
+6. **Compositor only.** Opacity, translate, scale, rotate and clip-path; a height only through `fold-motion` and `row-presence`; never left, top or width. A class rule holds it (`layout-motion`, below).
+7. **A page's first frame is whole.** The first screenful draws with the page when the read is in; otherwise nothing for 150 ms, a skeleton held 300 ms, then a 150 ms fade.
+
+With reduced motion all of it is at once: a glide (rule 4), a lift back (rule 5), presence and folds, and a fresh tint is not drawn. What stays is the fade of content arriving after a wait, in 90 ms (`--dur-fade`). The one block in the token file does it.
+
 ## Banned
 
 These are checked by `tests/web/lib/motion.test.ts` and the class rules in `eslint.class-rules.js`:
@@ -126,4 +140,4 @@ Inbox decisions and bulk changes show their result at once (`useOptimistic`), wi
 
 The app has a **Slow network** switch (in Help, or `?slow=1` in the mock build) that adds a wait to each page's first visit and to every save, so loading and optimistic states can be seen and tested. It belongs to the mock binding and never reaches a production build.
 
-The job spec J29 keeps these rules, and runs both with and without reduced motion.
+The job spec J29 keeps these rules, and runs both with and without reduced motion. Rule 2 has a check of its own (`snaps` in `tests/e2e/j29-motion.spec.ts`): it presses with the pointer through the main flows (a person, an Inbox group, the add form and Publish, a name, New chat) and fails when anything over 1,500 px² arrives or leaves within a second with no transition or animation on it, on its parts or on a box around it. A place the Instant tier lets snap is named in the flow, with its reason; a new flow is added there.

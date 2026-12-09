@@ -26,7 +26,7 @@ import {
   type DriverRow,
 } from '@/lib/driver-tree'
 import { pageKey } from '@/lib/keys'
-import { arriveRef } from '@/lib/presence'
+import { arriveRef, useLinger } from '@/lib/presence'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { useDomainList, useDomains, useFacts, useMe } from '@/lib/workspace'
@@ -186,13 +186,16 @@ function Tree({
   )
   const box = React.useRef<HTMLDivElement>(null)
 
+  // The note for no drivers shuts as the first one opens, and opens as the last one goes.
+  const note = useLinger(!rows.length)
   if (!rows.length)
     return (
-      // Kept in place as rows come, so the first driver opens like the rest.
       <div ref={arriveRef}>
-        <p className="border-b px-3 py-3 text-muted-foreground">
-          Nobody has written what moves {metric} yet.
-        </p>
+        <div className="row-presence">
+          <p className="border-b px-3 py-3 text-muted-foreground">
+            Nobody has written what moves {metric} yet.
+          </p>
+        </div>
       </div>
     )
 
@@ -234,6 +237,13 @@ function Tree({
 
   return (
     <div ref={arriveRef}>
+      {note.present && (
+        <div aria-hidden inert data-leaving={note.leaving || undefined} className="row-presence">
+          <p className="border-b px-3 py-3 text-muted-foreground">
+            Nobody has written what moves {metric} yet.
+          </p>
+        </div>
+      )}
       <div
         ref={box}
         role="tree"

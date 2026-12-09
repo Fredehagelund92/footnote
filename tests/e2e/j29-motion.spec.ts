@@ -836,6 +836,193 @@ test('New chat takes the Ask box back up the way it came down, with the thread f
     )
 })
 
+/**
+ * Rule 2 of docs/design/motion.md: nothing a pointer press causes arrives or leaves in one frame.
+ * Runs `press`, then for a second watches the page: an element over 1,500 px² that was added or
+ * removed with no transition or animation on it, on any of its parts, or on a box around it, is a
+ * snap, and is named in what comes back. `instant` names the places the Instant tier lets snap (a
+ * selector each: moving between places, selection, Search).
+ */
+async function snaps(page: Page, press: () => Promise<unknown>, instant: string[] = []) {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __snap?: { stop: () => void; report: (i: string[]) => string[] }
+    }
+    w.__snap?.stop()
+    const AREA = 1500
+    // What paints something, by its size: a click-catcher or a spacer that leaves is not a snap.
+    const paints = (el: Element) => {
+      const css = getComputedStyle(el)
+      return (
+        !el.hasAttribute('inert') &&
+        (!!el.textContent?.trim() ||
+          css.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+          css.borderTopWidth !== '0px' ||
+          !!el.querySelector('img, svg, canvas, video'))
+      )
+    }
+    const areas = new WeakMap<Node, number>()
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect()
+      if (r.width * r.height >= AREA && paints(el)) areas.set(el, r.width * r.height)
+    }
+    const moving = new Set<Element>()
+    const added = new Set<Element>()
+    // A removed node is detached, so what held it is kept to tell where it left from.
+    const removed = new Map<Element, Element>()
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        r.addedNodes.forEach((n) => n instanceof Element && added.add(n))
+        r.removedNodes.forEach(
+          (n) => n instanceof Element && r.target instanceof Element && removed.set(n, r.target),
+        )
+      }
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    const started = performance.now()
+    let frame = 0
+    const tick = () => {
+      for (const a of document.getAnimations()) {
+        const target = (a.effect as KeyframeEffect | null)?.target
+        if (target) moving.add(target)
+      }
+      if (performance.now() - started < 1000) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    const name = (el: Element) =>
+      `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}${el.getAttribute('data-slot') ? `[${el.getAttribute('data-slot')}]` : ''} "${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}"`
+    // Moving: it is, holds or sits in something with a transition or an animation running.
+    const moves = (n: Element) => [...moving].some((m) => n.contains(m) || m.contains(n))
+    w.__snap = {
+      stop: () => {
+        observer.disconnect()
+        cancelAnimationFrame(frame)
+      },
+      report: (instant) => {
+        const skipped = (n: Element) => instant.some((s) => n.matches(s) || !!n.closest(s))
+        const found: string[] = []
+        const roots = (set: Set<Element>) =>
+          [...set].filter((n) => ![...set].some((o) => o !== n && o.contains(n)))
+        for (const n of roots(added)) {
+          if (!n.isConnected || skipped(n)) continue
+          const r = n.getBoundingClientRect()
+          const onScreen = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+          if (r.width * r.height < AREA || !onScreen || getComputedStyle(n).visibility === 'hidden')
+            continue
+          if (n.closest('[inert], [hidden], [aria-hidden=true]') || moves(n)) continue
+          found.push(`arrived in one frame: ${name(n)}`)
+        }
+        for (const n of roots(new Set(removed.keys()))) {
+          if (n.isConnected || skipped(removed.get(n)!)) continue
+          const area = Math.max(
+            areas.get(n) ?? 0,
+            ...[...n.querySelectorAll('*')].map((c) => areas.get(c) ?? 0),
+          )
+          if (area >= AREA && !moves(n)) found.push(`left in one frame: ${name(n)}`)
+        }
+        return found
+      },
+    }
+  })
+  await press()
+  await page.waitForTimeout(1000)
+  return page.evaluate(
+    (i) =>
+      (window as unknown as { __snap: { report: (i: string[]) => string[] } }).__snap.report(i),
+    instant,
+  )
+}
+
+test.describe('nothing a pointer press causes arrives or leaves in one frame', () => {
+  // With reduced motion they all cut, by design: the other tests here hold that.
+  test.beforeEach(() => {
+    test.skip(test.info().project.name === 'reduced-motion', 'reduced motion cuts them all')
+  })
+
+  test('the check flags a block that appears in one frame', async ({ page }) => {
+    await go(page, '/inbox')
+    await expect(page.getByRole('button', { name: 'Filter' })).toBeVisible()
+    const found = await snaps(page, () =>
+      page.evaluate(() => {
+        const block = document.createElement('div')
+        block.style.cssText = 'position:fixed;left:400px;top:300px;width:300px;height:200px'
+        block.textContent = 'Appears at once'
+        document.body.append(block)
+      }),
+    )
+    expect(found).toEqual([expect.stringMatching(/^arrived in one frame: div .*Appears at once/)])
+  })
+
+  // Each flow is named, and all of them run: a break reports every snap, not only the first.
+  const held =
+    (page: Page) => async (what: string, press: () => Promise<unknown>, instant?: string[]) =>
+      expect.soft(await snaps(page, press, instant), what).toEqual([])
+
+  test('a person, a group, the add form, a name and the Ask box all take their motion', async ({
+    page,
+  }) => {
+    const flow = held(page)
+    await go(page, '/settings/people')
+    const person = page.getByRole('button', { name: /^TE Tomas Eriksen/ })
+    await expect(person).toBeVisible()
+    await flow('a person opens', () => person.click())
+    await flow('a person closes', () =>
+      page
+        .getByRole('dialog', { name: 'Tomas Eriksen' })
+        .getByRole('button', { name: 'Close' })
+        .click(),
+    )
+    await page.getByRole('button', { name: 'Invite people' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await flow('Invite people closes', () => page.getByRole('button', { name: 'Close' }).click())
+
+    await go(page, '/inbox')
+    const group = page.getByRole('button', { name: /^Nothing written yet/ }).first()
+    await expect(group).toBeVisible()
+    await page.waitForTimeout(300)
+    // The pane beside the list follows the card on show: a card that goes with its group is a
+    // change of selection, which is the Instant tier.
+    const pane = ['[data-pane]']
+    await flow('an Inbox group folds', () => group.click(), pane)
+    await flow('an Inbox group opens', () => group.click(), pane)
+
+    await go(page, '/definitions/Net%20revenue')
+    const add = page.getByRole('button', { name: /^Add what moves Net revenue/ })
+    await expect(add).toBeVisible()
+    await page.waitForTimeout(300)
+    await flow('the add form opens', () => add.click())
+    await flow('the add form closes', () => page.getByRole('button', { name: 'Cancel' }).click())
+    await add.click()
+    await page.keyboard.type('Discount')
+    await page.keyboard.press('Enter')
+    await page
+      .getByPlaceholder(/Why people believe/)
+      .fill('Bigger discounts leave less net revenue.')
+    await flow('a driver is published', async () => {
+      await page.getByRole('button', { name: /^Publish/ }).click()
+      await expect(page.getByRole('treeitem', { name: /Discount cost/ })).toBeVisible()
+    })
+    await page.getByRole('button', { name: 'Add a name' }).click()
+    await page.keyboard.type('Revenue after returns')
+    await page.keyboard.press('Enter')
+    await expect(
+      page.locator('[data-chip]').filter({ hasText: 'Revenue after returns' }),
+    ).toBeVisible()
+    await page.waitForTimeout(400)
+    await flow('a name is removed', () =>
+      page.getByRole('button', { name: 'Remove the other name Turnover' }).click(),
+    )
+
+    await go(page, '/ask')
+    const box = page.getByRole('textbox', { name: 'Ask a question' })
+    await box.fill('Did discount cost in Norway fall after 9 May?')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('log', { name: 'Questions and answers' })).toBeVisible()
+    await page.waitForTimeout(800)
+    await flow('New chat', () => page.getByRole('button', { name: 'New chat' }).first().click())
+  })
+})
+
 const place = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
 const highlight = (page: Page) => page.locator('.nav-highlight')

@@ -1993,7 +1993,7 @@ export function InboxPage() {
     )
 
   const pane = (
-    <div ref={paneRef} className="h-full min-h-0">
+    <div ref={paneRef} data-pane className="h-full min-h-0">
       {detailOf(selected, nav, next)}
     </div>
   )
