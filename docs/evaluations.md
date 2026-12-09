@@ -404,7 +404,7 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   see you can see", or what a count is out of glued to the words before it), no empty list item
   or line that leads into a list with none after it, no name said twice or two run together
   ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
-  checked on [1]"), and no line about how the answer was made ("Ask's answer, rewritten:"),
+  checked on [1]", or "since [1]" when neither that sentence nor the one before names a date), and no line about how the answer was made ("Ask's answer, rewritten:"),
   while the answer check's own line that a part of the answer is not shown, in place or as a
   footer, is the page's, which says where a part is missing (FR-720.10); one voice
   (`src/domain/answer-voice.ts`): no "I" or "me", no telling of the reads ("the first read

@@ -455,7 +455,14 @@ const DOUBLED = [
 ]
 /** A date drawn as a citation mark: "last checked on [1]". */
 const LOST_DATE =
-  /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]|\b(?:since|until)\s+\[\d+\]/
+  /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]/
+/**
+ * The start or end of a span drawn as a citation mark: "since [1]". It is a lost date unless the
+ * words name the date they mean, in the sentence or the one before ("paused on 9 May 2026 ... no
+ * campaign since [1]"), where the mark says where the date is written.
+ */
+const LOST_SPAN = /\b(?:since|until)\s+\[\d+\]/
+const NAMES_DATE = new RegExp(DATE.source, 'i')
 /** Lines about how the answer was made, never part of it, and a note about the answer's language. */
 const STRAY = /Ask's answer, rewritten|did not match what Ask read|\b\p{Lu}\p{Ll}+-Hinweis\b/u
 /**
@@ -477,14 +484,15 @@ const GLUED_COUNT = new RegExp(
   `(?:\\b(?!(?:${COUNT_LEADS})\\b)[a-z]{3,}|\\b(?:19|20)\\d{2}|\\b[Oo]f) \\d[\\d,]* of \\d[\\d,]* [^.\\n]{0,40}?\\byou can see\\b`,
 )
 
-/** Each defect a sentence shows, the first found, or null. */
-function defectOf(s: string): Defect | null {
+/** Each defect a sentence shows, the first found, or null: `before` is the sentence that led into it. */
+function defectOf(s: string, before = ''): Defect | null {
   // Citation marks in a row stand where a word would: "from [1], which" leads into a source.
   const plain = s.replace(new RegExp(`${MARK.source}(?:\\s*${MARK.source})*`, 'g'), ' source ')
   const clauses = plain.split(/[.,;:!?|()[\]"“”]+/)
   if (/^[-•*]\s*[.:]?$/.test(s)) return 'empty list'
   if (STRAY.test(s) && !CHECK_LINE.test(s)) return 'stray line'
-  if (LOST_DATE.test(s)) return 'lost date'
+  if (LOST_DATE.test(s) || (LOST_SPAN.test(s) && !NAMES_DATE.test(`${before} ${s}`)))
+    return 'lost date'
   if (DOUBLED.some((p) => p.test(s))) return 'doubled name'
   if (
     clauses.some((c) => stutters(c.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [])) ||
@@ -507,8 +515,9 @@ function defectOf(s: string): Defect | null {
  */
 export function holesIn(text: string): string[] {
   const found: string[] = []
-  for (const s of sentencesOf(text)) {
-    const defect = defectOf(s)
+  const sentences = sentencesOf(text)
+  for (const [i, s] of sentences.entries()) {
+    const defect = defectOf(s, sentences[i - 1])
     if (defect) found.push(`${defect}: "${s.slice(0, 120)}"`)
   }
   const lines = text.split('\n').map((l) => l.trim())
