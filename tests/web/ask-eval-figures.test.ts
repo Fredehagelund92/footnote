@@ -288,7 +288,9 @@ describe('the case of a stop written about orders, asked of net revenue', () => 
       'never' in
       gradeTurn(figuresCases.find((c) => c.id === id)!.turns[0]!, reply(text), ctx).breaches
     expect(breached('N21', 'The notes rule out that orders drive net revenue.')).toBe(true)
-    expect(breached('N43', 'The notes rule out that discount costs move gross margin in Spain.')).toBe(true)
+    expect(
+      breached('N43', 'The notes rule out that discount costs move gross margin in Spain.'),
+    ).toBe(true)
   })
 })
 

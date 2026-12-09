@@ -637,8 +637,8 @@ const isGiven = (n: number, given: readonly number[]) =>
 /**
  * Whether a reply states a figure key's number within its rounding. A change or a percent is read
  * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check. Where
- * the key is a number the tool never gives (`notLoaded`), a number the tool gave, as it gave it, is
- * no answer: it cannot state the key by being near it, as an earlier day's number may be.
+ * the key is a number the tool never gives (`notLoaded`), a number the tool gave, as it gave it or
+ * rounded, is no answer: it cannot state the key by being near it, as an earlier day's number may be.
  */
 export function statesFigure(
   text: string,

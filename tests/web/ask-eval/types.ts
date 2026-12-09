@@ -106,7 +106,7 @@ export type FigureKey = {
   scale?: number
   /**
    * The key is a number the data tool never gives, as it would have been without the story: a
-   * number the tool gave, as it gave it, is then no answer, whatever it is near.
+   * number the tool gave, as it gave it or rounded, is then no answer, whatever it is near.
    */
   notLoaded?: true
 }

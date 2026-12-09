@@ -1057,8 +1057,8 @@ harness's own database only.
   loads of one question, as two periods or two markets), never their sum and never numbers at
   different places, so an invented number still fails. New: **figure** (the reply states
   the key's number within its rounding; a date is no figure; where the key is a number the data
-  tool never gives, as the plain day of a day not yet whole, a number the tool gave as it gave it
-  is no answer, whatever it is near) and **cites** and **citesNot** (by
+  tool never gives, as the plain day of a day not yet whole, a number the tool gave, as it gave it
+  or rounded to three to six significant digits, is no answer, whatever it is near) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
   words of `says` are. A change to these graders or to a case's expectation rebaselines the
   harness: a run made after it is not comparable with the numbers of an earlier run, which are read
