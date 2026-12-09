@@ -159,6 +159,24 @@ export function failureWords(error: unknown, what: string, retriesItself = true)
   }
 }
 
+export function RequestId({ id }: { id: string }) {
+  const [copied, copy] = useCopied()
+  return (
+    <div className="flex max-w-full flex-col items-center gap-1 text-xs text-muted-foreground">
+      <p>If it keeps happening, give your admin this id.</p>
+      <button
+        type="button"
+        onClick={() => copy(id)}
+        className="inline-flex max-w-full items-center gap-1.5 rounded-sm font-mono break-all text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {id}
+        <CopiedIcon copied={copied} className="shrink-0" />
+        <span className="sr-only">Copy the id</span>
+      </button>
+    </div>
+  )
+}
+
 /**
  * A load that failed: what didn't load and why, that nothing is lost, and Try again, centred in the
  * region that was to show it. From the second failure it also gives the request id, with Copy, for
@@ -204,7 +222,6 @@ export function LoadError({
     }, 1000)
     return () => window.clearInterval(tick)
   }, [busy, online, error])
-  const [copied, copy] = useCopied()
   const id = failure.requestId
   return (
     <div
@@ -243,20 +260,7 @@ export function LoadError({
           Try again
         </Button>
       )}
-      {online && id && failures >= ID_FROM_TRY && (
-        <div className="flex max-w-full flex-col items-center gap-1 text-xs text-muted-foreground">
-          <p>If it keeps happening, give your admin this id.</p>
-          <button
-            type="button"
-            onClick={() => copy(id)}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-sm font-mono break-all text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {id}
-            <CopiedIcon copied={copied} className="shrink-0" />
-            <span className="sr-only">Copy the id</span>
-          </button>
-        </div>
-      )}
+      {online && id && failures >= ID_FROM_TRY && <RequestId id={id} />}
     </div>
   )
 }

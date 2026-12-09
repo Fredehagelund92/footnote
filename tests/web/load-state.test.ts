@@ -214,6 +214,18 @@ describe('Loadable', () => {
       expect(quiet).not.toContain('by itself')
     })
 
+    it('the page-level boundary gives the request id from the second failure', () => {
+      const Throws = (): React.ReactNode => {
+        throw new ApiError('failed', 'x', { status: 500, requestId: 'req_01ABC' })
+      }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const el = render(h(ErrorBoundary, null, h(Throws)))
+      expect(el.textContent).not.toContain('req_01ABC')
+      act(() => el.querySelector('button')!.click())
+      expect(el.textContent).toContain('req_01ABC')
+      expect(el.textContent).toContain('If it keeps happening, give your admin this id.')
+    })
+
     it('gives the request id only from the second failure, and Copy puts it on the clipboard', () => {
       const error = new ApiError('failed', 'x', { status: 500, requestId: 'req_01ABC' })
       expect(failedWith(error, 1).textContent).not.toContain('req_01ABC')

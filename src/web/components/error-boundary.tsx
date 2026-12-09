@@ -3,7 +3,7 @@ import { useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { mockControls } from '@/api'
 import { ApiError } from '@/api/errors'
 import { CircleAlertIcon } from '@/components/icons'
-import { failureWords, LoadError } from '@/components/footnote/load-state'
+import { failureWords, LoadError, RequestId } from '@/components/footnote/load-state'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -90,11 +90,7 @@ export class ErrorBoundary extends React.Component<
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={retry}>Try again</Button>
-            {error.requestId && (
-              <p className="max-w-full text-xs break-all text-muted-foreground">
-                Request id <span className="font-mono">{error.requestId}</span>
-              </p>
-            )}
+            {error.requestId && this.tries >= 1 && <RequestId id={error.requestId} />}
           </EmptyContent>
         </Empty>,
       )
