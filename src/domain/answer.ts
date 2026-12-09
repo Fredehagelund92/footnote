@@ -458,6 +458,7 @@ export function* lookUp(
   const names: NamesRead = {
     ...(read.loose ? { loose: read.loose } : {}),
     ...(read.unread ? { unread: read.unread } : {}),
+    ...(read.breakdowns ? { breakdowns: read.breakdowns } : {}),
   }
   yield step({ step: 'read_scope', ms: lap(), scope, dates, assumed, issues })
   mark = now()
@@ -557,6 +558,13 @@ export function* lookUp(
         word: w.word,
         closest: w.closest.flatMap(shownName),
         ...(w.domain ? { domain: w.domain } : {}),
+      })),
+      breakdowns: (names.breakdowns ?? []).map((w) => ({
+        word: w.word,
+        closest: w.near.flatMap(shownName),
+        dimensions: bundle.terms
+          .filter((t) => t.kind === 'dimension')
+          .flatMap((t) => shownName(t.key)),
       })),
       readAs: (names.loose ?? []).flatMap((hit) =>
         shownName(hit.key).map((name) => ({ words: hit.words, name, by: hit.by })),

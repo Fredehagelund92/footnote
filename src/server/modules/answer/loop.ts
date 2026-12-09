@@ -2116,7 +2116,9 @@ export function readLines(made: readonly MadeRead[]): string[] {
             (x) =>
               ` “${str(x.words)}” was read as ${str(x.name)}, the one metric whose name holds the word.`,
           )
-        const unread = arr(r.unread).map((w) => ` “${str(w.word)}” names no metric here.`)
+        const unread = arr(r.unread).map((w) =>
+          typeof w.why === 'string' ? ` ${w.why}` : ` “${str(w.word)}” names no metric here.`,
+        )
         const usual = arr(read.usual).map(
           (u) =>
             ` ${str(u.name)} was read as its usual variant, ${(Array.isArray(u.values) ? u.values.map(str) : []).join(', ')}, which its owners picked for a question that names none of its values.`,

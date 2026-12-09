@@ -1021,9 +1021,7 @@ export function extractScope(
     }
   // A word after "by" that names no dimension is said, never dropped: not split by it.
   const breakdowns =
-    structured.filters === undefined &&
-    !structured.loose &&
-    (metrics.length || Object.keys(filters).length)
+    structured.filters === undefined && (metrics.length || Object.keys(filters).length)
       ? unknownBreakdowns(
           found,
           question,

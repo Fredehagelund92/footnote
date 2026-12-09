@@ -39,7 +39,7 @@ import { anyDate, isAnyDate, isCalendarDate, shiftDate } from '../../../domain/v
 import { initialsOf, namesOf, normalizeName, phrasesIn } from '../../../domain/vocabulary.ts'
 import { looseForms, looseNames, type UnreadWord } from '../../../domain/names-read.ts'
 import { searchHelp } from './help.ts'
-import type { ResolvedScope } from '../../../domain/scope.ts'
+import type { ResolvedScope, UnknownBreakdownWord } from '../../../domain/scope.ts'
 import { productName } from '../../brand.ts'
 import { closest, quoted } from '../../mcp/outcomes.ts'
 import {
@@ -1590,7 +1590,10 @@ function getContext(
     searched,
     widened,
     outOf: outOf(view),
-    unread: unreadFor(view, counted.names.unread ?? []),
+    unread: [
+      ...unreadFor(view, counted.names.unread ?? []),
+      ...breakdownsFor(view, counted.names.breakdowns ?? []),
+    ],
     nothing: items.length
       ? null
       : `No context item you can see applies to all of it. ${nothingSaid(searched, view)}${synonyms.map((x) => ` "${x.word}" was read as ${x.name} only by a synonym written in Definitions, and may mean something else.`).join('')}`,
@@ -1638,6 +1641,22 @@ function unreadFor(view: View, words: readonly UnreadWord[]) {
       : [closest(w.word, shownTerms, (t) => [t.name, ...t.aliases])?.name ?? ''].filter(Boolean)
     const domain = w.domain && view.areas.some((a) => a.name === w.domain) ? w.domain : undefined
     return { word: w.word, closest: near, ...(domain ? { domain } : {}) }
+  })
+}
+
+/**
+ * The words after "by" that name no dimension the person may read ("orders by country"), each with
+ * the dimensions it is a spelling of and why it was not read: the answer is not split by it.
+ */
+function breakdownsFor(view: View, words: readonly UnknownBreakdownWord[]) {
+  const shown = new Map(speakable(view).map((t) => [t.key, t.name]))
+  return words.map((w) => {
+    const near = w.near.flatMap((key) => shown.get(key) ?? [])
+    return {
+      word: w.word,
+      closest: near,
+      why: `"${w.word}" is not a dimension here, so this is not split by it.${near.length ? ` The closest is ${near.join(' or ')}.` : ''}`,
+    }
   })
 }
 
