@@ -48,6 +48,7 @@ import { CONFLICT_KEYS, SIDE_BY_SIDE, type ConflictCommand } from '@/lib/conflic
 import { comparePair, type Compared } from '@/lib/differing-words'
 import { pageKey } from '@/lib/keys'
 import { navigate } from '@/lib/router'
+import { useShown } from '@/lib/presence'
 import { useOnline } from '@/lib/send'
 import { cn } from '@/lib/utils'
 import { useMe } from '@/lib/workspace'
@@ -247,7 +248,9 @@ function SettleDialog({
   sending: boolean
   failed: string | null
 }) {
-  const copy = pending ? dialogCopy(pending, conflict) : null
+  // Held through the exit: the dialog keeps its words while it leaves.
+  const held = useShown(pending)
+  const copy = held ? dialogCopy(held, conflict) : null
   const ready = draft.reason.trim().length > 0
   const id = React.useId()
   return (
@@ -341,7 +344,14 @@ function SettleDialog({
 
 /* ---------- ask the owner ---------- */
 
-function AskOwnerDialog({ about, onClose }: { about: ConflictSide | null; onClose: () => void }) {
+function AskOwnerDialog({
+  about: asked,
+  onClose,
+}: {
+  about: ConflictSide | null
+  onClose: () => void
+}) {
+  const about = useShown(asked)
   const me = useMe()
   const write = useWrite()
   const [text, setText] = React.useState('')
@@ -373,7 +383,7 @@ function AskOwnerDialog({ about, onClose }: { about: ConflictSide | null; onClos
     })
   }
   return (
-    <Dialog open={!!about} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!asked} onOpenChange={(o) => !o && onClose()}>
       {about && (
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

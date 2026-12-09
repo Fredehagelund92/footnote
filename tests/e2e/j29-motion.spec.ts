@@ -318,6 +318,95 @@ test('a sheet comes in from its edge on the panel curve', async ({ page }) => {
   expect(await transitionMs(page, sheet)).toBe((await reduced(page)) ? 0 : 220)
 })
 
+/**
+ * The transitions that start on anything matching `selector` while `act` runs, as "property ms",
+ * once each. A transition of no length never starts, so none is listed with reduced motion.
+ */
+async function runsOn(page: Page, selector: string, act: () => Promise<unknown>) {
+  await page.evaluate((sel) => {
+    const w = window as unknown as { __seen: Set<string>; __off?: () => void }
+    w.__off?.()
+    w.__seen = new Set()
+    const on = (e: TransitionEvent) => {
+      const el = e.target as HTMLElement
+      if (!el.matches?.(sel)) return
+      const css = getComputedStyle(el)
+      const props = css.transitionProperty.split(', ')
+      const times = css.transitionDuration.split(', ')
+      const at = props.indexOf(e.propertyName)
+      const ms = parseFloat(times[(at < 0 ? 0 : at) % times.length]!) * 1000
+      w.__seen.add(`${e.propertyName} ${ms}`)
+    }
+    document.addEventListener('transitionrun', on, true)
+    w.__off = () => document.removeEventListener('transitionrun', on, true)
+  }, selector)
+  await act()
+  await page.waitForTimeout(450)
+  return page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen])
+}
+
+test('a person in Settings opens and closes on the sheet motion, as the keyboard and a press both ask', async ({
+  page,
+}) => {
+  await go(page, '/settings/people')
+  const row = page.getByRole('button', { name: /^TE Tomas Eriksen/ })
+  await expect(row).toBeVisible()
+  const sheet = '[role=dialog]'
+  const opening = await runsOn(page, sheet, () => row.click())
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeVisible()
+  const closing = await runsOn(page, sheet, () => page.keyboard.press('Escape'))
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeHidden()
+  if (await reduced(page)) {
+    expect(opening).toEqual([])
+    expect(closing).toEqual([])
+  } else {
+    expect(opening).toEqual(expect.arrayContaining(['translate 220', 'opacity 220']))
+    expect(closing).toEqual(expect.arrayContaining(['translate 150', 'opacity 150']))
+  }
+  // The sheet is still there for the next person, with that person's words.
+  await row.click()
+  await expect(page.getByRole('dialog', { name: 'Tomas Eriksen' })).toBeVisible()
+})
+
+test('folding an Inbox group with the pointer shuts its rows in 150ms; a key folds and opens it at once', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const group = page.getByRole('button', { name: /^Nothing written yet/ }).first()
+  await expect(group).toBeVisible()
+  const rows = 'li[data-row]'
+  const slow = !(await reduced(page))
+  const shut = await runsOn(page, rows, () => group.click())
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  const open = await runsOn(page, rows, () => group.click())
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+  if (slow) {
+    expect(shut).toContain('grid-template-rows 150')
+    expect(open).toContain('grid-template-rows 220')
+  } else {
+    expect(shut).toEqual([])
+    expect(open).toEqual([])
+  }
+  // A key does it at once, in both directions.
+  await group.focus()
+  expect(await runsOn(page, rows, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(group).toHaveAttribute('aria-expanded', 'false')
+  expect(await runsOn(page, rows, () => page.keyboard.press('Enter'))).toEqual([])
+  await expect(group).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('Search in the Inbox shows and removes rows at once, typing and clearing alike', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  const search = page.getByRole('textbox', { name: 'Search the Inbox' })
+  await expect(search).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(await runsOn(page, 'li[data-row]', () => search.fill('Norway'))).toEqual([])
+  expect(await runsOn(page, 'li[data-row]', () => search.fill(''))).toEqual([])
+  await expect(page.locator('li[data-row]').nth(5)).toBeVisible()
+})
+
 test('a deleted row fades out before it goes, and does not come back on its way', async ({
   page,
 }) => {

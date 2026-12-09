@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { FILTER_FIELD, useClearFilters } from '@/lib/clear-filters'
 import { PlusIcon } from '@/components/icons'
 import { toast } from '@/lib/toast'
+import { useShown } from '@/lib/presence'
 import { PersonAvatar } from '@/components/footnote/bits'
 import { Page } from '@/components/site-header'
 import {
@@ -658,7 +659,9 @@ function AdvancedSections({ page }: { page: AdvancedPage }) {
  */
 function LeftDrafts({ left }: { left: AdvancedPage['left'] }) {
   const write = useWrite()
-  const [asking, setAsking] = React.useState<AdvancedPage['left'][number] | null>(null)
+  const [asked, setAsking] = React.useState<AdvancedPage['left'][number] | null>(null)
+  // Held through the exit: the dialog keeps its words while it leaves.
+  const asking = useShown(asked)
   const drafts = (n: number) => (n === 1 ? '1 draft' : `${n.toLocaleString('en-GB')} drafts`)
   if (!left.length) return null
   const clear = (person: AdvancedPage['left'][number]) =>
@@ -687,7 +690,7 @@ function LeftDrafts({ left }: { left: AdvancedPage['left'] }) {
           ),
         }))}
       />
-      <Dialog open={!!asking} onOpenChange={(open) => !open && setAsking(null)}>
+      <Dialog open={!!asked} onOpenChange={(open) => !open && setAsking(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>

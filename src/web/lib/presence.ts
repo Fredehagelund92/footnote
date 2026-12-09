@@ -18,7 +18,7 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
-const reduced = () =>
+export const reduced = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
@@ -76,6 +76,17 @@ export function useLinger(active: boolean) {
   }, [active])
   const leaving = !active && lingering && !reduced()
   return { present: active || leaving, leaving }
+}
+
+/**
+ * The last value that was there, kept through an exit. A sheet or dialog opened from a value
+ * (`open={!!x}`) is told the value is gone the moment it closes, while its exit still plays: draw
+ * from `useShown(x)` so it keeps its words until it has left.
+ */
+export function useShown<T>(value: T | null | undefined) {
+  const [shown, setShown] = React.useState(value)
+  if (value != null && value !== shown) setShown(value)
+  return value ?? shown
 }
 
 /**

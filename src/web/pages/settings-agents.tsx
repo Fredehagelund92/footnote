@@ -43,7 +43,7 @@ import {
   usedLine,
   type Connected,
 } from '@/lib/connect'
-import { arriveRef, leaveThen, useLeavingRows } from '@/lib/presence'
+import { arriveRef, leaveThen, useLeavingRows, useShown } from '@/lib/presence'
 import { useReported } from '@/lib/reported'
 import { cn } from '@/lib/utils'
 import { useDomainList, useDomains, useMe } from '@/lib/workspace'
@@ -70,7 +70,7 @@ const SENT_STATES: Record<string, string> = {
 
 /** Revoking signs an agent out at once, so it asks first. Someone who isn't an admin ends their own. */
 function RevokeDialog({
-  row,
+  row: asked,
   own,
   onClose,
   onRevoke,
@@ -80,8 +80,10 @@ function RevokeDialog({
   onClose: () => void
   onRevoke: () => void
 }) {
+  // Held through the exit: the dialog keeps its words while it leaves.
+  const row = useShown(asked)
   return (
-    <Dialog open={!!row} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={!!asked} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         {row?.kind === 'key' ? (
           <DialogHeader>

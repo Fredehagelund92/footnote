@@ -16,6 +16,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { dayMonthYearLong, weekdayDayMonthYearLong } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import { useShown } from '@/lib/presence'
 import {
   isVersion,
   liveVersion,
@@ -195,7 +196,9 @@ export function VersionHistory({
   label?: string
 }) {
   const [open, setOpen] = React.useState(false)
-  const [viewing, setViewing] = React.useState<Version | null>(null)
+  const [asked, setViewing] = React.useState<Version | null>(null)
+  // Held through the exit: the sheet keeps its words while it leaves.
+  const viewing = useShown(asked)
   // The window stays drawn while it closes, and opens afresh at the row pressed each time.
   const [opened, setOpened] = React.useState<{ at: Version; key: number } | null>(null)
   const [windowOpen, setWindowOpen] = React.useState(false)
@@ -330,7 +333,7 @@ export function VersionHistory({
           />
         </React.Suspense>
       )}
-      <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
+      <Sheet open={!!asked} onOpenChange={(o) => !o && setViewing(null)}>
         <SheetContent side="right" className="history-panel gap-0 overflow-y-auto p-0">
           {viewing && (
             <>

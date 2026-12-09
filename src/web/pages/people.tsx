@@ -41,7 +41,7 @@ import {
 } from '@/model/people'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { domainHue } from '@/lib/tones'
-import { arriveRef, leaveThen, useLeavingRows } from '@/lib/presence'
+import { arriveRef, leaveThen, useLeavingRows, useShown } from '@/lib/presence'
 import { href, setQuery, useRoute } from '@/lib/router'
 import { useReported } from '@/lib/reported'
 import { PublicGuideLink } from '@/components/footnote/guide-link'
@@ -344,7 +344,23 @@ function InviteBody({
  * lately, and removing them. An invite: the role and domains it was sent with, a new link, and
  * taking it back. What may be done is the service's rule (partyActions).
  */
-function PersonSheet({ p, onOpenChange }: { p: Party | null; onOpenChange: (o: boolean) => void }) {
+function PersonSheet({
+  p: asked,
+  onOpenChange,
+}: {
+  p: Party | null
+  onOpenChange: (o: boolean) => void
+}) {
+  // The sheet stays mounted, so its enter plays, and keeps the person's words while it leaves.
+  const p = useShown(asked)
+  return (
+    <Sheet open={!!asked} onOpenChange={onOpenChange}>
+      {p && <PersonSheetBody p={p} onOpenChange={onOpenChange} />}
+    </Sheet>
+  )
+}
+
+function PersonSheetBody({ p, onOpenChange }: { p: Party; onOpenChange: (o: boolean) => void }) {
   const me = useMe()
   const domains = useDomains()
   const domainIds = useDomainList().map((d) => d.id)
@@ -354,7 +370,6 @@ function PersonSheet({ p, onOpenChange }: { p: Party | null; onOpenChange: (o: b
   const [removing, setRemoving] = React.useState(false)
   const member = p?.kind === 'member' ? p : null
   const recent = useQuery({ ...activityQuery(member?.name ?? ''), enabled: !!member }).data ?? []
-  if (!p) return null
   const can = partyActions(p, me, domains)
   const name = nameOf(p)
   const email = p.kind === 'member' ? emailOf(p) : p.email
@@ -364,246 +379,242 @@ function PersonSheet({ p, onOpenChange }: { p: Party | null; onOpenChange: (o: b
   const leave =
     typeof can.leave === 'object' && 'locked' in can.leave ? can.leave.locked : undefined
   return (
-    <Sheet open={!!p} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={mobile ? 'bottom' : 'right'}
-        className="gap-0 data-[side=bottom]:max-h-bottom-sheet-tall data-[side=right]:max-w-md"
-      >
-        <SheetHeader className="flex-row items-center gap-3 border-b pr-12">
-          <PersonAvatar name={name} size={32} />
-          <div className="min-w-0">
-            <SheetTitle className="truncate">{name}</SheetTitle>
-            <SheetDescription className="truncate">{email}</SheetDescription>
-          </div>
-        </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {p.kind === 'invite' && can.resend !== 'absent' && (
-            <section className="flex flex-wrap items-center gap-2 border-b p-4 text-sm">
-              <MailIcon aria-hidden className="size-4 text-muted-foreground" />
-              <span className="flex-1">{standingLine(p)}</span>
-              <Locked reason={lockOf(can.resend)}>
-                <Button
-                  variant="outline"
-                  disabled={can.resend !== 'can'}
-                  onClick={() =>
-                    void write('resendInvite', { id: p.id }).then(({ link }) =>
-                      toast('New invite link', {
-                        description: `${p.email}. The old link stops working; send them this one.`,
-                        action: { label: 'Copy link', onClick: () => void copy(link) },
-                      }),
-                    )
-                  }
-                >
-                  Make a new link
-                </Button>
-              </Locked>
-            </section>
-          )}
-          <section className="flex items-center justify-between gap-3 border-b p-4">
-            <div>
-              <p className="text-sm font-medium">Role</p>
-              <p className="text-xs text-muted-foreground">
-                {invited
-                  ? `Invited as ${p.admin ? 'an Admin' : 'a Member'}. An invite keeps the role it was sent with.`
-                  : p.admin
-                    ? 'Admins change Settings, invite and remove people.'
-                    : 'Members read, ask, report and suggest.'}
-              </p>
-            </div>
-            {p.kind === 'member' && can.role !== 'absent' && (
-              <Locked reason={lockOf(can.role)}>
-                <div className="flex rounded-md border p-0.5" role="radiogroup" aria-label="Role">
-                  {(['Member', 'Admin'] as const).map((r) => {
-                    const on = (r === 'Admin') === p.admin
-                    return (
-                      <button
-                        key={r}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        disabled={can.role !== 'can'}
-                        onClick={() =>
-                          void write('setAdmin', { id: p.id, admin: r === 'Admin' }).then(() =>
-                            toast(`${p.name} is ${r === 'Admin' ? 'an admin' : 'a member'} now`),
-                          )
-                        }
-                        className="h-7 rounded-sm px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-checked:bg-muted aria-checked:font-medium"
-                      >
-                        {r}
-                      </button>
-                    )
-                  })}
-                </div>
-              </Locked>
-            )}
+    <SheetContent
+      side={mobile ? 'bottom' : 'right'}
+      className="gap-0 data-[side=bottom]:max-h-bottom-sheet-tall data-[side=right]:max-w-md"
+    >
+      <SheetHeader className="flex-row items-center gap-3 border-b pr-12">
+        <PersonAvatar name={name} size={32} />
+        <div className="min-w-0">
+          <SheetTitle className="truncate">{name}</SheetTitle>
+          <SheetDescription className="truncate">{email}</SheetDescription>
+        </div>
+      </SheetHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {p.kind === 'invite' && can.resend !== 'absent' && (
+          <section className="flex flex-wrap items-center gap-2 border-b p-4 text-sm">
+            <MailIcon aria-hidden className="size-4 text-muted-foreground" />
+            <span className="flex-1">{standingLine(p)}</span>
+            <Locked reason={lockOf(can.resend)}>
+              <Button
+                variant="outline"
+                disabled={can.resend !== 'can'}
+                onClick={() =>
+                  void write('resendInvite', { id: p.id }).then(({ link }) =>
+                    toast('New invite link', {
+                      description: `${p.email}. The old link stops working; send them this one.`,
+                      action: { label: 'Copy link', onClick: () => void copy(link) },
+                    }),
+                  )
+                }
+              >
+                Make a new link
+              </Button>
+            </Locked>
           </section>
-          {p.kind === 'member' && owners !== 'absent' ? (
-            <section className="border-b p-4">
-              <p className="text-sm font-medium">Owner of</p>
-              <p className="mb-2 text-xs text-muted-foreground">
-                An owner publishes and checks the context in their domain.
-              </p>
-              <ul className="flex flex-col">
-                {domainIds.map((d) => {
-                  const allowed = owners[d] ?? 'can'
-                  const id = `own-${d}`
+        )}
+        <section className="flex items-center justify-between gap-3 border-b p-4">
+          <div>
+            <p className="text-sm font-medium">Role</p>
+            <p className="text-xs text-muted-foreground">
+              {invited
+                ? `Invited as ${p.admin ? 'an Admin' : 'a Member'}. An invite keeps the role it was sent with.`
+                : p.admin
+                  ? 'Admins change Settings, invite and remove people.'
+                  : 'Members read, ask, report and suggest.'}
+            </p>
+          </div>
+          {p.kind === 'member' && can.role !== 'absent' && (
+            <Locked reason={lockOf(can.role)}>
+              <div className="flex rounded-md border p-0.5" role="radiogroup" aria-label="Role">
+                {(['Member', 'Admin'] as const).map((r) => {
+                  const on = (r === 'Admin') === p.admin
                   return (
-                    <li key={d} className="flex min-h-10 items-center gap-2">
-                      <DomainDot id={d} />
-                      <label htmlFor={id} className="flex-1 text-sm">
-                        {domains[d]?.name}
-                      </label>
-                      <Locked reason={lockOf(allowed)}>
-                        <Switch
-                          id={id}
-                          checked={p.owns.includes(d)}
-                          disabled={allowed !== 'can'}
-                          onCheckedChange={(v) => {
-                            void write('setOwner', { id: p.id, domain: d, own: v }).then(
-                              (result) => {
-                                if (!result.done)
-                                  toast(`${domains[d]?.name} needs an owner`, {
-                                    description: 'Add another owner first, then take this one off.',
-                                  })
-                              },
-                            )
-                          }}
-                        />
-                      </Locked>
-                    </li>
+                    <button
+                      key={r}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={can.role !== 'can'}
+                      onClick={() =>
+                        void write('setAdmin', { id: p.id, admin: r === 'Admin' }).then(() =>
+                          toast(`${p.name} is ${r === 'Admin' ? 'an admin' : 'a member'} now`),
+                        )
+                      }
+                      className="h-7 rounded-sm px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed aria-checked:bg-muted aria-checked:font-medium"
+                    >
+                      {r}
+                    </button>
                   )
                 })}
-              </ul>
-            </section>
-          ) : (
-            p.kind === 'invite' && (
-              <section className="border-b p-4">
-                <p id="person-will-own" className="text-sm font-medium">
-                  Owns once they sign in
-                </p>
-                <p className="mb-2 text-xs text-muted-foreground">
-                  An invite keeps the domains it was sent with.
-                </p>
-                <div role="group" aria-labelledby="person-will-own">
-                  <OwnedChips owns={p.willOwn} />
-                </div>
-              </section>
-            )
+              </div>
+            </Locked>
           )}
-          <section className="p-4">
-            <p id="person-lately" className="text-sm font-medium">
-              Lately
+        </section>
+        {p.kind === 'member' && owners !== 'absent' ? (
+          <section className="border-b p-4">
+            <p className="text-sm font-medium">Owner of</p>
+            <p className="mb-2 text-xs text-muted-foreground">
+              An owner publishes and checks the context in their domain.
             </p>
-            {recent.length ? (
-              <ul
-                aria-labelledby="person-lately"
-                className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground"
-              >
-                {recent.map((r) => (
-                  <li key={r.what} className="flex gap-2">
-                    <span className="min-w-0 flex-1 truncate">{r.what}</span>
-                    <span className="shrink-0 tabular-nums">{r.when}</span>
+            <ul className="flex flex-col">
+              {domainIds.map((d) => {
+                const allowed = owners[d] ?? 'can'
+                const id = `own-${d}`
+                return (
+                  <li key={d} className="flex min-h-10 items-center gap-2">
+                    <DomainDot id={d} />
+                    <label htmlFor={id} className="flex-1 text-sm">
+                      {domains[d]?.name}
+                    </label>
+                    <Locked reason={lockOf(allowed)}>
+                      <Switch
+                        id={id}
+                        checked={p.owns.includes(d)}
+                        disabled={allowed !== 'can'}
+                        onCheckedChange={(v) => {
+                          void write('setOwner', { id: p.id, domain: d, own: v }).then((result) => {
+                            if (!result.done)
+                              toast(`${domains[d]?.name} needs an owner`, {
+                                description: 'Add another owner first, then take this one off.',
+                              })
+                          })
+                        }}
+                      />
+                    </Locked>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {p.kind === 'invite'
-                  ? 'Nothing yet.'
-                  : `Last active: ${p.lastActive ?? 'A while ago'}.`}
-              </p>
-            )}
+                )
+              })}
+            </ul>
           </section>
-        </div>
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t p-4">
-          <Locked reason={leave}>
-            <Button
-              variant="outline"
-              className="text-destructive"
-              disabled={!!leave}
-              onClick={() => setRemoving(true)}
+        ) : (
+          p.kind === 'invite' && (
+            <section className="border-b p-4">
+              <p id="person-will-own" className="text-sm font-medium">
+                Owns once they sign in
+              </p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                An invite keeps the domains it was sent with.
+              </p>
+              <div role="group" aria-labelledby="person-will-own">
+                <OwnedChips owns={p.willOwn} />
+              </div>
+            </section>
+          )
+        )}
+        <section className="p-4">
+          <p id="person-lately" className="text-sm font-medium">
+            Lately
+          </p>
+          {recent.length ? (
+            <ul
+              aria-labelledby="person-lately"
+              className="mt-2 flex flex-col gap-1.5 text-sm text-muted-foreground"
             >
-              {invited ? 'Cancel the invite' : 'Remove from the workspace'}
-            </Button>
-          </Locked>
-        </div>
-        <Dialog open={removing} onOpenChange={setRemoving}>
-          <DialogContent>
-            {alone.length ? (
-              <>
-                <DialogHeader>
-                  <DialogTitle>Hand over first</DialogTitle>
-                  <DialogDescription>
-                    {name} is the only owner of {alone.map((d) => domains[d]?.name).join(' and ')}.
-                    Add another owner there, then remove them.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-                  <Button
-                    nativeButton={false}
-                    render={<a href={href(`/settings/domains/${alone[0]}`)} />}
-                  >
-                    Open {domains[alone[0]!]?.name}
-                  </Button>
-                </DialogFooter>
-              </>
-            ) : (
-              <>
-                <DialogHeader>
-                  <DialogTitle>
-                    {invited ? `Cancel the invite to ${name}?` : `Remove ${name}?`}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {p.kind === 'invite'
-                      ? 'Their invite link stops working.'
-                      : `They can't sign in any more. What they published stays, signed with their name${p.owns.length ? `, and the other owners of ${p.owns.map((d) => domains[d]?.name).join(' and ')} carry on` : ''}.`}
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      setRemoving(false)
-                      onOpenChange(false)
-                      // The row goes as it leaves the list, and comes back if they stay. What
-                      // happened is said once the service has answered; Undo brings them back in.
-                      void leaveThen(p.id, () =>
-                        (p.kind === 'invite'
-                          ? write('revokeInvite', { id: p.id }).then((r) =>
-                              undo.offer('Invite cancelled', r.undo, { description: name }),
-                            )
-                          : write('removePerson', { id: p.id }).then((r) => {
-                              if (!r.removed) {
-                                const names = r.alone.map((d) => domains[d]?.name ?? d)
-                                toast('Hand over first', {
-                                  description: `${name} is the only owner of ${listOf(names)}. Add another owner there, then remove them.`,
-                                })
-                                return
-                              }
-                              undo.offer('Removed', r.undo, { description: name })
-                            })
-                        ).catch((e: unknown) =>
-                          toast(
-                            invited
-                              ? `Couldn't cancel the invite to ${name}`
-                              : `Couldn't remove ${name}`,
-                            { description: toApiError(e).message },
-                          ),
+              {recent.map((r) => (
+                <li key={r.what} className="flex gap-2">
+                  <span className="min-w-0 flex-1 truncate">{r.what}</span>
+                  <span className="shrink-0 tabular-nums">{r.when}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {p.kind === 'invite'
+                ? 'Nothing yet.'
+                : `Last active: ${p.lastActive ?? 'A while ago'}.`}
+            </p>
+          )}
+        </section>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t p-4">
+        <Locked reason={leave}>
+          <Button
+            variant="outline"
+            className="text-destructive"
+            disabled={!!leave}
+            onClick={() => setRemoving(true)}
+          >
+            {invited ? 'Cancel the invite' : 'Remove from the workspace'}
+          </Button>
+        </Locked>
+      </div>
+      <Dialog open={removing} onOpenChange={setRemoving}>
+        <DialogContent>
+          {alone.length ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Hand over first</DialogTitle>
+                <DialogDescription>
+                  {name} is the only owner of {alone.map((d) => domains[d]?.name).join(' and ')}.
+                  Add another owner there, then remove them.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+                <Button
+                  nativeButton={false}
+                  render={<a href={href(`/settings/domains/${alone[0]}`)} />}
+                >
+                  Open {domains[alone[0]!]?.name}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {invited ? `Cancel the invite to ${name}?` : `Remove ${name}?`}
+                </DialogTitle>
+                <DialogDescription>
+                  {p.kind === 'invite'
+                    ? 'Their invite link stops working.'
+                    : `They can't sign in any more. What they published stays, signed with their name${p.owns.length ? `, and the other owners of ${p.owns.map((d) => domains[d]?.name).join(' and ')} carry on` : ''}.`}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setRemoving(false)
+                    onOpenChange(false)
+                    // The row goes as it leaves the list, and comes back if they stay. What
+                    // happened is said once the service has answered; Undo brings them back in.
+                    void leaveThen(p.id, () =>
+                      (p.kind === 'invite'
+                        ? write('revokeInvite', { id: p.id }).then((r) =>
+                            undo.offer('Invite cancelled', r.undo, { description: name }),
+                          )
+                        : write('removePerson', { id: p.id }).then((r) => {
+                            if (!r.removed) {
+                              const names = r.alone.map((d) => domains[d]?.name ?? d)
+                              toast('Hand over first', {
+                                description: `${name} is the only owner of ${listOf(names)}. Add another owner there, then remove them.`,
+                              })
+                              return
+                            }
+                            undo.offer('Removed', r.undo, { description: name })
+                          })
+                      ).catch((e: unknown) =>
+                        toast(
+                          invited
+                            ? `Couldn't cancel the invite to ${name}`
+                            : `Couldn't remove ${name}`,
+                          { description: toApiError(e).message },
                         ),
-                      )
-                    }}
-                  >
-                    {invited ? 'Cancel the invite' : 'Remove'}
-                  </Button>
-                </DialogFooter>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
-      </SheetContent>
-    </Sheet>
+                      ),
+                    )
+                  }}
+                >
+                  {invited ? 'Cancel the invite' : 'Remove'}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </SheetContent>
   )
 }
 
