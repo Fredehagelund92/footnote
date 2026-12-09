@@ -14,7 +14,7 @@ does:
 
 Connect the tool where metrics are defined and the sources where documents live, and what is read from each.
 
-![Integrations in Settings: under Connected, one tool that holds definitions and one that holds documents, each read today; under Available, three more tools, each with Connect.](../images/docs/integrations-light.webp)
+![Integrations in Settings: under Connected, one tool that holds definitions and one that holds documents, each read today; under Available, three more tools that hold definitions, each saying that one definitions integration is on at a time.](../images/docs/integrations-light.webp)
 
 ## Definitions
 

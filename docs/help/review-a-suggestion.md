@@ -23,7 +23,7 @@ Select a suggestion in the Inbox to see it as agents will read it: its text, wha
 - Details an agent or a draft wrote that the source doesn't plainly say are listed, each beside what the source says, with the source. Nothing here reads as checked before you compare it.
 - A suggestion about the same thing as a published item says so, names that item beside it, and asks how the two relate: it replaces it, they disagree, or they are about different things. Your answer goes with it to the review. Items that only apply to the same metric and place aren't flagged: they are listed as more items that apply.
 - A suggested driver names the metric that moves, which way, the metric it moves, and how its owner knows. When a published driver says something about the same two metrics, where and when this one holds, it asks how the two relate: it replaces the old one, they disagree, or both hold.
-- Agents don't get drivers yet, except on the demo, where they read them when a question asks why. What they say stays the same everywhere else.
+- Agents don't get drivers yet, except on the maintainers' hosted demo and under `footnote dev`, where they read them when a question asks why. What they say stays the same everywhere else.
 - A suggestion that adds a value its writer typed in Applies to says so, with the other names they gave it, such as New value: Norway (Market, also Norge). Publishing it publishes the value too.
 - A suggestion to archive that its sender took back in the comments shows their words, and Close the suggestion closes it right there. Nothing changes for agents.
 
@@ -45,7 +45,7 @@ Press J, or the Down or Right arrow, to go on without deciding: that card stays 
 
 ## The review
 
-![The review of Ines Duarte's suggestion to raise the test-account count from 312 to 340. Fields shows the source as it is now beside the suggested one, with the change marked. Beside it, Try it and decide shows what agents will say, with Send back with a note and Publish.](../images/docs/review-light.webp)
+![The review of Ines Duarte's suggestion to raise the test-account count from 312 to 340. Fields shows the source as it is now beside the suggested one, with the change marked. Beside it, Try it and decide shows what agents will say, with Send back, Don't publish and Publish.](../images/docs/review-light.webp)
 
 - The change, as agents will read it: the fields that change as a table, then the text with what was taken out and what was added. N and P step through the changes.
 - Preview: the item as its page will read once you publish it. The review keeps to the source or the preview as you go through the waiting suggestions.

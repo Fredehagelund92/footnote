@@ -63,7 +63,7 @@ Press Enter: it is published if you own the metric's domain, or sent to the owne
 
 The panel shows the sentence, the two metrics, why, and whose claim it is. **Edit** turns it into the same form, to change the metric, the way or why. Anyone else suggests a change there, and it goes to the owner.
 
-A driver starts as always holding and everywhere, with a check date in 90 days. Agents don't get drivers yet, except on the demo, where they read drivers when a question asks why.
+A driver starts as always holding and everywhere, with a check date in 90 days. Agents don't get drivers yet, except on the maintainers' hosted demo and under `footnote dev`, where they read drivers when a question asks why.
 
 ## Values of a dimension
 

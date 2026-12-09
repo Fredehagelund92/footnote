@@ -14,11 +14,11 @@ The place in the bar above a card, such as 3 of 20 in Needs me, now counts every
 - A group of nine cards or fewer shows all of them.
 - A longer group no longer ends in a Show more for a single card.
 
-## The demo's agents read drivers
+## The hosted demo's agents read drivers
 
 2026-12-08
 
-On the demo, agents and Ask now read drivers when a question asks why. Ask for what moves Orders and the answer can name the drivers people wrote, each as its owner's claim and never as proof of a cause. A question that asks what a figure is, or what it was, gets no drivers.
+On the hosted demo and under `footnote dev`, agents and Ask now read drivers when a question asks why. Ask for what moves Orders and the answer can name the drivers people wrote, each as its owner's claim and never as proof of a cause. A question that asks what a figure is, or what it was, gets no drivers.
 
 Your own workspace is unchanged: agents don't get drivers there yet. See [Definitions](definitions.md#what-moves-a-metric).
 
