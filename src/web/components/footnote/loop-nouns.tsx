@@ -484,7 +484,8 @@ export function CiteMark({ n, item, row }: { n: number; item?: LoopItem; row?: b
   const shown = P.cn(
     marker,
     row && 'h-5 min-w-5 translate-y-0 px-1.5 text-xs font-medium',
-    due && 'bg-caution/8 text-caution ring-1 ring-caution ring-inset hover:bg-caution/8',
+    // eslint-disable-next-line better-tailwindcss/no-restricted-classes -- the owner specified /10 for the due mark
+    due && 'bg-caution/10 text-caution ring-1 ring-caution ring-inset hover:bg-caution/10',
     lit === n && 'bg-foreground text-background hover:bg-foreground',
   )
   if (!item)
