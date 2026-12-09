@@ -20,7 +20,9 @@ import {
   Runs,
   dayText,
   runLength,
+  needsRecheck,
   useNeedsLook,
+  useNoteChecks,
   statusWords,
   PartsContext,
   useParts,
@@ -36,6 +38,7 @@ import { useReveal } from '@/lib/ask-motion'
 import type { Answer, QuestionPart } from '@/model/ask'
 import type { Turn } from '@/model/ask-turn'
 import type { Fact } from '@/model/items'
+import { receiptOf, type ReceiptPart } from '@/model/receipt'
 import { wordsToWrite } from '@/model/words-to-write'
 
 /*
@@ -846,10 +849,13 @@ const SOURCES_SHOWN = 3
 function Sources({
   items,
   owns,
+  checkers,
 }: {
   items: readonly LoopItem[]
   /** Whether the reader may mark what is due still true. */
   owns: boolean
+  /** Who can check an item, by name: said to a reader who may not. */
+  checkers: (item: LoopItem) => string[]
 }) {
   const needsLook = useNeedsLook()
   const [all, setAll] = React.useState(false)
@@ -864,7 +870,7 @@ function Sources({
       <ul aria-label="Sources" className="flex flex-col gap-0.5">
         {shown.map((item) =>
           needsLook(item) ? (
-            <PinnedRow key={item.id} item={item} owns={owns} />
+            <PinnedRow key={item.id} item={item} owns={owns} checkers={checkers(item)} />
           ) : (
             <CompactItemRow key={item.id} item={item} day />
           ),
@@ -891,12 +897,26 @@ const checkable = (item: LoopItem) =>
  * An item that needs a look, in one line, with what its owner can do about it there: say it is
  * still true. The row then reads as checked, as the item now is.
  */
-function PinnedRow({ item, owns }: { item: LoopItem; owns: boolean }) {
+function PinnedRow({
+  item,
+  owns,
+  checkers,
+}: {
+  item: LoopItem
+  owns: boolean
+  /** Who can check it, by name, when its reader may not. */
+  checkers: readonly string[]
+}) {
   const [checked, setChecked] = React.useState(false)
   const shown = checked ? { ...item, status: 'live' as const, outOfDate: null } : item
   return (
     <CompactItemRow
       item={shown}
+      note={
+        !checked && !owns && checkers.length > 0 && checkable(item)
+          ? `${listed(checkers)} can check it.`
+          : null
+      }
       action={
         checked ? (
           <CheckedStillTrue />
@@ -949,7 +969,7 @@ function MarkStillTrue({
   const write = P.useWrite()
   const [sending, setSending] = React.useState(false)
   const press = {
-    'aria-label': `Mark it still true: ${item.title}`,
+    'aria-label': `Still true: ${item.title}`,
     disabled: sending,
     onClick: () => {
       setSending(true)
@@ -970,12 +990,12 @@ function MarkStillTrue({
   if (!inline)
     return (
       <P.Button variant="outline" {...press}>
-        Mark it still true
+        Still true
       </P.Button>
     )
   return (
     <button type="button" {...press} className={inlineAction}>
-      Mark it still true
+      Still true
     </button>
   )
 }
@@ -986,17 +1006,17 @@ const inlineAction =
 
 /**
  * Opens an item that may be old in its editor, with writing help asking what changed since it was
- * checked: in a source row, beside Mark it still true.
+ * checked: in a source row, beside Still true.
  */
 function UpdateIt({ item }: { item: LoopItem }) {
   const P = useParts()
   return (
     <a
       href={P.href(`/context/${item.id}/edit`, { from: 'ask' })}
-      aria-label={`Update it: ${item.title}`}
+      aria-label={`Edit: ${item.title}`}
       className={inlineAction}
     >
-      Update it
+      Edit
     </a>
   )
 }
@@ -1043,6 +1063,7 @@ function Joined({ ids, nouns, still }: { ids: readonly string[]; nouns: Nouns; s
 function Disagree({ loop, maps }: { loop: LoopTurn; maps: ReturnType<typeof useMaps> }) {
   const P = useParts()
   const ahead = P.useReadAhead()
+  const checks = useNoteChecks()
   const pair = loop.conflict.flatMap((id) => {
     const n = loop.sources.indexOf(id) + 1
     const item = maps.numbered.get(n)
@@ -1055,7 +1076,7 @@ function Disagree({ loop, maps }: { loop: LoopTurn; maps: ReturnType<typeof useM
       <BlockLabel icon={P.TriangleAlertIcon}>These two disagree</BlockLabel>
       <div className="grid gap-2 @lg:grid-cols-2">
         {pair.map((item) => {
-          const status = statusWords(item)
+          const status = statusWords(item, checks(item).since)
           return (
             <button
               key={item.id}
@@ -1071,7 +1092,7 @@ function Disagree({ loop, maps }: { loop: LoopTurn; maps: ReturnType<typeof useM
               <span className="font-medium">{item.title}</span>
               <span className="text-xs text-muted-foreground">
                 {status.words}
-                {status.day && `\u00a0· ${status.day}`}
+                {status.day && `\u00a0${status.joined ? '' : '· '}${status.day}`}
               </span>
             </button>
           )
@@ -1700,8 +1721,8 @@ const subjectWords = (ids: readonly string[], nouns: Nouns) => {
 /**
  * What to do next that fits the state, beside the gap card (`GapCard`), which offers what is not
  * written: under Partial with sources, its owner writes the part no item covers; under Outdated,
- * they check what may be old, when no row of Sources already offers it: still true as it is, or
- * Update it, which opens the item's editor with writing help asking what changed.
+ * they check what needs a recheck, when no row of Sources already offers it: Still true as it is,
+ * or Edit, which opens the item's editor with writing help asking what changed.
  */
 function Next({
   loop,
@@ -1753,10 +1774,10 @@ function Next({
       <P.Button
         variant="ghost"
         nativeButton={false}
-        aria-label={`Update it: ${f.title}`}
+        aria-label={`Edit: ${f.title}`}
         render={<a href={P.href(`/context/${f.id}/edit`, { from: 'ask' })} />}
       >
-        Update it
+        Edit
       </P.Button>
     </div>
   )
@@ -2270,17 +2291,27 @@ const copyOf = (answer: Answer) => answer.text.replace(/\[\d+\]/g, '')
  */
 function StateRow({
   loop,
+  cites,
   words,
   className,
   arrive,
 }: {
   loop: LoopTurn
+  /** The items the answer cites, in the order of their numbers: what the receipt is built from. */
+  cites: readonly LoopItem[]
   words: React.RefObject<HTMLElement | null>
   className?: string
   /** Shown as the answer settles in while the person watched: a Checked tick draws itself. */
   arrive?: boolean
 }) {
   const P = useParts()
+  const checks = useNoteChecks()
+  const receipt = receiptOf(
+    cites.map((i) => {
+      const { by, since } = checks(i)
+      return { checked: i.checked, by, due: needsRecheck(i), since }
+    }),
+  )
   const shown = (() => {
     if (loop.kind === 'stopped')
       return (
@@ -2317,15 +2348,38 @@ function StateRow({
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <P.StateHelp state={loop.state} words={words} arrive={arrive} />
-        {loop.state !== 'grounded' && (
+        {/* The receipt says what Outdated's sentence did, with the notes and the day. */}
+        {loop.state !== 'grounded' && !(loop.state === 'stale' && receipt) && (
           <span className="text-sm text-muted-foreground">
             {P.ANSWER_LINES.find((l) => l.state === loop.state)!.sentence}
           </span>
         )}
+        {receipt && <Receipt parts={receipt} />}
       </div>
     )
   })()
   return shown && <div className={className}>{shown}</div>
+}
+
+/** The receipt beside the state: the notes the answer rests on, who checked them and when. */
+function Receipt({ parts }: { parts: readonly ReceiptPart[] }) {
+  return (
+    <span data-receipt className="text-sm text-muted-foreground">
+      {parts.map((p, i) =>
+        typeof p === 'string' ? (
+          p
+        ) : 'strong' in p ? (
+          <span key={i} className="font-medium text-foreground">
+            {p.strong}
+          </span>
+        ) : (
+          <span key={i} className="font-semibold text-caution">
+            {p.late}
+          </span>
+        ),
+      )}
+    </span>
+  )
 }
 
 /**
@@ -2506,9 +2560,12 @@ function WhoDoes({
   )
 }
 
-/** The footer's lines, said once each: what was found out of what, and what may be out of date. */
+/**
+ * The footer's lines, said once each: what was found out of what, and what was not shown. What
+ * needs a recheck is said where its row is, never again here.
+ */
 const footerLines = (loop: LoopTurn) =>
-  [loop.footer.denominator, loop.footer.stale, loop.footer.notSeen].filter((x): x is string => !!x)
+  [loop.footer.denominator, loop.footer.notSeen].filter((x): x is string => !!x)
 
 /** A stopped turn's fixed sentence, under its Stopped mark. */
 const StoppedLine = ({ text }: { text: string }) => (
@@ -2741,14 +2798,20 @@ function Finished({
     const item = maps.numbered.get(i + 1)
     return item && !loop.conflict.includes(item.id) ? [item] : []
   })
+  const cites = loop.sources.flatMap((_, i) => maps.numbered.get(i + 1) ?? [])
+  // The people who can check an item: its domain's owners, by name.
+  const checkersOf = (item: LoopItem) =>
+    (
+      loop.owners.find((o) => item.domain && sameDomain(o.domain, item.domain))?.people ?? []
+    ).flatMap((id) => maps.nouns.get(id)?.name ?? [])
   const listed = new Set(loop.body.flatMap((b) => (b.t === 'list' ? b.rows : [])))
   const shownUsed = loop.overview ? [] : used.filter((i) => !listed.has(i.id))
   const owns = useOwns(loop)
   // The gap card names who owns what is not written: the owners line would say it twice.
   // The block of what is not published yet stands in for the gap card.
   const gap = !loop.drafts && (missingOf(loop, maps.nouns).length > 0 || !!loop.unknown?.length)
-  const showOwners =
-    !gap && (loop.state === 'missing' || loop.state === 'partial' || loop.state === 'stale')
+  // Under Outdated each note's row says who can check it: the subject's owners would read as its owners.
+  const showOwners = !gap && (loop.state === 'missing' || loop.state === 'partial')
   const [lit, light] = React.useState<number | null>(null)
   const lighting = React.useMemo(() => ({ lit, light }), [lit])
   const footer = footerLines(loop)
@@ -2769,7 +2832,7 @@ function Finished({
         <WhatAskRead loop={loop} fold={fold} />
         {bare ? (
           <>
-            <StateRow loop={loop} words={words} />
+            <StateRow loop={loop} cites={cites} words={words} />
             <Stopped answer={answer} onRetry={onRetry} />
           </>
         ) : (
@@ -2778,6 +2841,7 @@ function Finished({
             <StateRow
               key={typing ? 'typing' : 'shown'}
               loop={loop}
+              cites={cites}
               words={words}
               className={typing ? 'invisible' : typed ? rest : undefined}
               arrive={typed && !typing}
@@ -2859,7 +2923,9 @@ function Finished({
                 <HelpSources loop={loop} />
                 {!cardsStandIn(loop) && <DefinitionCards loop={loop} maps={maps} />}
                 {loop.state === 'conflict' && <Disagree loop={loop} maps={maps} />}
-                {shownUsed.length > 0 && <Sources items={shownUsed} owns={owns} />}
+                {shownUsed.length > 0 && (
+                  <Sources items={shownUsed} owns={owns} checkers={checkersOf} />
+                )}
                 {loop.drivers && (
                   <DriversToldFrame
                     drivers={loop.drivers}

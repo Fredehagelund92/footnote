@@ -250,6 +250,7 @@ const stored: StoredFact[] = [
     dontConclude:
       "The drop in Norway returns at the end of April 2026 isn't a change in what customers did.",
     outOfDate: 'Its check date passed on 2 Oct.',
+    reviewDate: '2026-10-02',
   },
   {
     id: 'itm_2a1wp53q',
@@ -464,6 +465,7 @@ const stored: StoredFact[] = [
       'Price promotions and discount codes in Italy are suspended from 18 April 2026 pending review.',
     dontConclude: "Lower discount cost in Italy in May 2026 isn't a saving we planned.",
     outOfDate: 'Its check date passed on 18 Sep.',
+    reviewDate: '2026-09-18',
   },
   {
     id: 'itm_7ini5esz',

@@ -4,7 +4,7 @@ import { expect, go, test } from './go.ts'
 // J3, an answer of Ask's loop in each state its recorded answers have (Checked, Not found,
 // Conflict and Outdated), the failed look-up's Not looked up, and the Definition mark, as the chat
 // draws them: the state as a badge at the head of the answer with its fixed sentence beside it
-// (none for Checked), its meaning in a floating card on the badge (on hover, on keyboard focus and
+// (none for Checked, and Outdated's is the receipt of its notes), its meaning in a floating card on the badge (on hover, on keyboard focus and
 // on a tap) that never moves the chat, the words at 16/26 inside the reading measure, the sources as numbered chips, what was used
 // as source chips with their titles, What Ask read on the working line above the badge, and one row of icons with More. Partial is
 // left out: no recorded question answers Partial. The composer is one surface with Send in one
@@ -126,7 +126,15 @@ for (const s of states)
     // A 24 px badge, with its state's fixed sentence beside it; Checked needs none. A failed
     // look-up says it in its chat note.
     expect((await badge.boundingBox())!.height).toBe(24)
-    await expect(log.getByText(s.sentence)).toHaveCount(s.label === 'Checked' ? 0 : 1)
+    await expect(log.getByText(s.sentence)).toHaveCount(
+      s.label === 'Checked' || s.label === 'Outdated' ? 0 : 1,
+    )
+    // The receipt beside the state of an answer that cites notes: Outdated's stands in for its sentence.
+    const receipt = log.locator('[data-receipt]')
+    await expect(receipt).toHaveCount(['Checked', 'Conflict', 'Outdated'].includes(s.label) ? 1 : 0)
+    if (s.label === 'Checked') await expect(receipt).toHaveText(/^From 1 note, checked /)
+    if (s.label === 'Outdated')
+      await expect(receipt).toHaveText(/^1 of 1 note\. Needs a recheck since \d+ \w+\.$/)
     // Only a conflict sets the two that disagree side by side.
     await expect(log.getByText('These two disagree', { exact: true })).toHaveCount(
       s.label === 'Conflict' ? 1 : 0,

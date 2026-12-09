@@ -7,7 +7,6 @@ import type { DefinitionCard, DriversTold, LoopTurn, ToldDriver } from '@contrac
 import type { Answer } from '@/model/ask'
 import type { Turn } from '@/model/ask-turn'
 import { dimensionHue } from '@domain/ask-nouns'
-import { answerLines } from '@domain/words'
 import examples from '@/api/mock/data/loop-examples.json'
 import { usedTurn } from '@/api/mock/loop-used'
 import { handToWritingHelp, openDock } from '@/lib/dock'
@@ -24,10 +23,12 @@ const world = vi.hoisted(() => ({
   me: { name: 'Jon Abara', role: 'Owner of Sales, admin', owns: ['area_sales'], admin: true },
   writes: [] as { op: string; input: unknown }[],
   failing: new Set<string>(),
+  // The library's rows the answer's items are read against: who checked them, their check date.
+  facts: [] as { id: string; checkedBy: string; checkedOn: string; reviewDate?: string }[],
   definitions: [] as { name: string; type: string; group?: string; tool?: string }[],
 }))
 vi.mock('@/lib/workspace', () => ({
-  useFacts: () => [],
+  useFacts: () => world.facts,
   useFact: () => undefined,
   useMe: () => world.me,
   useDomains: () => ({
@@ -114,6 +115,7 @@ let host: HTMLElement | undefined
 afterEach(() => {
   act(() => root?.unmount())
   host?.remove()
+  world.facts = []
 })
 const names = {
   metric: (k: string) => k,
@@ -480,15 +482,64 @@ describe("Ask's loop answer, state by state", () => {
     expect([...el.querySelectorAll('button')].some((b) => text(b) === 'Compare the two')).toBe(true)
   })
 
-  it('Outdated: the item stays in sight saying it may be out of date, and an admin can mark it still true', () => {
+  it('Outdated: the item stays in sight as Needs a recheck, with its day, and an admin can mark it still true', () => {
+    world.facts = [
+      {
+        id: 'itm_pfet8zj3',
+        checkedBy: 'Tomas Eriksen',
+        checkedOn: '20 Jun 2026',
+        reviewDate: '2026-09-18',
+      },
+    ]
     const el = render(example('loop-stale'))
-    expect(text(el)).toContain('Some of this may be old.')
-    expect(text(el.querySelector('[data-sources]')!)).toContain('May be out of date')
-    expect([...el.querySelectorAll('button')].some((b) => text(b) === 'Mark it still true')).toBe(
-      true,
+    // One name for it, with the day its check date passed, in the receipt and in its row.
+    expect(text(el.querySelector('[data-receipt]')!)).toBe(
+      '1 of 1 note. Needs a recheck since 18 Sept.',
     )
+    expect(text(el.querySelector('[data-sources]')!)).toContain('Needs a recheck since 18 Sept')
+    // The old names and the foot line that said it again are gone.
+    expect(text(el)).not.toMatch(/Some of this may be old|may be out of date|check date/i)
+    expect([...el.querySelectorAll('button')].some((b) => text(b) === 'Still true')).toBe(true)
     // The day a read gave is drawn as a day, never as the model's digits.
     expect(el.querySelector('time')?.getAttribute('dateTime')).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('Outdated, for a reader who may not check it: who can, by name, and no owners line of the subject', () => {
+    const owner = world.me
+    world.me = { name: 'Mia Chen', role: 'Member', owns: [], admin: false }
+    try {
+      const base = example('loop-stale')
+      const el = render({
+        ...base,
+        owners: [{ domain: 'domain:area_marketing', people: ['person:tomas'] }],
+        nouns: [...base.nouns, { id: 'person:tomas', name: 'Tomas Eriksen', of: null, type: null }],
+      })
+      expect(text(el.querySelector('[data-sources]')!)).toContain('Tomas Eriksen can check it.')
+      expect(buttons(el, /^Still true/)).toHaveLength(0)
+      expect(text(el)).not.toContain('is owned by')
+    } finally {
+      world.me = owner
+    }
+  })
+
+  it('the receipt: Checked says who checked its note and when, Conflict keeps its sentence', () => {
+    world.facts = [
+      { id: 'itm_0tmqp7o1', checkedBy: 'Sofia Brandt', checkedOn: '12 Sep 2026' },
+      { id: 'itm_spain_vat_in', checkedBy: 'Jon Abara', checkedOn: '12 Oct 2026' },
+      { id: 'itm_spain_vat_out', checkedBy: 'Alex Moreau', checkedOn: '3 Oct 2026' },
+    ]
+    const receipt = (id: 'loop-checked') =>
+      text(render(example(id)).querySelector('[data-receipt]')!)
+    expect(receipt('loop-checked')).toBe('From 1 note, checked by Sofia Brandt on 12 Sept 2026.')
+    const conflict = render(example('loop-conflict'))
+    expect(text(conflict.querySelector('[data-receipt]')!)).toBe(
+      'From 2 notes. Oldest check 3 Oct 2026, by Alex Moreau.',
+    )
+    expect(text(conflict)).toContain('Two items say different things.')
+  })
+
+  it('the receipt: no note, no receipt', () => {
+    expect(render(example('loop-missing')).querySelector('[data-receipt]')).toBeNull()
   })
 
   it('Sources: one row each in the order of their numbers, the first three, the rest behind Show n more', () => {
@@ -551,14 +602,14 @@ describe("Ask's loop answer, state by state", () => {
     expect(rows.map(text)).toEqual([
       expect.stringMatching(/checked \d+ \w+ \d{4}$/),
       expect.stringContaining('Needs a recheck'),
-      expect.stringContaining(answerLines.stale.long),
+      expect.stringContaining('Needs a recheck'),
       expect.stringMatching(/checked \d+ \w+ \d{4}$/),
       expect.stringContaining('Archived'),
     ])
     expect(buttons(sources, /more sources?$/)).toHaveLength(0)
   })
 
-  it('Sources: each pinned item needing a recheck has its own Mark it still true and Update it, naming its title', () => {
+  it('Sources: each pinned item needing a recheck has its own Still true and Edit, naming its title', () => {
     const base = usedTurn(4, { look: 2 })
     const turn = {
       ...base,
@@ -567,27 +618,27 @@ describe("Ask's loop answer, state by state", () => {
       ),
     }
     const el = render(turn)
-    const pinned = [...el.querySelectorAll('[data-sources] li')].filter(
-      (li) => text(li).includes('Needs a recheck') || text(li).includes(answerLines.stale.long),
+    const pinned = [...el.querySelectorAll('[data-sources] li')].filter((li) =>
+      text(li).includes('Needs a recheck'),
     )
     expect(pinned).toHaveLength(2)
-    const marks = pinned.map((li) => buttons(li, /^Mark it still true/))
+    const marks = pinned.map((li) => buttons(li, /^Still true/))
     expect(marks.map((b) => b.map((m) => m.getAttribute('aria-label')))).toEqual([
-      [`Mark it still true: ${turn.items[1]!.title}`],
-      [`Mark it still true: ${turn.items[2]!.title}`],
+      [`Still true: ${turn.items[1]!.title}`],
+      [`Still true: ${turn.items[2]!.title}`],
     ])
     // None is left that does not say which item it marks.
-    expect(buttons(el, /^Mark it still true$/)).toHaveLength(0)
-    // Beside it, Update it opens the item's editor with writing help asking what changed.
+    expect(buttons(el, /^Still true$/)).toHaveLength(0)
+    // Beside it, Edit opens the item's editor with writing help asking what changed.
     expect(
       pinned.map((li) =>
         [...li.querySelectorAll('a')]
-          .filter((a) => text(a) === 'Update it')
+          .filter((a) => text(a) === 'Edit')
           .map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')]),
       ),
     ).toEqual(
       [1, 2].map((k) => [
-        [`Update it: ${turn.items[k]!.title}`, `/context/${turn.items[k]!.id}/edit?from=ask`],
+        [`Edit: ${turn.items[k]!.title}`, `/context/${turn.items[k]!.id}/edit?from=ask`],
       ]),
     )
     world.writes.length = 0

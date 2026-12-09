@@ -880,7 +880,7 @@ export function NextStep({ answer, facts }: { answer: Answer; facts: Fact[] }) {
             )
           }
         >
-          Mark it still true
+          Still true
         </Button>
         <Button
           variant="ghost"
@@ -890,7 +890,7 @@ export function NextStep({ answer, facts }: { answer: Answer; facts: Fact[] }) {
           Edit
         </Button>
         <span className="basis-full text-xs text-muted-foreground">
-          Its check date passed. Mark it still true if it is, and the warning goes.
+          It needs a recheck. Choose Still true if it is, and the warning goes.
         </span>
       </div>
     ) : (
