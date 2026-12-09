@@ -757,7 +757,7 @@ export const contextOutput = z
               'Where the name was sent: metrics, filters (a dimension) or a dimension key (a value of it).',
             ),
           input: z.string(),
-          found: z.enum(['near', 'none']),
+          found: z.enum(['near', 'elsewhere', 'none']),
           candidates: z.array(
             z.object({ name: z.string(), key: z.string(), kind: z.string(), why: z.string() }),
           ),
@@ -766,7 +766,7 @@ export const contextOutput = z
       )
       .optional()
       .describe(
-        'Each name you sent that is not known here, with the names close to it and why (near), or the names that field takes when none is close (none). Never pick one for the person unless retry says it is a spelling of one name.',
+        'Each name you sent that is not known here, with the names close to it and why (near), the one name it is when it is another kind of name (elsewhere: a value of another dimension, a dimension sent as a metric), or the names that field takes when none is close (none). Never pick one for the person unless retry says it is a spelling of one name.',
       ),
     retry: z
       .object({
@@ -786,11 +786,12 @@ export const contextOutput = z
           closest: z.array(z.string()),
           domain: z.string().optional(),
           value_of: z.array(z.string()).optional(),
+          as: z.literal('dimension').optional(),
         }),
       )
       .optional()
       .describe(
-        "The question's words that named nothing. A word that could have named a metric, when it names no metric: the metrics, groups and dimensions whose names hold it as a word (closest, empty when none does) and the domain it names. A word where a value goes (value_of: the dimensions it could be a value of): it names no value, so the reply is for every value, and closest has the values it is a typo away from. Never read as one of them for the person.",
+        'The question\'s words that named nothing. A word that could have named a metric, when it names no metric: the metrics, groups and dimensions whose names hold it as a word (closest, empty when none does) and the domain it names. A word where a value goes (value_of: the dimensions it could be a value of): it names no value, so the reply is for every value, and closest has the values it is a typo away from. A word after "by" (as: dimension): it names no dimension, so the answer is not split by it, and closest has the dimensions it is a spelling of. Never read as one of them for the person.',
       ),
     reply_id: z
       .string()
