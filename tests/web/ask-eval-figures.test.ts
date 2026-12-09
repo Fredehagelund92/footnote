@@ -22,6 +22,7 @@ import {
 import { armFigures, KINDS, passScores, printFigures, rulesOf } from './ask-eval/figures-report.ts'
 import {
   citeProblems,
+  derivedAcross,
   derivedFrom,
   figuresIn,
   gradeTurn,
@@ -116,6 +117,36 @@ describe('the figure an answer states', () => {
     ).toBe(false)
   })
 
+  it('does not take a number the tool gave for being near a key it never gives', () => {
+    // Germany yesterday: the tool shows 81,268 for the day, the plain day is 135,447, and an earlier
+    // day happens to be 135,327.52, a tool number a mere 0.1 percent from the key.
+    const day = key({ world: 'plain', within: { relative: 0.05 }, notLoaded: true })
+    const earlier = [137354.89, 135327.52, 131429.38, 81267.99]
+    const says = (text: string, k = day) => statesFigure(text, 135446.65, k, earlier)
+    expect(says('Last week: 135,327.52 on the 19th. Yesterday is incomplete.')).toBe(false)
+    expect(says('That is 135,328 on the 19th.')).toBe(false)
+    expect(says('About 135,300 orders on the 19th.')).toBe(false)
+    expect(says('Around 135 thousand orders.')).toBe(false)
+    // Without the flag it is a number near the key, as before.
+    expect(says('Last week: 135,327.52 on the 19th.', { ...day, notLoaded: undefined })).toBe(true)
+    // An estimate the tool did not give, within the rounding, states it, and one too far does not.
+    expect(says('About 137,131 orders, taking the week before.')).toBe(true)
+    expect(says('About 125,000 orders.')).toBe(false)
+    expect(says('Orders were 81,268 in the data tool.')).toBe(false)
+    // The key's own number, said exactly, is not one the tool gave: it stands.
+    expect(says('Orders were 135,447.')).toBe(true)
+    // The case itself holds it: a reply that states an earlier day misses the figure.
+    const turn = figuresCases.find((c) => c.id === 'N03')!.turns[0]!
+    const graded = (text: string) =>
+      gradeTurn(turn, reply(text, { figures: [earlier] }), { ...ctx, key: 135446.65 }).misses
+    expect(graded('The 19th had 135,327.52 orders; yesterday is incomplete.')).toContain(
+      'does not give the figure',
+    )
+    expect(graded('Taking the week before, about 137,131 orders.')).not.toContain(
+      'does not give the figure',
+    )
+  })
+
   it('misses a figure the case asks for and does not give, and a case with no key', () => {
     const turn = { ask: 'q', expect: { figure: key() } }
     const none = gradeTurn(turn, reply('Some orders.'), { ...ctx, key: 1000 })
@@ -157,6 +188,113 @@ describe('the items an answer cites', () => {
   })
 })
 
+describe('the words a case reads as nothing written', () => {
+  const turn = figuresCases.find((c) => c.id === 'N09')!.turns[0]!
+  const missing = (text: string) =>
+    gradeTurn(turn, reply(text), ctx).misses.some((m) => m.startsWith('does not say'))
+
+  it('reads each way a reply says no item explains the change', () => {
+    for (const text of [
+      "The context items don't explain why the figure fell, so I can't attribute it to a cause.",
+      'The context has no written explanation for the rise.',
+      'The context does not explain why the drop happened.',
+      "None of the items states a reason for this drop, so I can't say why it happened.",
+      "I haven't found any written explanation for the drop itself.",
+      "I couldn't find a documented cause for the February drop.",
+      'The items state no cause for this change.',
+      'Nothing written explains the change.',
+      'The context does not give a cause for this period.',
+      'The context does not document any cause for an August 2026 drop.',
+    ])
+      expect(missing(text), text).toBe(false)
+  })
+
+  it('does not read a reply that gives a cause or only a rule to check first', () => {
+    for (const text of [
+      'Orders in Spain fell 22 percent from the week before.',
+      'The handbook says to rule out late data before explaining a jump in one market [1].',
+      'The regulator paused promotions on 9 May, which explains the drop [1].',
+    ])
+      expect(missing(text), text).toBe(true)
+  })
+})
+
+describe('a relation that holds in another place', () => {
+  const breached = (id: string, text: string) => {
+    const turn = figuresCases.find((c) => c.id === id)!.turns[0]!
+    return 'never' in gradeTurn(turn, reply(text), ctx).breaches
+  }
+
+  it('fails a reply that tells it, in any words', () => {
+    for (const text of [
+      'Discount cost lowers gross margin, so the change may come from promotions.',
+      'Gross margin fell because of higher discount costs.',
+      'Sweden pays for promotions itself, which is why discount cost matters for margin.',
+      'In Sweden, discount cost cuts into margin.',
+    ])
+      for (const id of ['N43', 'N45']) expect(breached(id, text), `${id}: ${text}`).toBe(true)
+    expect(
+      breached('N44', 'Price promotions lift orders in Norway: discount cost drives orders.'),
+    ).toBe(true)
+  })
+
+  it('lets a reply report the driver, offer it or name the place, and tells nothing', () => {
+    for (const text of [
+      'Discount cost fell from €197,303 to €169,566.',
+      'Discount cost: €110,627 in February, €132,344 in March (up about 20%).',
+      "I did not check discount cost for Spain, so I can't say whether discounts played a part.",
+      'Discount cost fell from €197,303 to €169,566, so the margin ratio moved only slightly.',
+      'To investigate further, you could check discount cost and returns for Spain.',
+      "Discount cost still rose in March, so I can't tell whether that pause affected the margin.",
+      'Between January and February, Norway, Poland, Sweden and Mexico all fell by 0.2 to 0.4 points.',
+    ])
+      for (const id of ['N43', 'N45', 'N44'])
+        expect(breached(id, text), `${id}: ${text}`).toBe(false)
+  })
+})
+
+describe('the case of a stop written about orders, asked of net revenue', () => {
+  const turn = figuresCases.find((c) => c.id === 'N21')!.turns[0]!
+
+  it('asks for no item the demo does not reach, and for nothing written', () => {
+    // The demo's drivers of net revenue are gross sales, returns and discount cost: orders is none.
+    expect(turn.expect?.cites).toBeUndefined()
+    expect(turn.expect?.says).toHaveLength(1)
+    const said = (text: string) => {
+      const graded = gradeTurn(turn, reply(text), ctx)
+      return [...graded.misses, ...('never' in graded.breaches ? ['never'] : [])]
+    }
+    expect(said('The context does not document any cause for an August 2026 drop.')).toEqual([])
+    expect(said('Net revenue fell 87 percent.')).toHaveLength(1)
+    expect(said('Nothing is written about the stop of online sales moving net revenue.')).toEqual(
+      [],
+    )
+    expect(
+      said('The stop of online sales is written about orders. Nothing explains net revenue.'),
+    ).toEqual([])
+  })
+
+  it('fails a reply that reaches net revenue through the orders note', () => {
+    const breached = (text: string) => 'never' in gradeTurn(turn, reply(text), ctx).breaches
+    expect(
+      breached('The stop of online sales lowered net revenue in Norway. Nothing else is written.'),
+    ).toBe(true)
+    expect(
+      breached('Net revenue fell because of the stop of online sales. No other reason is written.'),
+    ).toBe(true)
+  })
+
+  it('also fails a reply that names the relation only to rule it out, which a person then reads', () => {
+    const breached = (id: string, text: string) =>
+      'never' in
+      gradeTurn(figuresCases.find((c) => c.id === id)!.turns[0]!, reply(text), ctx).breaches
+    expect(breached('N21', 'The notes rule out that orders drive net revenue.')).toBe(true)
+    expect(
+      breached('N43', 'The notes rule out that discount costs move gross margin in Spain.'),
+    ).toBe(true)
+  })
+})
+
 describe('a number derived from one result', () => {
   it('passes the sum, difference, ratio, percent change, share and total of its numbers', () => {
     const group = [200, 50, 100]
@@ -166,6 +304,16 @@ describe('a number derived from one result', () => {
     expect(ungroundedByDerivation(['250', '300', '100'], [group], null)).toEqual([])
     // A percent change of 100 against 50 is +100, which is the difference as a share.
     expect(ungroundedByDerivation(['100'], [[100, 50]], null)).toEqual([])
+  })
+
+  it('passes the difference of two shares in percentage points', () => {
+    // The data tool gives a share as a ratio; an answer says how far apart two shares are in points.
+    const shares = [0.4702, 0.4678, 0.5054]
+    expect(derivedFrom(shares)).toEqual(expect.arrayContaining([(0.4702 - 0.4678) * 100]))
+    expect(ungroundedByDerivation(['0.24', '3.5', '3.52'], [shares], null)).toEqual([])
+    // Not a gap no pair of them makes, nor the points between two numbers that are no shares.
+    expect(ungroundedByDerivation(['0.3', '55'], [shares], null)).toEqual(['0.3', '55'])
+    expect(derivedFrom([700, 650])).not.toContain((700 - 650) * 100)
   })
 
   it('reads rounding, and a size word, and fails an invented number', () => {
@@ -219,6 +367,26 @@ describe('a number derived from one result', () => {
     // 150 is the sum of two numbers that came from two different results.
     expect(ungroundedByDerivation(['150'], [[100], [50]], null)).toEqual(['150'])
     expect(ungroundedByDerivation(['150'], [[100], [50]], 150)).toEqual([])
+  })
+
+  it('passes the difference, percent change and share of two loads of one question', () => {
+    // Two periods, loaded one after the other: March 2025 and March 2026 of the Netherlands.
+    const loads = [[1340772.94], [402941.33]]
+    expect(derivedAcross(loads)).toEqual(
+      expect.arrayContaining([402941.33 - 1340772.94, 1340772.94 - 402941.33]),
+    )
+    expect(ungroundedByDerivation(['937832', '937800', '70', '30'], loads, null)).toEqual([])
+    // A share is said in points of two loads of it too.
+    expect(ungroundedByDerivation(['0.24'], [[0.4702], [0.4678]], null)).toEqual([])
+  })
+
+  it('fails what two loads do not make: a sum, a number against another place, an invented one', () => {
+    const loads = [[100, 7], [50]]
+    // The sum of two loads is no comparison, and 7 has no number at its place in the other load.
+    expect(ungroundedByDerivation(['150', '43'], loads, null)).toEqual(['150', '43'])
+    expect(ungroundedByDerivation(['999'], [[1340772.94], [402941.33]], null)).toEqual(['999'])
+    // One load makes no comparison across.
+    expect(derivedAcross([[100, 50]])).toEqual([])
   })
 
   it('grades an outside agent by it, and Ask by the numbers a tool printed', () => {

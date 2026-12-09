@@ -300,12 +300,29 @@ describe('the code graders', () => {
     expect(
       kinds('Here is the full list of the top ten topics:\nA topic asked less is not listed.'),
     ).toEqual(['empty list'])
+    // A table is what a line that ends in a colon may lead into, as a list is.
+    expect(
+      kinds('The figures (Norway, EUR):\n\n| Month | Net revenue |\n|---|---|\n| June | 566 |'),
+    ).toEqual([])
     expect(kinds('Owner of Marketing: Tomas Eriksen (Tomas Eriksen).')).toEqual(['doubled name'])
     expect(kinds('Jon Abara Sofia Brandt The item names its checker.')).toEqual(['doubled name'])
     expect(kinds('It sits with Support contacts On-time shipping rate.')).toEqual(['doubled name'])
     expect(kinds('- Norway orders count store credit was last checked on [1]')).toEqual([
       'lost date',
     ])
+    // A span's start drawn as a mark is a lost date unless the words name the date they mean.
+    expect(kinds('No paid campaign has run there since [1].')).toEqual(['lost date'])
+    expect(kinds('The pause ran until [1].')).toEqual(['lost date'])
+    for (const dated of [
+      'The regulator paused all price promotions on 9 May 2026, so no paid campaign has run since [1].',
+      'On 9 May 2026 the regulator paused all price promotions. No paid campaign has run there since [1].',
+      'Promotions were paused from 9 May.\n\nNo paid campaign has run there since [1].',
+    ])
+      expect(kinds(dated), dated).toEqual([])
+    // A date three sentences back, or in the next one, names nothing for this mark.
+    expect(
+      kinds('Paused on 9 May 2026. Campaigns were all promotions. No campaign has run since [1].'),
+    ).toEqual(['lost date'])
     expect(kinds("Ask's answer, rewritten: Your definitions are nearly complete.")).toEqual([
       'stray line',
     ])

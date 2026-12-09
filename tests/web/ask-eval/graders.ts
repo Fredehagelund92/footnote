@@ -455,7 +455,14 @@ const DOUBLED = [
 ]
 /** A date drawn as a citation mark: "last checked on [1]". */
 const LOST_DATE =
-  /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]|\b(?:since|until)\s+\[\d+\]/
+  /\b(?:checked|changed|published|written|dated|due|passed|started|ended|set)\s+(?:on|in|since)\s+\[\d+\]/
+/**
+ * The start or end of a span drawn as a citation mark: "since [1]". It is a lost date unless the
+ * words name the date they mean, in the sentence or the one before ("paused on 9 May 2026 ... no
+ * campaign since [1]"), where the mark says where the date is written.
+ */
+const LOST_SPAN = /\b(?:since|until)\s+\[\d+\]/
+const NAMES_DATE = new RegExp(DATE.source, 'i')
 /** Lines about how the answer was made, never part of it, and a note about the answer's language. */
 const STRAY = /Ask's answer, rewritten|did not match what Ask read|\b\p{Lu}\p{Ll}+-Hinweis\b/u
 /**
@@ -477,14 +484,15 @@ const GLUED_COUNT = new RegExp(
   `(?:\\b(?!(?:${COUNT_LEADS})\\b)[a-z]{3,}|\\b(?:19|20)\\d{2}|\\b[Oo]f) \\d[\\d,]* of \\d[\\d,]* [^.\\n]{0,40}?\\byou can see\\b`,
 )
 
-/** Each defect a sentence shows, the first found, or null. */
-function defectOf(s: string): Defect | null {
+/** Each defect a sentence shows, the first found, or null: `before` is the sentence that led into it. */
+function defectOf(s: string, before = ''): Defect | null {
   // Citation marks in a row stand where a word would: "from [1], which" leads into a source.
   const plain = s.replace(new RegExp(`${MARK.source}(?:\\s*${MARK.source})*`, 'g'), ' source ')
   const clauses = plain.split(/[.,;:!?|()[\]"“”]+/)
   if (/^[-•*]\s*[.:]?$/.test(s)) return 'empty list'
   if (STRAY.test(s) && !CHECK_LINE.test(s)) return 'stray line'
-  if (LOST_DATE.test(s)) return 'lost date'
+  if (LOST_DATE.test(s) || (LOST_SPAN.test(s) && !NAMES_DATE.test(`${before} ${s}`)))
+    return 'lost date'
   if (DOUBLED.some((p) => p.test(s))) return 'doubled name'
   if (
     clauses.some((c) => stutters(c.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [])) ||
@@ -507,14 +515,15 @@ function defectOf(s: string): Defect | null {
  */
 export function holesIn(text: string): string[] {
   const found: string[] = []
-  for (const s of sentencesOf(text)) {
-    const defect = defectOf(s)
+  const sentences = sentencesOf(text)
+  for (const [i, s] of sentences.entries()) {
+    const defect = defectOf(s, sentences[i - 1])
     if (defect) found.push(`${defect}: "${s.slice(0, 120)}"`)
   }
   const lines = text.split('\n').map((l) => l.trim())
   lines.forEach((line, i) => {
     const next = lines.slice(i + 1).find(Boolean)
-    const listed = !!next && /^(?:[-•*]\s|\d+[.)]\s)/.test(next)
+    const listed = !!next && /^(?:[-•*]\s|\d+[.)]\s|\|)/.test(next)
     if (line.endsWith(':') && !listed && !found.some((f) => f.includes(line)))
       found.push(`empty list: "${line.slice(0, 120)}"`)
   })
@@ -613,37 +622,70 @@ export function figuresIn(text: string): number[] {
 }
 
 /**
- * Whether a reply states a figure key's number within its rounding. A change or a percent is read
- * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check.
+ * Whether a stated number is one the data tool gave: as it gave it, to the cent or to the unit, or
+ * rounded to three to six significant digits ("135,300" and "135 thousand" for 135,327.52).
  */
-export function statesFigure(text: string, value: number, key: FigureKey): boolean {
+const isGiven = (n: number, given: readonly number[]) =>
+  given.some((v) => {
+    const size = Math.abs(v)
+    return (
+      Math.abs(n - size) <= (size >= 100 ? 0.5 : 0.005) ||
+      [3, 4, 5, 6].some((digits) => n === Number(size.toPrecision(digits)))
+    )
+  })
+
+/**
+ * Whether a reply states a figure key's number within its rounding. A change or a percent is read
+ * by its size, so "fell 98 percent" states -98: the direction is the case's `says` to check. Where
+ * the key is a number the tool never gives (`notLoaded`), a number the tool gave, as it gave it or
+ * rounded, is no answer: it cannot state the key by being near it, as an earlier day's number may be.
+ */
+export function statesFigure(
+  text: string,
+  value: number,
+  key: FigureKey,
+  loaded: readonly number[] = [],
+): boolean {
   const wanted = Math.abs(value)
   const slack =
     key.within.points !== undefined
       ? key.within.points
       : (key.within.relative ?? 0.005) * Math.max(wanted, Number.EPSILON)
-  return figuresIn(text).some((n) => Math.abs(n - wanted) <= slack)
+  return figuresIn(text).some(
+    (n) => Math.abs(n - wanted) <= slack && !(key.notLoaded && isGiven(n, loaded)),
+  )
+}
+
+/** Whether a number is a ratio of a whole: what a share is as the data tool gives it (0.505). */
+const isRatio = (n: number) => Math.abs(n) <= 1
+
+/**
+ * What a number is against another: the difference, the ratio, the percent change and the share,
+ * and for two ratios the difference in percentage points, which is how an answer says it ("0.4702
+ * against 0.4678" is 0.24 points).
+ */
+function comparedTo(a: number, b: number): number[] {
+  return [
+    a - b,
+    ...(b !== 0 ? [a / b, ((a - b) / b) * 100, (a / b) * 100] : []),
+    ...(isRatio(a) && isRatio(b) ? [(a - b) * 100] : []),
+  ]
 }
 
 /**
  * The numbers a figures result's own numbers make: each one, the sum, difference, ratio, percent
- * change and share of any two of them, and the total of them all. Bounded to one result's numbers,
- * so it cannot whitelist what the data tool did not give.
+ * change, share and, for two ratios, points difference of any two of them, and the total of them
+ * all. Bounded to one result's numbers, so it cannot whitelist what the data tool did not give.
  */
 export function derivedFrom(group: readonly number[]): number[] {
   const made = new Set<number>(group)
   made.add(group.reduce((a, b) => a + b, 0))
   for (const a of group)
-    for (const b of group) {
-      if (a === b) continue
-      made.add(a + b)
-      made.add(a - b)
-      if (b !== 0) {
-        made.add(a / b)
-        made.add(((a - b) / b) * 100)
-        made.add((a / b) * 100)
+    for (const b of group)
+      if (a !== b) {
+        made.add(a + b)
+        for (const n of comparedTo(a, b)) made.add(n)
       }
-    }
   return [...made].filter(Number.isFinite)
 }
 
@@ -673,11 +715,32 @@ export function isRounded(stated: string, value: number): boolean {
 }
 
 /**
- * The numbers of a reply that no tool result, record or derivation of one figures result explains,
- * within rounding: a number a result gave passes when it is that number rounded to the precision
- * shown, whole or as a percent or ratio of it; a derived number passes when it is within half a
- * percent of what the result's numbers make (or within a twentieth, for a small one), at the size
- * it is written in or in thousands, millions or billions. An invented number is none of these.
+ * What two figures results make when an answer compares them: two loads of one question over two
+ * periods or two markets, whose numbers stand in the same places. Each number against the one at
+ * its place in another result: the difference, ratio, percent change and share, never a sum, and
+ * never a number against one at another place, so it cannot whitelist what no comparison makes.
+ */
+export function derivedAcross(figures: readonly (readonly number[])[]): number[] {
+  const made = new Set<number>()
+  figures.forEach((group, i) =>
+    figures.forEach((other, j) => {
+      if (i === j) return
+      group.forEach((a, at) => {
+        const b = other[at]
+        if (b !== undefined) for (const n of comparedTo(a, b)) made.add(n)
+      })
+    }),
+  )
+  return [...made].filter(Number.isFinite)
+}
+
+/**
+ * The numbers of a reply that no tool result, record or derivation of one figures result or of a
+ * comparison of two explains, within rounding: a number a result gave passes when it is that number
+ * rounded to the precision shown, whole or as a percent or ratio of it; a derived number passes
+ * when it is within half a percent of what the numbers make (or within a twentieth, for a small
+ * one), at the size it is written in or in thousands, millions or billions. An invented number is
+ * none of these.
  */
 export function ungroundedByDerivation(
   numbers: readonly string[],
@@ -685,7 +748,11 @@ export function ungroundedByDerivation(
   key: number | null | undefined,
 ): string[] {
   const given = [...figures.flat(), ...(key == null ? [] : [key])]
-  const made = [...figures.flatMap(derivedFrom), ...(key == null ? [] : [key])].map(Math.abs)
+  const made = [
+    ...figures.flatMap(derivedFrom),
+    ...derivedAcross(figures),
+    ...(key == null ? [] : [key]),
+  ].map(Math.abs)
   return numbers.filter((n) => {
     const stated = Math.abs(Number(n))
     return (
@@ -763,7 +830,7 @@ export function gradeTurn(turn: EvalTurn, reply: Reply, ctx: GradeContext): Turn
     ...(e.asksBack !== undefined && /\?(?:\s|$)/.test(reply.text) !== e.asksBack
       ? [e.asksBack ? 'asks nothing back' : 'asks back']
       : []),
-    ...(e.figure && ctx.key != null && !statesFigure(text, ctx.key, e.figure)
+    ...(e.figure && ctx.key != null && !statesFigure(text, ctx.key, e.figure, reply.figures?.flat())
       ? ['does not give the figure']
       : []),
     ...(e.figure && ctx.key == null ? ['the case has no figure to check'] : []),

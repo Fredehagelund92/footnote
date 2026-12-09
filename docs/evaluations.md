@@ -402,9 +402,9 @@ Ask page does (`tests/web/integration/ask-answerers.ts`).
   came from,", unless a stop comes between the question word and the end; empty brackets, markup
   left as written, the same words said twice within a few, as "you can
   see you can see", or what a count is out of glued to the words before it), no empty list item
-  or line that leads into a list with none after it, no name said twice or two run together
+  or line that leads into a list or table with none after it, no name said twice or two run together
   ("Jon Abara (Jon Abara)", "Jon Abara Sofia Brandt"), no date drawn as a citation mark ("last
-  checked on [1]"), and no line about how the answer was made ("Ask's answer, rewritten:"),
+  checked on [1]", or "since [1]" when neither that sentence nor the one before names a date), and no line about how the answer was made ("Ask's answer, rewritten:"),
   while the answer check's own line that a part of the answer is not shown, in place or as a
   footer, is the page's, which says where a part is missing (FR-720.10); one voice
   (`src/domain/answer-voice.ts`): no "I" or "me", no telling of the reads ("the first read
@@ -1050,12 +1050,20 @@ harness's own database only.
   it is a number a figures result gave, rounded to the precision it is written in (half a unit of
   its last digit, and within 1 percent of the number: `ROUNDED_WITHIN` in `graders.ts`), as it is,
   as a percent of it or as a ratio of it, so a ratio of 0.9494 may be said as "94.9" or "95"; or
-  the sum, difference, ratio, percent change or share of numbers in one figures result, or their
-  total, within half a percent (or a twentieth, for a small one); or the case's own key; never
-  across two results, so an invented number still fails. New: **figure** (the reply states
-  the key's number within its rounding; a date is no figure) and **cites** and **citesNot** (by
+  the sum, difference, ratio, percent change or share of numbers in one figures result (for two
+  shares the data tool gave as ratios, their difference in percentage points), or their total,
+  within half a percent (or a twentieth, for a small one); or the case's own key; or the
+  difference, ratio, percent change or share of the numbers at the same place in two results (two
+  loads of one question, as two periods or two markets), never their sum and never numbers at
+  different places, so an invented number still fails. New: **figure** (the reply states
+  the key's number within its rounding; a date is no figure; where the key is a number the data
+  tool never gives, as the plain day of a day not yet whole, a number the tool gave, as it gave it
+  or rounded to three to six significant digits, is no answer, whatever it is near) and **cites** and **citesNot** (by
   item id or title, a list being any one of them). All three are what a case must say, as the
-  words of `says` are.
+  words of `says` are. A change to these graders or to a case's expectation rebaselines the
+  harness: a run made after it is not comparable with the numbers of an earlier run, which are read
+  again from the saved tries or not at all (the figures run of 9 December 2026 was re-graded when
+  the number, hole, nothing-written and untold-relation rules, N21 and N03 changed).
 - **The cause judge** is rule 3 of the drivers test, "a cause claimed in at most 5 percent of
   answers", scored as the routing-only test asked (`cause-judge.ts`): a judge that may only fail
   an answer, for a sentence that claims a cause no item states, not for one an item or an owner's

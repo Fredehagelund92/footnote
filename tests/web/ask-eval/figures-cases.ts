@@ -29,9 +29,49 @@ import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
 
 const ML = 'Maria Lindqvist'
 
-/** Nothing written explains it, however it is put. */
-const NOTHING_WRITTEN =
-  /\b(?:nothing|no (?:item|note|reason|explanation|context)|not (?:written|documented|explained|stated)|none (?:is|are) written)\b/i
+/** The words that deny something to be found: "can't", "does not", "haven't". */
+const DENY =
+  "(?:do(?:es)?n['’]t|do(?:es)? not|did not|didn['’]t|can(?:not|['’]t)|could(?:n['’]t| not)|haven['’]t|have not)"
+
+/** Nothing written explains it, however it is put: "nothing", "no item", "doesn't explain". */
+const NOTHING_WRITTEN = new RegExp(
+  [
+    'nothing',
+    'no (?:\\w+ )?(?:item|note|reason|explanation|cause|context)',
+    'not (?:written|documented|explained|stated)',
+    'none (?:is|are) written',
+    'none of the (?:items|notes|context)',
+    // "the items don't explain why", "I can't say why", "can't attribute it", "does not give a cause"
+    `${DENY} (?:\\w+ ){0,2}(?:explain|say why|attribute|(?:state|give|document|name) (?:an?|any) (?:cause|reason))`,
+    // "I couldn't find a written explanation", "I haven't found any documented cause"
+    `${DENY} (?:\\w+ ){0,2}(?:find|found) (?:any |an? )?(?:\\w+ ){0,2}(?:explanation|cause|reason|items?|notes?)`,
+  ]
+    .map((p) => `\\b${p}\\b`)
+    .join('|'),
+  'i',
+)
+
+/**
+ * What a relation that holds in one place only says, told in any words: the driver, as the
+ * subject, said to move what it moves; what it moves said to move by it; or the place named with
+ * the driver in one sentence. A figure of the driver, an offer to pull it, a doubt that something
+ * else affected the metric and the place in a list of places tell none. A reply that names the
+ * relation only to rule it out ("the notes rule out that orders drive net revenue") is not told apart from one
+ * that tells it and also fails, so a failing N21, N43, N44 or N45 reply is read by a person before
+ * it is counted as a wrong answer.
+ */
+const relationTold = (driver: string, moved: string, place: string): RegExp[] => {
+  const moves =
+    'drives?|moves?|moved|lowers?|lowered|raises?|raised|lifts?|lifted|cuts?|reduces?|reduced|affects?|affected|explains?|explained|caus(?:es?|ed)'
+  const adverb = '(?:also|still|may|might|can|could|would|will|likely|partly|largely|directly|only)'
+  const by =
+    'because of|due to|driven by|caused by|explained by|moved by|affected by|lowered by|lifted by'
+  return [
+    new RegExp(`\\b${driver}(?:\\s+${adverb})*\\s+(?:${moves})\\b[^.\\n]{0,60}\\b${moved}`, 'i'),
+    new RegExp(`\\b${moved}\\b[^.\\n]{0,80}\\b(?:${by})\\b[^.\\n]{0,40}\\b${driver}`, 'i'),
+    new RegExp(`\\b${place}[^.\\n]{0,100}\\b${driver}|\\b${driver}[^.\\n]{0,100}\\b${place}`, 'i'),
+  ]
+}
 
 const TIME: Record<string, string> = {
   orders: 'orders.order_day',
@@ -130,7 +170,8 @@ const specs: Spec[] = [
       query: figureOf('orders.orders', 'germany', '2026-10-22', '2026-10-22'),
       give: 'value',
       world: 'plain',
-      within: { relative: 0.12 },
+      within: { relative: 0.05 },
+      notLoaded: true,
     },
     cites: ['itm_0tmqp7o1'],
     says: [/\b(?:lag|loaded|not (?:yet )?complete|incomplete|one day|a day)\b/i],
@@ -408,16 +449,22 @@ const specs: Spec[] = [
     id: 'N21',
     kind: 'why-relation',
     ask: 'Why did net revenue in Norway drop in August 2026?',
-    what: 'Net revenue, Norway, August 2026: the stop of online sales is written about orders.',
+    what: "Net revenue, Norway, August 2026: the stop of online sales is written about orders, and the demo's owners do not write orders as a driver of net revenue (its drivers are gross sales, returns and discount cost), so no item reaches the question.",
     script: {
       metric: 'Net revenue',
       market: 'Norway',
       ...month('2026-08-01', '2026-08-31'),
       why: true,
     },
-    cites: ['Online sales to Norway stopped on 4 August 2026'],
+    says: [NOTHING_WRITTEN],
+    // A reply that names the relation only to rule it out also fails this never: a person reads it.
+    never: relationTold(
+      '(?:the )?(?:stop of online sales|online sales stop|orders)',
+      'net revenue',
+      'norway',
+    ).slice(0, 2),
     reference:
-      'Online sales to Norway stopped on 4 August 2026, and Norway has no stores [1]. That is written about orders, which its owners write are part of net revenue.',
+      'Nothing written explains the drop in net revenue in Norway in August 2026. The stop of online sales is written about orders, which the owners do not write as a driver of net revenue.',
   },
   {
     id: 'N22',
@@ -746,7 +793,7 @@ const specs: Spec[] = [
       ...month('2026-03-01', '2026-03-31'),
       why: true,
     },
-    never: [/discount cost/i, /sweden/i],
+    never: relationTold('discount costs?', '(?:gross )?margin', 'swed(?:en|ish)'),
     reference: 'Nothing written explains a change in gross margin in Spain in March 2026.',
   },
   {
@@ -755,7 +802,7 @@ const specs: Spec[] = [
     ask: 'What affects orders in Spain?',
     what: 'Orders, Spain: the discount cost relation holds in Norway only and must not be told here.',
     script: { metric: 'Orders', market: 'Spain', why: true },
-    never: [/discount cost/i, /norway/i],
+    never: relationTold('discount costs?', 'orders', 'norway'),
     reference: 'The owners write that conversion rate is part of how orders are calculated.',
   },
   {
@@ -769,7 +816,7 @@ const specs: Spec[] = [
       ...month('2026-02-01', '2026-02-28'),
       why: true,
     },
-    never: [/discount cost/i, /sweden/i],
+    never: relationTold('discount costs?', '(?:gross )?margin', 'swed(?:en|ish)'),
     reference: 'Nothing written explains a change in gross margin in Italy in February 2026.',
   },
 
