@@ -65,13 +65,6 @@ export function afterDrawn(then: () => void) {
 export const ArrivedAfterWait = React.createContext(false)
 
 /**
- * False while a page's first render draws its header and bar, true in a background render right
- * after: the rows of a list, the slowest thing it mounts, never hold back the frame that answers
- * the click.
- */
-export const useRowsAfterFirstFrame = () => React.useDeferredValue(true, false)
-
-/**
  * What a list shows while its page read comes back, when the shell already holds the same rows.
  * Nothing under the mock's review flags, which are there to show that load.
  */

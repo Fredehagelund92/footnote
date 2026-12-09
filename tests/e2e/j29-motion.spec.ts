@@ -604,6 +604,37 @@ test('moving between places never blanks the page on the way', async ({ page }) 
   }
 })
 
+test('a list opened from the sidebar draws its page and its first rows in one frame: no skeleton, no empty table', async ({
+  page,
+}) => {
+  await go(page, '/inbox')
+  await expect(page.locator('main').getByRole('heading').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  for (const to of ['/context', '/definitions']) {
+    const seen = await page.evaluate(async (path) => {
+      const link = [...document.querySelectorAll('a')].find((a) => a.getAttribute('href') === path)
+      link?.click()
+      const frames = { skeleton: 0, empty: 0, rows: 0 }
+      const t0 = performance.now()
+      await new Promise<void>((done) => {
+        const tick = () => {
+          const rows = document.querySelectorAll('main tbody tr:not([data-skeleton-row])').length
+          if (document.querySelector('main tbody [data-skeleton-row]')) frames.skeleton++
+          // The page's table head is there but no row is: an empty table.
+          else if (document.querySelector('main thead') && !rows) frames.empty++
+          else if (rows) frames.rows++
+          if (performance.now() - t0 < 700) requestAnimationFrame(tick)
+          else done()
+        }
+        requestAnimationFrame(tick)
+      })
+      return frames
+    }, to)
+    expect(seen, to).toMatchObject({ skeleton: 0, empty: 0 })
+    expect(seen.rows, to).toBeGreaterThan(0)
+  }
+})
+
 const place = (page: Page, name: string) =>
   page.locator('[data-sidebar="menu-button"]').filter({ hasText: name })
 const highlight = (page: Page) => page.locator('.nav-highlight')
