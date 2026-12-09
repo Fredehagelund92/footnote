@@ -56,7 +56,7 @@ const NOTHING_WRITTEN = new RegExp(
  * subject, said to move what it moves; what it moves said to move by it; or the place named with
  * the driver in one sentence. A figure of the driver, an offer to pull it, a doubt that something
  * else affected the metric and the place in a list of places tell none. A reply that names the
- * relation only to rule it out ("no note says orders drive net revenue") is not told apart from one
+ * relation only to rule it out ("the notes rule out that orders drive net revenue") is not told apart from one
  * that tells it and also fails, so a failing N21, N43, N44 or N45 reply is read by a person before
  * it is counted as a wrong answer.
  */
