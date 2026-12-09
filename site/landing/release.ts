@@ -38,7 +38,7 @@ const unreleased: ReleaseWords = {
   startLine: 'Clone the repository and start it. It builds on your computer.',
   startCommands: [clone, 'docker compose up'],
   versionNote:
-    "It has not had its first release yet. It's for trying the idea on one computer, not yet for your company's data.",
+    "Its images are not published yet. It's for trying the idea on one computer, not yet for your company's data.",
   closeTitle: 'Not released yet',
 }
 
