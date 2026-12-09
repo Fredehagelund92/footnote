@@ -375,7 +375,7 @@ that skips them leaves that release's docs wrong. **The docs follow the change**
 people will notice, or that changes a setting, when nothing under `docs/` changed and the
 description does not say why:
 
-- people will notice what reaches the release notes: a title that starts `feat`, `fix` or `perf`,
+- people will notice what reaches `CHANGELOG.md`: a title that starts `feat`, `fix` or `perf`,
   any title with a `!`, or a description with a `BREAKING CHANGE:` or
   `BREAKING-CHANGE:` line ([the version number and the changelog](releasing.md#the-version-number-and-the-changelog));
 - a setting is `.env.example` or the service's settings in `src/server/config`;
