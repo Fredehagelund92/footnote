@@ -13,6 +13,7 @@ import sharp from 'sharp'
     npm run capture                      # or BASE=http://localhost:5517 npm run capture
     npm run capture -- landing           # only the landing page's; `-- readme` or `-- docs` the same
     npm run capture -- hubs              # only the hubs' pictures, from the docs' pictures as they are
+    README_BASE=http://localhost:5173 npm run capture -- readme   # the README's, from `footnote dev`
 
   The landing page's are taken in English, in light and dark, at 1280 x 800 and twice the pixels,
   with motion reduced; its tour shows three of the docs' beside them. The README's is one wide
@@ -25,6 +26,7 @@ import sharp from 'sharp'
 */
 
 const base = process.env.BASE ?? 'http://localhost:5517'
+const readmeBase = process.env.README_BASE ?? base
 const out = join(import.meta.dirname, '../landing/captures')
 mkdirSync(out, { recursive: true })
 const readmePicture = join(import.meta.dirname, '../../docs/images/answer.png')
@@ -416,12 +418,14 @@ async function drawHubPictures() {
 const screen = { width: 1280, height: 800 }
 
 /**
- * The README's picture: Ask's answer on the demo, with the panel that shows where its first
- * sentence comes from, who checked that item and when. History is hidden, so the answer has room.
+ * The README's picture: Ask's answer to the question the README tells the reader to ask, with the
+ * panel that shows the item its first sentence comes from, who owns it and when it was checked.
+ * History is hidden, so the answer has room. The answer is the real demo's (`footnote dev`, so
+ * README_BASE=http://localhost:5173): the web build's mock demo words that question another way.
  */
 async function takeReadmePicture() {
   const context = await browser.newContext({
-    viewport: { width: 1180, height: 660 },
+    viewport: { width: 1180, height: 860 },
     deviceScaleFactor: 2,
     locale: 'en-GB',
     timezoneId: 'Europe/London',
@@ -429,19 +433,32 @@ async function takeReadmePicture() {
     reducedMotion: 'reduce',
   })
   const page = await context.newPage()
-  await page.goto(`${base}/ask`)
+  // The first visit signs in and lands on the Inbox, so Ask is opened from its sidebar.
+  await page.goto(`${readmeBase}/inbox`)
+  await page.getByRole('link', { name: 'Ask', exact: true }).first().click()
   const box = page.getByRole('textbox', { name: /Ask/ }).first()
   await box.waitFor()
+  const note = page.getByRole('button', { name: 'Close this note' })
+  if (await note.isVisible().catch(() => false)) await note.click()
   await page.getByRole('button', { name: 'Hide history' }).click()
-  await box.fill('Why did orders in Norway drop in August?')
+  await box.fill('How did orders in Norway change in October 2026?')
   await box.press('Enter')
-  // The answer's first sentence opens where it says that: the item, who checked it, the source.
+  // The first source is the customs item: it opens beside the answer.
   await page
-    .getByRole('button', { name: /^Online sales to Norway stopped on 4 August 2026 under/ })
+    .getByRole('button', { name: /^Online sales to Norway stopped on 4 August 2026$/ })
+    .first()
     .click()
-  await page.getByText('In the context item, checked by Jon Abara').waitFor()
-  await page.mouse.move(0, 659)
+  await page.getByText('owned by', { exact: false }).waitFor()
+  await page.mouse.move(0, 859)
   await page.waitForTimeout(1200)
+  // The panel's opening scrolls the answer to its end: back to the question.
+  await page
+    .getByText('How did orders in Norway change in October 2026?', { exact: true })
+    .first()
+    .evaluate((el) => {
+      for (let up: HTMLElement | null = el; up; up = up.parentElement) up.scrollTop = 0
+    })
+  await page.waitForTimeout(400)
   // A hairline frame, so the white app keeps its edges on GitHub's white page.
   await sharp(await page.screenshot())
     .extend({ top: 2, bottom: 2, left: 2, right: 2, background: '#d0d4da' })

@@ -14,7 +14,7 @@ of the business checks it. When someone asks an AI agent about the number, the a
 footnote that says who checked it and when.
 
 <p align="center">
-  <img alt="Footnote's Ask on the demo data. Asked why orders in Norway dropped in August, it answers Checked: online sales to Norway stopped on 4 August 2026 under a new customs rule. The panel beside it shows where that sentence comes from: the context item, checked by Jon Abara on 3 Oct 2026, and the customs notice it quotes." src="docs/images/answer.png" width="880">
+  <img alt="Footnote's Ask on the demo data. Asked how orders in Norway changed in October 2026, it answers Checked and lists what is written for Orders and Norway, the customs rule first: online sales to Norway stopped on 4 August 2026. The panel beside it shows that context item, owned by Jon Abara and Sofia Brandt in Sales, with the date it was checked and the customs notice it links to." src="docs/images/answer.png" width="880">
 </p>
 
 ## How Footnote is tested
