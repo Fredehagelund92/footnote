@@ -51,7 +51,11 @@ test.describe('on a wide screen, where the queue is a column', () => {
       await expect(refused).toContainText(
         'Another owner is already reviewing this suggestion. Nothing changed.',
       )
-      await expect(toasts(page).filter({ hasText: `Couldn't publish “${LINK}”` })).toBeVisible()
+      await expect(
+        toasts(page).filter({
+          hasText: "Couldn't publish “Returns changed definition on 28 April…”",
+        }),
+      ).toBeVisible()
       await expect(toasts(page).filter({ hasText: /^Published/ })).toHaveCount(0)
       // Opened again, its decision says why, with Try again in place of Publish.
       await refused.click()

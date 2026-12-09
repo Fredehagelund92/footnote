@@ -27,6 +27,8 @@ export type ToastOptions = {
   action?: Action | undefined
   /** A second, quieter action. */
   cancel?: Action | undefined
+  /** The action sits on its own line under the words, which keep the toast's whole width. */
+  stacked?: boolean
   /** In milliseconds; Infinity stays until it is closed or dismissed. */
   duration?: number
   /** The time runs on while pointed at or focused: the moment it ends is a promise. */
@@ -67,7 +69,17 @@ const onVisibility = (change: () => void) => {
   return () => document.removeEventListener('visibilitychange', change)
 }
 
-function Toast({ id, title, description, action, cancel, error, ms, firm = false }: Said) {
+function Toast({
+  id,
+  title,
+  description,
+  action,
+  cancel,
+  stacked = false,
+  error,
+  ms,
+  firm = false,
+}: Said) {
   const reduced = useReducedMotion()
   const [pointed, setPointed] = React.useState(false)
   const [focused, setFocused] = React.useState(false)
@@ -132,13 +144,18 @@ function Toast({ id, title, description, action, cancel, error, ms, firm = false
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
         <p className="font-medium">{title}</p>
         {description && <p className="text-muted-foreground">{description}</p>}
+        {action && stacked && (
+          <Button variant="outline" className="mt-2 self-start" onClick={press(action)}>
+            {action.label}
+          </Button>
+        )}
       </div>
       {cancel && (
         <Button variant="ghost" onClick={press(cancel)}>
           {cancel.label}
         </Button>
       )}
-      {action && (
+      {action && !stacked && (
         <Button variant="outline" onClick={press(action)}>
           {action.label}
         </Button>

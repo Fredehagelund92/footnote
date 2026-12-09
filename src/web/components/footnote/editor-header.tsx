@@ -48,7 +48,16 @@ const icons = {
  * Saving while a save is on its way, and Not saved when the last try failed, with Try again when
  * the page can try. Offline, nothing is kept anywhere, and it says so.
  */
-export function SaveStatus({ status, retry }: { status: SaveState; retry?: () => void }) {
+export function SaveStatus({
+  status,
+  retry,
+  failedWord,
+}: {
+  status: SaveState
+  retry?: () => void
+  /** What a failed try says in place of Not saved: a publish that failed says Not published. */
+  failedWord?: string
+}) {
   const failed = status === 'failed'
   const className = cn(
     'flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums',
@@ -69,7 +78,7 @@ export function SaveStatus({ status, retry }: { status: SaveState; retry?: () =>
         )}
         aria-hidden
       />
-      <span className="max-sm:sr-only">{words[status]}</span>
+      <span className="max-sm:sr-only">{failed && failedWord ? failedWord : words[status]}</span>
       {failed && retry && (
         <Button variant="link" className="h-auto p-0 text-xs" onClick={retry}>
           Try again

@@ -17,7 +17,7 @@ import {
   Undo2Icon,
 } from '@/components/icons'
 import { toast } from '@/lib/toast'
-import { and, cn, ended, midSentence } from '@/lib/utils'
+import { and, clip, cn, ended, midSentence } from '@/lib/utils'
 import { Statement } from '@/components/footnote/conflict-pair'
 import { NotToldLine } from '@/components/footnote/not-told'
 import { comparePair, sharedWords, type Compared } from '@/lib/differing-words'
@@ -151,6 +151,9 @@ import { useWide } from '@/hooks/use-wide'
 // in the middle, Try it and the decision on the right. It loads on its own when first opened.
 
 /* ---------- the full screen ---------- */
+
+/** About how long a title is in a toast, before it is cut at a whole word. */
+const TOAST_TITLE = 40
 
 /** The folded queue: a slim rail whose button opens it again, with how many are waiting. */
 function QueueRail({ count, onShow }: { count: number; onShow: () => void }) {
@@ -2031,9 +2034,12 @@ export function ReviewPage({ id }: { id: string }) {
         const refused = { state: 'refused', failure: e.kind, reason: reasonOf(e) } as const
         publishing.refused(of, refused.failure, refused.reason)
         if (isSignedOut(error)) return
-        toast.error(`Couldn't publish “${title}”`, {
+        // The title is cut at a few words, and Open sits under the reason, so the reason keeps the
+        // toast's width: beside it the words wrapped to a column of four lines.
+        toast.error(`Couldn't publish “${clip(title, TOAST_TITLE)}”`, {
           description: refusedWords(refused),
           action: { label: 'Open', onClick: () => go(of) },
+          stacked: true,
         })
       },
     )
