@@ -33,9 +33,11 @@ FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c
 # (docs/back-up-restore-and-upgrade.md, "Back up"): Debian's own are older than the server. And git, which the
 # sources that read a Git repository run (src/server/modules/connectors/git.ts). And PAM from
 # bookworm-security, newer than the base image carries, for its high finding (CVE-2025-6020). And libzstd1, for
-# its (CVE-2026-124851). And zlib1g, for its high finding (CVE-2026-85091).
+# its (CVE-2026-124851). And zlib1g, for its high finding (CVE-2026-85091). And libc6 and util-linux's packages,
+# for their findings (CVE-2026-53613), fixed in bookworm-security after the base image was built.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
+        libc6 libmount1 libsmartcols1 libuuid1 mount util-linux util-linux-extra \
         libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
     && apt-get install -y --no-install-recommends ca-certificates postgresql-common \
     && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
