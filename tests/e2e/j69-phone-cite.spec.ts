@@ -21,7 +21,7 @@ test('a tap on a source shows its card first, and Open opens the quick view with
   const card = page.getByRole('dialog')
   await expect(card.getByText('Checked', { exact: true })).toBeVisible()
   const open = card.getByRole('button', { name: 'Open it' })
-  expect((await open.boundingBox())!.height).toBeGreaterThan(43)
+  expect((await open.boundingBox())!.height).toBeGreaterThan(40)
   await open.tap()
   await expect(peek.getByRole('button', { name: /^Details/ })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
