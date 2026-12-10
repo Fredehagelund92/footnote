@@ -8,7 +8,7 @@ import { readSettings } from '../lib/settings.ts'
   browser demo"): the web app on its mock binding, built by the app's own Vite from the repository's
   root, into dist/demo, to be served under the site's path at /demo/. It runs in the reader's tab
   on the invented company, with nothing behind it, and says so on every screen
-  (src/web/lib/browser-demo.ts). It needs the app's packages: `npm ci` at the repository's root.
+  (src/web/api/mock/browser-demo.ts). It needs the app's packages: `npm ci` at the repository's root.
   With SITE_DEMO=off the build leaves it out, as scripts/vercel-build.ts builds a release's docs.
 */
 

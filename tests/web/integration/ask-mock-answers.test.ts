@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { LoopTurn } from '@contract/answer'
 import { mockQuestions } from '@/api/mock/data/ask'
+import mockAnswers from '@/api/mock/data/loop-answers.json'
 import { facts } from '@/api/mock/data/world'
 import { browserDemo } from '@/api/mock/browser-demo'
 import { serverItemId } from '../http/demo-week.ts'
@@ -16,17 +17,21 @@ import { askWorld } from './ask-world.ts'
 
   With VITE_BROWSER_DEMO=on the demo week is the browser demo's, whose store credit conflict is
   about the United Kingdom (src/web/api/mock/data/credit-market.ts), and only the answers that
-  move with it are written: the questions about orders in Norway or the United Kingdom
-  (loop-answers-browser-demo.json, which the browser demo reads over the mock's own).
+  move with it are written: the turns that cite the store credit pair, itm_gift_,
+  there or in the mock's own answer (loop-answers-browser-demo.json, which the browser demo reads over the mock's own).
 */
 
 const ML = 'Maria Lindqvist'
-/** A question the browser demo answers differently: one about orders in Norway or the United Kingdom. */
-const aboutCredit = (question: string) =>
-  /\borders\b/i.test(question) && /\b(Norway|United Kingdom)\b/.test(question)
 const world = askWorld()
 /** The mock's id of each item the demo week holds. */
 const mockIds = new Map(facts.map((f) => [serverItemId(f.id), f.id]))
+const withMockIds = (turn: LoopTurn) =>
+  JSON.stringify(turn).replace(/\bitm_[a-z0-9]+\b/g, (id) => mockIds.get(id) ?? id)
+/** A turn the browser demo answers differently: one that cites the store credit pair, now or in the mock's own answers. */
+const aboutCredit = (question: string, turn: LoopTurn) =>
+  [withMockIds(turn), JSON.stringify((mockAnswers as Record<string, LoopTurn>)[question])].some(
+    (json) => json.includes('itm_gift_'),
+  )
 
 describe("the mock's Ask answers", () => {
   const turns: Record<string, LoopTurn> = {}
@@ -42,7 +47,9 @@ describe("the mock's Ask answers", () => {
     const out = process.env.LOOP_ANSWERS_OUT
     if (!out) return
     const written = browserDemo
-      ? Object.fromEntries(Object.entries(turns).filter(([question]) => aboutCredit(question)))
+      ? Object.fromEntries(
+          Object.entries(turns).filter(([question, turn]) => aboutCredit(question, turn)),
+        )
       : turns
     const json = JSON.stringify(written, null, 2).replace(
       /\bitm_[a-z0-9]+\b/g,

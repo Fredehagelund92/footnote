@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { createRouter, RouterProvider, type AnyRoute } from '@tanstack/react-router'
 import './styles/index.css'
 import { bindRouter } from '@/lib/router'
-import { appPath, BASE } from '@/lib/base'
+import { appPath, BASE, withoutTrailingSlash } from '@/lib/base'
 import { keepLinksUnder } from '@/lib/base-links'
 import { browserDemo, mockControls, showDemoBar, startApi } from '@/api'
 import { routeTree } from './routeTree.gen'
@@ -20,6 +20,10 @@ mockControls?.setAddress({
   path: appPath(window.location.pathname) ?? window.location.pathname,
   query: Object.fromEntries(new URLSearchParams(window.location.search)),
 })
+
+// The host may add a slash to the address (Vercel's trailingSlash); the app's paths have none.
+const untrailed = withoutTrailingSlash(window.location)
+if (untrailed) window.history.replaceState(window.history.state, '', untrailed)
 
 const router = createRouter({
   routeTree,

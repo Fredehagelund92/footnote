@@ -11,7 +11,7 @@ import { docsPath, readSettings, type Settings } from '../lib/settings.ts'
   the build and none comes from another host, the page body holds no tag that came through as raw
   HTML, the landing page, the 404 page and the browser demo are there, and every page of the docs
   is there and in llms.txt, and is no island: its words link to another page, and another page's
-  words link to it. A build without the browser demo (SITE_DEMO=off) takes a link to it as there.
+  words link to it.
   On their Markdown: every published page is written for its readers
   (lib/reader-ready.ts), no help page was left off the list, and a page checked against the app
   more than 90 days ago is named, failing when it names what the app no longer has
@@ -76,7 +76,6 @@ export function checkSite(
           continue
         }
         const path = decodeURI(address.slice(base.length).split('?')[0]!)
-        if (!settings.demo && path === '/demo/') continue
         target = opened(path)
       }
       if (!target) problems.push(`${page}: "${link}" opens nothing`)

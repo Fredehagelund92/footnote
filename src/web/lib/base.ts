@@ -17,3 +17,13 @@ export function appPath(pathname: string): string | null {
 /** A whole address of one of the app's paths, to copy: `https://host/demo/question/q1`. */
 export const appUrl = (path: string, origin = globalThis.location?.origin ?? '') =>
   `${origin}${BASE}${path}`
+
+/** The address with a trailing slash taken off a path under the base, or null when it has none to lose. */
+export function withoutTrailingSlash(
+  { pathname, search, hash }: { pathname: string; search: string; hash: string },
+  base = BASE,
+): string | null {
+  if (!base || pathname === `${base}/` || !pathname.startsWith(`${base}/`)) return null
+  if (!pathname.endsWith('/')) return null
+  return `${pathname.replace(/\/+$/, '')}${search}${hash}`
+}

@@ -138,13 +138,13 @@ const topic = (
  */
 const TOPICS: Topic[] = [
   // In the browser demo the store credit conflict is about the United Kingdom (credit-market.ts):
-  // three of the week's questions about Orders got both of its sides there, three fewer were
-  // asked about Norway, and the week still adds up to 142.
+  // three of the week's Checked questions about Orders were asked about the United Kingdom, not
+  // Norway, so every total by answer is the same and the week still adds up to 142.
   ...(creditMarket.slug === 'norway'
     ? [topic('orders-norway', 'Orders', 'Norway', 'sales', [20, 1, 0, 2, 1], { disagree: 3 })]
     : [
         topic('orders-norway', 'Orders', 'Norway', 'sales', [17, 1, 0, 2, 1], { disagree: 3 }),
-        topic('orders-united-kingdom', 'Orders', 'United Kingdom', 'sales', [0, 0, 3, 0, 0]),
+        topic('orders-united-kingdom', 'Orders', 'United Kingdom', 'sales', [3, 0, 0, 0, 0]),
       ]),
   topic('orders-norway-sep', 'Orders', 'Norway', 'sales', [6, 1, 0, 0, 0], { month: '2026-09' }),
   topic('net-revenue-norway', 'Net revenue', 'Norway', 'sales', [9, 1, 2, 0, 1], {

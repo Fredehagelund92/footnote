@@ -103,16 +103,6 @@ describe('the built site', () => {
     ])
   })
 
-  it('takes a link to the browser demo as there when the build leaves it out', () => {
-    rmSync(join(dist, 'demo'), { recursive: true })
-    write('index.html', body('<a href="/footnote/demo/">Try it in your browser</a>'))
-    expect(checkSite(dist, { ...settings, demo: false }, pages)).toEqual([])
-    expect(checkSite(dist, settings, pages)).toEqual([
-      'index.html: "/footnote/demo/" opens nothing',
-      'no browser demo',
-    ])
-  })
-
   it('finds a file loaded with a query, as the browser demo loads its icons', () => {
     write(
       'demo/index.html',
