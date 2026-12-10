@@ -159,10 +159,17 @@ jobs:
           sbom: true
       # Before the image has a tag: one with a critical or high vulnerability that a newer
       # package already fixes is never named. One that has no fix yet does not stop the release.
+      # Trivy for the runner's own architecture: an amd64 binary cannot run on the arm64 runner. The
+      # sums are those in the release's trivy_0.76.1_checksums.txt.
       - name: Trivy
         run: |
-          curl -fsSL -o trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-64bit.tar.gz
-          echo "c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0  trivy.tar.gz" | sha256sum -c -
+          case "$RUNNER_ARCH" in
+            X64) arch=64bit sum=c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0 ;;
+            ARM64) arch=ARM64 sum=e174dff2a6dba5e3ae41f8d0537a6324405bd08132497340304c6b20e0f16a1f ;;
+            *) echo "::error::No Trivy for the $RUNNER_ARCH runner."; exit 1 ;;
+          esac
+          curl -fsSL -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-$arch.tar.gz"
+          echo "$sum  trivy.tar.gz" | sha256sum -c -
           tar -xzf trivy.tar.gz -C "$RUNNER_TEMP" trivy
       - name: No critical or high vulnerability that has a fix
         env:
