@@ -280,10 +280,12 @@ const hubPictures: HubPicture[] = [
   {
     name: 'answer-lines',
     from: 'ask-answer',
-    cut: { x: 0, y: 322, width: 1200, height: 360 },
+    // The answer line has who checked its notes beside it, so the label sits over that, to the
+    // right of what Ask read.
+    cut: { x: 0, y: 250, width: 1200, height: 432 },
     label: {
       words: 'The answer line',
-      at: { x: 300, y: 375 },
+      at: { x: 520, y: 298 },
       marks: { x: 44, y: 348, width: 196, height: 56 },
     },
   },

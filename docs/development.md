@@ -223,11 +223,12 @@ with the image's own `git`. The same job runs `bash tests/image/company-sign-in.
 production mode, behind a TLS proxy, signs the people of an invented realm in through Keycloak in a
 browser, by invite, by group, and not at all for an unverified address or someone not invited.
 `bash tests/image/quick-start.sh` types the README's Try it as written, on a computer with
-Docker and nothing else on its ports: the clone, `docker compose up` in the foreground until its
+Docker and nothing else on its ports: the clone, then the images built from it under the names the
+published images have, then the README's start in the foreground until its
 `ready` service says `Footnote is ready` (the check of
 [`footnote check`](reference/cli.md#footnote-check)), the demo in a browser, the
 same check from the computer, Ctrl+C, `docker compose down --volumes` and the ports moved. It
-prints how long the first start took, and `node scripts/time-demo.ts` times the first page, the
+prints how long the build and the first start took, and `node scripts/time-demo.ts` times the first page, the
 Context list and a scripted answer. CI runs it on Ubuntu in its own job, after `npm ci` on Node 22 has refused and named the
 Node to install. `node scripts/time-ask.ts` is Ask's speed gate on a real model, which a
 maintainer runs before each release ([Releasing Footnote](releasing.md#make-a-release)).

@@ -5,37 +5,47 @@
   <img alt="Footnote" src="docs/images/footnote-lockup-light.svg" height="56">
 </picture>
 
-[Docs][docs] &nbsp;·&nbsp; [How it is tested](#how-footnote-is-tested) &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [What is true today](#what-is-true-today) &nbsp;·&nbsp; [Contributing](#contributing)
+[Docs][docs] &nbsp;·&nbsp; [Try it](#try-it) &nbsp;·&nbsp; [Why](#why) &nbsp;·&nbsp; [What is true today](#what-is-true-today) &nbsp;·&nbsp; [Contributing](#contributing)
 
 </div>
 
-Footnote is where the people who know why a number moved write it down, and the owner of that part
-of the business checks it. When someone asks an AI agent about the number, the answer comes with a
-footnote that says who checked it and when.
+Footnote is an open-source service you host yourself that keeps the reasons your metrics moved:
+the people who know write a short note for a metric, a period and a place such as a market, and the
+owner of that area checks it before it is published. AI agents such as Claude Code read the
+published notes over MCP before they answer a question about a metric defined in Cube or dbt
+MetricFlow, and when nothing is written, the answer says so.
+
+[Try it in your browser][browser-demo]. The whole app runs in your browser tab, on an invented
+company, and Ask's answers are scripted. There is nothing to install.
 
 <p align="center">
   <img alt="Footnote's Ask on the demo data. Asked how orders in Norway changed in October 2026, it answers Checked and lists what is written for Orders and Norway, the customs rule first: online sales to Norway stopped on 4 August 2026. The panel beside it shows that context item, owned by Jon Abara and Sofia Brandt in Sales, with the date it was checked and the customs notice it links to." src="docs/images/answer.png" width="880">
 </p>
 
-## How Footnote is tested
+## Try it
 
-We wrote questions about an invented company, the kind a manager asks: why did orders in Norway
-drop in August? For some of them nothing is written down anywhere, and the right answer is to say
-so.
+To run it on your computer you need Docker. The first start pulls the latest release's images and
+loads the demo, which takes about two minutes.
 
-We ask one AI agent every question three ways: with nothing, with all our notes pasted in as one
-long file, and with Footnote. Another AI grades each answer against the note that holds the real
-reason, and I check its grades by hand.
+1. Get the code and start it:
 
-No result of this test is published yet. It needs a funded run against a real model, and the
-result will go up whatever it shows, with every answer and every grade.
+   ```sh
+   git clone https://github.com/Fredehagelund92/footnote.git && cd footnote
+   docker compose -f compose.yaml -f compose.images.yaml up
+   ```
 
-You don't have to trust us. The questions are open now. Anyone can
-[add questions](db/seed/prove-questions/), and questions written after we change Footnote are the
-fair test of that change.
+2. When it says `Footnote is ready: open http://localhost:8080`, open <http://localhost:8080>. You
+   are Ravi Kapoor, the admin of an invented outdoor-gear retailer.
+3. Open **Ask** and ask _How did orders in Norway change in October 2026?_ The answer is marked
+   Checked and puts the customs rule first.
 
-You can run the same test on your own notes today, from the command line: [Run the proof][prove]
-shows how. A button to compare your own saved questions, with and without your context, is coming.
+It runs on your computer with invented data and calls no AI service. Ctrl+C stops it. The images
+are the latest release's, which can be behind the code you cloned: `docker compose up` alone builds
+Footnote from your clone instead, which can take ten minutes.
+
+[Try the demo][try-the-demo] has the rest, such as connecting Claude Code to the demo, and
+[Use your own data][own-data] runs it on your own semantic layer. To change Footnote's code, run
+it from source, as [Run it locally][run-locally] says.
 
 ## Why
 
@@ -51,36 +61,28 @@ gap.
 Footnote keeps what the numbers mean, not the numbers. Your semantic layer, such as Cube or dbt,
 still defines the figures and returns them.
 
-## Try it
+## How Footnote is tested
 
-To look first, [try it in your browser][browser-demo]: no install, on invented data, scripted answers.
+The test questions are about the invented company, the kind a manager asks, such as why orders in
+Norway dropped in August. For some of them nothing is written down anywhere, and the right answer
+is to say so.
 
-You need Docker. The first start builds Footnote and loads the demo, which can take ten minutes.
+The test asks one AI agent every question three ways: with nothing, with all the notes pasted in as
+one long file, and with Footnote. Another AI model grades each answer against the note that holds
+the real reason.
 
-1. Get the code and start it:
+No result of this test is published yet. It needs a funded run against a real model, and the
+result will go up whatever it shows, with every answer and every grade.
 
-   ```sh
-   git clone https://github.com/Fredehagelund92/footnote.git && cd footnote
-   docker compose up
-   ```
-
-2. When it says `Footnote is ready: open http://localhost:8080`, open <http://localhost:8080>. You
-   are Ravi Kapoor, the admin of an invented outdoor-gear retailer.
-3. Open **Ask** and ask _How did orders in Norway change in October 2026?_ The answer is marked
-   Checked and puts the customs rule first.
-
-It runs on your computer with invented data and calls no AI service. `docker compose up` builds
-the images from the code you cloned, so you get what this page describes. Ctrl+C stops it.
-
-[Try the demo][try-the-demo] has the rest, such as connecting Claude Code to the demo, and
-[Use your own data][own-data] runs it on your own semantic layer. To change Footnote's code, run
-it from a clone instead, as [Run it locally][run-locally] says.
+The questions are open. Anyone can [add questions](db/seed/prove-questions/), and questions written
+after a change to Footnote are the fair test of that change. To run the same test on your own
+notes, from the command line, [Run the proof][prove] shows how.
 
 ## What is true today
 
-Footnote is before 1.0. Each release's images are published, and [Where to run][where-to-run] pulls
-them; `docker compose up` builds Footnote from your clone instead, so you get the code you cloned.
-It is for trying on one computer, not for production use, and it will change before 1.0.
+Footnote is before 1.0. Each release's images are published, and Try it and
+[Where to run][where-to-run] start from them. It is for trying on one computer, not for production
+use, and it will change before 1.0.
 
 The code is written with AI coding agents. Every change has to pass the tests and a review before
 it is pushed, and the owner publishes each release.

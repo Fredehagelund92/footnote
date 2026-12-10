@@ -36,7 +36,7 @@ With no AI model connected, Ask still answers: it lists what your team wrote and
 
 The answer starts with its [answer line](answer-lines.md): Checked, Partial, Not found, Conflict, Outdated or Not looked up. Press it to see what the line means and what you do next. Under the box, Checked, Outdated and Not found are a reminder that every answer says which it is.
 
-![An answer in Ask, marked Checked. Under the question, Read as shows Units sold, Norway and Today, with the note assumed. Under the answer, Used 1 item says it was published and checked on 2 July 2026, followed by the definition of Units sold.](../images/docs/ask-answer-light.webp)
+![An answer in Ask, marked Checked, from 1 note, checked by Jon Abara on 2 Jul 2026. Under the question, Read as shows Units sold, Norway and Today, with the note assumed. Under the answer, the note it comes from, Units sold excludes test accounts, checked 2 Jul 2026, followed by the definition of Units sold, in the words of the tool that defines it.](../images/docs/ask-answer-light.webp)
 
 ### What Ask read
 
