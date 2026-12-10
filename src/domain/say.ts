@@ -314,7 +314,9 @@ function issueSay(bundle: Names, issues: readonly ScopeIssue[], question?: strin
         : 'The question needs dates, such as September 2026 or last week.'
     // A name nobody knows, with the closest ones when some are close.
     if (issue.message)
-      return `"${issue.input}" doesn't match a name in the library.${
+      return `"${issue.input}" doesn't match a name in the library${
+        issue.elsewhere ? `: it is ${issue.elsewhere.words}` : ''
+      }.${
         issue.message.includes('Did you mean')
           ? ` Did you mean ${names('or')}?`
           : issue.options.length && issue.options.length <= 3
@@ -490,6 +492,58 @@ export function unknownValuesNext(values: readonly UnknownValueSaid[]) {
   )}.${near.length ? ` If they meant ${list(near, 'or')}, call again with that name.` : ''}`
 }
 
+/**
+ * How an agent puts right the names that were not known: `retry` is the arguments to send again
+ * (written with keys), `names` that the reply lists the names close to each.
+ */
+export type NameFix = { retry: string | null; names: boolean }
+const fixWords = ({ retry, names }: NameFix) =>
+  retry
+    ? `Call again with ${retry}, if that is what the person meant; if it may be another name, ask them, and never guess.`
+    : names
+      ? 'Call again with one of the names in names, if that is what the person meant; if none is, ask them, and never guess.'
+      : 'Fix it from options and call again.'
+
+/**
+ * A word after "by" that names no dimension, as a reply says it: the dimensions it is a spelling of,
+ * and, when none is, the dimensions there are.
+ */
+export type UnknownBreakdownSaid = {
+  word: string
+  closest: readonly string[]
+  dimensions: readonly string[]
+}
+
+/** The words after "by" that name no dimension: the answer is not split by them, and says so. */
+export function unknownBreakdownsSay(words: readonly UnknownBreakdownSaid[]) {
+  return words
+    .slice(0, 3)
+    .map(
+      (w) =>
+        `"${w.word}" is not a dimension here, so this is not split by it.${
+          w.closest.length
+            ? ` The closest is ${list(w.closest.slice(0, 3), 'or')}.`
+            : w.dimensions.length
+              ? ` The dimensions are ${list(w.dimensions.slice(0, 6), 'and')}.`
+              : ''
+        }`,
+    )
+    .join(' ')
+}
+
+/** The agent's step on from a word after "by" that names no dimension: the person says which. */
+export function unknownBreakdownsNext(words: readonly UnknownBreakdownSaid[]) {
+  const near = [...new Set(words.flatMap((w) => w.closest.slice(0, 3)))]
+  return `Tell the person the answer is not split by ${list(
+    words.map((w) => `"${w.word}"`),
+    'or',
+  )}.${
+    near.length
+      ? ` If they meant ${list(near, 'or')}, call again with it in dimension_filters, with no values to split by it.`
+      : ' If they meant a dimension, ask which, then call again with it in dimension_filters, with no values to split by it.'
+  }`
+}
+
 /** A reply whose question could not be read (`need_more_detail`): what to fix, and that it read nothing. */
 export function unreadSaid(
   bundle: Names,
@@ -497,7 +551,10 @@ export function unreadSaid(
   question?: string,
   /** The words that could have named a metric, when the question names none. */
   unread: readonly UnreadSaid[] = [],
+  /** How the names that were not known are put right: the call again, or the names to pick from. */
+  fix: NameFix = { retry: null, names: false },
 ): Said {
+  const fixFrom = fixWords(fix)
   const contested = issues.find((issue) => issue.meanings)
   if (contested) {
     const ask = { word: contested.word ?? contested.input, meanings: contested.meanings! }
@@ -516,15 +573,13 @@ export function unreadSaid(
         unreadWordsSay(unread),
       ].join(' '),
       next: [
-        ...(named.length
-          ? [`Fix it from options and call again. ${issueWords(bundle, named)}`]
-          : []),
+        ...(named.length ? [`${fixFrom} ${issueWords(bundle, named)}`] : []),
         unreadNext(unread, contextVoice),
       ].join(' '),
     }
   return {
     say: `${notLookedUp} ${issueSay(bundle, issues, question)}`,
-    next: `Fix it from options and call again. ${issueWords(bundle, issues)}`,
+    next: `${fixFrom} ${issueWords(bundle, issues)}`,
   }
 }
 
@@ -593,6 +648,8 @@ export type ContextSay = {
   status: string
   scope: ResolvedScope | null
   issues: readonly ScopeIssue[]
+  /** How the names that were not known are put right, when any were not. */
+  fix?: NameFix
   question: string
   /** Facts given, after any cut. */
   delivered: number
@@ -613,6 +670,8 @@ export type ContextSay = {
   unread?: readonly UnreadSaid[]
   /** The words where a value goes that name no value here: the reply is for every value. */
   values?: readonly UnknownValueSaid[]
+  /** Words after "by" that name no dimension. */
+  breakdowns?: readonly UnknownBreakdownSaid[]
   /** The words read as a name they are not exactly, and how (names-read.ts). */
   readAs?: readonly { words: string; name: string; by: 'form' | 'initials' | 'part' }[]
   /** Why each held-back fact isn't given, in the resolver's reasons (FR-314). */
@@ -664,7 +723,7 @@ export function contextSaid(bundle: Names, c: ContextSay, voice: Voice): Said {
     return voice.stateFirst ? { ...failed, say: `${stateWords('failed')} ${failed.say}` } : failed
   }
   if (c.status === 'need_more_detail' || !c.scope)
-    return unreadSaid(bundle, c.issues, c.question, c.unread)
+    return unreadSaid(bundle, c.issues, c.question, c.unread, c.fix)
   const scope = scopeWords(bundle, c.scope, {
     show: !c.assumed,
     readsAs: c.readsAs ?? null,
@@ -750,6 +809,11 @@ export function contextSaid(bundle: Names, c: ContextSay, voice: Voice): Said {
   if (c.values?.length) {
     say.push(unknownValuesSay(c.values))
     next.push(unknownValuesNext(c.values))
+  }
+  // A word after "by" that names no dimension is said: the answer is not split by it.
+  if (c.breakdowns?.length) {
+    say.push(unknownBreakdownsSay(c.breakdowns))
+    next.push(unknownBreakdownsNext(c.breakdowns))
   }
   // What a group asked for holds, right after what was read for it and how far that went.
   const grouped = groupWords(c.groups ?? [])

@@ -365,9 +365,9 @@ describe('scope extraction', () => {
           metrics: [metric],
           window: august,
         })
-      // A typo of a name may be near; a member's own name must be closer to be suggested.
+      // Neither a word nor a member's own name is near a name by letters shared by chance.
       expect(ask('Sessions')).toMatchObject({
-        issues: [{ message: expect.stringContaining('Did you mean Operations') as string }, {}],
+        issues: [{ message: "There is no metric or metric group named 'Sessions'." }, {}],
       })
       expect(ask('traffic.sessions')).toMatchObject({
         issues: [

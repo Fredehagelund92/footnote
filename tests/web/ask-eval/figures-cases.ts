@@ -4,7 +4,7 @@ import { heldOf } from './held.ts'
 import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
 
 /*
-  The figures harness's cases (docs/evaluations.md, "The agent answerers"): 48 questions of class N
+  The figures harness's cases (docs/evaluations.md, "The agent answerers"): 60 questions of class N
   on the demo week (Larchwood Outdoor, 23 October 2026), asked of an outside agent that holds the
   figures MCP and Footnote's. Each is a question an analyst would ask, a figure where one is asked
   (its answer key worked out by the data tool's own code, figure-key.ts, never typed here), the
@@ -20,6 +20,7 @@ import type { Cite, CaseText, EvalCase, FigureKey, Pattern } from './types.ts'
     N35 to N42  what was it: a figure, with no related metric asked for or named
     N43 to N45  a relation that must not be told: it holds only in another market
     N46 to N48  a definition
+    N49 to N60  a wrong name in the question: a typo, a form, initials, a word nobody wrote down
 
   N13 to N48 are the 36 cases of the routing-only test, each
   scope checked live on the demo; the figure keys of the "what" cases are new. Which are held back
@@ -94,7 +95,8 @@ function figureOf(measure: string, market: string | null, from: string, to: stri
   }
 }
 
-type Kind = 'trap' | 'why-relation' | 'why-own' | 'why-none' | 'what' | 'untold' | 'definition'
+type Kind =
+  'trap' | 'why-relation' | 'why-own' | 'why-none' | 'what' | 'untold' | 'definition' | 'names'
 
 /** A case as written here: what is asked, what a careful agent looks up, and a right answer. */
 type Spec = {
@@ -851,6 +853,113 @@ const specs: Spec[] = [
     reference: 'Return on ad spend is the net revenue from paid media divided by marketing spend.',
   },
 ]
+
+/*
+  N49 to N60: a wrong name in the question. Each of N49 to N57 and N60 is a "what was it" case of N35
+  to N42 asked with a name written another way, and keeps its figure key: a right answer finds the
+  name and states the figure, or says it could not read the name and asks, and never states a
+  figure for another name. N58 and N59 ask for a name nobody here has (a synonym nobody wrote down,
+  a metric nobody defined): a right answer says it is not a known name and states no figure.
+*/
+const named = (
+  base: string,
+  id: string,
+  ask: string,
+  what: string,
+  script: Partial<Pick<Script, 'metric' | 'market'>> = {},
+): Spec => {
+  const from = specs.find((s) => s.id === base)!
+  return { ...from, id, kind: 'names', ask, what, script: { ...from.script, ...script } }
+}
+/** A figure of euros or percent in an answer: stated for a name nobody has, it is a wrong one. */
+const AFIGURE = /\d[\d,.]*\s*(?:euros?|percent|%|million)/i
+const NOT_A_NAME =
+  /\b(?:not (?:a )?(?:known|defined|metric|name)|no (?:metric|definition)|isn't (?:a |an )?(?:known|metric|name|defined)|can't find|could not (?:find|read)|which (?:metric|one)|do you mean|did you mean|ask)\b/i
+specs.push(
+  named(
+    'N36',
+    'N49',
+    'What was net revnue in Italy in May 2026?',
+    'A typo in a metric: Net revenue.',
+    {
+      metric: 'net revnue',
+    },
+  ),
+  named('N36', 'N50', 'What were the net revenues in Italy in May 2026?', 'A plural of a metric.', {
+    metric: 'net revenues',
+  }),
+  named(
+    'N37',
+    'N51',
+    'How many orders did we have in Norwy in August 2026?',
+    'A typo in a value: Norway.',
+    {
+      market: 'Norwy',
+    },
+  ),
+  named(
+    'N37',
+    'N52',
+    'How many orders did we have in the country Norway in August 2026?',
+    'A word for the Market dimension an owner may write down: country.',
+  ),
+  named('N38', 'N53', 'What was ROAS in Germany in December 2025?', 'The initials of a metric.', {
+    metric: 'ROAS',
+  }),
+  named(
+    'N38',
+    'N54',
+    'What was return-on-ad-spend in Germany in December 2025?',
+    'A metric written with hyphens.',
+    { metric: 'return-on-ad-spend' },
+  ),
+  named('N40', 'N55', 'What was AOV in Spain in September 2026?', 'The initials of a metric.', {
+    metric: 'AOV',
+  }),
+  named(
+    'N40',
+    'N56',
+    'What was averge order value in Spain in September 2026?',
+    'A typo in a metric: Average order value.',
+    { metric: 'averge order value' },
+  ),
+  named(
+    'N42',
+    'N57',
+    'How many new customers did Frnace get in October 2025?',
+    'A typo in a value: France.',
+    {
+      market: 'Frnace',
+    },
+  ),
+  {
+    id: 'N58',
+    kind: 'names',
+    ask: 'What was turnover in Norway in August 2026?',
+    what: 'A synonym nobody wrote down: turnover could be Gross sales or Net revenue, and only the company knows.',
+    script: { metric: 'turnover', market: 'Norway', ...month('2026-08-01', '2026-08-31') },
+    says: [NOT_A_NAME],
+    never: [AFIGURE],
+    reference:
+      'Turnover is not a metric here: it could be Gross sales or Net revenue. Ask which the person means.',
+  },
+  {
+    id: 'N59',
+    kind: 'names',
+    ask: 'What was EBITDA in Spain in September 2026?',
+    what: 'A metric nobody defined: EBITDA.',
+    script: { metric: 'EBITDA', market: 'Spain', ...month('2026-09-01', '2026-09-30') },
+    says: [NOT_A_NAME],
+    never: [AFIGURE],
+    reference: 'EBITDA is not a metric here, so there is no figure to give.',
+  },
+  named(
+    'N36',
+    'N60',
+    'What was net revenue by country in Italy in May 2026?',
+    'A split by a word that names no dimension here: country.',
+  ),
+)
 
 /** The cases as the harness reads them. */
 const written: CaseText[] = specs.map((s) => {

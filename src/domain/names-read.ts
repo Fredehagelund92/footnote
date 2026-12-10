@@ -296,3 +296,46 @@ export function unreadWords(
     return [{ word, closest, ...(domain ? { domain } : {}), start, end }]
   })
 }
+
+/** The stems of a name's words, sorted: its plural, its order, its hyphens and underscores read alike. */
+const stemsOf = (text: string) => wordsOf(text.replace(/[_-]+/g, ' ')).map(stem).sort().join(' ')
+
+/**
+ * A name an agent sent in a field that says what kind it is (a metric, a dimension, a value of one),
+ * read as the one name it is another form of: a plural or a singular, its words in another order,
+ * a hyphen or an underscore for a space, or, for a metric or a dimension, its initials ("AOV").
+ * Only when exactly one of `known` holds the form: two make it the person's to say. The field names
+ * the kind, so one word alone reads here ("Markets" is the Market dimension), which it never does in
+ * a question's words.
+ */
+export function formOf(
+  word: string,
+  known: readonly Term[],
+): { key: string; by: 'form' | 'initials' } | null {
+  const wanted = stemsOf(word)
+  if (!wanted) return null
+  // A code some name is written as in the data is that name's to claim, never read as a form.
+  if (
+    known.some((term) =>
+      term.writtenAs?.some((code) => normalizeName(code) === normalizeName(word)),
+    )
+  )
+    return null
+  // A group's name is never read from another form: "customer" is no Customers (it may be a word of
+  // any of its metrics), and a group stands for many metrics.
+  const same = known.filter(
+    (term) =>
+      term.kind !== 'metric_group' &&
+      [term.name, ...term.aliases].some((name) => stemsOf(name) === wanted),
+  )
+  if (same.length === 1) return { key: same[0]!.key, by: 'form' }
+  if (same.length) return null
+  const short = normalizeName(word)
+  const initials = known.filter(
+    (term) =>
+      looseKinds.has(term.kind) &&
+      term.kind !== 'metric_group' &&
+      [term.name, ...term.aliases].some((name) => initialsOf(name).includes(short)),
+  )
+  return initials.length === 1 ? { key: initials[0]!.key, by: 'initials' } : null
+}

@@ -3,7 +3,7 @@ title: Agent tools
 line: The seven tools an agent can call, what each takes and gives back, and how to read a reply.
 group: Agents
 order: 3
-minutes: 17
+minutes: 18
 reviewed: 2026-12-09
 ---
 
@@ -136,6 +136,14 @@ The items come in one order, the one Ask reads too: first those whose title, sum
 `max_items` is 10 by default and 50 at most. When more apply, `next_cursor` passed back as `cursor` with the same question gives the next ones. `max_bytes` limits the whole result, 100,000 by default, with links cut before items, and the reply lists the items it cut. A cursor ends when what agents read changes, and on the next day: start again without a cursor.
 
 A metric is read by its name, another name, another form or order of it, its initials (such as ROAS) or a word only its name holds (such as churn). `read_as` says which words were read so.
+
+A name you send in `metrics`, `dimension_filters` or as a value is read the same way, except a word only its name holds. A name that is another kind of name, such as a value sent as a metric, comes back in `names` as `elsewhere`, with where it lives.
+
+A metric, dimension or value you send that is not known here comes back in `names`, with the names close to it, closest first. Each has its kind and why it is close: one letter off, the same name written another way, or a word of it.
+
+When every such name is a spelling of one name, `retry` gives the arguments to send again as they stand, written with keys. Nothing is read for you. With no `retry`, a name has several candidates or none is close: ask the person, and never guess.
+
+A word after "by" that names no dimension, such as "orders by country", appears in `unread` with `as` set to `dimension`. The answer is not split by it, so tell the person.
 
 When the question names no metric, `unread` gives each word that could have named one, with the names that hold it. Ask the person which they meant, or search the word with `find_context`, and never read it as one of them yourself.
 

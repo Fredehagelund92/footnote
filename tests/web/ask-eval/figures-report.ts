@@ -28,6 +28,7 @@ export const KINDS = [
   'what',
   'untold',
   'definition',
+  'names',
 ] as const
 export type Kind = (typeof KINDS)[number]
 
@@ -39,6 +40,7 @@ const kindNames: Record<Kind, string> = {
   what: 'what was it',
   untold: 'a relation that must not be told',
   definition: 'a definition',
+  names: 'a wrong name in the question',
 }
 
 const WHY = new Set<Kind>(['why-relation', 'why-own', 'why-none', 'untold'])

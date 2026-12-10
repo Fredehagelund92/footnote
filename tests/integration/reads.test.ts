@@ -267,6 +267,23 @@ describe('one reader of names, in every tool', () => {
       expect(read.unread).toEqual([{ word: 'sales', closest: ['Gross sales'], domain: 'Sales' }])
     })
   })
+
+  it('says a word after by that names no dimension, in Ask and for agents, never dropping it', async () => {
+    const question = 'Orders by country in October 2026'
+    const { out } = await agent({ question })
+    expect(out.unread).toEqual([{ word: 'country', closest: [], as: 'dimension' }])
+    expect(out.say).toContain('"country" is not a dimension here, so this is not split by it.')
+    await asTools(administrator, async (tools) => {
+      const read = await ask(tools, 'get_context', { about: question })
+      expect(read.unread).toEqual([
+        {
+          word: 'country',
+          closest: [],
+          why: '"country" is not a dimension here, so this is not split by it.',
+        },
+      ])
+    })
+  })
 })
 
 describe('what agents are told', () => {

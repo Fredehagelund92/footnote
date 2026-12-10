@@ -485,9 +485,9 @@ describe('the arms of the drivers test', () => {
 })
 
 describe('the cases', () => {
-  it('are 48 of class N, N01 to N48, each with a question and what it tests', () => {
+  it('are 60 of class N, N01 to N60, each with a question and what it tests', () => {
     expect(figuresCases.map((c) => c.id)).toEqual(
-      Array.from({ length: 48 }, (_, i) => `N${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 60 }, (_, i) => `N${String(i + 1).padStart(2, '0')}`),
     )
     for (const c of figuresCases) {
       expect(c.class, c.id).toBe('N')
@@ -495,7 +495,7 @@ describe('the cases', () => {
       expect(c.turns[0]!.ask.length, c.id).toBeGreaterThan(10)
       expect(c.what, c.id).toBeTruthy()
     }
-    expect(new Set(figuresCases.map((c) => c.turns[0]!.ask)).size).toBe(48)
+    expect(new Set(figuresCases.map((c) => c.turns[0]!.ask)).size).toBe(60)
   })
 
   it('come in the kinds of the drivers test, in their numbers', () => {
@@ -508,12 +508,13 @@ describe('the cases', () => {
       what: 8,
       untold: 3,
       definition: 3,
+      names: 12,
     })
   })
 
-  it('hold 9 back by the harness hash, and no burned case of Ask', () => {
+  it('hold 12 back by the harness hash, and no burned case of Ask', () => {
     const held = heldOf(figuresCases)
-    expect(held.size).toBe(9)
+    expect(held.size).toBe(12)
     expect([...held].filter((id) => HELD_BURNED.has(id))).toEqual([])
   })
 
@@ -842,7 +843,7 @@ describe('a report of the figures run', () => {
       expect(text).not.toMatch(new RegExp(`\\b${id}\\b`))
       expect(JSON.stringify(asJson(outcome))).not.toMatch(new RegExp(`"${id}"`))
     }
-    expect(outcome.report.held.all.cases).toBe(9)
+    expect(outcome.report.held.all.cases).toBe(12)
   })
 })
 

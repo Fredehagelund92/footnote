@@ -258,8 +258,118 @@ describe('get_context says, for each status', () => {
       `${notLookedUp} "Atlantis" doesn't match a name in the library. Try Norway.`,
     )
     expect(nextOf(reply)).toBe(
-      "Fix it from options and call again. There is no value named 'Atlantis'. Choices: Norway.",
+      "Call again with one of the names in names, if that is what the person meant; if none is, ask them, and never guess. There is no value named 'Atlantis'. Choices: Norway.",
     )
+  })
+
+  it('need_more_detail for a typo: the name it is, and the call again, in the concise reply', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['Ordrs'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [
+        {
+          field: 'metrics',
+          input: 'Ordrs',
+          found: 'near',
+          candidates: [
+            { name: 'Orders', key: 'metric:orders', kind: 'metric', why: 'one letter off' },
+          ],
+        },
+      ],
+      retry: { metrics: ['metric:orders'] },
+    })
+    expect(reply.structuredContent).not.toHaveProperty('options')
+    expect(nextOf(reply)).toMatch(
+      /^Call again with metrics \["metric:orders"\], if that is what the person meant; if it may be another name, ask them, and never guess\. /,
+    )
+  })
+
+  it('never names a metric of a stopped area, nor sends the call again with it', async () => {
+    const reply = await setup((data) => {
+      data.stopped = { all: false, areas: ['finance'], items: [] }
+    })('get_context', ask({ metrics: ['Ordrs'] }))
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(JSON.stringify(reply.structuredContent.names)).not.toContain('metric:orders')
+    expect(nextOf(reply)).not.toContain('metric:orders')
+  })
+
+  it('a caller that sends retry back as it stands is read on the second call', async () => {
+    const call = setup()
+    const typo = ask({
+      metrics: ['Ordrs'],
+      dimension_filters: [{ dimension: 'Market', values: ['Norwy'] }],
+    })
+    const first = await call('get_context', typo)
+    const { retry } = first.structuredContent as { retry: object }
+    expect(retry).toEqual({
+      metrics: ['metric:orders'],
+      dimension_filters: [{ dimension: 'dim:market', values: ['val:market/norway'] }],
+    })
+    const second = await call('get_context', { ...typo, ...retry })
+    expect(second.structuredContent.status).toBe('matched')
+    expect(sayOf(second)).toBe(
+      '1 context item applies to Orders in Norway in August 2026. Nothing else was looked up.',
+    )
+  })
+
+  it('reads a plural or other form of a name sent in a field, and says so in read_as', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['order'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'matched',
+      read_as: [{ words: 'order', name: 'Orders', by: 'form' }],
+    })
+  })
+
+  it('says where a name lives when it is another kind of name', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['Norway'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [
+        {
+          input: 'Norway',
+          found: 'elsewhere',
+          candidates: [
+            {
+              key: 'val:market/norway',
+              kind: 'value of Market',
+              why: 'a value of Market, not a metric',
+            },
+          ],
+        },
+      ],
+    })
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(sayOf(reply)).toContain('it is a value of Market, not a metric')
+  })
+
+  it('says a word after by that names no dimension, never drops it', async () => {
+    const reply = await setup()('get_context', {
+      question: 'Orders by country in August 2026',
+    })
+    expect(reply.structuredContent).toMatchObject({
+      unread: [{ word: 'country', as: 'dimension', closest: [] }],
+    })
+    expect(sayOf(reply)).toContain('"country" is not a dimension here, so this is not split by it.')
+    expect(nextOf(reply)).toContain('Tell the person the answer is not split by "country".')
+    // A dimension it is a spelling of is named, and a dimension or a time word is read as before.
+    const typo = await setup()('get_context', { question: 'Orders by marketz in August 2026' })
+    expect(typo.structuredContent).toMatchObject({
+      unread: [{ word: 'marketz', closest: ['Market'] }],
+    })
+    for (const read of ['Orders by Market in August 2026', 'Orders by month in August 2026'])
+      expect(
+        (await setup()('get_context', { question: read })).structuredContent,
+      ).not.toHaveProperty('unread')
+  })
+
+  it('need_more_detail for a name nothing is near: the names, and no call to send again', async () => {
+    const reply = await setup()('get_context', ask({ metrics: ['EBITDA'] }))
+    expect(reply.structuredContent).toMatchObject({
+      status: 'need_more_detail',
+      names: [{ field: 'metrics', input: 'EBITDA', found: 'none' }],
+    })
+    expect(reply.structuredContent).not.toHaveProperty('retry')
+    expect(nextOf(reply)).toMatch(/^Call again with one of the names in names, /)
   })
 
   it('need_more_detail with no name in the question: never an absence', async () => {

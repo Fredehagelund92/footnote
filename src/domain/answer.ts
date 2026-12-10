@@ -50,6 +50,8 @@ import {
 } from './scope.ts'
 import { overlaps, shiftDate, type DateWindow } from './validity.ts'
 import type { Term } from './vocabulary.ts'
+import { namesOf, retryOf, retryWords } from './names-fixes.ts'
+import { termShown } from './links.ts'
 import type { Calendar } from './dates.ts'
 import type { ServedReview } from './served-review.ts'
 
@@ -458,6 +460,7 @@ export function* lookUp(
   const names: NamesRead = {
     ...(read.loose ? { loose: read.loose } : {}),
     ...(read.unread ? { unread: read.unread } : {}),
+    ...(read.breakdowns ? { breakdowns: read.breakdowns } : {}),
   }
   yield step({ step: 'read_scope', ms: lap(), scope, dates, assumed, issues })
   mark = now()
@@ -535,12 +538,19 @@ export function* lookUp(
       ? [term.name]
       : []
   }
+  // The names the call sent that are not known, and the call again, as get_context gives them.
+  const seenTerms = bundle.terms.filter((t) => termShown(bundle, t))
+  const nameEntries = namesOf(seenTerms, resolution.issues)
+  const retry = 'question' in ask ? retryOf(seenTerms, resolution.issues, ask) : null
   const said = contextSaid(
     bundle,
     {
       status: resolution.status,
       scope: resolution.scope,
       issues: resolution.issues,
+      ...(nameEntries.length
+        ? { fix: { retry: retry ? retryWords(retry) : null, names: true } }
+        : {}),
       question: 'question' in ask ? ask.question : '',
       delivered: items.length,
       partial: items.filter((item) => item.match === 'partial').length,
@@ -557,6 +567,13 @@ export function* lookUp(
         word: w.word,
         closest: w.closest.flatMap(shownName),
         ...(w.domain ? { domain: w.domain } : {}),
+      })),
+      breakdowns: (names.breakdowns ?? []).map((w) => ({
+        word: w.word,
+        closest: w.near.flatMap(shownName),
+        dimensions: bundle.terms
+          .filter((t) => t.kind === 'dimension')
+          .flatMap((t) => shownName(t.key)),
       })),
       readAs: (names.loose ?? []).flatMap((hit) =>
         shownName(hit.key).map((name) => ({ words: hit.words, name, by: hit.by })),
