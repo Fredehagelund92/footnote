@@ -32,6 +32,8 @@ RUN mkdir -p /var/lib/footnote && chown node:node /var/lib/footnote
 # The one addition: writes the agents' signing key from the environment, then starts the service.
 COPY --chmod=0755 footnote-start.sh /usr/local/bin/footnote-start
 USER node
+# The official MCP Registry's proof that this image is Footnote's (the Dockerfile has the same label).
+LABEL io.modelcontextprotocol.server.name="io.github.Fredehagelund92/footnote"
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \

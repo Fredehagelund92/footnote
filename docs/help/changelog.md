@@ -10,7 +10,7 @@ reviewed: 2026-12-09
 
 Your team writes down why a number moved, its owner checks it, and agents answer with it. This release is for trying on one computer, and is not ready for production.
 
-- Ask answers from what is written, and says how far to trust it: Checked, or Not found.
+- Ask answers from what is written, and says how far to trust it, such as Checked or Not found.
 - Context, Definitions and the Inbox are where people write, review and publish.
 - Connect an agent with one prompt, and choose what each agent may do.
 - Run it with Docker, with the demo's invented data.
@@ -28,7 +28,7 @@ In the Inbox, each Nothing written yet row now says how often agents asked, such
 
 2026-12-09
 
-Agents and Ask read drivers in every workspace, not only on the hosted demo and under `footnote dev`.
+Agents and Ask read drivers in every workspace, not only in the demo and under `footnote dev`.
 
 A `get_context` reply says how many drivers the owners wrote for the metrics asked about, and gives them when the agent asks, which it does for a question about why a metric moved or what affects it. A question about what a figure was gets the count only.
 
@@ -44,11 +44,11 @@ The place in the bar above a card, such as 3 of 20 in Needs me, now counts every
 - A group of nine cards or fewer shows all of them.
 - A longer group no longer ends in a Show more for a single card.
 
-## The hosted demo's agents read drivers
+## The demo's agents read drivers
 
 2026-12-08
 
-On the hosted demo and under `footnote dev`, agents and Ask now read drivers when a question asks why. Ask for what moves Orders and the answer can name the drivers people wrote, each as its owner's claim and never as proof of a cause. A question that asks what a figure is, or what it was, gets no drivers.
+In the demo and under `footnote dev`, agents and Ask now read drivers when a question asks why. Ask for what moves Orders and the answer can name the drivers people wrote, each as its owner's claim and never as proof of a cause. A question that asks what a figure is, or what it was, gets no drivers.
 
 Your own workspace is unchanged: agents don't get drivers there yet. See [Definitions](definitions.md#what-moves-a-metric).
 
