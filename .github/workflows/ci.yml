@@ -451,7 +451,7 @@ jobs:
     # it (scripts/check-web-image.ts). The service image boots as it ships, in production mode, behind
     # the web image, against a stand-in OpenID Connect provider (tests/image/production-boot.sh), and
     # signs people in through Keycloak, a real provider, in a browser (tests/image/company-sign-in.sh);
-    # then docker compose up starts the demo, as the README's Try it does.
+    # then docker compose up starts the demo from them, as the README's Try it says to run a clone.
     name: 'Docker images: build, and boot the service in production mode'
     needs: scope
     if: needs.scope.outputs.code == 'true'
@@ -533,11 +533,13 @@ jobs:
         run: docker compose logs --no-color | tail -n 300
 
   quick-start:
-    # The README's Quick start on a clean Ubuntu runner, typed as written: clone, docker compose up
-    # in the foreground until its ready service says Footnote is ready (footnote check), the demo in
-    # a browser, the check from the runner, Ctrl+C, docker compose down --volumes, and the ports
-    # moved (tests/image/quick-start.sh). It builds the images itself, with no cache, so the time it
-    # prints for the first start is a stranger's. On Node 22, npm ci says which Node to install.
+    # The README's Quick start on a clean Ubuntu runner, typed as written: clone, the start from the
+    # published images in the foreground until its ready service says Footnote is ready (footnote
+    # check), the demo in a browser, the check from the runner, Ctrl+C, docker compose down
+    # --volumes, and the ports moved (tests/image/quick-start.sh). It first builds the images from
+    # the clone, with no cache, under the names the start pulls, so the start runs the code under
+    # test, and the build time it prints is a stranger's with docker compose up. On Node 22, npm ci
+    # says which Node to install.
     name: "The README's Quick start on Linux, as written"
     needs: scope
     if: needs.scope.outputs.code == 'true'

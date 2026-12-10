@@ -9,9 +9,15 @@
 # numbered list) and checks, in this order:
 #   1. The clone address answers, and the clone makes the folder the README changes into. The
 #      clone is of this checkout, so it runs the code under test.
-#   2. `docker compose up`, in the foreground, builds the images and loads the demo; its ready
-#      service (compose.yaml) then asks the README's question and says "Footnote is ready: open
-#      http://localhost:8080". The time it took is printed: the README says it can take ten minutes.
+#   2. The README's start, `docker compose -f compose.yaml -f compose.images.yaml up`, in the
+#      foreground, loads the demo; its ready service (compose.yaml) then asks the README's question
+#      and says "Footnote is ready: open http://localhost:8080". It would pull the release's
+#      published images, which can be behind this checkout, so the images are first built from the
+#      clone under the names compose.images.yaml gives them, and the start finds them there and
+#      pulls nothing. The command still runs as written, on the code under test. The release pulls
+#      the published images themselves and runs the demo on them (.github/workflows/demo-images.yml).
+#      The time of the build, which `docker compose up` alone does on a stranger's computer (the
+#      README says it can take ten minutes), and of the start are printed.
 #   3. In a browser: it opens as Ravi Kapoor (the README says "You are Ravi Kapoor"), Ask answers
 #      Checked with the customs rule first, View as switches to Jon Abara and Maria Lindqvist,
 #      and Sign out shows every demo person (tests/e2e-seed/demo.spec.ts). Then the first page,
@@ -28,7 +34,8 @@
 # script keeps checking them.
 #
 # It uses the ports 8080, 3000, 8081 and 3001, and the compose project footnote: stop anything else
-# there first. Everything it makes is removed at the end, the images included.
+# there first. Everything it makes is removed at the end, the images included, so a release's
+# published images pulled on this computer before are removed with them.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -53,11 +60,12 @@ up=$(sed -n 2p <<< "$block")
   fail "the first command clones and changes into the clone: $clone"
 url=${BASH_REMATCH[1]}
 folder=${BASH_REMATCH[2]}
-[ "$up" = 'docker compose up' ] || fail "the second command is docker compose up: $up"
+[ "$up" = 'docker compose -f compose.yaml -f compose.images.yaml up' ] ||
+  fail "the second command starts the published images: $up"
 
 project=$work/$folder
 up_pid=
-stop() { # Ctrl+C, as a person presses it in the terminal running docker compose up
+stop() { # Ctrl+C, as a person presses it in the terminal running the start
   [ -n "$up_pid" ] || return 0
   kill -INT -- "-$up_pid" 2> /dev/null || true
   for _ in $(seq 120); do
@@ -68,10 +76,17 @@ stop() { # Ctrl+C, as a person presses it in the terminal running docker compose
   wait "$up_pid" || true
   up_pid=
 }
+# The images the start runs, built from the clone under the release's names.
+images() {
+  (cd "$project" && docker compose -f compose.yaml -f compose.images.yaml config --images) |
+    grep '^ghcr\.io/' | sort -u
+}
 cleanup() {
   stop || true
   if [ -d "$project" ]; then
-    (cd "$project" && docker compose down --volumes --rmi local > /dev/null 2>&1) || true
+    (cd "$project" && docker compose down --volumes > /dev/null 2>&1) || true
+    # shellcheck disable=SC2046 # one image name per line
+    docker image rm $(images 2> /dev/null) > /dev/null 2>&1 || true
   fi
   rm -rf "$work"
 }
@@ -83,14 +98,15 @@ start() { # log file, then the environment to start with
   local log=$1
   shift
   set -m
-  (cd "$project" && exec env "$@" docker compose up < /dev/null > "$log" 2>&1) &
+  # shellcheck disable=SC2086 # the README's command, split into its words
+  (cd "$project" && exec env "$@" $up < /dev/null > "$log" 2>&1) &
   up_pid=$!
   set +m
 }
 ready() { # web port, log file: seconds until compose's ready service says it is ready there
   local port=$1 log=$2 started=$SECONDS state said
   for _ in $(seq 1500); do
-    kill -0 "$up_pid" 2> /dev/null || fail "docker compose up kept running"$'\n'"$(tail -n 100 "$log")"
+    kill -0 "$up_pid" 2> /dev/null || fail "the start kept running"$'\n'"$(tail -n 100 "$log")"
     state=$(cd "$project" && docker compose ps --all --format '{{.State}} {{.ExitCode}}' ready 2> /dev/null)
     if [[ $state == exited* ]]; then
       said=$(cd "$project" && docker compose logs --no-color --no-log-prefix ready)
@@ -112,13 +128,23 @@ git ls-remote --exit-code "$url" HEAD > /dev/null || fail "the clone address ans
 [ -f "$project/compose.yaml" ] || fail "the clone has compose.yaml"
 echo "ok - $url answers, and the clone makes $folder"
 
-# 2. The first start.
+# 2. The images, built from the clone under the release's names, then the first start.
+built=$SECONDS
+(cd "$project" && docker compose -f compose.yaml -f compose.images.yaml build) ||
+  fail "the images build from the clone"
+built=$((SECONDS - built))
+# shellcheck disable=SC2046 # one image name per line
+ids=$(docker image inspect --format '{{.Id}}' $(images))
+echo "ok - the images built from the clone in $built seconds, as $(images | paste -sd ' ' -)"
 start "$work/up.log"
 first=$(ready 8080 "$work/up.log")
 curl --fail --silent --show-error http://localhost:8080/ > /dev/null || fail 'http://localhost:8080 opens'
-echo "ok - docker compose up built the images, loaded the demo and said it is ready in $first seconds"
-printf '### The Quick start on this runner\n\n- First start, building the images, loading the demo and the ready check: %s s\n' \
-  "$first" >> "$summary"
+# shellcheck disable=SC2046 # one image name per line
+[ "$(docker image inspect --format '{{.Id}}' $(images))" = "$ids" ] ||
+  fail 'the start runs the images built from the clone, and pulls none of them'
+echo "ok - the README's start loaded the demo and said it is ready in $first seconds"
+printf '### The Quick start on this runner\n\n- Building the images from the clone, as docker compose up does: %s s\n- First start on them, loading the demo and the ready check: %s s\n' \
+  "$built" "$first" >> "$summary"
 
 # 3. In a browser, then timed.
 (cd "$root" && PW_SEED_BASE_URL=http://localhost:8080 npx playwright test -c playwright.seed.config.ts \
@@ -133,7 +159,7 @@ echo 'ok - it opens as Ravi Kapoor, View as switches, and Sign out shows everyon
 echo 'ok - footnote check: Checked with the customs rule first, and http://localhost:3000/mcp asks an agent to sign in'
 
 # 5. Ctrl+C, then docker compose down --volumes.
-stop || fail "Ctrl+C stops docker compose up"$'\n'"$(tail -n 50 "$work/up.log")"
+stop || fail "Ctrl+C stops the start"$'\n'"$(tail -n 50 "$work/up.log")"
 running=$(cd "$project" && docker compose ps --quiet --status running)
 [ -z "$running" ] || fail 'Ctrl+C stops every container'
 (cd "$project" && docker compose down --volumes)
