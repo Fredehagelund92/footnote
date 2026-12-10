@@ -7,8 +7,9 @@
 
 import { DOCS_URL, REPOSITORY_URL } from '@domain/brand'
 
-/** Whether this build is the browser demo. */
-export const browserDemo = (import.meta.env.VITE_BROWSER_DEMO as string | undefined) === 'on'
+/** Whether this build is the browser demo. (The golden specs load the mock's data under Node, where there is no import.meta.env.) */
+export const browserDemo =
+  (import.meta.env ? (import.meta.env.VITE_BROWSER_DEMO as string | undefined) : undefined) === 'on'
 
 /** The quick start in the docs: the demo on your own computer, with Docker, and an agent connected. */
 const tryTheDemo = `${DOCS_URL}/try-the-demo/`
