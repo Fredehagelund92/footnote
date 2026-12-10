@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url'
 
     node scripts/release-notes.ts <version> <owner/repo> service=<image@digest> web=<image@digest>
 
-  prints them. They are what the release is for (while Footnote is 0.x), the section release-please
-  wrote into CHANGELOG.md for that version, and the two images with their digests and how to check
-  where they were built. It fails when CHANGELOG.md has no section for the version, so a tag that
-  skipped the release pull request never gets a release.
+  prints them. They are the version's entry in What's new (docs/help/changelog.md), written by hand
+  before the release pull request merges, how to run it, a link to every change in CHANGELOG.md at
+  the tag, and the two images with their digests and how to check where they were built.
+
+    node scripts/release-notes.ts --check <version>
+
+  only checks that What's new has the entry. The release workflow runs it before any image is
+  built, so a release without its entry never gets one.
 */
 
 export type ReleaseImage = { role: 'service' | 'web'; name: string; digest: string }
@@ -19,52 +23,65 @@ const roles: Record<ReleaseImage['role'], string> = {
   web: 'The web app',
 }
 
+const isoDay = /^\d{4}-\d{2}-\d{2}$/
+
 /**
- * The body of the CHANGELOG.md section for `version`, without its heading, or undefined when
- * there is none. release-please heads a section `## [0.2.0](compare link) (date)`, and the first
- * release `## 0.1.0 (date)`.
+ * What the What's new entry of `version` says, without its heading or its day, or undefined when
+ * there is none. A release's entry is headed with its version, such as `## 0.2.0` or
+ * `## 0.1.0, the first release`, then its day on a line of its own (docs/help/README.md).
  */
-export function changelogSection(changelog: string, version: string): string | undefined {
-  const lines = changelog.split('\n')
+export function releaseEntry(whatsNew: string, version: string): string | undefined {
+  const lines = whatsNew.split('\n')
   // The version as plain text: every character the pattern language reads is escaped.
   const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const heading = new RegExp(`^## \\[?${escaped}\\]?(?:[ (]|$)`)
+  const heading = new RegExp(`^## ${escaped}(?:[ ,]|$)`)
   const start = lines.findIndex((line) => heading.test(line))
   if (start < 0) return undefined
   const end = lines.findIndex((line, index) => index > start && line.startsWith('## '))
-  return lines
-    .slice(start + 1, end < 0 ? undefined : end)
+  const body = lines.slice(start + 1, end < 0 ? undefined : end)
+  const day = body.findIndex((line) => line.trim() !== '')
+  if (day >= 0 && isoDay.test(body[day]!.trim())) body.splice(day, 1)
+  return body
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
 
+function missing(version: string): Error {
+  return new Error(
+    `docs/help/changelog.md has no entry for ${version}. Write one, headed "## ${version}", before the release pull request merges (docs/releasing.md).`,
+  )
+}
+
+/** Throws when What's new has no entry for `version`. */
+export function checkReleaseEntry(whatsNew: string, version: string): void {
+  if (releaseEntry(whatsNew, version) === undefined) throw missing(version)
+}
+
 export function releaseNotes({
   version,
   repository,
-  changelog,
+  whatsNew,
   images,
 }: {
   version: string
   repository: string
-  changelog: string
+  whatsNew: string
   images: readonly ReleaseImage[]
 }): string {
-  const section = changelogSection(changelog, version)
-  if (section === undefined)
-    throw new Error(
-      `CHANGELOG.md has no section for ${version}. Tag the commit that merged the release pull request (docs/releasing.md).`,
-    )
+  const entry = releaseEntry(whatsNew, version)
+  if (entry === undefined) throw missing(version)
   const tag = `v${version}`
+  const at = `https://github.com/${repository}/blob/${tag}`
   const [first] = images
   return [
-    ...(version.startsWith('0.')
-      ? [
-          `Footnote ${version.split('.').slice(0, 2).join('.')} is for trying Footnote on one computer. It is not ready for production use. To run it, follow [Try it](https://github.com/${repository}/blob/${tag}/README.md#try-it) in the README at this tag.`,
-          '',
-        ]
-      : []),
-    section || 'No change people notice.',
+    // A link to another help page goes to that page at the tag.
+    entry.replace(
+      /\]\((?![a-z][a-z0-9+.-]*:|#|\/)([^)\s]+\.md(?:#[^)\s]*)?)\)/gi,
+      `](${at}/docs/help/$1)`,
+    ) || 'No change people notice.',
+    '',
+    `To run it, follow [Try it](${at}/README.md#try-it) in the README at this tag. Every change is in [CHANGELOG.md](${at}/CHANGELOG.md).`,
     '',
     '## Images',
     '',
@@ -99,18 +116,30 @@ export function parseImage(argument: string): ReleaseImage {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [version, repository, ...images] = process.argv.slice(2)
-  if (!version || !repository) {
+  const args = process.argv.slice(2)
+  const check = args[0] === '--check'
+  const [version, repository, ...images] = check ? args.slice(1) : args
+  if (!version || (!check && !repository)) {
     console.error(
-      'Usage: node scripts/release-notes.ts <version> <owner/repo> service=<image@digest> web=<image@digest>',
+      'Usage: node scripts/release-notes.ts <version> <owner/repo> service=<image@digest> web=<image@digest>\n' +
+        '       node scripts/release-notes.ts --check <version>',
     )
     process.exitCode = 2
   } else {
     try {
-      const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
-      process.stdout.write(
-        releaseNotes({ version, repository, changelog, images: images.map(parseImage) }),
-      )
+      const whatsNew = readFileSync(new URL('../docs/help/changelog.md', import.meta.url), 'utf8')
+      if (check) {
+        checkReleaseEntry(whatsNew, version)
+        console.log(`docs/help/changelog.md has an entry for ${version}.`)
+      } else
+        process.stdout.write(
+          releaseNotes({
+            version,
+            repository: repository!,
+            whatsNew,
+            images: images.map(parseImage),
+          }),
+        )
     } catch (error) {
       console.error(error instanceof Error ? error.message : error)
       process.exitCode = 1

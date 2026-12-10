@@ -7,7 +7,9 @@ name: Release
 # provenance. Each is scanned before it is tagged. Before the release names them, the demo journey
 # and the eight demo questions run on the tagged images as compose.images.yaml pulls them
 # (demo-images.yml). The site is built at the tag (site.yml), apart from all of that. The
-# GitHub Release gets the notes release-please wrote into CHANGELOG.md. Last, a separate job
+# GitHub Release, "Footnote <version>", gets the version's entry in What's new
+# (docs/help/changelog.md), checked before anything is built, and links to CHANGELOG.md, the
+# record of every change release-please wrote. Last, a separate job
 # attaches the docs as a tarball when the docs build succeeded; if it failed, the release and
 # images stand and a warning says the tarball is missing. Once the release exists, Vercel is
 # asked to build the site again and the demo of this release.
@@ -51,6 +53,18 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Before any image is pushed: the release's notes are its entry in What's new.
+      - name: What's new has an entry for the version (scripts/release-notes.ts)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! node scripts/release-notes.ts --check "$VERSION"; then
+            echo "::error::docs/help/changelog.md has no \"## $VERSION\" entry. Write it on main and release again (docs/releasing.md)."
+            exit 1
+          fi
       - name: The tagged commit merged the release pull request into main
         id: pr
         env:
@@ -300,7 +314,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: The notes from CHANGELOG.md and the images (scripts/release-notes.ts)
+      - name: The notes from What's new and the images (scripts/release-notes.ts)
         env:
           VERSION: ${{ needs.check.outputs.version }}
           SERVICE: ${{ needs.publish.outputs.service }}

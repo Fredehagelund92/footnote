@@ -4,6 +4,17 @@ line: Changes people notice, newest first.
 reviewed: 2026-12-09
 ---
 
+## 0.1.0, the first release
+
+2026-12-09
+
+Your team writes down why a number moved, its owner checks it, and agents answer with it. This release is for trying on one computer, and is not ready for production.
+
+- Ask answers from what is written, and says how far to trust it: Checked, or Not found.
+- Context, Definitions and the Inbox are where people write, review and publish.
+- Connect an agent with one prompt, and choose what each agent may do.
+- Run it with Docker, with the demo's invented data.
+
 ## Nothing written yet rows say how often agents asked
 
 2026-12-09
