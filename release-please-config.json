@@ -6,6 +6,7 @@
   "bump-minor-pre-major": true,
   "always-update": true,
   "last-release-sha": "68bfde1c2735dabf2e289261a3d054931a47e498",
+  "commit-search-depth": 1000,
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Fixes" },
