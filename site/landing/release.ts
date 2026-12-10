@@ -1,19 +1,18 @@
 /*
   The words on the landing page that change with the first release (site/README.md, "The release
   switch"). The page renders one set, picked by the `released` constant below, so a
-  build before the release carries none of the release's words, even hidden. Until then the page
-  says what is true of a checkout: `docker compose up` builds Footnote on the reader's computer, as
-  the README's Try it does. At the release it says the 0.1.0 words: the first start pulls the
-  published images. Before flipping the switch, check that a stranger can pull both images named in
-  compose.images.yaml without signing in.
+  build before the release carries none of the release's words, even hidden. Before the release
+  the page said what is true of a checkout: `docker compose up` builds Footnote on the reader's
+  computer, as the README's Try it does. From the release it says the 0.1.0 words: the first start
+  pulls the published images.
 */
 
 /**
- * The release switch: false until the first release's images can be pulled. It is the one line to
- * change at the release. The landing page's words follow it, and so does the footer's Releases
- * link, which shows only once there is a release to open.
+ * The release switch, on from the first release. It was flipped just before the 0.1.0 release
+ * pull request merged, so the tag's README and docs say what the release publishes. The landing
+ * page's words follow it, and so does the footer's Releases link.
  */
-export const released = false
+export const released = true
 
 export type ReleaseWords = {
   /** Beside the first screen's buttons. */

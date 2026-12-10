@@ -127,7 +127,7 @@ and merge any that changed in a pull request of their own, so the release shows 
 The public site ([site](../site/README.md)), the landing page at the root and the docs under `/docs/`, is built and served by Vercel from this repository, at the project's `vercel.app` address. Production follows `main`, and each pull request gets a preview.
 
 - **Every deployment** builds the whole site: the commit's landing page and its docs as `/docs/next/`, which tells search engines to leave it alone, and the docs of every release as `/docs/MAJOR.MINOR/`, such as `/docs/0.1/`, each built again from its own tag. So a change to the docs shows in the pull request's preview and, once it merges, in production's `/docs/next/`, and a release's docs stay as they were at its tag.
-- **Docs are published once per minor version**, from the newest patch of that minor: a patch release replaces its minor's folder, and an older patch is never built. A tag from before the site, such as `v0.1.0`, the pre-release from before the name, has no `site/` folder and adds nothing.
+- **Docs are published once per minor version**, from the newest patch of that minor: a patch release replaces its minor's folder, and an older patch is never built. A tag from before the site has no `site/` folder and adds nothing.
 - **`/docs/`** opens the newest release, and so does a page named without a version, such as `/docs/try-the-demo/`, which is how the landing page links to the docs. Until the first release, `/docs/` opens `/docs/next/`, and its pages carry no banner that they follow main: nothing is ahead of them yet.
 - **A push that changes nothing the site reads** builds nothing (`site/scripts/vercel-ignore.ts`). A redeploy builds, and so does any push while the live site lacks a release.
 
@@ -154,10 +154,12 @@ or a new repository needs them again:
    and approve pull requests**. Leave the default permissions at read. Without it the release
    pull request workflow fails on every merge to `main` with "GitHub Actions is not permitted to
    create or approve pull requests".
-2. **After the first release**, the two packages on ghcr.io are private, as every new package is.
-   On each package's page (**Packages**, `footnote` and `footnote-web`, **Package settings**), choose
-   **Change visibility**, then **Public**, so `docker pull` works without signing in. Check that
-   each shows this repository under **Repository source**.
+2. **During the first release**, the two packages on ghcr.io are new, and private, as every new
+   package is, so the release's demo job, which pulls them without signing in, fails. On each
+   package's page (**Packages**, `footnote` and `footnote-web`, **Package settings**), choose
+   **Change visibility**, then **Public**, so `docker pull` works without signing in, then choose
+   **Re-run failed jobs** on the release's run. Check that each shows this repository under
+   **Repository source**.
 3. Optional: a tag ruleset (**Settings, Rules, Rulesets, New tag ruleset**, for `v*`) that lets only
    maintainers create, move or delete release tags.
 
@@ -170,20 +172,24 @@ tells release-please to make 0.1.0 again, from the start of the history:
 - `release-as` is `0.1.0`, so the release pull request is `chore(main): release 0.1.0`, not the
   next number after the withdrawn release;
 - `last-release-sha` is the repository's first commit, so the changelog section of 0.1.0 holds
-  every change, not only those since the withdrawn release.
+  every change, not only those since the withdrawn release;
+- `commit-search-depth` is 1000, so release-please reads all of that history: by default it reads
+  only the newest 500 commits.
 
 Before a maintainer merges that pull request:
 
 1. Delete the withdrawn release, its tag and its images, so the tag `v0.1.0` can name the new
    release: the GitHub Release and the tag (`gh release delete v0.1.0 --cleanup-tag`), and the
    two packages it pushed to ghcr.io under the repository's earlier name.
-2. Take the withdrawn release's section, `## 0.1.0 (2026-11-02)`, out of `CHANGELOG.md` in a
-   commit on `main`, so the changelog has one 0.1.0. This is the one change to `CHANGELOG.md` a
-   maintainer makes by hand: release-please writes the new section above the old one and never
-   removes a section. It makes the release pull request again from `main` after every merge, so
-   the change belongs on `main`, not in the release pull request.
+2. Take the withdrawn release's section, `## 0.1.0 (2026-11-02)`, out of `CHANGELOG.md` on `main`,
+   so the changelog has one 0.1.0: delete the file. A file with no version section left, its
+   title alone, is copied below the new section with its heading one level down; with no file,
+   release-please writes it fresh. This is the one change to `CHANGELOG.md` a maintainer makes by
+   hand: release-please writes the new section above the old one and never removes a section. It
+   makes the release pull request again from `main` after every merge, so the change belongs on
+   `main`, not in the release pull request.
 
-**What's new** already has the entry `## 0.1.0, the first release`, dated 9 December 2026. If the
+**What's new** already has the entry `## 0.1.0, the first release`, dated 10 December 2026. If the
 release is on another day, change its day in a pull request before the release pull request
 merges.
 
