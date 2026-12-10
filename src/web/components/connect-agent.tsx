@@ -7,7 +7,7 @@ import {
   CopyIcon,
   PlugIcon,
 } from '@/components/icons'
-import { mockControls } from '@/api'
+import { browserDemo, mockControls, onYourComputer } from '@/api'
 import { cn } from '@/lib/utils'
 import { toast } from '@/lib/toast'
 import { ToolLogo } from '@/components/footnote/tool-logo'
@@ -63,9 +63,13 @@ function useConnectWords() {
   }, [address])
 }
 
-/** What the page and the dialog say under their title: what connecting gives, then what to do. */
-export const CONNECT_LINE =
-  "Your AI answers from your team's checked context. Choose yours, then approve the connection once, in the browser."
+/**
+ * What the page and the dialog say under their title: what connecting gives, then what to do. The
+ * browser demo has nothing to choose or approve, so it says only the first.
+ */
+export const CONNECT_LINE = browserDemo
+  ? "Your AI answers from your team's checked context."
+  : "Your AI answers from your team's checked context. Choose yours, then approve the connection once, in the browser."
 
 /* ---------- The prompt ---------- */
 
@@ -458,6 +462,7 @@ function ByHand({
  * admin sets the address. One wording holds on both.
  */
 function NoAddress({ inDialog }: { inDialog?: boolean }) {
+  if (browserDemo) return <OnYourComputer inDialog={inDialog} />
   return (
     <div
       className={cn(
@@ -472,6 +477,29 @@ function NoAddress({ inDialog }: { inDialog?: boolean }) {
       </p>
       <PublicGuideLink slug="try-the-demo">How to run it on your computer</PublicGuideLink>
       <PublicGuideLink slug="run-in-production">How to set the address</PublicGuideLink>
+    </div>
+  )
+}
+
+/**
+ * The browser demo's word in its place (api/mock/browser-demo.ts): nothing runs behind the tab for
+ * an agent to reach, so it gives the quick start that does, rather than steps that could not work.
+ */
+function OnYourComputer({ inDialog }: { inDialog?: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-start gap-2 text-sm text-muted-foreground',
+        inDialog ? 'p-4' : 'px-4 pb-5 md:px-5',
+      )}
+    >
+      <p className="text-pretty">{onYourComputer.line}</p>
+      {onYourComputer.commands.map((line) => (
+        <div key={line} className="w-full max-w-208">
+          <SetupLine line={line} />
+        </div>
+      ))}
+      <PublicGuideLink slug="try-the-demo">{onYourComputer.link}</PublicGuideLink>
     </div>
   )
 }

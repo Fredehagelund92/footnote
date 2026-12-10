@@ -8,8 +8,9 @@ import { collect } from './collect.ts'
 
 /*
   The build Vercel runs (vercel.json, site/README.md "Publishing on Vercel"). First this commit:
-  the landing page, and its docs as /docs/next/, which say they follow main only once a release
-  has docs of its own. Then the docs of each release, the newest patch
+  the landing page, the browser demo, which it builds with the app's packages, and its docs as
+  /docs/next/, which say they follow main only once a release has docs of its own. Then the docs
+  of each release, the newest patch
   of each minor, built again from its own tag with that tag's sources and lockfile, so a release's
   docs stay as they were at its tag while every folder takes this deployment's address. A tag from
   before the site (it has no site/) adds nothing. scripts/collect.ts puts the builds together, and
@@ -53,6 +54,8 @@ const withDocs = releases.flatMap(({ tag, folder }) => {
   return [{ tag, folder, source }]
 })
 
+// The browser demo is the web app, built with the app's own packages (scripts/build-demo.ts).
+run('npm', ['ci'], resolve(site, '..'))
 // The commit's docs say they follow main only once a release's docs sit beside them.
 run('npm', ['run', 'build'], site, {
   SITE_URL: siteUrl,
@@ -65,10 +68,12 @@ collect(assembled, join(site, 'dist'), 'next')
 for (const { tag, folder, source } of withDocs) {
   console.log(`The docs of ${tag}, as /docs/${folder}/.`)
   run('npm', ['ci'], join(source, 'site'))
+  // Only its docs are used, so it leaves the browser demo, and the app's packages, out.
   run('npm', ['run', 'build'], join(source, 'site'), {
     SITE_URL: siteUrl,
     DOCS_VERSION: folder,
     DOCS_REF: tag,
+    SITE_DEMO: 'off',
   })
   collect(assembled, join(source, 'site/dist'), folder)
 }

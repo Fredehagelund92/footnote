@@ -8,6 +8,7 @@ import {
   type RuleId,
 } from '@/model/alerts'
 import type { DomainId } from '@/model/items'
+import { creditMarket } from './credit-market'
 
 // The demo world's alert rules and what they raised lately, and the mock's record of what people
 // changed, kept until the page reloads. The rules' sentences are the domain's, as the service's are.
@@ -92,7 +93,7 @@ export const RAISED: Raised[] = [
   {
     id: 'r-net-revenue',
     rule: 'disagree',
-    title: 'Orders in Norway: conflict, 3 times',
+    title: `Orders in ${creditMarket.name}: conflict, 3 times`,
     line: 'A card went to Jon Abara and Sofia Brandt.',
     when: 'Tue 20 Oct',
     domain: 'sales',

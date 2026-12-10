@@ -7,6 +7,7 @@ import { seedComments, seedReactions } from '@/api/mock/data/comments'
 import { TERMS } from '@/api/mock/data/terms'
 import { spainDraft } from '@/api/mock/data/drafts'
 import { reviews } from '@/api/mock/data/review'
+import { creditMarket } from '@/api/mock/data/credit-market'
 import { facts, people as worldPeople, WORKSPACE_NAME } from '@/api/mock/data/world'
 import { seedAgents } from '@/api/mock/data/agents'
 import { agentScopes, toolScopes } from '@domain/agents'
@@ -611,11 +612,11 @@ async function sendSuggestions(databaseUrl: string): Promise<{
         kind: 'note',
         title: clash.title,
         summary: clash.source.after,
-        where: ['Orders', 'Norway'],
+        where: ['Orders', creditMarket.name],
         from: '2026-11-01',
         source: 'https://wiki.example/finance/store-credit-2026-11',
         quote: 'From 1 November 2026, store credit and gift cards are not booked as orders.',
-        notToConclude: 'Lower Norway orders from November 2026 do not mean fewer purchases.',
+        notToConclude: `Lower ${creditMarket.name} orders from November 2026 do not mean fewer purchases.`,
       }),
     )
     const retire = reviews.find((r) => r.id === 'sug-lars-retire')!

@@ -10,9 +10,10 @@ import type { Address } from './scenario'
 
 // The mock's switches and connections, kept until the page reloads: the tools agents call, Pause
 // sharing, the tools connected, and the agents signed in. The review flag ?connect= shows the live
-// line in any state.
+// line in any state. Without `agents` (the browser demo) the workspace has no address for agents,
+// as nothing runs behind it for one to reach.
 
-export function createSettings() {
+export function createSettings({ agents: serves = true }: { agents?: boolean } = {}) {
   /** The tools an admin switched off; every other is on. */
   let off: string[] = []
   let pause: Settings['pause'] = { all: false, domain: null }
@@ -53,7 +54,7 @@ export function createSettings() {
     /** The switches as they stand. */
     read(): Settings {
       return {
-        mcpAddress: MCP_URL,
+        mcpAddress: serves ? MCP_URL : null,
         tools: Object.fromEntries(AGENT_TOOLS.map((t) => [t.name, !off.includes(t.name)])),
         pause,
         connected,

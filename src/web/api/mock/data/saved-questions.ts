@@ -1,5 +1,6 @@
 import type { DomainId } from '@/model/items'
 import type { SavedQuestion } from '@/model/saved-questions'
+import { creditMarket } from './credit-market'
 
 // Saved questions: a question an owner keeps, with the answer it should get. After every change
 // that can move an answer (a publish, an archive, a restore, a sync, or a check date passing) each
@@ -58,14 +59,14 @@ const seed: SavedQuestion[] = [
   },
   same(
     'sq-gift-cards',
-    'Do Norway orders include gift cards?',
+    `Do ${creditMarket.name} orders include gift cards?`,
     'sales',
     'Jon Abara',
     'itm_gift_card_only',
   ),
   same(
     'sq-store-credit',
-    'Does Norway count store credit in orders?',
+    `Does ${creditMarket.said} count store credit in orders?`,
     'sales',
     'Sofia Brandt',
     'itm_gift_store_credit',

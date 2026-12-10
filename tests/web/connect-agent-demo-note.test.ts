@@ -22,6 +22,7 @@ vi.mock('@/api', () => ({
   get mockControls() {
     return build.mock
   },
+  browserDemo: false,
 }))
 vi.mock('@/lib/workspace', () => ({ useMe: () => ({ name: 'Tomas Eriksen' }) }))
 

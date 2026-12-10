@@ -162,8 +162,12 @@ function checkDateOf(item: Fact): Pick<Fact, 'reviewDate'> {
  *
  * `controls` are the mock's own, for the app's review flags and the Slow network switch: the http
  * binding has none.
+ *
+ * `browserDemo` is the browser demo's binding (browser-demo.ts), which plays the hosted demo:
+ * it says it is the invented demo (`?site=demo`), no model is connected (`?model=none`), so Ask
+ * lists what is written, and nothing serves agents, as nothing runs behind the tab.
  */
-export function createMockApi() {
+export function createMockApi({ browserDemo = false }: { browserDemo?: boolean } = {}) {
   const scenario = createScenario()
   const workspace = createWorkspace()
   const comments = createComments()
@@ -203,7 +207,7 @@ export function createMockApi() {
         waiting: true,
       })),
   ]
-  const settings = createSettings()
+  const settings = createSettings({ agents: !browserDemo })
   // A value that waited for an owner is published with its other names and how the data writes it.
   // The domains names may go under, as the service offers them: never the sandbox.
   const names = createMockNames(
@@ -2718,9 +2722,9 @@ export function createMockApi() {
   }
   let lastDemo: string | undefined
   /** `?model=none`: no AI model is connected, so writing help's dock is Draft from text. */
-  let noModel = false
+  let noModel = browserDemo
   /** `?site=demo`: the install says it is the invented demo, as the hosted one does. */
-  let hostedDemo = false
+  let hostedDemo = browserDemo
   /** `?demo=first`: nobody is in the workspace yet, until the first person says who they are. */
   let firstVisit = false
   /** The first person made this visit, whom the picker offers from then on. */

@@ -13,6 +13,7 @@ import {
   type AskedDefinition,
   type Example,
 } from '@/model/ask'
+import { creditMarket } from './credit-market'
 
 /** The definitions the matcher reads synonyms from: the mock's, as they stand (mock/index.ts). */
 let definitionsNow: () => Definition[] = () => definitionSeed
@@ -47,7 +48,7 @@ export const examples: Example[] = [
     id: 'conflict',
     label: stateLabel.conflict,
     starter: true,
-    question: 'Do Norway orders include gift-card money?',
+    question: `Do ${creditMarket.name} orders include gift-card money?`,
   },
   {
     id: 'stale',

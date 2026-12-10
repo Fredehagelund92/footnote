@@ -1,6 +1,7 @@
 import type { MyShare, ShareTurn } from '@contract/shared-chats'
 import { DRAFTS_READ } from '@domain/ask-chat'
 import type { Answer } from './ask'
+import { appUrl } from '@/lib/base'
 
 // A chat shared as a link (FR-721): what each of its turns sends, and how its sender's links are
 // told apart. Pure: the screens are components/footnote/share-chat.tsx and pages/shared-chat.tsx.
@@ -40,8 +41,7 @@ export const shareTurnsOf = (answers: readonly Answer[]): ShareTurn[] =>
 export const sharedChatPath = (id: string) => `/shared/${id}`
 
 /** The address a person copies. */
-export const sharedChatLink = (id: string, origin = globalThis.location?.origin ?? '') =>
-  `${origin}${sharedChatPath(id)}`
+export const sharedChatLink = (id: string, origin?: string) => appUrl(sharedChatPath(id), origin)
 
 /** A chat's live links, newest first, the title the newest keeps, and when the last one ends. */
 export type ChatLinks = { ids: string[]; title: string; until: string }

@@ -6,11 +6,14 @@ export type * from './client'
 export { ApiError, isSignedOut, toApiError } from './errors'
 export type { ApiErrorKind } from './errors'
 export type { MockControls } from './mock'
+// The browser demo is the mock binding's (mock/browser-demo.ts); the rest of the app asks here.
+export { browserDemo, onYourComputer } from './mock/browser-demo'
+export { showDemoBar } from './mock/demo-bar'
 
 /**
  * The API the app talks to, once `startApi` has bound this build's binding. `VITE_API_MODE=http`
  * talks to the Footnote service at `/api/v1` on the page's own origin (the dev server proxies it).
- * Anything else uses the mock binding, as the golden journeys, the unit tests and the static demo
+ * Anything else uses the mock binding, as the golden journeys, the unit tests and the browser demo
  * do, so they stay deterministic.
  */
 export let api: FootnoteApi = new Proxy({} as FootnoteApi, {

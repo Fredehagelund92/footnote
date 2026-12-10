@@ -1,8 +1,8 @@
 name: Site
 
 # The release's copy of the public site (site/README.md), for a team without internet access:
-# footnote-docs-<version>.tar.gz, the landing page and that release's docs, built at its tag to be
-# served at the root of any host. release.yml calls this and attaches the tarball.
+# footnote-docs-<version>.tar.gz, the landing page, the browser demo and that release's docs, built
+# at its tag to be served at the root of any host. release.yml calls this and attaches the tarball.
 #
 # Publishing is not done here: Vercel builds and serves the site from the repository
 # (site/vercel.json, docs/releasing.md "The site"). Pull requests check the site in CI (ci.yml, the
@@ -35,9 +35,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            site/package-lock.json
+            package-lock.json
       - run: npm ci
         working-directory: site
+      # The browser demo is the web app, built with the app's own packages (site/scripts/build-demo.ts).
+      - name: The app's packages, for the browser demo
+        run: npm ci
       - name: Build the site at the root of any host, with links at the tag
         working-directory: site
         env:

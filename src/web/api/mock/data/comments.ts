@@ -1,6 +1,7 @@
 import type { CommentItem, CommentReaction } from '@/components/templates/comment-box/types'
 import { text } from '@/components/templates/comment-box/utils'
 import type { NewReply, Subject } from '@/model/comments'
+import { creditMarket } from './credit-market'
 
 // Comments in the demo world, keyed by what they hang on: a suggestion in the review
 // ("review:<id>") or a context item ("context:<id>"). They are kept apart from the context on
@@ -70,7 +71,7 @@ export const seedComments: Partial<Record<Subject, CommentItem[]>> = {
       author: 'Tomas Eriksen',
       when: 'Today, 08:44',
       content: text(
-        "Marketing's weekly note uses store credit in Norway orders. If this is published, the note changes from November too.",
+        `Marketing's weekly note uses store credit in ${creditMarket.name} orders. If this is published, the note changes from November too.`,
       ),
       reactions: [{ emoji: '👍', by: ['Sofia Brandt', 'Jon Abara'] }],
       replies: [

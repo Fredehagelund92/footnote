@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { DOCS_URL } from '../../src/domain/brand.ts'
+import { BROWSER_DEMO_URL, DOCS_URL } from '../../src/domain/brand.ts'
 import { readmeQuestion } from '../e2e-seed/readme-question.ts'
 
 /*
@@ -14,7 +14,8 @@ import { readmeQuestion } from '../e2e-seed/readme-question.ts'
   release, or in the release pull request before its images are published.
 
   Everything technical is on the docs site. Its address is DOCS_URL, written once in the README's
-  link definitions at the end, and each link names a page the site publishes.
+  link definitions at the end, and each link names a page the site publishes. The one other
+  address on the site the README names is the browser demo's, BROWSER_DEMO_URL.
 */
 
 const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
@@ -81,8 +82,11 @@ describe("the README's links to the docs", () => {
       .filter((line) => line.includes(host) && !/^\[[\w-]+\]: /.test(line))
     expect(elsewhere, `the docs' address outside the link definitions`).toEqual([])
     expect(
-      definitions.filter(({ url }) => url.includes(host) && !url.startsWith(`${DOCS_URL}/`)),
-      'every link to the docs starts with DOCS_URL',
+      definitions.filter(
+        ({ url }) =>
+          url.includes(host) && !url.startsWith(`${DOCS_URL}/`) && url !== BROWSER_DEMO_URL,
+      ),
+      'every link to the docs starts with DOCS_URL, and the browser demo is BROWSER_DEMO_URL',
     ).toEqual([])
   })
 })

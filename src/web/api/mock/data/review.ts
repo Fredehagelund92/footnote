@@ -7,6 +7,7 @@ import { LARS_REPLY } from './comments'
 import { DEMO_CONTEXT, demoTool } from './integrations'
 import { readyOf } from '../ready'
 import { domains, facts } from './world'
+import { creditMarket, inCreditMarket } from './credit-market'
 
 // What the full-screen review shows for each waiting suggestion: a one-sentence summary, the
 // change split into blocks by kind, what agents will say before and after, and what to watch for.
@@ -471,65 +472,65 @@ const fixtures: Fixture[] = [
   },
   {
     id: 'sug-sofia-clash',
-    title: 'Norway orders leave out store credit from 1 November 2026',
+    title: `${creditMarket.name} orders leave out store credit from 1 November 2026`,
     from: 'Sofia Brandt',
     via: 'editor',
     on: '22 Oct 2026',
     note: 'Finance changes the rule on 1 November.',
     mode: 'new',
-    summary:
-      'New context that says Norway orders leave out store credit, where live context says they count it.',
+    summary: `New context that says ${creditMarket.name} orders leave out store credit, where live context says they count it.`,
     counts: [{ kind: 'Added', n: 1 }],
     moved: [{ label: 'From', after: '1 Nov 2026' }],
     blocks: [
       {
         kind: 'Added',
         field: 'What agents should know',
-        text: 'From 1 November 2026, orders in Norway leave out store credit and gift cards. Earlier weeks include them.',
+        text: `From 1 November 2026, orders ${inCreditMarket} leave out store credit and gift cards. Earlier weeks include them.`,
       },
     ],
     unchanged: [],
-    // Every live item agents get for Orders in Norway, as the service's clash check finds them:
-    // each is answered on its own.
+    // Every live item agents get for Orders in its market (credit-market.ts), as the service's
+    // clash check finds them: each is answered on its own. Norway's customs stop is one of them.
     clash: {
-      mine: 'From 1 November 2026, orders in Norway {+leave out+} store credit and gift cards.',
+      mine: `From 1 November 2026, orders ${inCreditMarket} {+leave out+} store credit and gift cards.`,
       items: [
-        {
-          factId: 'itm_norway_stop',
-          title: 'Online sales to Norway stopped on 4 August 2026',
-          theirs:
-            'A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.',
-        },
+        ...(creditMarket.name === 'Norway'
+          ? [
+              {
+                factId: 'itm_norway_stop',
+                title: 'Online sales to Norway stopped on 4 August 2026',
+                theirs:
+                  'A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.',
+              },
+            ]
+          : []),
         {
           factId: 'itm_gift_card_only',
-          title: 'Norway orders are card and cash payments only',
-          theirs:
-            'Orders in Norway count only card and cash payments. Store credit and gift cards are left out.',
+          title: `${creditMarket.name} orders are card and cash payments only`,
+          theirs: `Orders ${inCreditMarket} count only card and cash payments. Store credit and gift cards are left out.`,
         },
         {
           factId: 'itm_gift_store_credit',
-          title: 'Norway orders count store credit',
-          theirs:
-            'Orders in Norway {*include*} orders paid with store credit and gift cards, in euros at the daily rate.',
+          title: `${creditMarket.name} orders count store credit`,
+          theirs: `Orders ${inCreditMarket} {*include*} orders paid with store credit and gift cards, in euros at the daily rate.`,
         },
       ],
     },
     tryIt: {
-      question: 'Do Norway orders include gift-card money?',
+      question: `Do ${creditMarket.name} orders include gift-card money?`,
       before: {
         state: 'grounded',
-        text: 'Orders in Norway include orders paid with store credit and gift cards.',
+        text: `Orders ${inCreditMarket} include orders paid with store credit and gift cards.`,
       },
       after: {
         state: 'conflict',
-        text: 'Two context items disagree: one says Norway orders include store credit, the other that they leave it out from 1 November 2026.',
+        text: `Two context items disagree: one says ${creditMarket.name} orders include store credit, the other that they leave it out from 1 November 2026.`,
       },
       reach: 8,
     },
     source: {
       before: '',
-      after:
-        'From 1 November 2026, orders in Norway leave out store credit and gift cards. Earlier weeks include them.',
+      after: `From 1 November 2026, orders ${inCreditMarket} leave out store credit and gift cards. Earlier weeks include them.`,
     },
   },
   {
@@ -750,7 +751,7 @@ const sides: Record<string, (r: Fixture) => Review['fields']> = {
       title: r.title,
       kind: kindLabel.note,
       owner: 'Sofia Brandt',
-      scope: ['Orders', 'Norway'],
+      scope: ['Orders', creditMarket.name],
       validity: { from: '2026-11-01', ongoing: true },
       sources: [
         {
@@ -758,7 +759,7 @@ const sides: Record<string, (r: Fixture) => Review['fields']> = {
           quote: 'From 1 November 2026, store credit and gift cards are not booked as orders.',
         },
       ],
-      dontConclude: 'Lower Norway orders from November 2026 do not mean fewer purchases.',
+      dontConclude: `Lower ${creditMarket.name} orders from November 2026 do not mean fewer purchases.`,
     }),
   }),
   'sug-lars-retire': (r) => ({
