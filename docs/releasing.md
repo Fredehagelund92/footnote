@@ -165,37 +165,13 @@ or a new repository needs them again:
 
 ## The first release
 
-Footnote has no release yet, and the first is 0.1.0. A release 0.1.0 of 2 November 2026, made
-under the product's earlier name, was withdrawn: nobody used it. So `release-please-config.json`
-tells release-please to make 0.1.0 again, from the start of the history:
-
-- `release-as` is `0.1.0`, so the release pull request is `chore(main): release 0.1.0`, not the
-  next number after the withdrawn release;
-- `last-release-sha` is the repository's first commit, so the changelog section of 0.1.0 holds
-  every change, not only those since the withdrawn release;
-- `commit-search-depth` is 1000, so release-please reads all of that history: by default it reads
-  only the newest 500 commits.
-
-Before a maintainer merges that pull request:
-
-1. Delete the withdrawn release, its tag and its images, so the tag `v0.1.0` can name the new
-   release: the GitHub Release and the tag (`gh release delete v0.1.0 --cleanup-tag`), and the
-   two packages it pushed to ghcr.io under the repository's earlier name.
-2. Take the withdrawn release's section, `## 0.1.0 (2026-11-02)`, out of `CHANGELOG.md` on `main`,
-   so the changelog has one 0.1.0: delete the file. A file with no version section left, its
-   title alone, is copied below the new section with its heading one level down; with no file,
-   release-please writes it fresh. This is the one change to `CHANGELOG.md` a maintainer makes by
-   hand: release-please writes the new section above the old one and never removes a section. It
-   makes the release pull request again from `main` after every merge, so the change belongs on
-   `main`, not in the release pull request.
-
-**What's new** already has the entry `## 0.1.0, the first release`, dated 10 December 2026. If the
-release is on another day, change its day in a pull request before the release pull request
-merges.
-
-Then make the release as below, with `0.1.0` where the steps say `0.2.0`. Once it is out, remove
-`release-as` and `last-release-sha` from `release-please-config.json`: as long as they are there,
-every release pull request is 0.1.0 again, with the whole history.
+Footnote's first release is 0.1.0, of 10 December 2026. A release 0.1.0 of 2 November 2026, made
+under the product's earlier name, had been withdrawn, so `release-please-config.json` told
+release-please to make 0.1.0 again, from the start of the history, with `release-as` and
+`last-release-sha`. The withdrawn release, its tag, its images and its section of `CHANGELOG.md`
+were deleted first. Once 0.1.0 was out, both keys were removed, so each release since is numbered
+from the one before it by its commits. `commit-search-depth` stays 1000, so release-please reads
+up to 1000 commits since the last release instead of the default 500.
 
 ## Make a release
 
