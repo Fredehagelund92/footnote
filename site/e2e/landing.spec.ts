@@ -626,7 +626,7 @@ test('with motion, the chats play as the page opens, Footnote first, its footnot
   await expect(note).not.toHaveClass(/\bon\b/)
 })
 
-test('the build before the release carries only its words, not the release words', async ({
+test('the release build carries only the release words, not the words from before it', async ({
   page,
 }) => {
   // The page as it is served, hidden parts and all.
@@ -634,17 +634,16 @@ test('the build before the release carries only its words, not the release words
   const before = releaseWords(false)
   const at = releaseWords(true)
   const text = (s: string) => s.replaceAll("'", '&#39;')
-  for (const line of [before.status, before.installLede, before.startLine, before.versionNote])
-    expect(html).toContain(text(line))
   for (const line of [at.status, at.installLede, at.startLine, at.versionNote])
+    expect(html).toContain(text(line))
+  for (const line of [before.status, before.installLede, before.startLine, before.versionNote])
     expect(html).not.toContain(text(line))
-  for (const words of ['0.1.0', 'two minutes', 'compose.images.yaml', 'published images'])
-    expect(html).not.toContain(words)
-  // No footer sends a reader to a release that is not there, here or under a page of the docs.
+  for (const words of ['Not released yet', 'not published yet']) expect(html).not.toContain(words)
+  // The footer sends a reader to the releases, here and under a page of the docs.
   for (const path of ['/', '/docs/'])
     await expect(
       (await page.goto(path), page.getByRole('navigation', { name: 'Footer' })),
-    ).not.toContainText('Releases')
+    ).toContainText('Releases')
 })
 
 const shots = [

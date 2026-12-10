@@ -19,7 +19,7 @@ git clone https://github.com/Fredehagelund92/footnote.git && cd footnote
 docker compose up
 ```
 
-The first start builds the images from the code you cloned and loads the demo, which can take ten minutes. Footnote's images are not published yet, so there are none to pull instead.
+The first start builds the images from the code you cloned and loads the demo, which can take ten minutes. To pull a release's published images instead, which takes about two minutes, start it [from the published images](where-to-run.md#from-the-published-images).
 
 It runs on your computer with invented data and calls no AI service. Ctrl+C stops it, and `docker compose down --volumes` also removes its data, so the next start loads the demo again. Its settings, such as its ports, what runs, and what to do when the start goes wrong are in [Where to run](where-to-run.md#docker-compose).
 

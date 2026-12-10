@@ -46,7 +46,7 @@ A link to a page of the docs names it without a version, `/docs/try-the-demo/`, 
 
 ### The release switch
 
-Until the first release the install section says what is true of a checkout: `docker compose up` builds Footnote on the reader's computer and can take ten minutes, and the page says it is not released yet. `released` in `landing/release.ts` is the switch: the file holds both sets of words, and the page renders one, so a build before the release carries none of the release's words. The footer's Releases link follows it too, so until the first release no page sends a reader to a release that is not there. At the release it says the 0.1.0 words: the first start pulls the published images. Flip it only once a stranger can pull both images named in `compose.images.yaml` without signing in.
+Before the first release the install section said what is true of a checkout: `docker compose up` builds Footnote on the reader's computer and can take ten minutes, and the page said it was not released yet. `released` in `landing/release.ts` is the switch: the file holds both sets of words, and the page renders one, so a build before the release carries none of the release's words. The footer's Releases link follows it too. From the release it says the 0.1.0 words: the first start pulls the published images. It was flipped just before the 0.1.0 release pull request merged, with the README and the docs, so the tag's README and docs say what the release publishes.
 
 ### The pictures
 

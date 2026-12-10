@@ -46,7 +46,7 @@ When 8080 or 3000 is taken by another program, move them, as in `FOOTNOTE_WEB_PO
 docker compose -f compose.yaml -f compose.images.yaml up
 ```
 
-This pulls the images of the release your checkout names instead of building them, which takes about two minutes. They can be behind the code you cloned. The images are not published until the first release, so until then the command is refused: run `docker compose up`, which builds them from your checkout.
+This pulls the images of the release your checkout names instead of building them, which takes about two minutes, without signing in. They can be behind the code you cloned: to run a release's own code with its images, check out its tag first. `docker compose up` builds the images from your checkout instead.
 
 ### What runs
 

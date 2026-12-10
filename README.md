@@ -76,8 +76,9 @@ it from a clone instead, as [Run it locally][run-locally] says.
 
 ## What is true today
 
-Footnote is a pre-release. Its images are not published yet, so `docker compose up` builds it from
-a clone. It is for trying on one computer, not for production use, and it will change before 1.0.
+Footnote is before 1.0. Each release's images are published, and [Where to run][where-to-run] pulls
+them; `docker compose up` builds Footnote from your clone instead, so you get the code you cloned.
+It is for trying on one computer, not for production use, and it will change before 1.0.
 
 The code is written with AI coding agents. Every change has to pass the tests and a review before
 it is pushed, and the owner publishes each release.

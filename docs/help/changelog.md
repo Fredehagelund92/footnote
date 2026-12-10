@@ -6,7 +6,7 @@ reviewed: 2026-12-09
 
 ## 0.1.0, the first release
 
-2026-12-09
+2026-12-10
 
 Your team writes down why a number moved, its owner checks it, and agents answer with it. This release is for trying on one computer, and is not ready for production.
 
