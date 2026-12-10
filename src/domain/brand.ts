@@ -19,6 +19,9 @@ export const REPOSITORY_URL = 'https://github.com/Fredehagelund92/footnote'
  */
 export const DOCS_URL = 'https://getfootnote.vercel.app/docs'
 
+/** The browser demo on the same site (site/README.md): the web app in the reader's tab, on invented data. */
+export const BROWSER_DEMO_URL = 'https://getfootnote.vercel.app/demo/'
+
 /** Where to ask for a connector: the issue template for one (.github/ISSUE_TEMPLATE/connector.yml). */
 export const CONNECTOR_REQUEST_URL = `${REPOSITORY_URL}/issues/new?template=connector.yml`
 

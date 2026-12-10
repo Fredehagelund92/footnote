@@ -1,0 +1,1405 @@
+{
+  "Do United Kingdom orders include gift-card money?": {
+    "kind": "answer",
+    "text": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate.[1]\n\nUnited Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out.[2]",
+    "sources": ["itm_gift_store_credit", "itm_gift_card_only"],
+    "state": "conflict",
+    "footer": {
+      "denominator": "2 of 38 published context items you can see apply.",
+      "notSeen": null,
+      "stale": null
+    },
+    "read": [
+      "Looked up Orders and United Kingdom, 23 Oct 2026: 2 items apply.",
+      "Searched “Do United Kingdom orders include gift-card money?” (read as Orders and United Kingdom), any date: 0 found."
+    ],
+    "subject": {
+      "names": ["Orders", "United Kingdom"],
+      "about": ["metric:orders", "value:market/united_kingdom"],
+      "period": "23 Oct 2026",
+      "note": null,
+      "assumedToday": true,
+      "carried": false,
+      "uncovered": [],
+      "unwritten": []
+    },
+    "nearby": [],
+    "notTold": {
+      "heading": "Not told for these dates and this market",
+      "count": 7,
+      "rows": [
+        {
+          "id": "itm_norway_stop",
+          "title": "Online sales to Norway stopped on 4 August 2026",
+          "kind": "event",
+          "from": "2026-08-04",
+          "to": null,
+          "why": "about Norway, you asked United Kingdom"
+        },
+        {
+          "id": "itm_france_switch_21",
+          "title": "Payment provider switched in France on 21 May 2026",
+          "kind": "event",
+          "from": "2026-05-21",
+          "to": null,
+          "why": "about France, you asked United Kingdom"
+        },
+        {
+          "id": "itm_france_switch_12",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": null,
+          "why": "about France, you asked United Kingdom"
+        },
+        {
+          "id": "itm_spe2w9kh",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": "2026-05-19",
+          "why": "ended 19 May 2026"
+        },
+        {
+          "id": "itm_0tmqp7o1",
+          "title": "Orders lags by one day in the source tool",
+          "kind": "issue",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about Germany, you asked United Kingdom"
+        }
+      ],
+      "span": {
+        "from": "2025-01-01",
+        "to": "2026-10-23"
+      },
+      "asked": {
+        "from": "2026-10-23",
+        "to": "2026-10-23"
+      }
+    },
+    "conflict": ["itm_gift_store_credit", "itm_gift_card_only"],
+    "definitions": [
+      {
+        "name": "Orders",
+        "words": "The value of orders customers completed and paid for, in euros at the daily rate. Cancelled orders and failed payments are left out.",
+        "tool": "Cube",
+        "id": "metric:orders"
+      }
+    ],
+    "choices": [],
+    "reads": [
+      {
+        "tool": "get_context",
+        "input": {
+          "about": "Do United Kingdom orders include gift-card money?"
+        },
+        "step": 0
+      },
+      {
+        "tool": "find_context",
+        "input": {
+          "words": "Do United Kingdom orders include gift-card money?",
+          "limit": 10
+        },
+        "step": 0
+      }
+    ],
+    "stopped": null,
+    "body": [
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "What is written for "
+          },
+          {
+            "t": "noun",
+            "id": "metric:orders"
+          },
+          {
+            "t": "text",
+            "text": " and "
+          },
+          {
+            "t": "noun",
+            "id": "value:market/united_kingdom"
+          },
+          {
+            "t": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "United Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate."
+          },
+          {
+            "t": "cite",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "United Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out."
+          },
+          {
+            "t": "cite",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "said": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate.[itm_gift_store_credit]\n\nUnited Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out.[itm_gift_card_only]",
+    "nouns": [
+      {
+        "id": "metric:orders",
+        "name": "Orders",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/united_kingdom",
+        "name": "United Kingdom",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:market",
+        "name": "Market",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:market/norway",
+        "name": "Norway",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/france",
+        "name": "France",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/germany",
+        "name": "Germany",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/sweden",
+        "name": "Sweden",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "domain:area_sales",
+        "name": "Sales",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:25a8735f-76bb-4631-8614-1c9af887664d",
+        "name": "Jon Abara",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:db6d5653-79bd-4395-8787-7ab023c4f97d",
+        "name": "Sofia Brandt",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:average_order_value",
+        "name": "Average order value",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:product/camping",
+        "name": "Camping",
+        "of": {
+          "id": "dimension:product",
+          "name": "Product"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:product",
+        "name": "Product",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:product/climbing",
+        "name": "Climbing",
+        "of": {
+          "id": "dimension:product",
+          "name": "Product"
+        },
+        "type": "string"
+      },
+      {
+        "id": "metric:net_revenue",
+        "name": "Net revenue",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/spain",
+        "name": "Spain",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "metric:new_customers",
+        "name": "New customers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:platform/ios",
+        "name": "iOS",
+        "of": {
+          "id": "dimension:platform",
+          "name": "Platform"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:platform",
+        "name": "Platform",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "metric:first_time_buyers",
+        "name": "First-time buyers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:channel/marketplace",
+        "name": "Marketplace",
+        "of": {
+          "id": "dimension:channel",
+          "name": "Channel"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:channel",
+        "name": "Channel",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "domain:area_customer_value",
+        "name": "Customer value",
+        "of": null,
+        "type": null
+      }
+    ],
+    "items": [
+      {
+        "id": "itm_gift_store_credit",
+        "title": "United Kingdom orders count store credit",
+        "kind": "rule",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/united_kingdom"],
+        "status": "live",
+        "checked": "2026-09-05",
+        "outOfDate": null,
+        "n": 1
+      },
+      {
+        "id": "itm_gift_card_only",
+        "title": "United Kingdom orders are card and cash payments only",
+        "kind": "rule",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/united_kingdom"],
+        "status": "live",
+        "checked": "2026-10-02",
+        "outOfDate": null,
+        "n": 2
+      }
+    ],
+    "closest": null,
+    "owners": [
+      {
+        "domain": "domain:area_sales",
+        "people": [
+          "person:25a8735f-76bb-4631-8614-1c9af887664d",
+          "person:db6d5653-79bd-4395-8787-7ab023c4f97d"
+        ]
+      }
+    ],
+    "overview": null,
+    "checks": []
+  },
+  "How did orders in Norway change in October 2026?": {
+    "kind": "answer",
+    "text": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[1]",
+    "sources": ["itm_norway_stop"],
+    "state": "grounded",
+    "footer": {
+      "denominator": "1 of 38 published context items you can see applies.",
+      "notSeen": null,
+      "stale": null
+    },
+    "read": [
+      "Looked up Orders and Norway, 1-31 Oct 2026: 1 item applies.",
+      "Searched “How did orders in Norway change in October 2026?” (read as Orders and Norway), any date: 0 found."
+    ],
+    "subject": {
+      "names": ["Orders", "Norway"],
+      "about": ["metric:orders", "value:market/norway"],
+      "period": "1-31 Oct 2026",
+      "note": null,
+      "assumedToday": false,
+      "carried": false,
+      "uncovered": [],
+      "unwritten": []
+    },
+    "nearby": [],
+    "notTold": {
+      "heading": "Not told for these dates and this market",
+      "count": 8,
+      "rows": [
+        {
+          "id": "itm_france_switch_21",
+          "title": "Payment provider switched in France on 21 May 2026",
+          "kind": "event",
+          "from": "2026-05-21",
+          "to": null,
+          "why": "about France, you asked Norway"
+        },
+        {
+          "id": "itm_france_switch_12",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": null,
+          "why": "about France, you asked Norway"
+        },
+        {
+          "id": "itm_spe2w9kh",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": "2026-05-19",
+          "why": "ended 19 May 2026"
+        },
+        {
+          "id": "itm_0tmqp7o1",
+          "title": "Orders lags by one day in the source tool",
+          "kind": "issue",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about Germany, you asked Norway"
+        },
+        {
+          "id": "itm_2a1wp53q",
+          "title": "What to rule out before explaining a jump in Orders",
+          "kind": "guide",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about France, you asked Norway"
+        }
+      ],
+      "span": {
+        "from": "2025-01-01",
+        "to": "2026-10-31"
+      },
+      "asked": {
+        "from": "2026-10-01",
+        "to": "2026-10-31"
+      }
+    },
+    "conflict": [],
+    "definitions": [
+      {
+        "name": "Orders",
+        "words": "The value of orders customers completed and paid for, in euros at the daily rate. Cancelled orders and failed payments are left out.",
+        "tool": "Cube",
+        "id": "metric:orders"
+      }
+    ],
+    "choices": [],
+    "reads": [
+      {
+        "tool": "get_context",
+        "input": {
+          "about": "How did orders in Norway change in October 2026?"
+        },
+        "step": 0
+      },
+      {
+        "tool": "find_context",
+        "input": {
+          "words": "How did orders in Norway change in October 2026?",
+          "limit": 10
+        },
+        "step": 0
+      }
+    ],
+    "stopped": null,
+    "body": [
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "What is written for "
+          },
+          {
+            "t": "noun",
+            "id": "metric:orders"
+          },
+          {
+            "t": "text",
+            "text": " and "
+          },
+          {
+            "t": "noun",
+            "id": "value:market/norway"
+          },
+          {
+            "t": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "Online sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing."
+          },
+          {
+            "t": "cite",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "said": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[itm_norway_stop]",
+    "nouns": [
+      {
+        "id": "metric:orders",
+        "name": "Orders",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/norway",
+        "name": "Norway",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:market",
+        "name": "Market",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:market/france",
+        "name": "France",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/germany",
+        "name": "Germany",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/united_kingdom",
+        "name": "United Kingdom",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/sweden",
+        "name": "Sweden",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "domain:area_sales",
+        "name": "Sales",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:25a8735f-76bb-4631-8614-1c9af887664d",
+        "name": "Jon Abara",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:db6d5653-79bd-4395-8787-7ab023c4f97d",
+        "name": "Sofia Brandt",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:return_on_ad_spend",
+        "name": "Return on ad spend",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:units_sold",
+        "name": "Units sold",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:returns",
+        "name": "Returns",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:discount_cost",
+        "name": "Discount cost",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:new_customers",
+        "name": "New customers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:platform/ios",
+        "name": "iOS",
+        "of": {
+          "id": "dimension:platform",
+          "name": "Platform"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:platform",
+        "name": "Platform",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "metric:first_time_buyers",
+        "name": "First-time buyers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:channel/marketplace",
+        "name": "Marketplace",
+        "of": {
+          "id": "dimension:channel",
+          "name": "Channel"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:channel",
+        "name": "Channel",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "domain:area_marketing",
+        "name": "Marketing",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "domain:area_customer_value",
+        "name": "Customer value",
+        "of": null,
+        "type": null
+      }
+    ],
+    "items": [
+      {
+        "id": "itm_norway_stop",
+        "title": "Online sales to Norway stopped on 4 August 2026",
+        "kind": "event",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/norway"],
+        "status": "live",
+        "checked": "2026-10-03",
+        "outOfDate": null,
+        "n": 1
+      }
+    ],
+    "closest": null,
+    "owners": [
+      {
+        "domain": "domain:area_sales",
+        "people": [
+          "person:25a8735f-76bb-4631-8614-1c9af887664d",
+          "person:db6d5653-79bd-4395-8787-7ab023c4f97d"
+        ]
+      }
+    ],
+    "overview": null,
+    "checks": []
+  },
+  "Why did orders in Norway drop in August?": {
+    "kind": "answer",
+    "text": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[1]",
+    "sources": ["itm_norway_stop"],
+    "state": "grounded",
+    "footer": {
+      "denominator": "1 of 38 published context items you can see applies.",
+      "notSeen": null,
+      "stale": null
+    },
+    "read": [
+      "Looked up Orders and Norway, 1-31 Aug 2026: 1 item applies.",
+      "Searched “Why did orders in Norway drop in August?” (read as Orders and Norway), any date: 0 found."
+    ],
+    "subject": {
+      "names": ["Orders", "Norway"],
+      "about": ["metric:orders", "value:market/norway"],
+      "period": "1-31 Aug 2026",
+      "note": "year not given",
+      "assumedToday": false,
+      "carried": false,
+      "uncovered": [],
+      "unwritten": []
+    },
+    "nearby": [],
+    "notTold": {
+      "heading": "Not told for these dates and this market",
+      "count": 8,
+      "rows": [
+        {
+          "id": "itm_france_switch_21",
+          "title": "Payment provider switched in France on 21 May 2026",
+          "kind": "event",
+          "from": "2026-05-21",
+          "to": null,
+          "why": "about France, you asked Norway"
+        },
+        {
+          "id": "itm_france_switch_12",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": null,
+          "why": "about France, you asked Norway"
+        },
+        {
+          "id": "itm_spe2w9kh",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": "2026-05-19",
+          "why": "ended 19 May 2026"
+        },
+        {
+          "id": "itm_0tmqp7o1",
+          "title": "Orders lags by one day in the source tool",
+          "kind": "issue",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about Germany, you asked Norway"
+        },
+        {
+          "id": "itm_2a1wp53q",
+          "title": "What to rule out before explaining a jump in Orders",
+          "kind": "guide",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about France, you asked Norway"
+        }
+      ],
+      "span": {
+        "from": "2025-01-01",
+        "to": "2026-10-23"
+      },
+      "asked": {
+        "from": "2026-08-01",
+        "to": "2026-08-31"
+      }
+    },
+    "conflict": [],
+    "definitions": [
+      {
+        "name": "Orders",
+        "words": "The value of orders customers completed and paid for, in euros at the daily rate. Cancelled orders and failed payments are left out.",
+        "tool": "Cube",
+        "id": "metric:orders"
+      }
+    ],
+    "choices": [],
+    "reads": [
+      {
+        "tool": "get_context",
+        "input": {
+          "about": "Why did orders in Norway drop in August?"
+        },
+        "step": 0
+      },
+      {
+        "tool": "find_context",
+        "input": {
+          "words": "Why did orders in Norway drop in August?",
+          "limit": 10
+        },
+        "step": 0
+      }
+    ],
+    "stopped": null,
+    "body": [
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "What is written for "
+          },
+          {
+            "t": "noun",
+            "id": "metric:orders"
+          },
+          {
+            "t": "text",
+            "text": " and "
+          },
+          {
+            "t": "noun",
+            "id": "value:market/norway"
+          },
+          {
+            "t": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "Online sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing."
+          },
+          {
+            "t": "cite",
+            "n": 1
+          }
+        ]
+      }
+    ],
+    "said": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[itm_norway_stop]",
+    "nouns": [
+      {
+        "id": "metric:orders",
+        "name": "Orders",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/norway",
+        "name": "Norway",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:market",
+        "name": "Market",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:market/france",
+        "name": "France",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/germany",
+        "name": "Germany",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/united_kingdom",
+        "name": "United Kingdom",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/sweden",
+        "name": "Sweden",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "domain:area_sales",
+        "name": "Sales",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:25a8735f-76bb-4631-8614-1c9af887664d",
+        "name": "Jon Abara",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:db6d5653-79bd-4395-8787-7ab023c4f97d",
+        "name": "Sofia Brandt",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:discount_cost",
+        "name": "Discount cost",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:return_on_ad_spend",
+        "name": "Return on ad spend",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:campaign/germany_festival_season_2026_social",
+        "name": "Germany Festival Season 2026 Social",
+        "of": {
+          "id": "dimension:campaign",
+          "name": "Campaign"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:campaign",
+        "name": "Campaign",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "metric:new_customers",
+        "name": "New customers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:platform/android",
+        "name": "Android",
+        "of": {
+          "id": "dimension:platform",
+          "name": "Platform"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:platform",
+        "name": "Platform",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "metric:units_sold",
+        "name": "Units sold",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:returns",
+        "name": "Returns",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:platform/ios",
+        "name": "iOS",
+        "of": {
+          "id": "dimension:platform",
+          "name": "Platform"
+        },
+        "type": "string"
+      },
+      {
+        "id": "domain:area_marketing",
+        "name": "Marketing",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "domain:area_paid_media",
+        "name": "Paid media",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "domain:area_customer_value",
+        "name": "Customer value",
+        "of": null,
+        "type": null
+      }
+    ],
+    "items": [
+      {
+        "id": "itm_norway_stop",
+        "title": "Online sales to Norway stopped on 4 August 2026",
+        "kind": "event",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/norway"],
+        "status": "live",
+        "checked": "2026-10-03",
+        "outOfDate": null,
+        "n": 1
+      }
+    ],
+    "closest": null,
+    "owners": [
+      {
+        "domain": "domain:area_sales",
+        "people": [
+          "person:25a8735f-76bb-4631-8614-1c9af887664d",
+          "person:db6d5653-79bd-4395-8787-7ab023c4f97d"
+        ]
+      }
+    ],
+    "overview": null,
+    "checks": []
+  },
+  "Do United Kingdom orders include store credit or not?": {
+    "kind": "answer",
+    "text": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate.[1]\n\nUnited Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out.[2]",
+    "sources": ["itm_gift_store_credit", "itm_gift_card_only"],
+    "state": "conflict",
+    "footer": {
+      "denominator": "2 of 38 published context items you can see apply.",
+      "notSeen": null,
+      "stale": null
+    },
+    "read": [
+      "Looked up Orders and United Kingdom, 23 Oct 2026: 2 items apply.",
+      "Searched “Do United Kingdom orders include store credit or not?” (read as Orders and United Kingdom), any date: 1 found."
+    ],
+    "subject": {
+      "names": ["Orders", "United Kingdom"],
+      "about": ["metric:orders", "value:market/united_kingdom"],
+      "period": "23 Oct 2026",
+      "note": null,
+      "assumedToday": true,
+      "carried": false,
+      "uncovered": [],
+      "unwritten": []
+    },
+    "nearby": [],
+    "notTold": {
+      "heading": "Not told for these dates and this market",
+      "count": 7,
+      "rows": [
+        {
+          "id": "itm_norway_stop",
+          "title": "Online sales to Norway stopped on 4 August 2026",
+          "kind": "event",
+          "from": "2026-08-04",
+          "to": null,
+          "why": "about Norway, you asked United Kingdom"
+        },
+        {
+          "id": "itm_france_switch_21",
+          "title": "Payment provider switched in France on 21 May 2026",
+          "kind": "event",
+          "from": "2026-05-21",
+          "to": null,
+          "why": "about France, you asked United Kingdom"
+        },
+        {
+          "id": "itm_france_switch_12",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": null,
+          "why": "about France, you asked United Kingdom"
+        },
+        {
+          "id": "itm_spe2w9kh",
+          "title": "Payment provider switched in France on 12 May 2026",
+          "kind": "event",
+          "from": "2026-05-12",
+          "to": "2026-05-19",
+          "why": "ended 19 May 2026"
+        },
+        {
+          "id": "itm_0tmqp7o1",
+          "title": "Orders lags by one day in the source tool",
+          "kind": "issue",
+          "from": "2025-01-01",
+          "to": null,
+          "why": "about Germany, you asked United Kingdom"
+        }
+      ],
+      "span": {
+        "from": "2025-01-01",
+        "to": "2026-10-23"
+      },
+      "asked": {
+        "from": "2026-10-23",
+        "to": "2026-10-23"
+      }
+    },
+    "conflict": ["itm_gift_store_credit", "itm_gift_card_only"],
+    "definitions": [
+      {
+        "name": "Orders",
+        "words": "The value of orders customers completed and paid for, in euros at the daily rate. Cancelled orders and failed payments are left out.",
+        "tool": "Cube",
+        "id": "metric:orders"
+      }
+    ],
+    "choices": [],
+    "reads": [
+      {
+        "tool": "get_context",
+        "input": {
+          "about": "Do United Kingdom orders include store credit or not?"
+        },
+        "step": 0
+      },
+      {
+        "tool": "find_context",
+        "input": {
+          "words": "Do United Kingdom orders include store credit or not?",
+          "limit": 10
+        },
+        "step": 0
+      }
+    ],
+    "stopped": null,
+    "body": [
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "What is written for "
+          },
+          {
+            "t": "noun",
+            "id": "metric:orders"
+          },
+          {
+            "t": "text",
+            "text": " and "
+          },
+          {
+            "t": "noun",
+            "id": "value:market/united_kingdom"
+          },
+          {
+            "t": "text",
+            "text": "."
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "United Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate."
+          },
+          {
+            "t": "cite",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "t": "p",
+        "runs": [
+          {
+            "t": "text",
+            "text": "United Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out."
+          },
+          {
+            "t": "cite",
+            "n": 2
+          }
+        ]
+      }
+    ],
+    "said": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders count store credit: Orders in the United Kingdom include orders paid with store credit and gift cards, in euros at the daily rate.[itm_gift_store_credit]\n\nUnited Kingdom orders are card and cash payments only: Orders in the United Kingdom count only card and cash payments. Store credit and gift cards are left out.[itm_gift_card_only]",
+    "nouns": [
+      {
+        "id": "metric:orders",
+        "name": "Orders",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/united_kingdom",
+        "name": "United Kingdom",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:market",
+        "name": "Market",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:market/norway",
+        "name": "Norway",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/france",
+        "name": "France",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/germany",
+        "name": "Germany",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "value:market/sweden",
+        "name": "Sweden",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "domain:area_sales",
+        "name": "Sales",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:25a8735f-76bb-4631-8614-1c9af887664d",
+        "name": "Jon Abara",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "person:db6d5653-79bd-4395-8787-7ab023c4f97d",
+        "name": "Sofia Brandt",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "metric:average_order_value",
+        "name": "Average order value",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:product/camping",
+        "name": "Camping",
+        "of": {
+          "id": "dimension:product",
+          "name": "Product"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:product",
+        "name": "Product",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "value:product/climbing",
+        "name": "Climbing",
+        "of": {
+          "id": "dimension:product",
+          "name": "Product"
+        },
+        "type": "string"
+      },
+      {
+        "id": "metric:net_revenue",
+        "name": "Net revenue",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:market/spain",
+        "name": "Spain",
+        "of": {
+          "id": "dimension:market",
+          "name": "Market"
+        },
+        "type": "string"
+      },
+      {
+        "id": "metric:new_customers",
+        "name": "New customers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:platform/ios",
+        "name": "iOS",
+        "of": {
+          "id": "dimension:platform",
+          "name": "Platform"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:platform",
+        "name": "Platform",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "metric:first_time_buyers",
+        "name": "First-time buyers",
+        "of": null,
+        "type": null
+      },
+      {
+        "id": "value:channel/marketplace",
+        "name": "Marketplace",
+        "of": {
+          "id": "dimension:channel",
+          "name": "Channel"
+        },
+        "type": "string"
+      },
+      {
+        "id": "dimension:channel",
+        "name": "Channel",
+        "of": null,
+        "type": "string"
+      },
+      {
+        "id": "domain:area_customer_value",
+        "name": "Customer value",
+        "of": null,
+        "type": null
+      }
+    ],
+    "items": [
+      {
+        "id": "itm_gift_store_credit",
+        "title": "United Kingdom orders count store credit",
+        "kind": "rule",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/united_kingdom"],
+        "status": "live",
+        "checked": "2026-09-05",
+        "outOfDate": null,
+        "n": 1
+      },
+      {
+        "id": "itm_gift_card_only",
+        "title": "United Kingdom orders are card and cash payments only",
+        "kind": "rule",
+        "domain": "domain:area_sales",
+        "about": ["metric:orders", "value:market/united_kingdom"],
+        "status": "live",
+        "checked": "2026-10-02",
+        "outOfDate": null,
+        "n": 2
+      }
+    ],
+    "closest": null,
+    "owners": [
+      {
+        "domain": "domain:area_sales",
+        "people": [
+          "person:25a8735f-76bb-4631-8614-1c9af887664d",
+          "person:db6d5653-79bd-4395-8787-7ab023c4f97d"
+        ]
+      }
+    ],
+    "overview": null,
+    "checks": []
+  }
+}

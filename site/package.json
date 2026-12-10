@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "dev:landing": "ASTRO_TELEMETRY_DISABLED=1 astro dev --config astro.landing.config.ts",
-    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --config astro.landing.config.ts && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-site.ts",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build --config astro.landing.config.ts && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/build-demo.ts && node scripts/check-site.ts",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview --config astro.landing.config.ts",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 astro check",
     "lint": "oxlint --deny-warnings",

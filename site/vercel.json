@@ -6,6 +6,7 @@
   "outputDirectory": "dist",
   "ignoreCommand": "node scripts/vercel-ignore.ts",
   "trailingSlash": true,
+  "rewrites": [{ "source": "/demo/:path*", "destination": "/demo/index.html" }],
   "headers": [
     {
       "source": "/(.*)",
@@ -16,6 +17,10 @@
     },
     {
       "source": "/(.*)_astro/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/demo/assets/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]

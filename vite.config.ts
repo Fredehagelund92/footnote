@@ -105,22 +105,24 @@ export function crawlerFiles(): Plugin {
 /**
  * The web app manifest at /site.webmanifest: the product's name and the logo's tiles
  * (docs/design/logo.md), for a phone's home screen and a browser's app list. Written here rather
- * than kept in public/, so a renamed build names itself.
+ * than kept in public/, so a renamed build names itself. Its addresses are under the base the app
+ * is built for, as the browser demo's are under /demo/.
  */
 export function webManifest(): Plugin {
   let name = productNameFrom(undefined)
+  let base = '/'
   const manifest = () =>
     JSON.stringify(
       {
         name,
         short_name: name,
-        start_url: '/',
+        start_url: base,
         icons: [
-          { src: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' },
-          { src: '/icon-192.png', type: 'image/png', sizes: '192x192' },
-          { src: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+          { src: `${base}favicon.svg`, type: 'image/svg+xml', sizes: 'any' },
+          { src: `${base}icon-192.png`, type: 'image/png', sizes: '192x192' },
+          { src: `${base}icon-512.png`, type: 'image/png', sizes: '512x512' },
           {
-            src: '/icon-maskable-512.png',
+            src: `${base}icon-maskable-512.png`,
             type: 'image/png',
             sizes: '512x512',
             purpose: 'maskable',
@@ -133,6 +135,7 @@ export function webManifest(): Plugin {
   return {
     name: 'footnote-web:web-manifest',
     configResolved(config) {
+      base = config.base
       name = productNameFrom(
         (config.env as Record<string, string | undefined>).FOOTNOTE_PRODUCT_NAME,
       )

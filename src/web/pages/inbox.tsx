@@ -143,6 +143,7 @@ import type { RunNav } from '@/pages/inbox-run-mode'
 import { QuickHead, QuickReview } from '@/pages/review'
 import { andList } from '@domain/family-split'
 import { questionPath } from '@domain/question-link'
+import { appUrl } from '@/lib/base'
 import { useQuery } from '@tanstack/react-query'
 import * as React from 'react'
 // Read only on an install that is new or has few items published, so kept out of the first load.
@@ -930,7 +931,7 @@ function useActions(card: InboxCard, review?: Review) {
   secondary[ASK_SOMEONE] = () => {
     const link = new Promise<string>((resolve, reject) => {
       write('copyQuestionLink', { card: card.id }, ({ id }) =>
-        resolve(`${window.location.origin}${questionPath(id)}`),
+        resolve(appUrl(questionPath(id))),
       ).catch(reject)
     })
     copyLater(link).then(

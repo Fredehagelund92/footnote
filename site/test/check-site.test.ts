@@ -7,7 +7,7 @@ import { checkIslands, checkSite } from '../scripts/check-site.ts'
 
 let dist: string
 const pages = [{ slug: 'privacy', title: 'Privacy' }] as SitePage[]
-const settings = { root: '/footnote', version: '0.1' }
+const settings = { root: '/footnote', version: '0.1', demo: true }
 
 function write(path: string, text: string) {
   mkdirSync(dirname(join(dist, path)), { recursive: true })
@@ -21,6 +21,11 @@ beforeEach(() => {
   dist = mkdtempSync(join(tmpdir(), 'footnote-site-check-'))
   write('index.html', body('<a href="/footnote/docs/privacy/">Privacy</a>'))
   write('404.html', body('<a href="/footnote/">Home</a>'))
+  write(
+    'demo/index.html',
+    '<html><head><link rel="icon" href="/footnote/demo/icon.svg?v=3"></head></html>',
+  )
+  write('demo/icon.svg', '<svg></svg>')
   write('docs/0.1/privacy/index.html', body('<h2 id="kept">Kept</h2>'))
   write('docs/0.1/llms.txt', '- [Privacy](/footnote/docs/0.1/privacy/): what is kept')
   write('docs/0.1/llms-full.txt', 'Privacy')
@@ -87,10 +92,35 @@ describe('the built site', () => {
     expect(checkSite(dist, settings, pages)[0]).toContain('<title> tag')
   })
 
-  it('fails without the landing page or the 404 page', () => {
+  it('fails without the landing page, the 404 page or the browser demo', () => {
     rmSync(join(dist, 'index.html'))
     rmSync(join(dist, '404.html'))
-    expect(checkSite(dist, settings, pages)).toEqual(['no landing page', 'no 404 page'])
+    rmSync(join(dist, 'demo'), { recursive: true })
+    expect(checkSite(dist, settings, pages)).toEqual([
+      'no landing page',
+      'no 404 page',
+      'no browser demo',
+    ])
+  })
+
+  it('takes a link to the browser demo as there when the build leaves it out', () => {
+    rmSync(join(dist, 'demo'), { recursive: true })
+    write('index.html', body('<a href="/footnote/demo/">Try it in your browser</a>'))
+    expect(checkSite(dist, { ...settings, demo: false }, pages)).toEqual([])
+    expect(checkSite(dist, settings, pages)).toEqual([
+      'index.html: "/footnote/demo/" opens nothing',
+      'no browser demo',
+    ])
+  })
+
+  it('finds a file loaded with a query, as the browser demo loads its icons', () => {
+    write(
+      'demo/index.html',
+      '<html><head><link rel="icon" href="/footnote/demo/gone.svg?v=3"></head></html>',
+    )
+    expect(checkSite(dist, settings, pages)).toEqual([
+      'demo/index.html: loads /footnote/demo/gone.svg?v=3, which the build does not have',
+    ])
   })
 
   it('fails on a page missing from the docs or from llms.txt', () => {

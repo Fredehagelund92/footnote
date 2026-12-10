@@ -1,0 +1,65 @@
+/*
+  The browser demo's bar (demo-bar.ts), on the app's colours, so it follows the theme. Only the
+  browser demo loads it, so the app's own stylesheet does not grow. The app's full-height frames
+  give the bar its height (--demo-bar, which demo-bar.ts keeps), so a screen still fits the window.
+*/
+
+[data-demo-bar] {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--fresh);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+/* A phone: a size smaller, so the bar takes two lines of the screen, not three. */
+@media (width < 40rem) {
+  [data-demo-bar] {
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+}
+
+[data-demo-bar] p {
+  max-width: 72rem;
+  text-wrap: pretty;
+}
+
+[data-demo-bar] strong {
+  font-weight: 600;
+}
+
+[data-demo-bar] a {
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+[data-demo-bar] a:focus-visible {
+  border-radius: var(--radius-xs);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.h-svh {
+  height: calc(100svh - var(--demo-bar, 0));
+}
+
+.min-h-svh {
+  min-height: calc(100svh - var(--demo-bar, 0));
+}
+
+[data-slot='sidebar-container'] {
+  top: var(--demo-bar, 0);
+}
+
+@media print {
+  [data-demo-bar] {
+    display: none;
+  }
+}

@@ -56,13 +56,23 @@ export function releasesOf(lsRemote: string): Release[] {
     }))
 }
 
-/** What a change must touch for the site to need a build (from the repository's root). */
+/**
+ * What a change must touch for the site to need a build (from the repository's root): the site and
+ * its docs, and the web app with all it is built from, which the browser demo is: its sources reach
+ * into the rest of src/, and its build reads the docs through scripts/.
+ */
 export const siteInputs = [
   'site',
   'docs',
-  'src/domain/brand.ts',
-  'src/domain/docs.ts',
-  'src/web/public',
+  'src',
+  'scripts/docs-plugin.ts',
+  'scripts/picture-size.ts',
+  'vite.config.ts',
+  'tsconfig.json',
+  'tsconfig.base.json',
+  'tsconfig.web.json',
+  'package.json',
+  'package-lock.json',
 ]
 
 /** The releases a live site has not looked at yet, from the tags its build wrote down. */

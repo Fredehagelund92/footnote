@@ -6,6 +6,8 @@ import { ApiError } from '../errors'
 import { NOTHING_COVERS } from './data/ask'
 import { metrics } from './data/world'
 import loopAnswers from './data/loop-answers.json'
+import browserDemoAnswers from './data/loop-answers-browser-demo.json'
+import { browserDemo } from './browser-demo'
 
 // How the mock's answers arrive in a live chat, so Ask on the mock reads as it does on the service:
 // the working line while Ask reads, each read of the recorded turn under way and then done in its
@@ -92,11 +94,13 @@ const wordsOf = (question: string) =>
     .replace(/\s+/g, ' ')
     .replace(/[?.!]+$/, '')
 
+// The browser demo's world answers the questions about orders in Norway and the United Kingdom
+// its own way (data/credit-market.ts), with turns recorded on it.
 const recorded = new Map(
-  Object.entries(loopAnswers as unknown as Record<string, LoopTurn>).map(([q, turn]) => [
-    wordsOf(q),
-    turn,
-  ]),
+  Object.entries({
+    ...(loopAnswers as unknown as Record<string, LoopTurn>),
+    ...(browserDemo ? (browserDemoAnswers as unknown as Record<string, LoopTurn>) : {}),
+  }).map(([q, turn]) => [wordsOf(q), turn]),
 )
 
 /**

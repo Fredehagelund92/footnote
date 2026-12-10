@@ -40,4 +40,11 @@ describe('the build settings', () => {
     expect(followsMain(readSettings({}))).toBe(false)
     expect(() => readSettings({ DOCS_RELEASES: 'v0.1' })).toThrow('MAJOR.MINOR folders')
   })
+
+  it('hold the browser demo unless SITE_DEMO is off', () => {
+    expect(readSettings({}).demo).toBe(true)
+    expect(readSettings({ SITE_DEMO: 'on' }).demo).toBe(true)
+    expect(readSettings({ SITE_DEMO: 'off' }).demo).toBe(false)
+    expect(() => readSettings({ SITE_DEMO: 'no' })).toThrow('write on or off')
+  })
 })

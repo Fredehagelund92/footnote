@@ -18,6 +18,8 @@ export type Settings = {
   /** The folders of the releases whose docs the site carries beside this build, `0.1`. */
   releases: string[]
   product: string
+  /** Whether the build holds the browser demo at /demo/ (scripts/build-demo.ts). */
+  demo: boolean
 }
 
 const withoutTrailingSlash = (path: string) => path.replace(/\/+$/, '')
@@ -43,12 +45,16 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
       throw new Error(
         `DOCS_RELEASES names "${folder}": write MAJOR.MINOR folders, such as 0.1,0.2.`,
       )
+  const demo = env.SITE_DEMO ?? ''
+  if (demo && demo !== 'on' && demo !== 'off')
+    throw new Error(`SITE_DEMO is "${demo}": write on or off.`)
   return {
     ...readSiteUrl(env.SITE_URL ?? ''),
     version,
     ref: env.DOCS_REF || 'main',
     releases,
     product: env.FOOTNOTE_PRODUCT_NAME || DEFAULT_PRODUCT_NAME,
+    demo: demo !== 'off',
   }
 }
 

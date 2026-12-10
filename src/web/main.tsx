@@ -3,19 +3,28 @@ import { createRoot } from 'react-dom/client'
 import { createRouter, RouterProvider, type AnyRoute } from '@tanstack/react-router'
 import './styles/index.css'
 import { bindRouter } from '@/lib/router'
-import { mockControls, startApi } from '@/api'
+import { appPath, BASE } from '@/lib/base'
+import { keepLinksUnder } from '@/lib/base-links'
+import { browserDemo, mockControls, showDemoBar, startApi } from '@/api'
 import { routeTree } from './routeTree.gen'
+
+// The browser demo says what it is over every screen, from the first paint (api/mock/demo-bar.ts).
+if (browserDemo) showDemoBar()
+// An app built under a base keeps the links it draws under it (lib/base-links.ts).
+if (BASE) keepLinksUnder(BASE)
 
 // The binding first. The mock reads the review flags of the address it starts at (?demo=setup is
 // a new install from the first paint).
 startApi()
 mockControls?.setAddress({
-  path: window.location.pathname,
+  path: appPath(window.location.pathname) ?? window.location.pathname,
   query: Object.fromEntries(new URLSearchParams(window.location.search)),
 })
 
 const router = createRouter({
   routeTree,
+  // The router reads and writes addresses under the base the app was built for (lib/base.ts).
+  basepath: import.meta.env.BASE_URL,
   // Search params are plain text, read and written as they are (?step=3 is the text "3").
   parseSearch: (search) => Object.fromEntries(new URLSearchParams(search)),
   stringifySearch: (search) => {

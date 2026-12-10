@@ -1,6 +1,7 @@
 import { withWhen, type DomainId, type Fact, type Metric, type StoredFact } from '@/model/items'
 import type { Invite, Person } from '@/model/people'
 import { DEMO_CONTEXT, demoTool } from './integrations'
+import { creditMarket, inCreditMarket } from './credit-market'
 
 // Larchwood Outdoor, Footnote's demo world (docs/design/demo-world.md in the Footnote repository).
 // Real countries; invented people, events and .example addresses. Fact text has no causal words
@@ -323,38 +324,38 @@ const stored: StoredFact[] = [
     dontConclude:
       "Sweden orders didn't jump in January 2026. The report started counting bank transfers.",
   },
+  // The store credit conflict, in its market (credit-market.ts): Norway here, the United Kingdom in
+  // the browser demo.
   {
     id: 'itm_gift_store_credit',
-    title: 'Norway orders count store credit',
-    summary:
-      'Orders in Norway include orders paid with store credit and gift cards, in euros at the daily rate.',
+    title: `${creditMarket.name} orders count store credit`,
+    summary: `Orders ${inCreditMarket} include orders paid with store credit and gift cards, in euros at the daily rate.`,
     domain: 'sales',
     kind: 'note',
-    where: ['Orders', 'Norway'],
+    where: ['Orders', creditMarket.name],
     valid: {},
     status: 'Live',
     checkedBy: 'Jon Abara',
     checkedOn: '5 Sep 2026',
     source: 'https://wiki.example/data/definitions/orders',
     quote: 'Store credit and gift card payments are included in order value.',
-    dontConclude: "A rise in Norway orders paid with store credit isn't new money.",
+    dontConclude: `A rise in ${creditMarket.name} orders paid with store credit isn't new money.`,
     disagreesWith: 'itm_gift_card_only',
   },
   {
     id: 'itm_gift_card_only',
-    title: 'Norway orders are card and cash payments only',
-    summary:
-      'Orders in Norway count only card and cash payments. Store credit and gift cards are left out.',
+    title: `${creditMarket.name} orders are card and cash payments only`,
+    summary: `Orders ${inCreditMarket} count only card and cash payments. Store credit and gift cards are left out.`,
     domain: 'sales',
     kind: 'note',
-    where: ['Orders', 'Norway'],
+    where: ['Orders', creditMarket.name],
     valid: {},
     status: 'Live',
     checkedBy: 'Sofia Brandt',
     checkedOn: '2 Oct 2026',
-    source: 'https://wiki.example/finance/norway-payment-types',
-    quote: 'Norway order value is taken from card and cash settlements.',
-    dontConclude: "Lower Norway orders than the shop report isn't missing data.",
+    source: `https://wiki.example/finance/${creditMarket.slug}-payment-types`,
+    quote: `${creditMarket.name} order value is taken from card and cash settlements.`,
+    dontConclude: `Lower ${creditMarket.name} orders than the shop report isn't missing data.`,
     disagreesWith: 'itm_gift_store_credit',
   },
   // Two owners, two domains: Sales and Paid media read net revenue in Spain differently.

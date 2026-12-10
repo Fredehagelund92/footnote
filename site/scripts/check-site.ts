@@ -9,8 +9,9 @@ import { docsPath, readSettings, type Settings } from '../lib/settings.ts'
   The last step of `npm run build`, over the landing page and the docs. On the pages as they were
   built: every link and every heading a link names goes somewhere, every file a page loads is in
   the build and none comes from another host, the page body holds no tag that came through as raw
-  HTML, the landing page and the 404 page are there, and every page of the docs is there and in
-  llms.txt, and is no island: its words link to another page, and another page's words link to it.
+  HTML, the landing page, the 404 page and the browser demo are there, and every page of the docs
+  is there and in llms.txt, and is no island: its words link to another page, and another page's
+  words link to it. A build without the browser demo (SITE_DEMO=off) takes a link to it as there.
   On their Markdown: every published page is written for its readers
   (lib/reader-ready.ts), no help page was left off the list, and a page checked against the app
   more than 90 days ago is named, failing when it names what the app no longer has
@@ -36,7 +37,7 @@ function fileOf(dist: string, path: string): string | undefined {
 
 export function checkSite(
   dist: string,
-  settings: Pick<Settings, 'root' | 'version'>,
+  settings: Pick<Settings, 'root' | 'version' | 'demo'>,
   pages: readonly SitePage[],
 ): string[] {
   const problems: string[] = []
@@ -74,7 +75,9 @@ export function checkSite(
           problems.push(`${page}: "${link}" is outside the site's path, ${base || '/'}`)
           continue
         }
-        target = opened(decodeURI(address.slice(base.length).split('?')[0]!))
+        const path = decodeURI(address.slice(base.length).split('?')[0]!)
+        if (!settings.demo && path === '/demo/') continue
+        target = opened(path)
       }
       if (!target) problems.push(`${page}: "${link}" opens nothing`)
       else if (hash && !idsOf(target).has(decodeURIComponent(hash)))
@@ -89,7 +92,10 @@ export function checkSite(
       if (isExternal(url)) problems.push(`${page}: loads ${url} from another host`)
       // A stylesheet or script the build no longer has: Astro's cache of rendered pages can name
       // one from an earlier build.
-      else if (!url.startsWith(`${base}/`) || !fileOf(dist, decodeURI(url.slice(base.length))))
+      else if (
+        !url.startsWith(`${base}/`) ||
+        !fileOf(dist, decodeURI(url.slice(base.length).split('?')[0]!))
+      )
         problems.push(`${page}: loads ${url}, which the build does not have`)
     }
     const body = html.indexOf('sl-markdown-content')
@@ -101,6 +107,7 @@ export function checkSite(
 
   if (!fileOf(dist, '/')) problems.push('no landing page')
   if (!fileOf(dist, '/404.html')) problems.push('no 404 page')
+  if (settings.demo && !fileOf(dist, '/demo/')) problems.push('no browser demo')
   const index = join(dist, docs, 'llms.txt')
   const listed = existsSync(index) ? readFileSync(index, 'utf8') : ''
   if (!listed) problems.push('no llms.txt')

@@ -6,6 +6,7 @@ import { spainDraft } from './drafts'
 import { reviews } from './review'
 import { DEMO_DEFINITIONS, demoTool } from './integrations'
 import { alertCardWords } from '@domain/alerts'
+import { creditMarket } from './credit-market'
 
 /**
  * This week's questions from agents, as counts: what is kept about them (no question text, no
@@ -251,7 +252,7 @@ export const cards: InboxCard[] = [
     type: 'alert',
     domain: 'sales',
     when: 'Tue 20 Oct',
-    title: 'Orders in Norway: conflict, 3 times',
+    title: `Orders in ${creditMarket.name}: conflict, 3 times`,
     line: alertCardWords.disagree.line,
     detail: alertCardWords.disagree.detail,
     primary: alertCardWords.disagree.open,
@@ -259,7 +260,7 @@ export const cards: InboxCard[] = [
     alert: {
       rule: 'disagree',
       name: 'Conflict',
-      href: '/observability?dock=topic.orders-norway',
+      href: `/observability?dock=topic.orders-${creditMarket.slug}`,
       pair: 'itm_gift_store_credit.itm_gift_card_only',
     },
   },

@@ -15,6 +15,8 @@ export function siteLinks({ root, ref }: Pick<Settings, 'root' | 'ref'>) {
   return {
     repository,
     home: `${root}/`,
+    /** The browser demo (scripts/build-demo.ts). */
+    demo: `${root}/demo/`,
     docs(page = '') {
       const [slug = '', hash] = page.split('#')
       if (slug && !pages.has(slug)) throw new Error(`The docs have no page "${slug}".`)

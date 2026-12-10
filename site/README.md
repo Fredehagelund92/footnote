@@ -1,12 +1,12 @@
 # The public site
 
-Footnote's public site, built with [Astro](https://astro.build): the landing page at the root, and the docs under `/docs/`, built with [Starlight](https://starlight.astro.build) from the Markdown in `docs/`, where the pages stay. It is a static site that needs no service: search and fonts are local files, and no page loads anything from another host.
+Footnote's public site, built with [Astro](https://astro.build): the landing page at the root, the docs under `/docs/`, built with [Starlight](https://starlight.astro.build) from the Markdown in `docs/`, where the pages stay, and [the browser demo](#the-browser-demo) at `/demo/`. It is a static site that needs no service: search and fonts are local files, and no page loads anything from another host.
 
 It is its own npm package with its own lockfile, so its packages stay out of the app's tree and out of the images, and a bad upgrade can only break the site. The app's full test suite leaves it alone: the CI job **The site** checks it (`.github/workflows/ci.yml`), and release-please leaves a change that touches only `site/` out of the changelog. The app's own Docs area, at `/docs` in the app, and `npm run docs:build` do not use it, but they say the same ([The app's Docs area](#the-apps-docs-area)).
 
 ## Run it
 
-From the repository root, `npm --prefix site ci` once, then:
+From the repository root, `npm ci` and `npm --prefix site ci` once, then:
 
 ```sh
 npm run site:build   # the whole site in site/dist, then the checks of its pages and links
@@ -22,7 +22,7 @@ npm run typecheck    # and npm run lint, npm test: the site's own code
 npm run test:smoke   # the smoke test, on site/dist: run npm run build first
 ```
 
-The two parts are two Astro builds of this one package: `astro.landing.config.ts` builds the landing page and the 404 page into `dist`, then `astro.config.ts` builds the docs into `dist/docs`. So each version of the docs is a folder that holds its own pages, styles and search, and an old version never depends on a newer build.
+The two parts are two Astro builds of this one package: `astro.landing.config.ts` builds the landing page and the 404 page into `dist`, then `astro.config.ts` builds the docs into `dist/docs`. So each version of the docs is a folder that holds its own pages, styles and search, and an old version never depends on a newer build. Then `scripts/build-demo.ts` builds the browser demo into `dist/demo` with the app's own packages, which is why the build needs the root `npm ci` too.
 
 ## The landing page
 
@@ -51,6 +51,14 @@ Before the first release the install section said what is true of a checkout: `d
 ### The pictures
 
 The pictures of the app are real captures of the demo: the landing page's tour shows two of its own, in `landing/captures`, and three of the docs', in light and dark. The repository's README has one more, `docs/images/answer.png`: an Ask answer with the panel that says where it comes from, in light. The docs have their own, in `docs/images/docs`, and each hub's picture is cut from them with one label (`npm run capture -- hubs`): each screen a page is about, cropped to that part, in light and dark ([the docs' pictures](../docs/help/README.md#pictures)). To take them all again, serve the web app on its demo data from the repository root (`npx vite build && npx vite preview --port 5517`), then run `npm run capture` here. It writes the WebP files the landing page and the docs read, and the README's PNG. `npm run capture -- landing`, `-- readme` or `-- docs` takes only one set. The demo is the invented company's.
+
+## The browser demo
+
+`/demo/` is the web app on its mock binding, so a reader can try Footnote with nothing to install. The whole app runs in the reader's tab as Ravi Kapoor, the admin of the invented company: Inbox, Ask, Context, Definitions, writing, review and publishing, and View as. Nothing runs behind it, so it costs nothing to serve, and each reader has a private copy that a reload starts again.
+
+It says so on every screen: a bar over the app reads "This demo runs in your browser, on invented data. It resets when you reload, and its answers are scripted.", with a link to running it on your own computer. No agent can connect to a tab, so Connect an agent gives the quick start that runs it with Docker, in place of steps that could not work. Ask answers as the demo with no model does: the turns the service's scripted reader gave on the same data.
+
+`scripts/build-demo.ts` builds it from the repository's root with the app's own Vite, `VITE_BROWSER_DEMO=on` and the site's path as its base (`src/web/api/mock/browser-demo.ts`). That switch makes the mock tell the demo's present as the service seeds it ([the demo world](../docs/design/demo-world.md#14-the-demos-present)): the README's question reads Checked with the customs rule first, and the store credit conflict is about the United Kingdom (`src/web/api/mock/data/credit-market.ts`). `e2e/demo.spec.ts` checks it in a browser, at 390 and 1440 px, light and dark.
 
 ## The docs
 
@@ -147,18 +155,19 @@ All are read when the site is built:
 | `DOCS_REF`              | The Git reference repository links open at, `main` by default                                                                                                                                                                                                                                                                                                       |
 | `DOCS_RELEASES`         | The folders of the releases whose docs the site carries beside this build, such as `0.1,0.2`. The docs of `next` say on every page that they follow main, ahead of any release, only once there is one. Empty: no banner                                                                                                                                            |
 | `FOOTNOTE_PRODUCT_NAME` | The product name in the docs' titles. A renamed build shows it in place of the logo                                                                                                                                                                                                                                                                                 |
+| `SITE_DEMO`             | `off` leaves [the browser demo](#the-browser-demo) out, as Vercel's build does for a release's docs, and a link to it is taken as there. Empty or `on`: the build holds it, and needs the app's packages                                                                                                                                                            |
 
 ## Publishing on Vercel
 
-The site is served by Vercel, from this repository, at the project's `vercel.app` address. `vercel.json` here sets it up for a project whose root directory is `site`: the Astro preset, `npm ci`, the build `scripts/vercel-build.ts` into `dist`, and the ignored build step `scripts/vercel-ignore.ts`. Vercel builds production from `main` and a preview for each pull request. How a maintainer connects the project is in [Releasing Footnote](../docs/releasing.md#the-site).
+The site is served by Vercel, from this repository, at the project's `vercel.app` address. `vercel.json` here sets it up for a project whose root directory is `site`: the Astro preset, `npm ci`, the build `scripts/vercel-build.ts` into `dist`, the ignored build step `scripts/vercel-ignore.ts`, and the browser demo's address: any path under `/demo/` that is no file opens its page, so a reload keeps the screen the reader was on. Vercel builds production from `main` and a preview for each pull request. How a maintainer connects the project is in [Releasing Footnote](../docs/releasing.md#the-site).
 
 Every deployment builds the whole site:
 
-1. this commit: the landing page, and its docs as `/docs/next/`, which search engines are told to skip. Its pages say they follow main only once a release has docs of its own (`DOCS_RELEASES`);
-2. the docs of each release, the newest patch of each minor, as `/docs/MAJOR.MINOR/`. Each is built again from its own tag, with that tag's pages, code and lockfile, so a release's docs stay as they were at its tag, while every folder takes the deployment's address. A tag from before the site has no `site/` folder and adds nothing;
+1. this commit: the landing page, the browser demo as `/demo/`, built with the app's packages, which the build installs first, and its docs as `/docs/next/`, which search engines are told to skip. Its pages say they follow main only once a release has docs of its own (`DOCS_RELEASES`);
+2. the docs of each release, the newest patch of each minor, as `/docs/MAJOR.MINOR/`. Each is built again from its own tag, with that tag's pages, code and lockfile and `SITE_DEMO=off`, so a release's docs stay as they were at its tag, while every folder takes the deployment's address. A tag from before the site has no `site/` folder and adds nothing;
 3. `scripts/collect.ts` puts them together: `/docs/` opens the newest release, and so does every page named without a version. `/docs/versions.json` lists the folders for the switcher in the header, and `/docs/releases.json` the release tags the build looked at.
 
-So a change to the docs in a pull request shows in that preview's `/docs/next/`, and in production's once it merges, and a release's docs show from its tag on. The ignored build step skips a push that changed nothing the site reads (`site/`, `docs/`, the app's icons, and the product name and docs code it shares with the app). It still builds a redeploy, and a push made after a release that the live site has not looked at yet (`lib/vercel.ts`).
+So a change to the docs in a pull request shows in that preview's `/docs/next/`, and in production's once it merges, and a release's docs show from its tag on. The ignored build step skips a push that changed nothing the site reads (`site/`, `docs/`, and the app's sources and packages, which the browser demo is built from). It still builds a redeploy, and a push made after a release that the live site has not looked at yet (`lib/vercel.ts`).
 
 To build as Vercel does, run `node scripts/vercel-build.ts` here. It needs the network, for the release tags and their packages.
 
@@ -167,4 +176,4 @@ To build as Vercel does, run `node scripts/vercel-build.ts` here. It needs the n
 Either way, nothing in the browser needs a service.
 
 1. **Download once.** Each GitHub Release has `footnote-docs-<version>.tar.gz`, the site with that release's docs, built to be served at the root of a host. Carry it in with the images, unpack it, and serve the folder with any static server.
-2. **Build it yourself.** At the release tag, run `npm --prefix site ci`, then `npm run site:build`, and copy `site/dist` to a static server. The build needs no network. The install needs an npm mirror that holds the platform packages of `pagefind` and `sharp`.
+2. **Build it yourself.** At the release tag, run `npm ci` and `npm --prefix site ci`, then `npm run site:build`, and copy `site/dist` to a static server. The build needs no network. The install needs an npm mirror that holds the platform packages of `pagefind` and `sharp`, and the app's own. With `SITE_DEMO=off` the site needs only its own packages and leaves the browser demo out.

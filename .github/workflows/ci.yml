@@ -200,10 +200,10 @@ jobs:
         run: npm run size -- ${SIZE_BASE:+--base "$SIZE_BASE"}
 
   site:
-    # The landing page and the docs (site/README.md), its own package, so the site's framework stays
-    # out of the app's packages and none of the app's jobs run for it. In every run: the site reads
-    # the docs, the app's icons and the files the landing page cites, so almost any change can
-    # break a link, and the job is short.
+    # The landing page, the docs and the browser demo (site/README.md), its own package, so the
+    # site's framework stays out of the app's packages and none of the app's jobs run for it. In
+    # every run: the site reads the docs, the app's icons and the files the landing page cites, and
+    # its browser demo is the web app, so almost any change can break a link, and the job is short.
     name: The site, built, every link checked, smoke tested
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -224,6 +224,10 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # The browser demo is the web app, built with the app's own packages (scripts/build-demo.ts).
+      - name: The app's packages, for the browser demo
+        working-directory: .
+        run: npm ci
       # Under a path and with a version, so a link that ignores either fails.
       - name: Built under a path, as /docs/next/
         env:
@@ -235,9 +239,9 @@ jobs:
         run: npm run build
       # The app's Docs area is built from the same pages by the app's own components, so this
       # builds it as npm run docs:build does and compares the two, page by page (site/README.md).
-      - name: The app's packages and its docs, built
+      - name: The app's docs, built
         working-directory: .
-        run: npm ci && npm run docs:build
+        run: npm run docs:build
       - name: The app's Docs area says what the site says (scripts/check-app-docs.ts)
         run: npm run check:app-docs
       - uses: ./.github/actions/playwright

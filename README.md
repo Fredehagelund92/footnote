@@ -53,6 +53,8 @@ still defines the figures and returns them.
 
 ## Try it
 
+To look first, [try it in your browser][browser-demo]: no install, on invented data, scripted answers.
+
 You need Docker. The first start builds Footnote and loads the demo, which can take ten minutes.
 
 1. Get the code and start it:
@@ -126,6 +128,7 @@ Footnote is under the [Apache License 2.0](LICENSE). You keep the copyright in y
 
 [docs]: https://getfootnote.vercel.app/docs/
 [try-the-demo]: https://getfootnote.vercel.app/docs/try-the-demo/
+[browser-demo]: https://getfootnote.vercel.app/demo/
 [run-locally]: https://getfootnote.vercel.app/docs/run-locally/
 [set-up]: https://getfootnote.vercel.app/docs/set-up-your-workspace/
 [connect-an-agent]: https://getfootnote.vercel.app/docs/connect-an-agent/

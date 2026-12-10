@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useRouterState, type AnyRouter, type RouterHistory } from '@tanstack/react-router'
+import { appPath } from './base'
 
 // The app's addresses are TanStack Router file routes (routes/), each with its search params
 // validated (lib/search.ts). Pages read and change the address through this module: the path, its
@@ -9,6 +10,9 @@ export type Route = { path: string; parts: string[]; query: URLSearchParams }
 
 let router: AnyRouter | undefined
 let history: RouterHistory | undefined
+
+/** The app's path the history entry is on, as the router reads it (lib/base.ts). */
+const entryPath = (pathname: string) => appPath(pathname) ?? pathname
 
 /** The path before the address last moved to another one: what Back has just come back from. */
 let here = ''
@@ -25,7 +29,7 @@ let opening: string | undefined
 export function bindRouter(r: AnyRouter) {
   router = r
   history = r.history as RouterHistory
-  here = history.location.pathname
+  here = entryPath(history.location.pathname)
   history.subscribe(({ location, action }) => {
     if (action.type === 'PUSH') {
       const at = location.state.__TSR_index
@@ -33,9 +37,10 @@ export function bindRouter(r: AnyRouter) {
       if (opening) openers.set(at, opening)
       opening = undefined
     }
-    if (location.pathname === here) return
+    const path = entryPath(location.pathname)
+    if (path === here) return
     left = here
-    here = location.pathname
+    here = path
   })
 }
 
@@ -108,7 +113,7 @@ export function navigate(
  * to the list's own entry (`backToList`) instead of adding one, so the next Back leaves the list.
  */
 export function openFromList(path: string, query?: Record<string, string | undefined>) {
-  opening = history!.location.pathname
+  opening = entryPath(history!.location.pathname)
   navigate(path, query)
 }
 
@@ -126,7 +131,7 @@ export function backToList(
   if (openers.get(history!.location.state.__TSR_index) !== path) return navigate(path, query, opts)
   const stop = history!.subscribe(({ location }) => {
     stop()
-    if (location.pathname !== path) return
+    if (entryPath(location.pathname) !== path) return
     const q = new URLSearchParams(location.search)
     const was = q.toString()
     for (const [k, v] of Object.entries(query)) {
@@ -192,7 +197,11 @@ export const plainClick = (then: () => void) => (e: React.MouseEvent) => {
   then()
 }
 
-/** Where the plain link around `target` goes, if it is one to this origin that opens in this tab. */
+/**
+ * Where the plain link around `target` goes, if it is one to this app that opens in this tab: on
+ * this origin, under the app's base. A link elsewhere on the host, such as the site around the
+ * browser demo, leaves the app.
+ */
 export function inAppLink(target: EventTarget | null) {
   const a = (target as Element | null)?.closest?.('a[href]')
   if (
@@ -202,7 +211,7 @@ export function inAppLink(target: EventTarget | null) {
   )
     return null
   const url = new URL(a.href)
-  return url.origin === window.location.origin ? url : null
+  return url.origin === window.location.origin && appPath(url.pathname) !== null ? url : null
 }
 
 /**
@@ -234,7 +243,7 @@ export function useInAppLinks() {
       const to = url ? `${url.pathname}${url.search}` : ''
       if (url && to !== intended)
         void router!.preloadRoute({
-          to: url.pathname,
+          to: appPath(url.pathname)!,
           search: Object.fromEntries(url.searchParams),
         })
       intended = to
