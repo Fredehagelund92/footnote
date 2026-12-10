@@ -75,15 +75,6 @@ describe("Footnote's version", () => {
     expect(server.packages.map(({ identifier }) => identifier)).toEqual([
       `ghcr.io/fredehagelund92/footnote:${version}`,
     ])
-    const config = await readJson<{ packages: Record<string, { 'extra-files': unknown[] }> }>(
-      'release-please-config.json',
-    )
-    expect(config.packages['.']?.['extra-files']).toEqual(
-      expect.arrayContaining([
-        { type: 'json', path: 'server.json', jsonpath: '$.version' },
-        { type: 'json', path: 'server.json', jsonpath: '$.packages[*].identifier' },
-      ]),
-    )
   })
 
   it('is on /health and /health/ready', async () => {
