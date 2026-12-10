@@ -26,7 +26,9 @@
       "extra-files": [
         { "type": "json", "path": "docs/api/openapi.json", "jsonpath": "$.info.version" },
         { "type": "generic", "path": "SECURITY.md" },
-        { "type": "generic", "path": "compose.images.yaml" }
+        { "type": "generic", "path": "compose.images.yaml" },
+        { "type": "json", "path": "server.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "server.json", "jsonpath": "$.packages[*].identifier" }
       ]
     }
   }

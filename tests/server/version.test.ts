@@ -11,8 +11,8 @@ import { idleJobs } from './idle-jobs.ts'
 /*
   Footnote has one version, written in package.json and raised by the release pull request
   (docs/releasing.md). Everything else that names a version must name that one, the published
-  images compose.images.yaml pulls among them. The MCP server info is checked on the wire in
-  tests/server/mcp/conformance.test.ts.
+  images compose.images.yaml pulls and the MCP Registry's server.json among them. The MCP server
+  info is checked on the wire in tests/server/mcp/conformance.test.ts.
 */
 
 const readJson = async <T>(path: string): Promise<T> =>
@@ -65,6 +65,25 @@ describe("Footnote's version", () => {
       type: 'generic',
       path: 'compose.images.yaml',
     })
+  })
+
+  it("names server.json's version and image, which the release pull request writes", async () => {
+    const server = await readJson<{ version: string; packages: { identifier: string }[] }>(
+      'server.json',
+    )
+    expect(server.version).toBe(version)
+    expect(server.packages.map(({ identifier }) => identifier)).toEqual([
+      `ghcr.io/fredehagelund92/footnote:${version}`,
+    ])
+    const config = await readJson<{ packages: Record<string, { 'extra-files': unknown[] }> }>(
+      'release-please-config.json',
+    )
+    expect(config.packages['.']?.['extra-files']).toEqual(
+      expect.arrayContaining([
+        { type: 'json', path: 'server.json', jsonpath: '$.version' },
+        { type: 'json', path: 'server.json', jsonpath: '$.packages[*].identifier' },
+      ]),
+    )
   })
 
   it('is on /health and /health/ready', async () => {

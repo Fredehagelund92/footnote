@@ -74,9 +74,7 @@ Every push to `main` builds the demo, so it follows the repository. The ignored 
 
 The container runs no migrations when it starts, so a pull request that adds a database migration needs the demo database [migrated](#the-database-on-neon) before it merges: the push to `main` builds at once, and the new build would break the live demo until the database catches up. Where a commit is missing, the demo builds.
 
-A tag starts no build on Vercel, so after a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which builds `main`. It is a redeploy request: harmless when the push already built.
-
-To connect it, once, a maintainer creates a deploy hook for `main` in the project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK`. Without the hook the job says so in the run, and every push to `main` builds anyway.
+A tag starts no build on Vercel, and a release needs none: the commit a release tags is the one that merged the release pull request, which its push to `main` already built. The demo needs no deploy hook.
 
 ## The database on Neon
 

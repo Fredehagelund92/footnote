@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Fredehagelund92/footnote",
+  "title": "Footnote",
+  "description": "Your team writes down why a number moved, its owner checks it, and AI agents read it first",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/Fredehagelund92/footnote",
+    "source": "github"
+  },
+  "websiteUrl": "https://getfootnote.vercel.app/",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/fredehagelund92/footnote:0.1.0",
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:3000/mcp"
+      }
+    }
+  ]
+}
