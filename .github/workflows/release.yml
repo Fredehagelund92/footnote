@@ -12,7 +12,8 @@ name: Release
 # record of every change release-please wrote. Last, a separate job
 # attaches the docs as a tarball when the docs build succeeded; if it failed, the release and
 # images stand and a warning says the tarball is missing. Once the release exists, Vercel is
-# asked to build the site again and the demo of this release.
+# asked to build the site again. The maintainers' demo needs no job: the push to main that merged
+# the release pull request already built the commit this tag names (deploy/vercel/README.md).
 # Only the workflow's own token is used, each job with the least it needs.
 on:
   push:
@@ -401,26 +402,3 @@ jobs:
           fi
           curl --fail --silent --show-error --request POST "$HOOK" > /dev/null
           echo "Vercel is building the site again, with this release's docs."
-
-  app-deploy:
-    # Vercel builds the demo for every push to main (vercel.json, scripts/vercel-ignore.ts), and a
-    # tag starts no build there. So once the release exists this asks Vercel to redeploy main. That
-    # is harmless: a redeploy of the commit already deployed builds it again. The hook is a secret
-    # a maintainer adds once (deploy/vercel/README.md, "What builds"); without it every push to
-    # main builds anyway.
-    name: App on Vercel
-    needs: release
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Redeploy the demo of this release
-        env:
-          HOOK: ${{ secrets.APP_DEPLOY_HOOK }}
-        run: |
-          if [ -z "$HOOK" ]; then
-            echo "::notice::No APP_DEPLOY_HOOK secret, so Vercel was not asked to redeploy the demo of this release. Every push to main builds it anyway."
-            exit 0
-          fi
-          curl --fail --silent --show-error --request POST "$HOOK" > /dev/null
-          echo "Vercel is redeploying the demo of this release."

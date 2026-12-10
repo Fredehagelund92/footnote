@@ -21,6 +21,7 @@ beforeEach(() => {
   dist = mkdtempSync(join(tmpdir(), 'footnote-site-check-'))
   write('index.html', body('<a href="/footnote/docs/privacy/">Privacy</a>'))
   write('404.html', body('<a href="/footnote/">Home</a>'))
+  write('robots.txt', 'User-agent: *\nAllow: /\n')
   write('docs/0.1/privacy/index.html', body('<h2 id="kept">Kept</h2>'))
   write('docs/0.1/llms.txt', '- [Privacy](/footnote/docs/0.1/privacy/): what is kept')
   write('docs/0.1/llms-full.txt', 'Privacy')
@@ -87,10 +88,15 @@ describe('the built site', () => {
     expect(checkSite(dist, settings, pages)[0]).toContain('<title> tag')
   })
 
-  it('fails without the landing page or the 404 page', () => {
+  it('fails without the landing page, the 404 page or robots.txt', () => {
     rmSync(join(dist, 'index.html'))
     rmSync(join(dist, '404.html'))
-    expect(checkSite(dist, settings, pages)).toEqual(['no landing page', 'no 404 page'])
+    rmSync(join(dist, 'robots.txt'))
+    expect(checkSite(dist, settings, pages)).toEqual([
+      'no landing page',
+      'no 404 page',
+      'no robots.txt',
+    ])
   })
 
   it('fails on a page missing from the docs or from llms.txt', () => {

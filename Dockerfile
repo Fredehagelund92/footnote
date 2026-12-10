@@ -61,6 +61,9 @@ COPY docs/help docs/help
 # connected agent stays connected when the container is made again.
 RUN mkdir -p /var/lib/footnote && chown node:node /var/lib/footnote
 USER node
+# The official MCP Registry's proof that this image is Footnote's: the name in server.json
+# (docs/releasing.md, "The MCP Registry").
+LABEL io.modelcontextprotocol.server.name="io.github.Fredehagelund92/footnote"
 # Production unless told otherwise: people sign in with the company's OpenID Connect provider
 # (docs/run-in-production.md, "Run the image in production mode"), and the image refuses to start until
 # that is set up. The demo's people picker needs NODE_ENV=development, which compose.yaml sets.

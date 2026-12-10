@@ -464,6 +464,15 @@ jobs:
       - uses: ./.github/actions/playwright
       - name: Build the service and web images
         run: docker compose build
+      # The MCP Registry takes the image as Footnote's only when its label carries server.json's name.
+      - name: The service image carries the MCP Registry name
+        run: |
+          label=$(docker image inspect footnote-footnote --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}')
+          name=$(jq -r .name server.json)
+          if [ "$label" != "$name" ]; then
+            echo "::error::The service image's io.modelcontextprotocol.server.name is '$label', server.json's name is '$name'"
+            exit 1
+          fi
       # Both images as someone who scans before running sees them: no critical or high finding
       # that a newer package already fixes. One without a fix is reported, not failed.
       - name: Neither image has a critical or high finding with a fix (Trivy)

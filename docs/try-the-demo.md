@@ -43,7 +43,7 @@ The demo is a retailer that sells in twelve countries: its people, [domains](hel
 
 The demo also holds a few [drivers](help/definitions.md#what-moves-a-metric): what owners say moves a metric. Open Net revenue in Definitions and look at **What moves it**. Gross sales, Returns and Discount cost make it up, and it moves Gross margin and Return on ad spend in turn. It says Beta because drivers are new. Agents and Ask read them when a question asks why.
 
-Switching person can take a few seconds on the hosted demo: the page dims under "Switching to" and the person's name until it is done.
+Switching person can take a few seconds: the page dims under "Switching to" and the person's name until it is done.
 
 `compose.yaml` runs the service in development mode for the demo's people picker, where anyone can sign in as anyone. The service image on its own starts in production mode, with company sign-in: see [Run in production](run-in-production.md).
 

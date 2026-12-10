@@ -28,9 +28,10 @@ entry in **What's new** says so.
    pull request open, titled with the next version, such as `chore(main): release 0.2.0`, that:
    - writes the new section of `CHANGELOG.md` from the commit titles since the last release;
    - raises the version in `package.json`, `package-lock.json`, `.release-please-manifest.json`,
-     `docs/api/openapi.json`, the supported versions in `SECURITY.md`, and the two images
+     `docs/api/openapi.json`, the supported versions in `SECURITY.md`, the two images
      `compose.images.yaml` pulls, so the demo from the published images at a release's tag
-     ([From the published images](where-to-run.md#from-the-published-images)) runs that release's images.
+     ([From the published images](where-to-run.md#from-the-published-images)) runs that release's
+     images, and the version and the image in `server.json` ([The MCP Registry](#the-mcp-registry)).
 
    It makes the pull request again on top of `main` after every merge, even one that adds no line
    to the changelog, so the pull request is never behind `main`.
@@ -73,13 +74,12 @@ entry in **What's new** says so.
    10. a last job attaches the site as `footnote-docs-0.1.0.tar.gz` to the release, only if the site
        build succeeded. If it failed, the run shows the failed site job and a warning that the
        tarball was not attached; the release and images are intact;
-   11. it asks Vercel to build the site again, so the release's docs appear ([The site](#the-site));
-   12. it asks Vercel to redeploy the demo, which every push to `main` builds anyway
-       ([The maintainers' demo](#the-maintainers-demo)).
+   11. it asks Vercel to build the site again, so the release's docs appear ([The site](#the-site)).
+5. **A maintainer publishes the release to the MCP Registry** with `mcp-publisher`
+   ([The MCP Registry](#the-mcp-registry)). Nothing in the workflows publishes it.
 
-The workflows use only the workflow's own token, with the least each job needs. The only secrets
-are the two optional deploy hooks, the site's `SITE_DEPLOY_HOOK` ([The site](#the-site)) and the
-demo's `APP_DEPLOY_HOOK` ([The maintainers' demo](#the-maintainers-demo)).
+The workflows use only the workflow's own token, with the least each job needs. The only secret
+is the site's optional deploy hook, `SITE_DEPLOY_HOOK` ([The site](#the-site)).
 
 ## The version number and the changelog
 
@@ -141,9 +141,23 @@ To connect the project, once, a maintainer:
 
 ## The maintainers' demo
 
-The maintainers' hosted demo ([its notes](../deploy/vercel/README.md)) is a second Vercel project, built from the repository's root by `vercel.json`. Every push to `main` builds it, and a pull request builds nothing (`scripts/vercel-ignore.ts`). The demo runs no migrations when it starts, so a pull request that adds a database migration needs the demo database migrated before it merges. After a release the **App on Vercel** job in `release.yml` calls the project's deploy hook, which redeploys `main`. Without the hook it says so in the run, and every push to `main` builds the demo anyway.
+The maintainers' hosted demo ([its notes](../deploy/vercel/README.md)) is a second Vercel project, built from the repository's root by `vercel.json`. Every push to `main` builds it, and a pull request builds nothing (`scripts/vercel-ignore.ts`). The demo runs no migrations when it starts, so a pull request that adds a database migration needs the demo database migrated before it merges. A release needs nothing more: the commit it tags is the one that merged the release pull request, which its push to `main` already built. It is private: a stranger cannot open it.
 
-To connect it, once, a maintainer creates a deploy hook for `main` in the demo project's **Settings, Git**, and adds its address as the repository secret `APP_DEPLOY_HOOK` ([What builds](../deploy/vercel/README.md#what-builds)).
+## The MCP Registry
+
+Footnote is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.Fredehagelund92/footnote`, from `server.json` at the repository's root: its name, description, version and the service image, `ghcr.io/fredehagelund92/footnote:<version>`, whose MCP server answers at `http://localhost:3000/mcp`. Directories such as PulseMCP read the registry. The registry takes the image as Footnote's only when it carries the label `io.modelcontextprotocol.server.name` with that same name, letter for letter, which the `Dockerfile` sets on the service image. So the first release that can be listed is the one after 0.1.0, whose images have no label. The CI `docker` job keeps the label and the name together, and `tests/server/version.test.ts` the version and the image's tag. The release pull request raises both, so `server.json` at a release's tag names that release.
+
+The registry keeps every version, and nothing in the workflows publishes one. After each release, once **Actions, Release** has passed and the image is public, the owner of the GitHub account `Fredehagelund92` runs, at the release's tag:
+
+```sh
+brew install mcp-publisher                # once; or see the registry's quickstart
+git fetch origin --tags && git checkout v0.2.0
+mcp-publisher validate                    # reads ./server.json
+mcp-publisher login github                # signs in as Fredehagelund92 in the browser
+mcp-publisher publish
+```
+
+`publish` fails when the image is not public or lacks the label, and the name must start with `io.github.Fredehagelund92/`, the GitHub account that signs in. Check the entry with `curl "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Fredehagelund92/footnote"`.
 
 ## Set up once
 
@@ -185,8 +199,8 @@ Every release takes the same steps, with its own version where these say `0.2.0`
    ```
 
 2. Read the new `CHANGELOG.md` and check that `package.json`, `package-lock.json`,
-   `.release-please-manifest.json`, `docs/api/openapi.json`, `SECURITY.md` and
-   `compose.images.yaml` say `0.2.0`. Check that **What's new** has the entry `## 0.2.0`, dated
+   `.release-please-manifest.json`, `docs/api/openapi.json`, `SECURITY.md`,
+   `compose.images.yaml` and `server.json` say `0.2.0`. Check that **What's new** has the entry `## 0.2.0`, dated
    the day you release; if not, write it in a pull request of its own and merge that first
    ([the changelog](#the-version-number-and-the-changelog)). Choose **Approve workflows to run**,
    and wait for **CI gate**.
@@ -224,6 +238,7 @@ Every release takes the same steps, with its own version where these say `0.2.0`
    ```
 
 8. Check that the release has `footnote-docs-0.2.0.tar.gz` among its files.
+9. Publish it to the MCP Registry ([The MCP Registry](#the-mcp-registry)).
 
 ## When something goes wrong
 
