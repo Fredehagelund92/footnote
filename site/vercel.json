@@ -6,6 +6,20 @@
   "outputDirectory": "dist",
   "ignoreCommand": "node scripts/vercel-ignore.ts",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "getfootnote.vercel.app" }],
+      "destination": "https://getfootnote.io/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "footnote-six-gray.vercel.app" }],
+      "destination": "https://getfootnote.io/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [{ "source": "/demo/:path((?!assets/).*)", "destination": "/demo/index.html" }],
   "headers": [
     {

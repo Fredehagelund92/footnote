@@ -124,7 +124,7 @@ and merge any that changed in a pull request of their own, so the release shows 
 
 ## The site
 
-The public site ([site](../site/README.md)), the landing page at the root, the docs under `/docs/` and the browser demo at `/demo/`, is built and served by Vercel from this repository, at the project's `vercel.app` address. Production follows `main`, and each pull request gets a preview.
+The public site ([site](../site/README.md)), the landing page at the root, the docs under `/docs/` and the browser demo at `/demo/`, is built and served by Vercel from this repository, at https://getfootnote.io, the project's production domain. Its old addresses, `getfootnote.vercel.app` and `footnote-six-gray.vercel.app`, redirect there permanently, path kept (`site/vercel.json`). Production follows `main`, and each pull request gets a preview.
 
 - **Every deployment** builds the whole site: the commit's landing page, its browser demo, which needs the app's packages too, and its docs as `/docs/next/`, which tells search engines to leave it alone, and the docs of every release as `/docs/MAJOR.MINOR/`, such as `/docs/0.1/`, each built again from its own tag. So a change to the docs shows in the pull request's preview and, once it merges, in production's `/docs/next/`, and a release's docs stay as they were at its tag.
 - **Docs are published once per minor version**, from the newest patch of that minor: a patch release replaces its minor's folder, and an older patch is never built. A tag from before the site has no `site/` folder and adds nothing.

@@ -159,7 +159,7 @@ All are read when the site is built:
 
 ## Publishing on Vercel
 
-The site is served by Vercel, from this repository, at the project's `vercel.app` address. `vercel.json` here sets it up for a project whose root directory is `site`: the Astro preset, `npm ci`, the build `scripts/vercel-build.ts` into `dist`, the ignored build step `scripts/vercel-ignore.ts`, and the browser demo's address: any path under `/demo/` that is no file opens its page, so a reload keeps the screen the reader was on. Vercel builds production from `main` and a preview for each pull request. How a maintainer connects the project is in [Releasing Footnote](../docs/releasing.md#the-site).
+The site is served by Vercel, from this repository, at https://getfootnote.io. `vercel.json` here sets it up for a project whose root directory is `site`: the Astro preset, `npm ci`, the build `scripts/vercel-build.ts` into `dist`, the ignored build step `scripts/vercel-ignore.ts`, the browser demo's address: any path under `/demo/` that is no file opens its page, so a reload keeps the screen the reader was on, and a permanent redirect from the project's old addresses, `getfootnote.vercel.app` and `footnote-six-gray.vercel.app`, to the same path on `getfootnote.io`. Vercel builds production from `main` and a preview for each pull request. How a maintainer connects the project is in [Releasing Footnote](../docs/releasing.md#the-site).
 
 Every deployment builds the whole site:
 

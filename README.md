@@ -128,19 +128,19 @@ Footnote is under the [Apache License 2.0](LICENSE). You keep the copyright in y
 
 <!-- The docs' address is DOCS_URL in src/domain/brand.ts; tests/lint/readme.test.ts holds these to it. -->
 
-[docs]: https://getfootnote.vercel.app/docs/
-[try-the-demo]: https://getfootnote.vercel.app/docs/try-the-demo/
-[browser-demo]: https://getfootnote.vercel.app/demo/
-[run-locally]: https://getfootnote.vercel.app/docs/run-locally/
-[set-up]: https://getfootnote.vercel.app/docs/set-up-your-workspace/
-[connect-an-agent]: https://getfootnote.vercel.app/docs/connect-an-agent/
-[reference]: https://getfootnote.vercel.app/docs/tools/
-[connectors]: https://getfootnote.vercel.app/docs/connectors/
-[connector-authoring]: https://getfootnote.vercel.app/docs/connectors/authoring/
-[model-providers]: https://getfootnote.vercel.app/docs/model-providers/
-[own-data]: https://getfootnote.vercel.app/docs/use-your-own-data/
-[backups]: https://getfootnote.vercel.app/docs/back-up-restore-and-upgrade/
-[where-to-run]: https://getfootnote.vercel.app/docs/where-to-run/
-[configuration]: https://getfootnote.vercel.app/docs/configuration/
-[prove]: https://getfootnote.vercel.app/docs/prove/
-[cli]: https://getfootnote.vercel.app/docs/reference/cli/
+[docs]: https://getfootnote.io/docs/
+[try-the-demo]: https://getfootnote.io/docs/try-the-demo/
+[browser-demo]: https://getfootnote.io/demo/
+[run-locally]: https://getfootnote.io/docs/run-locally/
+[set-up]: https://getfootnote.io/docs/set-up-your-workspace/
+[connect-an-agent]: https://getfootnote.io/docs/connect-an-agent/
+[reference]: https://getfootnote.io/docs/tools/
+[connectors]: https://getfootnote.io/docs/connectors/
+[connector-authoring]: https://getfootnote.io/docs/connectors/authoring/
+[model-providers]: https://getfootnote.io/docs/model-providers/
+[own-data]: https://getfootnote.io/docs/use-your-own-data/
+[backups]: https://getfootnote.io/docs/back-up-restore-and-upgrade/
+[where-to-run]: https://getfootnote.io/docs/where-to-run/
+[configuration]: https://getfootnote.io/docs/configuration/
+[prove]: https://getfootnote.io/docs/prove/
+[cli]: https://getfootnote.io/docs/reference/cli/
