@@ -1,10 +1,22 @@
 ---
 import Default from '@astrojs/starlight/components/Head.astro'
 import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
+import { parentOf } from '../../lib/menu.ts'
+import { breadcrumbData, jsonLd } from '../../lib/structured-data.ts'
 
 /* Starlight's head, and the font a page's first lines are set in, fetched first, as the landing
-   page does (landing/components/Head.astro). */
+   page does (landing/components/Head.astro). With the build's address known, the breadcrumb over
+   the page's title for search engines (src/components/PageTitle.astro). */
+const route = Astro.locals.starlightRoute
+const crumbs =
+  Astro.site &&
+  breadcrumbData(
+    parentOf(route.sidebar),
+    { label: route.entry.data.title, href: Astro.url.pathname },
+    Astro.site,
+  )
 ---
 
 <Default />
 <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+{crumbs && <script is:inline type="application/ld+json" set:html={jsonLd(crumbs)} />}
