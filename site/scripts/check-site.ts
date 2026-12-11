@@ -9,7 +9,8 @@ import { docsPath, readSettings, type Settings } from '../lib/settings.ts'
   The last step of `npm run build`, over the landing page and the docs. On the pages as they were
   built: every link and every heading a link names goes somewhere, every file a page loads is in
   the build and none comes from another host, the page body holds no tag that came through as raw
-  HTML, the landing page, the 404 page, robots.txt and the browser demo are there, and every page
+  HTML, the landing page, the 404 page, robots.txt, the root sitemap when the build has an address,
+  and the browser demo are there, and every page
   of the docs is there and in llms.txt, and is no island: its words link to another page, and
   another page's words link to it.
   On their Markdown: every published page is written for its readers
@@ -37,7 +38,7 @@ function fileOf(dist: string, path: string): string | undefined {
 
 export function checkSite(
   dist: string,
-  settings: Pick<Settings, 'root' | 'version' | 'demo'>,
+  settings: Pick<Settings, 'site' | 'root' | 'version' | 'demo'>,
   pages: readonly SitePage[],
 ): string[] {
   const problems: string[] = []
@@ -107,6 +108,7 @@ export function checkSite(
   if (!fileOf(dist, '/')) problems.push('no landing page')
   if (!fileOf(dist, '/404.html')) problems.push('no 404 page')
   if (!fileOf(dist, '/robots.txt')) problems.push('no robots.txt')
+  if (settings.site && !fileOf(dist, '/sitemap-index.xml')) problems.push('no sitemap-index.xml')
   if (settings.demo && !fileOf(dist, '/demo/')) problems.push('no browser demo')
   const index = join(dist, docs, 'llms.txt')
   const listed = existsSync(index) ? readFileSync(index, 'utf8') : ''
