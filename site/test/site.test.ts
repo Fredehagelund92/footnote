@@ -21,6 +21,13 @@ describe("the landing page's links", () => {
     expect(alone.docs('try-the-demo')).toBe('/docs/try-the-demo/')
   })
 
+  it('name the browser demo only in a build that holds it', () => {
+    expect(links.demo).toBeNull()
+    expect(
+      siteLinks({ root: '/footnote', ref: 'main', version: '', releases: [], demo: true }).demo,
+    ).toBe('/footnote/demo/')
+  })
+
   it('stop the build on a page the docs do not have', () => {
     expect(() => links.docs('contributing/internals')).toThrow('no page "contributing/internals"')
   })

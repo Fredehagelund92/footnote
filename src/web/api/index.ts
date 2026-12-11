@@ -7,7 +7,7 @@ export { ApiError, isSignedOut, toApiError } from './errors'
 export type { ApiErrorKind } from './errors'
 export type { MockControls } from './mock'
 // The browser demo is the mock binding's (mock/browser-demo.ts); the rest of the app asks here.
-export { browserDemo, onYourComputer } from './mock/browser-demo'
+export { browserDemo, demoAsk, onYourComputer } from './mock/browser-demo'
 export { showDemoBar } from './mock/demo-bar'
 
 /**

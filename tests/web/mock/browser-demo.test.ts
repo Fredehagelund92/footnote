@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { createMockApi as CreateMockApi } from '@/api/mock'
+import type * as BrowserDemo from '@/api/mock/browser-demo'
 import type * as World from '@/api/mock/data/world'
 import { readmeQuestion } from '../../e2e-seed/readme-question.ts'
 
@@ -8,18 +9,21 @@ import { readmeQuestion } from '../../e2e-seed/readme-question.ts'
   the public site publishes it. It tells the demo's present as the service seeds it: the README's
   question reads Checked with the customs rule first, as the README says, and the store credit
   conflict is about the United Kingdom (data/credit-market.ts). It says it is the invented demo, no
-  model is connected, and nothing serves agents. Each module reads the switch as it loads, so the
-  mock is loaded again under it.
+  model is connected, and nothing serves agents. Ask's example questions each answer as recorded,
+  and any other question is told that only they can be answered here, with no answer line. Each
+  module reads the switch as it loads, so the mock is loaded again under it.
 */
 
 let api: ReturnType<typeof CreateMockApi>['api']
 let mock: typeof World
+let demo: typeof BrowserDemo
 
 beforeAll(async () => {
   vi.stubEnv('VITE_BROWSER_DEMO', 'on')
   vi.resetModules()
   const { createMockApi } = await import('@/api/mock')
   mock = await import('@/api/mock/data/world')
+  demo = await import('@/api/mock/browser-demo')
   api = createMockApi({ browserDemo: true }).api
 })
 afterAll(() => {
@@ -53,5 +57,38 @@ describe('the browser demo', () => {
     expect((await api.getSignInMethod()).demo).toBe(true)
     expect((await api.getSession()).answeredBy).toBe('reader')
     expect((await api.getSettings()).mcpAddress).toBeNull()
+  })
+
+  it("answers each of Ask's example questions as recorded, the README's question first", async () => {
+    expect(demo.demoAsk.questions[0]).toBe(readmeQuestion)
+    const states = []
+    for (const question of demo.demoAsk.questions) {
+      const answer = await api.ask({ question })
+      expect(answer.choices).toBeUndefined()
+      states.push(answer.state)
+    }
+    expect(states).toEqual(['grounded', 'conflict', 'stale', 'missing'])
+  })
+
+  it('tells any other question that only the example questions are answered here', async () => {
+    const answer = await api.ask({ question: 'Why did sign-ups in Denmark fall last week?' })
+    expect(answer.state).toBeNull()
+    expect(answer.sources).toEqual([])
+    expect(answer.read).toEqual([])
+    expect(answer.text).toBe(demo.demoAsk.other.join('\n\n'))
+    expect(answer.choices).toEqual(demo.demoAsk.questions)
+  })
+})
+
+describe('the mock outside the browser demo', () => {
+  it('answers a question it holds no turn for as one nothing covers', async () => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+    const { createMockApi } = await import('@/api/mock')
+    const answer = await createMockApi().api.ask({
+      question: 'Why did sign-ups in Denmark fall last week?',
+    })
+    expect(answer.state).toBe('missing')
+    expect(answer.choices).toBeUndefined()
   })
 })

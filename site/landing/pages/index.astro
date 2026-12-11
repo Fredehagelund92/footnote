@@ -44,7 +44,9 @@ import compareDark from '../../../docs/images/docs/compare-dark.webp'
 
 const words = releaseWords(released)
 const settings = readSettings(process.env)
-const { docs, repository } = siteLinks(settings)
+const { docs, repository, demo } = siteLinks(settings)
+// The first screen's way in is the browser demo; a build without it opens the steps to run it.
+const tryIt = demo ?? '#run'
 const title = 'Footnote. Tell your AI agents why the number moved'
 const description =
   'Your team writes down why a number moved, the owner checks it, and AI agents read it over MCP before they answer. For Cube and dbt MetricFlow. Open source, self-hosted, pre-1.0.'
@@ -121,7 +123,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
   </head>
   <body>
     <Sprite />
-    <Header home="#top" run="#run" parts />
+    <Header home="#top" parts />
 
     <main id="top">
       <section class="hero" id="hero" aria-labelledby="h-hero">
@@ -132,8 +134,8 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
           <div class="hero-row">
             <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked. Agents read the notes over MCP, for metrics defined in Cube or dbt MetricFlow.</p>
             <div class="hero-go">
-              <div class="cta"><a class="btn btn-main" href="#run">Run the demo</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
-              <p class="need">Runs on your computer with Docker.<span class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></span></p>
+              <div class="cta"><a class="btn btn-main" href={tryIt}>Try it in your browser</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
+              <p class="need">{demo ? 'Runs in your browser, on invented data.' : 'Runs on your computer with Docker.'}<span class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></span></p>
             </div>
           </div>
 
@@ -315,7 +317,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
       <section class="sec" id="run" aria-labelledby="h-run">
         <div class="wrap">
           <div class="sec-head rv">
-            <h2 id="h-run">Run the demo on your own computer</h2>
+            <h2 id="h-run">Run it on your own computer</h2>
             <p>{words.installLede}</p>
           </div>
           <ol class="go">
@@ -334,8 +336,8 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
 
       <section class="sec close" aria-labelledby="h-close">
         <div class="wrap rv">
-          <h2 id="h-close">{words.closeTitle} <b>Try the demo on your computer</b></h2>
-          <div class="cta"><a class="btn btn-main" href={docs('try-the-demo')}>Run the demo</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
+          <h2 id="h-close">{words.closeTitle} <b>{demo ? 'Try it in your browser' : 'Try the demo on your computer'}</b></h2>
+          <div class="cta"><a class="btn btn-main" href={demo ?? docs('try-the-demo')}>{demo ? 'Try the demo' : 'Run the demo'}</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
           <p>Open source under Apache-2.0</p>
         </div>
       </section>
