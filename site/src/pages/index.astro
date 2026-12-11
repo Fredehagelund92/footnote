@@ -125,7 +125,7 @@ const doors = [
             .filter((page) => page.group === group)
             .map((page) => (
               <li>
-                <a href={path(page.slug)}>{page.title}</a>
+                <a href={path(page.slug)}>{page.label}</a>
                 <span>{page.line}</span>
               </li>
             ))}

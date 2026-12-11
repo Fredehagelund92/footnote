@@ -1,14 +1,16 @@
 ---
-title: MetricFlow over MCP
-line: Connect Claude Code over MCP to checked context about your dbt MetricFlow metrics, from dbt parse to a first answer.
+title: Connect Claude Code to your dbt MetricFlow metrics, with checked context
+sidebar:
+  label: MetricFlow over MCP
+line: Connect Claude Code to your dbt MetricFlow metrics over MCP and get checked context, from dbt parse to a first answer.
 group: Get started
 order: 5
 reviewed: 2026-12-11
 ---
 
-Connect Claude Code to Footnote over MCP. Then, before it answers a question about one of your dbt metrics, it reads what your team wrote down and checked about that metric: why it moved, what it leaves out, and who checked it.
+Connect Claude Code to Footnote over MCP, and it works with your dbt MetricFlow metrics. Then, before it answers a question about one of your dbt metrics, it reads what your team wrote down and checked about that metric: why it moved, what it leaves out, and who checked it.
 
-Footnote reads the names of your metrics and dimensions from the semantic manifest dbt writes. It never runs dbt, reads no rows and keeps no figures.
+Footnote reads the names of your metrics and dimensions from the semantic manifest dbt writes for its semantic layer. It never runs dbt, reads no rows and keeps no figures.
 
 ## What Claude Code gets
 

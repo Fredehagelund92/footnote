@@ -1,12 +1,14 @@
 ---
-title: Cube over MCP
-line: Connect an AI agent over MCP to checked context about your Cube semantic layer, from model files to a first answer.
+title: Connect an AI agent to your Cube semantic layer, with checked context
+sidebar:
+  label: Cube over MCP
+line: Connect an AI agent to your Cube semantic layer over MCP and get checked context, from model files to a first answer.
 group: Get started
 order: 6
 reviewed: 2026-12-11
 ---
 
-Connect Claude Code, Cursor or another AI agent to Footnote over MCP. Then, before it answers a question about one of your Cube metrics, it reads what your team wrote down and checked about that metric: why it moved, what it leaves out, and who checked it.
+Connect Claude Code, Cursor or another AI agent to your Cube semantic layer through Footnote's MCP server. Then, before it answers a question about one of your Cube metrics, it reads what your team wrote down and checked about that metric: why it moved, what it leaves out, and who checked it.
 
 Footnote reads the names of your measures and dimensions from your Cube model. It needs no running Cube server, reads no rows and keeps no figures.
 

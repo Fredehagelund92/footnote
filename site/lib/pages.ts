@@ -128,6 +128,8 @@ export type SitePage = {
   /** Its path in the repository, `docs/help/privacy.md`. */
   file: string
   title: string
+  /** The row in the sidebar and the breadcrumb: the page's `sidebar.label`, else its title. */
+  label: string
   line: string
   group?: SiteGroup
   order: number
@@ -139,11 +141,12 @@ function readPage(root: string, entry: string): SitePage {
   const file = join('docs', entry)
   const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(join(root, file), 'utf8'))
   if (!front) throw new Error(`${file} has no front matter`)
-  const { title, line, group, order, reviewed } = parse(front[1]!) as Omit<
+  const { title, sidebar, line, group, order, reviewed } = parse(front[1]!) as Omit<
     SitePage,
-    'slug' | 'file'
-  >
-  return { slug: slugOf(entry), file, title, line, group, order: order ?? 0, reviewed }
+    'slug' | 'file' | 'label'
+  > & { sidebar?: { label?: string } }
+  const label = sidebar?.label ?? title
+  return { slug: slugOf(entry), file, title, label, line, group, order: order ?? 0, reviewed }
 }
 
 /** Every help page that is not on the list, so that a new one is never left out by accident. */
