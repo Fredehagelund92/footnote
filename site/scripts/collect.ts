@@ -21,8 +21,8 @@ import { sitemapIndex, sitemapsIn } from '../lib/sitemap.ts'
     root follows main. A release brings them only while the root has none yet;
   - docs/versions.json lists the versions for the switcher, and docs/ forwards to the newest
     release, or to next until there is one. So does every page of the docs without a version,
-    /docs/privacy/, which is how the landing page links to them, and docs/llms.txt is the newest
-    release's own;
+    /docs/privacy/, for the links already out in the world (the landing page names the release's
+    own pages, lib/site.ts), and docs/llms.txt is the newest release's own;
   - the root's sitemap index (lib/sitemap.ts) names the root's own sitemaps and those of the
     newest release's docs. The docs of next have none, as search engines are told to skip them.
 
