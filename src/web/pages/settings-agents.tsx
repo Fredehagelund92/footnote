@@ -30,6 +30,7 @@ import { Frame, FrameRows, FrameSection } from '@/components/footnote/frame'
 import { ShowMoreButton } from '@/components/footnote/show-more'
 import { useShowMore } from '@/hooks/use-show-more'
 import { useQuery } from '@tanstack/react-query'
+import type { Settings } from '@/api/client'
 import { toApiError } from '@/api/errors'
 import { autoPublishQuery, useAgentConnections, useSettings, useWrite } from '@/api/queries'
 import { PolicyCard } from '@/pages/agent-policies'
@@ -284,14 +285,14 @@ function notAllowedLine(r: Connected) {
 function AgentDetails({
   r,
   admin,
-  workspaceOff,
+  workspace,
   onTool,
   onRename,
 }: {
   r: Connected
   admin: boolean
-  /** Whether a tool is off for every agent (Tools and access keys). */
-  workspaceOff: (tool: AgentToolName) => boolean
+  /** Which tools are on for every agent (Tools and access keys); one switched off there is off here. */
+  workspace: Settings['tools']
   onTool: (tool: AgentToolName, on: boolean) => void
   onRename: () => void
 }) {
@@ -325,9 +326,10 @@ function AgentDetails({
           <ul className="flex flex-col gap-2" aria-label={`Tools ${agentInSentence(r)} may call`}>
             {r.tools.map(({ tool, on, allowed }) => {
               const id = `agent-${r.id}-${tool}`
+              const workspaceOff = workspace[tool] === false
               const hint = !allowed
                 ? notAllowedLine(r)
-                : workspaceOff(tool)
+                : workspaceOff
                   ? 'Off for every agent, in Tools and access keys.'
                   : AGENT_TOOLS.find((t) => t.name === tool)?.what
               return (
@@ -342,13 +344,13 @@ function AgentDetails({
                   {admin ? (
                     <Switch
                       id={id}
-                      checked={on && allowed}
-                      disabled={!allowed}
+                      checked={on && allowed && !workspaceOff}
+                      disabled={!allowed || workspaceOff}
                       onCheckedChange={(next) => onTool(tool, next)}
                     />
                   ) : (
                     <span id={id} className="shrink-0 text-xs text-muted-foreground">
-                      {on && allowed ? 'On' : 'Off'}
+                      {on && allowed && !workspaceOff ? 'On' : 'Off'}
                     </span>
                   )}
                 </li>
@@ -356,7 +358,7 @@ function AgentDetails({
             })}
           </ul>
           <p className="text-muted-foreground">
-            {!toolsOn(r).length
+            {!toolsOn(r, workspace).length
               ? 'Every tool is off: it gets nothing until an admin switches one on. Disconnect ends it for good. Delete does the same for a key.'
               : r.policies.length
                 ? 'It never reads comments and never sees who asked.'
@@ -502,19 +504,19 @@ function AgentRow({
   admin,
   leaving,
   onRevoke,
-  workspaceOff,
+  workspace,
   onTool,
   onRename,
 }: {
   r: Connected
   admin: boolean
   leaving: boolean
-  workspaceOff: (tool: AgentToolName) => boolean
+  workspace: Settings['tools']
   onRevoke: () => void
   onTool: (tool: AgentToolName, on: boolean) => void
   onRename: () => void
 }) {
-  const off = toolsOn(r).length === 0
+  const off = toolsOn(r, workspace).length === 0
   const who = r.kind === 'key' ? `Access key, made by ${r.who}` : r.who
   return (
     <li data-leaving={leaving || undefined} className="row-presence border-t first:border-t-0">
@@ -538,7 +540,7 @@ function AgentRow({
 
               {r.fresh && <span className="text-xs font-normal text-primary">New</span>}
               <Badge variant={off ? 'destructive' : 'outline'} className="font-normal">
-                {toolsLine(r)}
+                {toolsLine(r, workspace)}
               </Badge>
               {r.policies.length > 0 && (
                 <Badge variant="secondary" className="font-normal">
@@ -580,7 +582,7 @@ function AgentRow({
           <AgentDetails
             r={r}
             admin={admin}
-            workspaceOff={workspaceOff}
+            workspace={workspace}
             onTool={onTool}
             onRename={onRename}
           />
@@ -626,7 +628,6 @@ export function Agents() {
           description: toApiError(e).message,
         }),
       )
-  const workspaceOff = (tool: AgentToolName) => tools[tool] === false
   const rows = useAgentConnections()
   const [revoking, setRevoking] = React.useState<Connected>()
   const leaving = useLeavingRows()
@@ -649,7 +650,7 @@ export function Agents() {
                 admin={admin}
                 leaving={leaving.has(r.id)}
                 onRevoke={() => setRevoking(r)}
-                workspaceOff={workspaceOff}
+                workspace={tools}
                 onTool={(tool, on) => setAgentTool(r, tool, on)}
                 onRename={() => openNaming(r)}
               />
