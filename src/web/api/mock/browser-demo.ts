@@ -30,3 +30,22 @@ export const onYourComputer = {
   commands: [`git clone ${REPOSITORY_URL}.git && cd footnote`, 'docker compose up'],
   link: 'How to run it and connect Claude Code',
 } as const
+
+/**
+ * What Ask says in the demo, where no model reads a question: the line over the box, the four
+ * questions it starts from (each with a turn recorded on the demo's world, ask-live.ts), and its
+ * answer to a question it holds no turn for, which offers those four again.
+ */
+export const demoAsk = {
+  notice: 'No AI is connected in this demo, so Ask answers only its example questions.',
+  questions: [
+    'How did orders in Norway change in October 2026?',
+    'Do United Kingdom orders include gift-card money?',
+    'Why did Norway returns drop at the end of April?',
+    'How did orders in Spain change in October 2026?',
+  ],
+  other: [
+    'Here Ask can answer only the example questions below: no model is connected to read a new one.',
+    'To ask your own questions, run it on your computer and connect your own model.',
+  ],
+} as const

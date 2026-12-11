@@ -7,7 +7,7 @@ import { NOTHING_COVERS } from './data/ask'
 import { metrics } from './data/world'
 import loopAnswers from './data/loop-answers.json'
 import browserDemoAnswers from './data/loop-answers-browser-demo.json'
-import { browserDemo } from './browser-demo'
+import { browserDemo, demoAsk } from './browser-demo'
 
 // How the mock's answers arrive in a live chat, so Ask on the mock reads as it does on the service:
 // the working line while Ask reads, each read of the recorded turn under way and then done in its
@@ -109,8 +109,29 @@ const recorded = new Map(
  * holds none for, the turn for a question nothing covers, as asked.
  */
 export function recordedAnswer(question: string): Answer {
-  const turn = recorded.get(wordsOf(question)) ?? recorded.get(wordsOf(NOTHING_COVERS))!
-  return loopAnswerOf(turn, question, sameNames)
+  const turn = recorded.get(wordsOf(question))
+  if (!turn && browserDemo) return loopAnswerOf(unscripted(), question, sameNames)
+  return loopAnswerOf(turn ?? recorded.get(wordsOf(NOTHING_COVERS))!, question, sameNames)
+}
+
+/**
+ * The browser demo's turn for a question it holds no turn for: no model is there to read it, so
+ * it says so and offers the example questions, with no answer line, as nothing was looked up.
+ */
+function unscripted(): LoopTurn {
+  const turn = structuredClone(recorded.get(wordsOf(NOTHING_COVERS))!)
+  const text = demoAsk.other.join('\n\n')
+  return {
+    ...turn,
+    text,
+    said: text,
+    body: demoAsk.other.map((sentence) => ({ t: 'p', runs: [{ t: 'text', text: sentence }] })),
+    state: null,
+    footer: { denominator: null, notSeen: null, stale: null },
+    read: [],
+    reads: [],
+    choices: [...demoAsk.questions],
+  }
 }
 
 /**

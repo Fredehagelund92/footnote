@@ -5,8 +5,9 @@ import { expect, test, type Page } from '@playwright/test'
   The browser demo at /demo/ (scripts/build-demo.ts), as a reader meets it from the site, in light
   and dark, on a phone and a wide screen: the bar over the app says what it is, nothing goes wrong
   in the console, nothing loads from another host, nothing scrolls sideways, and axe finds nothing
-  serious. Then the README's question answers Checked, a link stays under /demo/, and Connect an
-  agent gives the quick start in place of a connection that could not work. The static server here
+  serious. Then the README's question answers Checked, a link stays under /demo/, Ask says by its
+  box that no AI is connected and answers only its example questions, and Connect an agent gives
+  the quick start in place of a connection that could not work. The static server here
   has no fallback to the demo's page, so the tests move through the app by its links.
 */
 
@@ -80,6 +81,36 @@ test("the README's question answers Checked, with the customs rule first", async
     .locator('a[href^="/"]')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href')!)))
     expect(href, 'a link stays under /demo/').toMatch(/^\/demo(\/|$)/)
+  expect(problems).toEqual([])
+})
+
+test('Ask says by the box that no AI is connected, starts from its examples, and says so to any other question', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const problems = await open(page)
+  await page.getByRole('navigation').getByRole('link', { name: 'Ask', exact: true }).click()
+  const notice = 'No AI is connected in this demo, so Ask answers only its example questions.'
+  await expect(page.getByText(notice)).toBeVisible()
+  const examples = page.getByRole('group', { name: 'Example questions' }).getByRole('button')
+  await expect(examples).toHaveText([
+    question,
+    'Do United Kingdom orders include gift-card money?',
+    'Why did Norway returns drop at the end of April?',
+    'How did orders in Spain change in October 2026?',
+  ])
+  const box = page.getByRole('textbox', { name: 'Ask a question' })
+  await box.fill('Why did sign-ups in Denmark fall last week?')
+  await box.press('Enter')
+  await expect(
+    page.getByText('Here Ask can answer only the example questions below', { exact: false }),
+  ).toBeVisible()
+  // It is no answer line: nothing was looked up.
+  await expect(page.locator('[data-turn="0"]').getByText('Not found')).toHaveCount(0)
+  // The notice stays by the box in a running chat; an example pressed answers as recorded.
+  await expect(page.getByText(notice)).toBeVisible()
+  await page.getByRole('button', { name: question }).click()
+  await expect(page.locator('[data-turn="1"]').getByText('Checked', { exact: true })).toBeVisible()
   expect(problems).toEqual([])
 })
 

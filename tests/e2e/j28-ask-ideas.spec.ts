@@ -157,7 +157,9 @@ test('Asked this week: one line per topic, the state in its own column, the coun
   await expect(page.locator('[data-slot=tooltip-content]')).toHaveText(sentence)
 
   // The subline is one line in the Ask column, the caption one line in the card. The service here
-  // has no AI model, and says so; the mock build's Ask says nothing of who answers.
+  // has no AI model, and says so; the mock build's Ask says nothing of who answers. Only the
+  // browser demo's own build says, by the box, that it answers only its example questions.
+  await expect(page.getByText(/in this demo/)).toHaveCount(0)
   if (mode === 'http') {
     const subline = page.getByText(/^No AI model is connected, so answers list what is written\./)
     expect(await subline.evaluate((p) => p.getBoundingClientRect().height)).toBe(20)

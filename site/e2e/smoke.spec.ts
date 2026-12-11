@@ -49,8 +49,17 @@ for (const width of widths)
         await page.setViewportSize({ width, height: 900 })
         const problems = await open(page, path, theme)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-        // Long enough for the landing page's opening to play to its end.
-        await page.waitForTimeout(path === '/' ? 6000 : 300)
+        // The landing page's opening plays until the footnote under the chats has landed, which on a
+        // phone, where the chats stack, comes about six seconds in: axe reads a fading note's colours
+        // half mixed with the page. The opening starts once a third of the chats are in view, which a
+        // phone's first screen shows only just, so the chats are brought into view first.
+        if (path === '/') {
+          await page.locator('#ag').scrollIntoViewIfNeeded()
+          await expect(page.locator('#hero .ag-cite')).toHaveCSS('opacity', '1', {
+            timeout: 15_000,
+          })
+        }
+        await page.waitForTimeout(300)
         const sideways = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         )
@@ -67,7 +76,7 @@ for (const width of widths)
 
 test('the landing page, the docs and the 404 page are set in one design', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  /** What a reader sees of the design at the top of a page: its ground, its font, the logo and Run the demo. */
+  /** What a reader sees of the design at the top of a page: its ground, its font, the logo and Try the demo. */
   async function look(path: string) {
     await page.goto(path)
     await page.evaluate(() => document.fonts.ready)

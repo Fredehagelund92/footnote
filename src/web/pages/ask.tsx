@@ -2,6 +2,7 @@ import * as React from 'react'
 import {
   EllipsisIcon,
   HistoryIcon,
+  InfoIcon,
   Link2Off,
   MessageSquareIcon,
   PanelLeftCloseIcon,
@@ -14,7 +15,7 @@ import {
   XIcon,
 } from '@/components/icons'
 import { toast } from '@/lib/toast'
-import { api } from '@/api'
+import { api, browserDemo, demoAsk } from '@/api'
 import { ASK_ANCHOR, ASK_ROOM_GAP_PX } from '@/lib/ask-motion'
 import { toApiError } from '@/api/errors'
 import { cn } from '@/lib/utils'
@@ -575,7 +576,14 @@ export function AskChat({
   // enough above it that a laptop shows it without a scroll.
   const start = (
     <div className="flex flex-col gap-5">
-      {fresh || (week && !week.rows.length) ? (
+      {browserDemo ? (
+        <Suggestions
+          grid
+          items={[...demoAsk.questions]}
+          label="Example questions"
+          onPick={(q) => void add(q)}
+        />
+      ) : fresh || (week && !week.rows.length) ? (
         <Suggestions grid items={starters.slice(0, 4)} onPick={(q) => void add(q)} />
       ) : (
         <AskedThisWeek onPick={(q) => void add(q)} />
@@ -624,7 +632,7 @@ export function AskChat({
                   </h2>
                   {/* Whoever hosts the app connects a model where it runs. On a trial that is the
                       admin reading this, so the same line ends with the way to it. */}
-                  {answeredBySaid[answeredBy] && (
+                  {!browserDemo && answeredBySaid[answeredBy] && (
                     <p className="mt-2 text-sm text-balance text-muted-foreground">
                       {answeredBySaid[answeredBy]}
                       {answeredBy === 'reader' && me.admin && (
@@ -694,6 +702,13 @@ export function AskChat({
           className={cn('shrink-0 bg-background', up ? 'pt-5' : 'border-t')}
         >
           <div className={cn('mx-auto flex w-full flex-col gap-2 pt-3 pb-4', width)}>
+            {/* The browser demo says, where a question is typed, that no model reads it. */}
+            {browserDemo && (
+              <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
+                <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {demoAsk.notice}
+              </p>
+            )}
             <div
               className={cn(
                 'rounded-composer transition-shadow duration-(--dur-3)',

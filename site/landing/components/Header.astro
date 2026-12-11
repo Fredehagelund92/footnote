@@ -5,18 +5,16 @@ import Brand from '../../shared/Brand.astro'
 import ThemeToggle from '../../shared/ThemeToggle.astro'
 
 /* The header of the landing page and the 404 page: the logo, the landing page's own parts where it
-   is the page, Docs and GitHub, the theme, and Run the demo. It stays at the top, over the page,
+   is the page, Docs and GitHub, the theme, and Try the demo. It stays at the top, over the page,
    blurred. */
 interface Props {
   /** Where the logo goes: the top of this page, or the landing page. */
   home: string
-  /** Where Run the demo goes: the steps on the landing page. */
-  run: string
   /** The landing page's own parts, which only its own header names. */
   parts?: boolean
 }
 
-const { docs, repository } = siteLinks(readSettings(process.env))
+const { docs, repository, home: landing, demo } = siteLinks(readSettings(process.env))
 ---
 
 <header class="top">
@@ -37,7 +35,8 @@ const { docs, repository } = siteLinks(readSettings(process.env))
     </nav>
     <div class="top-end">
       <ThemeToggle />
-      <a class="btn btn-main btn-sm" href={Astro.props.run}>Run the demo</a>
+      {/* The browser demo, or in a build without it the steps to run it on your own computer. */}
+      <a class="btn btn-main btn-sm" href={demo ?? `${landing}#run`}>Try the demo</a>
     </div>
   </div>
 </header>

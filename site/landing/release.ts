@@ -24,7 +24,7 @@ export type ReleaseWords = {
   startCommands: readonly string[]
   /** The note on what the version is for. */
   versionNote: string
-  /** The close's first line, over "Try the demo on your computer". */
+  /** The close's first line, over "Try it in your browser". */
   closeTitle: string
 }
 
