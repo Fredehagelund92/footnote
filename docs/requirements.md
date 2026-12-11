@@ -815,6 +815,19 @@ A definition source connector for the semantic views of a Snowflake schema. It r
 | CON-908 | It must read past keys it does not know, so a newer Snowflake never stops a read. | Later | New |
 | CON-909 | Snowflake names no domain: every view must warn `missing_domain`, for an admin to map. | Later | New |
 
+### 6.10 The Databricks metric views connector
+
+A definition source connector for the metric views of a Unity Catalog catalog on Databricks. It reads them through Unity Catalog's REST API, never through a SQL warehouse. It was built from Databricks' documentation and public samples, and is experimental until a run against a live workspace confirms the facts its README lists.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| CON-801 | The connector must read the metric views of one catalog, from the schemas an admin names or every schema the sign-in may use, with GET requests to Unity Catalog's REST API only. It must start no SQL warehouse and read no data. A service principal's OAuth secret may be traded for a token at the workspace's token endpoint, the one POST, with the narrowest scope that reads Unity Catalog. | First build | New |
+| CON-802 | Each definition's id must be `databricks:<schema>.<metric view>.<name>`: a measure is a metric and a field a dimension. The catalog is a setting and not part of the id. A name Databricks may write and a ref cannot hold is written in a fixed encoding that can be read back, without regard to case, and the definition keeps the name as written. | First build | New |
+| CON-803 | The change mark must come from the calculation, with what it is built from (the measures its `MEASURE()` calls read, the fields its window orders by), the joins it goes through, the view's source and, for a measure, the view's filter, then the type, the display name, the comment and the format. It must be the same whether Unity Catalog gives the words in the YAML or on the columns, and must never see the synonyms or the catalog the source names. | First build | New |
+| CON-804 | A metric view names no domain: each one must warn `missing_domain` and be mapped per source (CON-206). The connector must never guess a domain. | First build | New |
+| CON-805 | A metric view the connector cannot read, or a schema named that is not there, must be left out with a warning, and the read must be partial (CON-213). A key the connector does not know must never be refused. | First build | New |
+| CON-806 | Every assumption about what Databricks answers that its documentation does not state must be kept in one place in the connector, and listed in its README as still to confirm. | First build | New |
+
 ## 7. Getting definitions from Cube
 
 This section is about the first definition source connector. It describes how the system can get metric and dimension definitions from Cube. It compares the routes, recommends one, and states the requirements. Facts were checked against public sources on 2026-10-07. Section 7.6 lists the sources.

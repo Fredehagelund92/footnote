@@ -25,6 +25,7 @@ Neither kind publishes anything. Only an owner does that.
 | ---------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
 | [Cube](connectors/cube.md)                                 | Definitions, from Cube model files                    | Every hour, 15 minutes at the shortest, out of date after 6 hours |
 | [Cube Cloud](connectors/cube-cloud.md)                     | Definitions, from a Cube Cloud deployment's metadata  | Every hour, 15 minutes at the shortest, out of date after 6 hours |
+| [Databricks](connectors/databricks.md)                     | Definitions, from metric views in Unity Catalog       | Every hour, 15 minutes at the shortest, out of date after 6 hours |
 | [dbt MetricFlow](connectors/dbt-metricflow.md)             | Definitions, from dbt's built file                    | Every hour, 15 minutes at the shortest, out of date after 6 hours |
 | [Snowflake](connectors/snowflake.md)                       | Definitions, from a Snowflake schema's semantic views | Every hour, 15 minutes at the shortest, out of date after 6 hours |
 | [Static list](connectors/static-list.md)                   | Definitions, from a list you paste                    | Every hour, out of date after 6 hours                             |
@@ -61,7 +62,7 @@ Publishing a version written against the current definitions clears the flag.
 
 A read that could not read everything keeps what it missed: only a complete read marks a definition as gone.
 
-What counts as a change depends on what the tool gives. Cube model files and dbt give each calculation, so a changed calculation flags. Cube Cloud gives metadata only: a member's type, how it adds up, its title, description and format. A changed calculation there flags nothing until one of those, or its meta, changes too.
+What counts as a change depends on what the tool gives. Cube model files, dbt and Databricks metric views give each calculation, so a changed calculation flags. Cube Cloud gives metadata only: a member's type, how it adds up, its title, description and format. A changed calculation there flags nothing until one of those, or its meta, changes too.
 
 ## One definitions integration at a time
 

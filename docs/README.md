@@ -73,6 +73,7 @@ Published on the public site too.
 | [Connectors](connectors.md)                              | What a connector is, and what a read may change           |
 | [The Cube connector](connectors/cube.md)                 | Reading definitions from a Cube model                     |
 | [Cube Cloud](connectors/cube-cloud.md)                   | Reading definitions from a Cube Cloud deployment          |
+| [Databricks](connectors/databricks.md)                   | Reading definitions from Databricks metric views          |
 | [dbt MetricFlow](connectors/dbt-metricflow.md)           | Reading definitions from dbt's semantic manifest          |
 | [Snowflake semantic views](connectors/snowflake.md)      | Reading definitions from Snowflake's semantic views       |
 | [Static list](connectors/static-list.md)                 | Definitions an admin writes in the form                   |

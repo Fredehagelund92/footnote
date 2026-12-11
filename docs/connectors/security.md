@@ -70,6 +70,8 @@ A Google Drive service account key is kept like a token. A read signs a request 
 
 A Cube Cloud API key is kept like a token too, and is sent only to the Cube Cloud address. A read trades it for a token that reads metadata for 5 minutes, which goes only to the deployment's REST API and lives in memory for that read alone.
 
+A Databricks OAuth secret or personal access token is kept like a token too, and is sent only to the workspace. A read trades an OAuth secret for a token that can only read Unity Catalog, which lives in memory for that read alone.
+
 ## What comes back
 
 Everything a connector returns is untrusted data:

@@ -1,6 +1,7 @@
 import type { ConnectorManifest } from '../domain/connector-manifest.ts'
 import { manifest as cube } from './cube/manifest.ts'
 import { manifest as cubeCloud } from './cube-cloud/manifest.ts'
+import { manifest as databricksMetricViews } from './databricks-metric-views/manifest.ts'
 import { manifest as dbtMetricflow } from './dbt-metricflow/manifest.ts'
 import { manifest as gitMarkdown } from './git-markdown/manifest.ts'
 import { manifest as googleDrive } from './google-drive/manifest.ts'
@@ -20,4 +21,5 @@ export const builtInManifests: readonly ConnectorManifest[] = [
   googleDrive,
   cubeCloud,
   snowflake,
+  databricksMetricViews,
 ]
