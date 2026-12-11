@@ -8,6 +8,8 @@ reviewed: 2026-11-20
 
 Read the metrics and dimensions of a dbt project's semantic layer from the one file dbt writes, `semantic_manifest.json`, wherever your pipeline puts it. A read never runs dbt and never reaches dbt Cloud, a warehouse or data. It keeps no calculation and no value, and it never changes or publishes an item: it flags the items that rely on a definition that changed or went.
 
+To go from a dbt project to Claude Code's first checked answer on one computer, follow [MetricFlow over MCP](../connect-claude-code-to-dbt-metricflow.md).
+
 ## Make the file
 
 `dbt parse` writes `target/semantic_manifest.json`. It needs an adapter installed, but reaches no warehouse. dbt Core parses only after `dbt deps` has installed the project's packages; dbt v2 (Fusion) installs them itself.

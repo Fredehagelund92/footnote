@@ -47,6 +47,8 @@ describe('the pages of the site', () => {
         { slug: 'try-the-demo' },
         { slug: 'run-locally' },
         { slug: 'set-up-your-workspace' },
+        { slug: 'connect-claude-code-to-dbt-metricflow' },
+        { slug: 'connect-an-agent-to-cube' },
       ],
     })
     expect(groups.at(-1)).toEqual({ slug: 'changelog' })
@@ -72,7 +74,7 @@ describe('the pages of the site', () => {
   })
 
   it('give every row of the sidebar a short label that names no clash', () => {
-    const labels = pages.filter((page) => page.group).map((page) => page.title)
+    const labels = pages.filter((page) => page.group).map((page) => page.label)
     expect(new Set(labels).size).toBe(labels.length)
     // The shortened ones: the two at four words or more are exceptions that name the app's own words.
     const long = labels.filter((label) => label.split(' ').length > 3)

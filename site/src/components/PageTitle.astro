@@ -22,7 +22,7 @@ const parent = parentOf(route.sidebar)
     <nav class="footnote-crumbs" aria-label="Breadcrumb">
       <ol>
         <li>{parent.href ? <a href={parent.href}>{parent.label}</a> : parent.label}</li>
-        <li aria-current="page">{route.entry.data.title}</li>
+        <li aria-current="page">{route.entry.data.sidebar.label ?? route.entry.data.title}</li>
       </ol>
     </nav>
   )
