@@ -51,11 +51,14 @@ for (const width of widths)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
         // The landing page's opening plays until the footnote under the chats has landed, which on a
         // phone, where the chats stack, comes about six seconds in: axe reads a fading note's colours
-        // half mixed with the page.
-        if (path === '/')
+        // half mixed with the page. The opening starts once a third of the chats are in view, which a
+        // phone's first screen shows only just, so the chats are brought into view first.
+        if (path === '/') {
+          await page.locator('#ag').scrollIntoViewIfNeeded()
           await expect(page.locator('#hero .ag-cite')).toHaveCSS('opacity', '1', {
             timeout: 15_000,
           })
+        }
         await page.waitForTimeout(300)
         const sideways = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
