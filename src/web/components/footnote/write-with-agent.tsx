@@ -2,7 +2,7 @@ import { BotIcon, PlugIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import claude from '@/assets/logos/claude.svg'
-import { useAgentConnections } from '@/api/queries'
+import { useAgentConnections, useSettings } from '@/api/queries'
 import { agentInSentence, claudeAppLink } from '@/lib/agents'
 import { toolsOn } from '@/lib/connect'
 import { open } from '@/lib/events'
@@ -27,8 +27,9 @@ type WriteWith =
 /** How the person writes with their agent: Claude's app first, then another app of theirs. */
 export function useWriteWith(prompt: string): WriteWith {
   const me = useMe()
+  const { tools } = useSettings()
   const mine = useAgentConnections().filter(
-    (r) => r.kind === 'app' && r.who === me.name && toolsOn(r).includes('write_draft'),
+    (r) => r.kind === 'app' && r.who === me.name && toolsOn(r, tools).includes('write_draft'),
   )
   const app = mine.find((r) => appFamilyOf(r.agent) === 'claude_ai')
   if (app) return { via: 'claude', label: 'Write with Claude', href: claudeAppLink(prompt) }

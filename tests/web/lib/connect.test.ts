@@ -156,25 +156,36 @@ describe('access keys on Connected agents', () => {
     expect(after.filter((r) => r.kind === 'app')).toHaveLength(before.length)
   })
 
+  it('counts a tool off for every agent as off, whatever the agent switch says', async () => {
+    const { api } = createMockApi()
+    await api.signIn({ name: 'Jon Abara' })
+    const kofi = (await api.listAgentConnections()).find((r) => r.who === 'Kofi Mensah')!
+    await api.setTool({ name: 'write_draft', on: false })
+    const workspace = (await api.getSettings()).tools
+    expect(toolsOn(kofi, workspace)).not.toContain('write_draft')
+    expect(toolsLine(kofi, workspace)).toBe('6 of 7 tools')
+    expect(toolsLine(kofi, { ...workspace, write_draft: true })).toBe('All 7 tools')
+  })
+
   it('switches one tool per agent, never wider than what it was allowed', async () => {
     const { api } = createMockApi()
     await api.signIn({ name: 'Jon Abara' })
     const kofi = (await api.listAgentConnections()).find((r) => r.who === 'Kofi Mensah')!
-    expect(toolsLine(kofi)).toBe('All 7 tools')
+    expect(toolsLine(kofi, {})).toBe('All 7 tools')
     await api.setAgentTool({ id: kofi.id, tool: 'send_draft', on: false })
     let now = (await api.listAgentConnections()).find((r) => r.id === kofi.id)!
-    expect(toolsOn(now)).not.toContain('send_draft')
-    expect(toolsLine(now)).toBe('6 of 7 tools')
+    expect(toolsOn(now, {})).not.toContain('send_draft')
+    expect(toolsLine(now, {})).toBe('6 of 7 tools')
     expect(now.setBy?.name).toBe('Jon Abara')
     for (const { tool } of now.tools) await api.setAgentTool({ id: kofi.id, tool, on: false })
     now = (await api.listAgentConnections()).find((r) => r.id === kofi.id)!
-    expect(toolsOn(now)).toEqual([])
-    expect(toolsLine(now)).toBe('Off')
+    expect(toolsOn(now, {})).toEqual([])
+    expect(toolsLine(now, {})).toBe('Off')
     // Jon allowed his Cursor to read only: switching send_draft on gives it nothing more.
     const jon = (await api.listAgentConnections()).find((r) => r.who === 'Jon Abara')!
     await api.setAgentTool({ id: jon.id, tool: 'send_draft', on: true })
     now = (await api.listAgentConnections()).find((r) => r.id === jon.id)!
-    expect(toolsOn(now)).not.toContain('send_draft')
+    expect(toolsOn(now, {})).not.toContain('send_draft')
     // An access key can never have send_draft.
     await api.createAccessKey({ name: 'Nightly export' })
     const key = (await api.listAgentConnections()).find((r) => r.kind === 'key')!

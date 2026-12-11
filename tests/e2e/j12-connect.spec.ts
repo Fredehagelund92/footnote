@@ -246,6 +246,33 @@ test('an admin switches one tool off for one agent', async ({ page }) => {
   await expect(kofi.first()).toContainText('Changed by Jon Abara')
 })
 
+test('a tool off for every agent is off for each agent, and counted off', async ({ page }) => {
+  await go(page, '/settings/agents')
+  const kofi = page
+    .getByRole('list', { name: 'Connected agents' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Kofi Mensah' })
+  await expect(kofi.first()).toContainText('Claude CodeAll 7 tools')
+  await unfold(page, 'Tools and access keys')
+  const everyAgent = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Tools and access keys' }) })
+    .getByRole('switch', { name: 'write_draft' })
+  await everyAgent.click()
+  await expect(everyAgent).not.toBeChecked()
+  await expect(kofi.first()).toContainText('Claude Code6 of 7 tools')
+  await kofi.getByRole('button', { name: 'Details of Claude Code for Kofi Mensah' }).click()
+  const tools = page.getByRole('list', { name: 'Tools Claude Code may call' })
+  const own = tools.getByRole('switch', { name: 'write_draft' })
+  await expect(own).not.toBeChecked()
+  await expect(own).toBeDisabled()
+  await expect(tools).toContainText('Off for every agent, in Tools and access keys.')
+  await everyAgent.click()
+  await expect(own).toBeChecked()
+  await expect(own).toBeEnabled()
+  await expect(kofi.first()).toContainText('Claude CodeAll 7 tools')
+})
+
 test("a tool the person didn't allow can't be switched on", async ({ page }) => {
   await go(page, '/settings/agents')
   const cursor = page

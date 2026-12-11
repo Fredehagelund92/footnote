@@ -138,13 +138,16 @@ export type Connected = {
 /** What an access key is called when it has no name of its own. */
 export const ACCESS_KEY = 'Access key'
 
-/** The tools an agent may call now: switched on and allowed. */
-export const toolsOn = (r: Pick<Connected, 'tools'>) =>
-  r.tools.filter((t) => t.on && t.allowed).map((t) => t.tool)
+/** Which tools are on for every agent (Tools and access keys), by name; a tool not named is on. */
+type Workspace = Readonly<Record<string, boolean>>
+
+/** The tools an agent may call now: switched on, allowed, and not off for every agent (`workspace`). */
+export const toolsOn = (r: Pick<Connected, 'tools'>, workspace: Workspace) =>
+  r.tools.filter((t) => t.on && t.allowed && workspace[t.tool] !== false).map((t) => t.tool)
 
 /** What an agent's row says of its tools: "All 7 tools", "6 of 7 tools" or "Off". */
-export function toolsLine(r: Pick<Connected, 'tools'>) {
-  const on = toolsOn(r).length
+export function toolsLine(r: Pick<Connected, 'tools'>, workspace: Workspace) {
+  const on = toolsOn(r, workspace).length
   const all = r.tools.filter((t) => t.allowed).length
   return on === 0 ? 'Off' : on === all ? `All ${all} tools` : `${on} of ${all} tools`
 }

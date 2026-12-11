@@ -1302,11 +1302,11 @@ export function describeFootnoteApi(
         // Kofi's Claude Code is named, and so is what it sent.
         const kofi = rows.find((r) => r.agent === 'Claude Code' && r.who === 'Kofi Mensah')
         expect(kofi).toMatchObject({ kind: 'app' })
-        expect(toolsOn(kofi!)).toEqual([...agentToolNames])
+        expect(toolsOn(kofi!, {})).toEqual([...agentToolNames])
         // An admin switched send_draft off for Ines's, and only that.
         const ines = rows.find((r) => r.who === 'Ines Duarte')!
         expect(ines).toMatchObject({ setBy: { name: 'Jon Abara' } })
-        expect(toolsOn(ines)).toEqual(agentToolNames.filter((t) => t !== 'send_draft'))
+        expect(toolsOn(ines, {})).toEqual(agentToolNames.filter((t) => t !== 'send_draft'))
         const gone = rows.find((r) => r.who !== person && r.kind === 'app') ?? rows[0]!
         await live.revokeAgent({ id: gone.id })
         const after = await live.listAgentConnections()
@@ -1324,21 +1324,21 @@ export function describeFootnoteApi(
         const app = rows.find((r) => r.kind === 'app' && r.tools.every((t) => t.allowed && t.on))!
         await live.setAgentTool({ id: app.id, tool: 'send_draft', on: false })
         let now = (await live.listAgentConnections()).find((r) => r.id === app.id)!
-        expect(toolsOn(now)).toEqual(agentToolNames.filter((t) => t !== 'send_draft'))
+        expect(toolsOn(now, {})).toEqual(agentToolNames.filter((t) => t !== 'send_draft'))
         expect(now.setBy?.name).toBe(person)
         // Every tool off: the agent is off.
         for (const tool of agentToolNames) await live.setAgentTool({ id: app.id, tool, on: false })
         now = (await live.listAgentConnections()).find((r) => r.id === app.id)!
-        expect(toolsOn(now)).toEqual([])
+        expect(toolsOn(now, {})).toEqual([])
         for (const tool of agentToolNames) await live.setAgentTool({ id: app.id, tool, on: true })
         now = (await live.listAgentConnections()).find((r) => r.id === app.id)!
-        expect(toolsOn(now)).toEqual([...agentToolNames])
+        expect(toolsOn(now, {})).toEqual([...agentToolNames])
         // An app the person allowed only to read never suggests, whatever its switch says.
         const reader = rows.find((r) => r.tools.some((t) => !t.allowed && r.kind === 'app'))
         if (reader) {
           await live.setAgentTool({ id: reader.id, tool: 'send_draft', on: true })
           now = (await live.listAgentConnections()).find((r) => r.id === reader.id)!
-          expect(toolsOn(now)).not.toContain('send_draft')
+          expect(toolsOn(now, {})).not.toContain('send_draft')
         }
       },
     )
@@ -1361,7 +1361,7 @@ export function describeFootnoteApi(
         who: person,
         used: 'Never',
       })
-      expect(toolsOn(made[0]!)).toEqual(agentToolNames.filter((t) => !personTools.includes(t)))
+      expect(toolsOn(made[0]!, {})).toEqual(agentToolNames.filter((t) => !personTools.includes(t)))
       expect(made[0]!.since).toMatch(/^\d{1,2} [A-Z][a-z]{2,4} \d{4}$/)
       // Only the answer that made it holds the key: no read says it again.
       expect(JSON.stringify(rows)).not.toContain(key)
