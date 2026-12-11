@@ -11,7 +11,7 @@ Your team writes down why a number moved, its owner checks it, and AI agents ans
 
 ![An example of an agent answering the same question twice: How did orders in Norway change in October 2026? On its own, it guesses: This may reflect weaker marketing performance. With checked context, the answer starts with Checked: a new customs rule stopped all online sales to Norway from 4 August, so orders there fell to almost nothing. Under it is the note it read: written by Maria Lindqvist, and checked by Jon Abara, owner of Sales.](../images/docs/what-it-does-light.svg)
 
-> **Try it on your own computer.** [Run the demo](https://getfootnote.vercel.app/docs/try-the-demo/) with Docker, then [try its two questions](https://getfootnote.vercel.app/docs/try-the-demo/#ask-the-question). One answer comes back Checked, and one comes back Not found.
+> **Try it on your own computer.** [Run the demo](https://getfootnote.io/docs/try-the-demo/) with Docker, then [try its two questions](https://getfootnote.io/docs/try-the-demo/#ask-the-question). One answer comes back Checked, and one comes back Not found.
 
 ## Who it is for
 
@@ -157,6 +157,6 @@ Read more in [What to put in it](write-context.md#what-to-put-in-it).
 
 ## Where to go next
 
-- To see it answer, [run the demo](https://getfootnote.vercel.app/docs/try-the-demo/) and try its two questions.
+- To see it answer, [run the demo](https://getfootnote.io/docs/try-the-demo/) and try its two questions.
 - To start with your own metrics, [set up your workspace](set-up-your-workspace.md).
 - To ask a question, open [Ask](ask-a-question.md).

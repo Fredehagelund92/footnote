@@ -17,10 +17,10 @@ export const REPOSITORY_URL = 'https://github.com/Fredehagelund92/footnote'
  * The public docs (site/README.md): the newest release's pages, each at `${DOCS_URL}/<page>/`.
  * The README links here, and its test holds every such link to this address.
  */
-export const DOCS_URL = 'https://getfootnote.vercel.app/docs'
+export const DOCS_URL = 'https://getfootnote.io/docs'
 
 /** The browser demo on the same site (site/README.md): the web app in the reader's tab, on invented data. */
-export const BROWSER_DEMO_URL = 'https://getfootnote.vercel.app/demo/'
+export const BROWSER_DEMO_URL = 'https://getfootnote.io/demo/'
 
 /** Where to ask for a connector: the issue template for one (.github/ISSUE_TEMPLATE/connector.yml). */
 export const CONNECTOR_REQUEST_URL = `${REPOSITORY_URL}/issues/new?template=connector.yml`
