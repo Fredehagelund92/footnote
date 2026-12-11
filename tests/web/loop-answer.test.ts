@@ -56,6 +56,7 @@ vi.mock('@/lib/definitions', () => ({
 }))
 vi.mock('@/api/queries', () => ({
   useAgentConnections: () => [],
+  useSettings: () => ({ tools: {} }),
   // The names a chip's card counts and opens by (name-card.tsx).
   useVocabulary: () => ({
     metrics: [{ name: 'Tickets closed' }],
