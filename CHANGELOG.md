@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.1](https://github.com/Fredehagelund92/footnote/compare/v0.1.0...v0.1.1) (2026-12-11)
+
+
+### Features
+
+* **site:** keep the browser demo out of search results with noindex ([#724](https://github.com/Fredehagelund92/footnote/issues/724)) ([1e82f47](https://github.com/Fredehagelund92/footnote/commit/1e82f4722230e886c8da630cf62746f3a270c33b))
+* **site:** link the landing page to the in-browser demo and say no AI is connected in Ask ([#726](https://github.com/Fredehagelund92/footnote/issues/726)) ([a78f0ca](https://github.com/Fredehagelund92/footnote/commit/a78f0ca8384db98161218ee48cb78638f5934769))
+* **site:** pass landing page visitors into the docs and name MCP, Cube and dbt MetricFlow up front ([#720](https://github.com/Fredehagelund92/footnote/issues/720)) ([ecb4b2b](https://github.com/Fredehagelund92/footnote/commit/ecb4b2b93e724421bff0751f9608ecbc93d2e524))
+* **web:** add in-browser demo published under the site at /demo/ ([#713](https://github.com/Fredehagelund92/footnote/issues/713)) ([ba0bcc6](https://github.com/Fredehagelund92/footnote/commit/ba0bcc662a3b2e98b8ed2c93640286af952ad945))
+
+
+### Fixes
+
+* list Footnote in the MCP Registry, and keep the release run green ([#712](https://github.com/Fredehagelund92/footnote/issues/712)) ([62283b5](https://github.com/Fredehagelund92/footnote/commit/62283b5b44bf35ed7c5f759297474b8aa0a0cffb))
+* **web:** show a tool that is off for every agent as off in each agent's Details and badge ([#725](https://github.com/Fredehagelund92/footnote/issues/725)) ([f06968c](https://github.com/Fredehagelund92/footnote/commit/f06968cc5380f34a62cffeb4bef93314fc4175d6))
+
 ## [0.1.0](https://github.com/Fredehagelund92/footnote/compare/v0.1.0...v0.1.0) (2026-12-10)
 
 
