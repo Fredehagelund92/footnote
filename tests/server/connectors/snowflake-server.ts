@@ -62,7 +62,7 @@ export async function snowflakeHost() {
   const running = new Map<string, { left: number; answer: unknown }>()
   /** Results kept for their later partitions, by handle. */
   const partitions = new Map<string, unknown[][][]>()
-  const options = { async: false, partitionSize: 0, needsWarehouse: false }
+  const options = { async: false, partitionSize: 0, needsWarehouse: false, padding: 0 }
   const refusals: { pattern: RegExp; status: number; code?: string; times: number }[] = []
 
   const send = (res: ServerResponse, status: number, body: unknown, headers = {}) => {
@@ -281,7 +281,10 @@ export async function snowflakeHost() {
           const rows = partitions.get(handle)?.[Number(partition)]
           if (!rows) return send(res, 404, { code: '390400', message: 'Not found.' })
           res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip' })
-          return res.end(gzipSync(JSON.stringify({ data: rows })))
+          // Spaces JSON reads past: a small gzip that unzips to as many bytes as a test asks.
+          return res.end(
+            gzipSync(`${JSON.stringify({ data: rows })}${' '.repeat(options.padding)}`),
+          )
         }
         const pending = running.get(handle)
         if (!pending) return send(res, 404, { code: '390400', message: 'Not found.' })
@@ -322,6 +325,10 @@ export async function snowflakeHost() {
     /** Splits every result into partitions of `rows` rows. */
     partitionRows(rows: number) {
       options.partitionSize = rows
+    },
+    /** Pads each later partition with spaces, so it unzips to that many more bytes. */
+    padPartitions(bytes: number) {
+      options.padding = bytes
     },
     /** Refuses the export without a warehouse, as an account might. */
     requireWarehouse(required = true) {

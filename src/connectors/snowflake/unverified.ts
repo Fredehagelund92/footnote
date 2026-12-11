@@ -20,9 +20,19 @@ export const listViewsStatement = (database: string, schema: string) =>
  * the view reads it. Unconfirmed against a live account: that it runs with no warehouse (a public
  * project reports a suspended warehouse stayed suspended), and that it returns one row of one
  * column.
+ *
+ * The name goes into a string literal, where Snowflake reads a backslash as an escape, so a
+ * backslash is doubled before a quote is; a name with a control character is never sent
+ * (`sendableName`).
  */
 export const readViewStatement = (qualifiedName: string) =>
-  `SELECT SYSTEM$READ_YAML_FROM_SEMANTIC_VIEW('${qualifiedName.replaceAll("'", "''")}')`
+  `SELECT SYSTEM$READ_YAML_FROM_SEMANTIC_VIEW('${qualifiedName.replaceAll('\\', '\\\\').replaceAll("'", "''")}')`
+
+/** Whether a name SHOW gave may go into a statement: no control character, at most 255 long. */
+export const sendableName = (name: string) =>
+  name.length > 0 &&
+  name.length <= 255 &&
+  ![...name].some((character) => character.charCodeAt(0) < 0x20 || character.charCodeAt(0) === 0x7f)
 
 /**
  * The columns of SHOW SEMANTIC VIEWS this reads, by name. The docs list `name`, `database_name`

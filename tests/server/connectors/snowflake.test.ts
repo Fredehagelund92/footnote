@@ -15,7 +15,10 @@ import {
   type ViewDocument,
 } from '../../../src/connectors/snowflake/mapping.ts'
 import { identifierValue } from '../../../src/connectors/snowflake/sql-api.ts'
-import { accountOfAddress } from '../../../src/connectors/snowflake/unverified.ts'
+import {
+  accountOfAddress,
+  readViewStatement,
+} from '../../../src/connectors/snowflake/unverified.ts'
 import {
   registerConnectors,
   type StoredSource,
@@ -84,6 +87,7 @@ beforeEach(() => {
   account.answerLater(false)
   account.partitionRows(0)
   account.requireWarehouse(false)
+  account.padPartitions(0)
 })
 afterAll(() => account.close())
 
@@ -183,6 +187,12 @@ describe('names and calculations', () => {
     )
     expect(normalSql("status = 'closed'")).not.toBe(normalSql("status = 'CLOSED'"))
     expect(normalSql('"Mixed" + 1')).not.toBe(normalSql('"MIXED" + 1'))
+  })
+
+  it('keeps a view name inside its string literal, backslashes and quotes too', () => {
+    expect(readViewStatement(`"DB"."S"."it's\\"`)).toBe(
+      `SELECT SYSTEM$READ_YAML_FROM_SEMANTIC_VIEW('"DB"."S"."it''s\\\\"')`,
+    )
   })
 
   it('names a role or warehouse as Snowflake stores it', () => {
@@ -349,6 +359,27 @@ describe('a live read', { timeout: 60_000 }, () => {
     const snapshot = await read()
     expect(snapshot.definitions.length).toBe(15)
     expect(account.requests.some((request) => /\?partition=1$/.test(request.path))).toBe(true)
+  })
+
+  it('refuses a gzipped partition that unzips past the cap', async () => {
+    account.partitionRows(1)
+    account.padPartitions(21_000_000)
+    const error = await failure(read())
+    expect(error.warnings[0]).toEqual({ code: 'unreadable_file', target: 'address' })
+  })
+
+  it('never asks for a view whose name holds a control character', async () => {
+    account.setView('BAD\nNAME', 'name: BAD\ntables: []\n')
+    try {
+      const snapshot = await read()
+      expect(snapshot.warnings).toContainEqual({
+        code: 'snowflake.unreadable_view',
+        target: 'BAD\nNAME',
+      })
+      expect(account.requests.some((request) => request.statement?.includes('BAD'))).toBe(false)
+    } finally {
+      account.dropView('BAD\nNAME')
+    }
   })
 
   it('ends unchanged when every view is as the last read found it', async () => {

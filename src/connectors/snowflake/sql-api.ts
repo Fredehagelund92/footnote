@@ -20,8 +20,10 @@ export interface Result {
   rows: (string | null)[][]
 }
 
-/** The most bytes of one answer: a result partition, or one large view's YAML. */
+/** The most bytes of one answer, once unzipped: a result partition, or one large view's YAML. */
 const ANSWER_MAX = 20_000_000
+/** The most bytes one read takes from the account in all, once unzipped: many large views. */
+const READ_MAX = 100_000_000
 /** The most partitions a result is read in: far more than a list of views or one YAML takes. */
 const PARTITIONS_MAX = 50
 /** How long Snowflake may run a statement, in seconds, before it cancels it. */
@@ -59,6 +61,8 @@ export class SqlApi {
   readonly #context: RuntimeContext<{ role?: string; warehouse?: string }>
   readonly #origin: string
   readonly #token: () => Promise<string>
+  /** The bytes this session has taken so far, once unzipped. */
+  #taken = 0
 
   constructor(
     context: RuntimeContext<{ role?: string; warehouse?: string }>,
@@ -90,14 +94,32 @@ export class SqlApi {
     }
   }
 
-  /** An answer's body as JSON, unzipped when Snowflake says it is; null when it is not JSON. */
+  /** The failure of an answer, or of a read, over its cap: as the core's own fetch says it. */
+  #tooLarge = () => new SourceError({ code: 'unreadable_file', target: 'address', class: 'source' })
+
+  /**
+   * An answer's body as JSON, unzipped when Snowflake says it is; null when it is not JSON. The
+   * core caps the bytes that arrive; an unzipped answer is capped again here, as it may be far
+   * larger, and so is all a read takes.
+   */
   async #json(response: Response): Promise<unknown> {
     let text: string
     try {
       const encoding = response.headers.get('content-encoding')?.trim().toLowerCase()
-      if (encoding === 'gzip' && response.body)
-        text = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
-      else if (encoding && encoding !== 'identity') {
+      if (encoding === 'gzip' && response.body) {
+        let unzipped = 0
+        const tooLarge = this.#tooLarge
+        const capped = new TransformStream<Uint8Array, Uint8Array>({
+          transform(chunk, controller) {
+            unzipped += chunk.byteLength
+            if (unzipped > ANSWER_MAX) controller.error(tooLarge())
+            else controller.enqueue(chunk)
+          },
+        })
+        text = await new Response(
+          response.body.pipeThrough(new DecompressionStream('gzip')).pipeThrough(capped),
+        ).text()
+      } else if (encoding && encoding !== 'identity') {
         await response.body?.cancel()
         return null
       } else text = await response.text()
@@ -105,6 +127,8 @@ export class SqlApi {
       if (error instanceof SourceError) throw error
       return null
     }
+    this.#taken += text.length
+    if (this.#taken > READ_MAX) throw this.#tooLarge()
     try {
       return JSON.parse(text) as unknown
     } catch {

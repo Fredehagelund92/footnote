@@ -16,6 +16,7 @@ import {
   accountOfAddress,
   listViewsStatement,
   readViewStatement,
+  sendableName,
   showColumns,
 } from './unverified.ts'
 
@@ -143,8 +144,13 @@ async function viewsOf(api: SqlApi, config: Config) {
 async function liveTexts(context: RuntimeContext<Config>, api: SqlApi): Promise<Texts> {
   const found: Texts = { texts: [], warnings: [] }
   for (const view of await viewsOf(api, context.config)) {
-    const name = `${quoted(view.database)}.${quoted(view.schema)}.${quoted(view.name)}`
     const label = view.name.slice(0, 200)
+    if (![view.database, view.schema, view.name].every(sendableName)) {
+      // A name no statement should carry: Snowflake is never asked for it.
+      found.warnings.push({ type: 'warning', code: own('unreadable_view'), target: label })
+      continue
+    }
+    const name = `${quoted(view.database)}.${quoted(view.schema)}.${quoted(view.name)}`
     try {
       const result = await api.statement(readViewStatement(name), label)
       const text = result.rows[0]?.[0]
