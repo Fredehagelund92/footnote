@@ -60,6 +60,8 @@ It says so on every screen: a bar over the app reads "This demo runs in your bro
 
 `scripts/build-demo.ts` builds it from the repository's root with the app's own Vite, `VITE_BROWSER_DEMO=on` and the site's path as its base (`src/web/api/mock/browser-demo.ts`). That switch makes the mock tell the demo's present as the service seeds it ([the demo world](../docs/design/demo-world.md#14-the-demos-present)): the README's question reads Checked with the customs rule first, and the store credit conflict is about the United Kingdom (`src/web/api/mock/data/credit-market.ts`). `e2e/demo.spec.ts` checks it in a browser, at 390 and 1440 px, light and dark.
 
+Search engines are asked to leave the demo out, so the landing page and the docs are what a search finds: `vercel.json` sends `X-Robots-Tag: noindex` for everything under `/demo/`, and the demo's page carries the same as a `robots` meta tag (`demoNoindex` in the root `vite.config.ts`, only when `VITE_BROWSER_DEMO=on`). It is a header and not a `Disallow` in `robots.txt`, because a crawler kept out by `robots.txt` never sees the header, and the demo is not in the sitemap. `test/demo-noindex.test.ts` holds this.
+
 ## The docs
 
 The site publishes only pages written for the people who read it. `publishedPages` in `lib/pages.ts` is the list: the help pages and What's new, the Reference pages, the pages for running the service, and the connector pages. Every help page has to be on it. Each page's front matter says its group and order, and the sidebar follows them.

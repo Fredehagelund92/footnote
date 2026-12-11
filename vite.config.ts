@@ -103,6 +103,25 @@ export function crawlerFiles(): Plugin {
 }
 
 /**
+ * Keeps the browser demo's pages out of search results (site/vercel.json sends the same as an
+ * X-Robots-Tag header): it is an app with little text, so the site's landing page and docs are what
+ * a search should find. Its links are still followed. An install's own app is left as it is.
+ */
+export function demoNoindex(): Plugin {
+  let demo = false
+  return {
+    name: 'footnote-web:demo-noindex',
+    configResolved(config) {
+      demo = (config.env as Record<string, string | undefined>).VITE_BROWSER_DEMO === 'on'
+    },
+    transformIndexHtml: () =>
+      demo
+        ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, follow' }, injectTo: 'head' }]
+        : [],
+  }
+}
+
+/**
  * The web app manifest at /site.webmanifest: the product's name and the logo's tiles
  * (docs/design/logo.md), for a phone's home screen and a browser's app list. Written here rather
  * than kept in public/, so a renamed build names itself. Its addresses are under the base the app
@@ -186,6 +205,7 @@ export default defineConfig(({ mode }) => ({
     productTitle(),
     webManifest(),
     crawlerFiles(),
+    demoNoindex(),
   ],
   // With VITE_API_MODE=http the app calls the Footnote service at /api/v1 on its own origin; these
   // forward it there (`npm run dev:server`).
