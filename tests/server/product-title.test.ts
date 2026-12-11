@@ -1,6 +1,6 @@
 import type { Plugin, ResolvedConfig } from 'vite'
 import { describe, expect, it } from 'vitest'
-import { productTitle, themeBootstrap } from '../../vite.config.ts'
+import { demoNoindex, productTitle, themeBootstrap } from '../../vite.config.ts'
 
 function titleFor(name: string | undefined): string {
   const plugin: Plugin = productTitle()
@@ -29,5 +29,21 @@ describe('themeBootstrap', () => {
     const script = hook.handler()[0]!.children
     expect(script).toContain('"acme-theme"')
     expect(script).not.toContain('footnote-theme')
+  })
+})
+
+describe('demoNoindex', () => {
+  const tagsFor = (demo: string | undefined) => {
+    const plugin: Plugin = demoNoindex()
+    const configResolved = plugin.configResolved as (config: ResolvedConfig) => void
+    configResolved({ env: { VITE_BROWSER_DEMO: demo } } as unknown as ResolvedConfig)
+    return (plugin.transformIndexHtml as () => unknown[])()
+  }
+
+  it("asks search engines not to index the browser demo's page, and leaves an install's app alone", () => {
+    expect(tagsFor('on')).toEqual([
+      { tag: 'meta', attrs: { name: 'robots', content: 'noindex, follow' }, injectTo: 'head' },
+    ])
+    expect(tagsFor(undefined)).toEqual([])
   })
 })
