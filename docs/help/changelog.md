@@ -1,8 +1,20 @@
 ---
 title: What's new
 line: Changes people notice, newest first.
-reviewed: 2026-12-09
+reviewed: 2026-12-11
 ---
+
+## 0.1.1
+
+2026-12-11
+
+You can now try it in your browser, with no install.
+
+- The landing page opens a demo that runs in your browser on invented data. Its Ask says no AI is connected and answers only its example questions.
+- The site is now at getfootnote.io, and the old addresses lead there.
+- Two new how-tos go from where your metrics are defined to an agent's first checked answer: [dbt MetricFlow](https://getfootnote.io/docs/connect-claude-code-to-dbt-metricflow/) and [views in model files](https://getfootnote.io/docs/connect-an-agent-to-cube/).
+- The MCP Registry now lists it.
+- A tool turned off for every agent now shows as off in each agent's Details, and counts as off.
 
 ## 0.1.0, the first release
 
