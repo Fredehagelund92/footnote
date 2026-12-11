@@ -126,6 +126,24 @@ export function collect(site: string, built: string, folder: string) {
   }
 }
 
+/**
+ * The links from the landing page and the 404 page into the docs that open nothing in the site as
+ * it is put together. They name the newest release's pages (lib/site.ts), which the build of main
+ * cannot check, as that release's docs are built after it from its own tag.
+ */
+export function unopenedDocsLinks(site: string, root: string): string[] {
+  return ['index.html', '404.html'].flatMap((page) => {
+    const file = join(site, page)
+    if (!existsSync(file)) return []
+    const html = readFileSync(file, 'utf8')
+    return [...html.matchAll(/<a\b[^>]*?\shref="([^"#?]*)/g)]
+      .map((match) => match[1]!)
+      .filter((link) => link.startsWith(`${root}/docs/`))
+      .filter((link) => !existsSync(join(site, decodeURI(link.slice(root.length)), 'index.html')))
+      .map((link) => `${page}: "${link}" opens nothing in the docs as published`)
+  })
+}
+
 if (import.meta.main) {
   const [site, built, folder] = process.argv.slice(2)
   if (!site || !built || !folder) throw new Error('collect <site> <built> <folder>')

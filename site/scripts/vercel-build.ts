@@ -3,8 +3,9 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { repository } from '../lib/repository.ts'
+import { readSettings } from '../lib/settings.ts'
 import { releasesOf, vercelRef, vercelSiteUrl } from '../lib/vercel.ts'
-import { collect } from './collect.ts'
+import { collect, unopenedDocsLinks } from './collect.ts'
 
 /*
   The build Vercel runs (vercel.json, site/README.md "Publishing on Vercel"). First this commit:
@@ -78,6 +79,12 @@ for (const { tag, folder, source } of withDocs) {
   collect(assembled, join(source, 'site/dist'), folder)
 }
 
+// The landing page links to the newest release's pages, which only now sit beside it.
+const unopened = unopenedDocsLinks(assembled, readSettings({ SITE_URL: siteUrl }).root)
+if (unopened.length)
+  throw new Error(
+    `${unopened.join('\n')}\nThe newest release lacks these pages: link to them once a release has them.`,
+  )
 writeFileSync(
   join(assembled, 'docs/releases.json'),
   `${JSON.stringify({ tags: releases.map(({ tag }) => tag) }, null, 2)}\n`,

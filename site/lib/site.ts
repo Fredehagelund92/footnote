@@ -1,24 +1,33 @@
 import { kindOf } from './links.ts'
 import { repository } from './repository.ts'
 import { publishedPages, slugOf } from './pages.ts'
-import type { Settings } from './settings.ts'
+import { newestDocs, type Settings } from './settings.ts'
 
 /*
   The addresses the landing page and the header and footer link to. A page of the docs is named by
-  its address without a version: /docs/try-the-demo/ opens it in the newest release's docs, which
-  the published site forwards to (scripts/collect.ts). A page or a file that does not exist stops
-  the build, so a renamed page never leaves the landing page pointing nowhere.
+  its address in the newest release's docs, /docs/0.1/try-the-demo/, not by the address without a
+  version, whose page only forwards there and is left out of search (scripts/collect.ts). A page or
+  a file that does not exist stops the build, so a renamed page never leaves the landing page
+  pointing nowhere, and so does a page that main has and the newest release lacks
+  (scripts/vercel-build.ts).
 */
 
-export function siteLinks({ root, ref }: Pick<Settings, 'root' | 'ref'>) {
+export function siteLinks({
+  root,
+  ref,
+  version,
+  releases,
+}: Pick<Settings, 'root' | 'ref' | 'version' | 'releases'>) {
   const pages = new Set(publishedPages.map((page) => slugOf(`${page}.md`)))
+  const folder = newestDocs({ version, releases })
+  const docs = `${root}/docs/${folder ? `${folder}/` : ''}`
   return {
     repository,
     home: `${root}/`,
     docs(page = '') {
       const [slug = '', hash] = page.split('#')
       if (slug && !pages.has(slug)) throw new Error(`The docs have no page "${slug}".`)
-      return `${root}/docs/${slug ? `${slug}/` : ''}${hash ? `#${hash}` : ''}`
+      return `${docs}${slug ? `${slug}/` : ''}${hash ? `#${hash}` : ''}`
     },
     repo(path: string) {
       const kind = kindOf(path)

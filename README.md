@@ -9,7 +9,7 @@
 
 </div>
 
-Footnote is an open-source service you host yourself that keeps the reasons your metrics moved:
+Footnote is an open-source, self-hosted service that keeps the reasons your metrics moved:
 the people who know write a short note for a metric, a period and a place such as a market, and the
 owner of that area checks it before it is published. AI agents such as Claude Code read the
 published notes over MCP before they answer a question about a metric defined in Cube or dbt
