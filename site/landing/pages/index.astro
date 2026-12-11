@@ -130,7 +130,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             {headline.map((word, i) => <Fragment><span class="w" style={`--i:${i}`}>{word}</span>{' '}</Fragment>)}<span class="w" style={`--i:${headline.length}`}>guess</span>
           </h1>
           <div class="hero-row">
-            <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked.</p>
+            <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked. Agents read the notes over MCP, for metrics defined in Cube or dbt MetricFlow.</p>
             <div class="hero-go">
               <div class="cta"><a class="btn btn-main" href="#run">Run the demo</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
               <p class="need">Runs on your computer with Docker.<span class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></span></p>
