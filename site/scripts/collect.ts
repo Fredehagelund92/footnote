@@ -1,5 +1,14 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, posix, relative } from 'node:path'
+import { sitemapIndex, sitemapsIn } from '../lib/sitemap.ts'
 
 /*
   Puts the builds of the site together into the one folder that is published
@@ -13,12 +22,16 @@ import { join, posix, relative } from 'node:path'
   - docs/versions.json lists the versions for the switcher, and docs/ forwards to the newest
     release, or to next until there is one. So does every page of the docs without a version,
     /docs/privacy/, which is how the landing page links to them, and docs/llms.txt is the newest
-    release's own.
+    release's own;
+  - the root's sitemap index (lib/sitemap.ts) names the root's own sitemaps and those of the
+    newest release's docs. The docs of next have none, as search engines are told to skip them.
 
   node scripts/collect.ts <the published site> <the built site> <MAJOR.MINOR or next>
 */
 
 const release = /^(\d+)\.(\d+)$/
+/** A sitemap of one version's docs, as the root's sitemap index names it. */
+const docsSitemap = /\/docs\/(?:next|\d+\.\d+)\/[^/]+$/
 const isVersion = (name: string) => name === 'next' || release.test(name)
 
 /** Newest first, by number: 0.10 is newer than 0.9. */
@@ -104,6 +117,13 @@ export function collect(site: string, built: string, folder: string) {
   }
   for (const file of ['llms.txt', 'llms-full.txt'])
     if (existsSync(join(docs, latest, file))) cpSync(join(docs, latest, file), join(docs, file))
+  const index = join(site, 'sitemap-index.xml')
+  const docsIndex = join(docs, latest, 'sitemap-index.xml')
+  if (existsSync(index)) {
+    const own = sitemapsIn(readFileSync(index, 'utf8')).filter((loc) => !docsSitemap.test(loc))
+    const ofDocs = existsSync(docsIndex) ? sitemapsIn(readFileSync(docsIndex, 'utf8')) : []
+    writeFileSync(index, sitemapIndex([...own, ...ofDocs]))
+  }
 }
 
 if (import.meta.main) {

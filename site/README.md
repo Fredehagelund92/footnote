@@ -22,7 +22,7 @@ npm run typecheck    # and npm run lint, npm test: the site's own code
 npm run test:smoke   # the smoke test, on site/dist: run npm run build first
 ```
 
-The two parts are two Astro builds of this one package: `astro.landing.config.ts` builds the landing page, the 404 page and `robots.txt` (`lib/robots.ts`: every page may be crawled, and each release's docs name their sitemap) into `dist`, then `astro.config.ts` builds the docs into `dist/docs`. So each version of the docs is a folder that holds its own pages, styles and search, and an old version never depends on a newer build. Then `scripts/build-demo.ts` builds the browser demo into `dist/demo` with the app's own packages, which is why the build needs the root `npm ci` too.
+The two parts are two Astro builds of this one package: `astro.landing.config.ts` builds the landing page, the 404 page, `robots.txt` (`lib/robots.ts`: every page may be crawled) and the root sitemap (`lib/sitemap.ts`: `/sitemap-index.xml`, which `robots.txt` names) into `dist`, then `astro.config.ts` builds the docs into `dist/docs`. So each version of the docs is a folder that holds its own pages, styles and search, and an old version never depends on a newer build. Then `scripts/build-demo.ts` builds the browser demo into `dist/demo` with the app's own packages, which is why the build needs the root `npm ci` too.
 
 ## The landing page
 
@@ -98,7 +98,7 @@ Pages keep the relative links that work on GitHub, and the build resolves them (
 - a link to a screen of the app keeps its words without a link, because the site knows no instance of the app. The `open:` button of a help page is left out for the same reason;
 - a link to a file that does not exist stops the build.
 
-After the build, `scripts/check-site.ts` reads the built pages, the landing page among them. It fails on a link or a heading that goes nowhere, on anything loaded from another host, on a `<title>` tag that reached a page's body, on a missing landing page, 404 page or `robots.txt`, on a page missing from the docs or from `llms.txt`, and on a page that is an island: its own words, not the sidebar or the footer, link to no other page of the docs, or no other page's words link to it.
+After the build, `scripts/check-site.ts` reads the built pages, the landing page among them. It fails on a link or a heading that goes nowhere, on anything loaded from another host, on a `<title>` tag that reached a page's body, on a missing landing page, 404 page or `robots.txt`, on a missing `/sitemap-index.xml` when the build has an address, on a page missing from the docs or from `llms.txt`, and on a page that is an island: its own words, not the sidebar or the footer, link to no other page of the docs, or no other page's words link to it.
 
 ### For agents
 
@@ -165,7 +165,7 @@ Every deployment builds the whole site:
 
 1. this commit: the landing page, the browser demo as `/demo/`, built with the app's packages, which the build installs first, and its docs as `/docs/next/`, which search engines are told to skip. Its pages say they follow main only once a release has docs of its own (`DOCS_RELEASES`);
 2. the docs of each release, the newest patch of each minor, as `/docs/MAJOR.MINOR/`. Each is built again from its own tag, with that tag's pages, code and lockfile and `SITE_DEMO=off`, so a release's docs stay as they were at its tag, while every folder takes the deployment's address. A tag from before the site has no `site/` folder and adds nothing;
-3. `scripts/collect.ts` puts them together: `/docs/` opens the newest release, and so does every page named without a version. `/docs/versions.json` lists the folders for the switcher in the header, and `/docs/releases.json` the release tags the build looked at.
+3. `scripts/collect.ts` puts them together: `/docs/` opens the newest release, and so does every page named without a version. `/docs/versions.json` lists the folders for the switcher in the header, and `/docs/releases.json` the release tags the build looked at. `/sitemap-index.xml` names the landing page's sitemap and the newest release's docs sitemap, so a search engine finds both.
 
 So a change to the docs in a pull request shows in that preview's `/docs/next/`, and in production's once it merges, and a release's docs show from its tag on. The ignored build step skips a push that changed nothing the site reads (`site/`, `docs/`, and the app's sources and packages, which the browser demo is built from). It still builds a redeploy, and a push made after a release that the live site has not looked at yet (`lib/vercel.ts`).
 

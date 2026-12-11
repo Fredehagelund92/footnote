@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { sitemapIndex, sitemapsIn } from '../lib/sitemap.ts'
 import { collect } from '../scripts/collect.ts'
 
 let scratch: string
@@ -103,6 +104,40 @@ describe('collecting the versions', () => {
     expect(read('index.html')).toBe('landing later')
     expect(existsSync(join(site, 'stale.html'))).toBe(false)
     expect(read('docs/next/_astro/page.js')).toBe('later')
+  })
+
+  it("names the landing page's sitemap and the newest release's docs in the root sitemap index", () => {
+    const at = 'https://footnote.example'
+    const withSitemaps = (built: string, folder: string) => {
+      if (folder === 'next')
+        write(join(built, 'sitemap-index.xml'), sitemapIndex([`${at}/sitemap-0.xml`]))
+      else
+        write(
+          join(built, 'docs', folder, 'sitemap-index.xml'),
+          sitemapIndex([`${at}/docs/${folder}/sitemap-0.xml`]),
+        )
+      return built
+    }
+    collect(site, withSitemaps(build('main', 'next'), 'next'), 'next')
+    expect(sitemapsIn(read('sitemap-index.xml'))).toEqual([`${at}/sitemap-0.xml`])
+    collect(site, withSitemaps(build('two', '0.2'), '0.2'), '0.2')
+    collect(site, withSitemaps(build('one', '0.1'), '0.1'), '0.1')
+    expect(sitemapsIn(read('sitemap-index.xml'))).toEqual([
+      `${at}/sitemap-0.xml`,
+      `${at}/docs/0.2/sitemap-0.xml`,
+    ])
+    // main's build again, after the releases: its root comes back, with the newest docs still named.
+    collect(site, withSitemaps(build('later', 'next'), 'next'), 'next')
+    expect(sitemapsIn(read('sitemap-index.xml'))).toEqual([
+      `${at}/sitemap-0.xml`,
+      `${at}/docs/0.2/sitemap-0.xml`,
+    ])
+  })
+
+  it('writes no root sitemap index when the root has none, as a build without an address', () => {
+    collect(site, build('main', 'next'), 'next')
+    collect(site, build('one', '0.1'), '0.1')
+    expect(existsSync(join(site, 'sitemap-index.xml'))).toBe(false)
   })
 
   it('refuses any other folder', () => {

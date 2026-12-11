@@ -7,7 +7,7 @@ import { checkIslands, checkSite } from '../scripts/check-site.ts'
 
 let dist: string
 const pages = [{ slug: 'privacy', title: 'Privacy' }] as SitePage[]
-const settings = { root: '/footnote', version: '0.1', demo: true }
+const settings = { site: '', root: '/footnote', version: '0.1', demo: true }
 
 function write(path: string, text: string) {
   mkdirSync(dirname(join(dist, path)), { recursive: true })
@@ -104,6 +104,13 @@ describe('the built site', () => {
       'no robots.txt',
       'no browser demo',
     ])
+  })
+
+  it('fails without the root sitemap only when the build has an address', () => {
+    const served = { ...settings, site: 'https://example.com' }
+    expect(checkSite(dist, served, pages)).toEqual(['no sitemap-index.xml'])
+    write('sitemap-index.xml', '<sitemapindex></sitemapindex>')
+    expect(checkSite(dist, served, pages)).toEqual([])
   })
 
   it('finds a file loaded with a query, as the browser demo loads its icons', () => {
