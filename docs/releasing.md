@@ -89,7 +89,7 @@ commit title becomes the changelog line, so a title is written for the person wh
 
 | Title                        | In the changelog | Raises, before 1.0 | Raises, from 1.0 |
 | ---------------------------- | ---------------- | ------------------ | ---------------- |
-| `feat: ...`                  | Features         | 0.1.0 to 0.2.0     | 1.0.0 to 1.1.0   |
+| `feat: ...`                  | Features         | 0.1.0 to 0.1.1     | 1.0.0 to 1.1.0   |
 | `fix: ...`                   | Fixes            | 0.1.0 to 0.1.1     | 1.0.0 to 1.0.1   |
 | `perf: ...`                  | Faster           | 0.1.0 to 0.1.1     | 1.0.0 to 1.0.1   |
 | `feat!: ...` (breaks a user) | Features         | 0.1.0 to 0.2.0     | 1.0.0 to 2.0.0   |
