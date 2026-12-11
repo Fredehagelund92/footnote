@@ -120,7 +120,7 @@ Open Details on a row to see each tool the agent can call. What each tool does, 
 
 An agent publishes only where an owner lets it [publish without review](publish-without-review.md), and Details shows where, with Turn off. Details also lists the suggestions it sent lately.
 
-Admins switch each tool on or off for each agent in Details. A switch acts at the agent's next request, and it never lets an agent do more than the person allowed when they connected it: a tool they didn't allow can't be switched on. An agent with every tool off gets nothing. Every change is in the history log, with who made it.
+Admins switch each tool on or off for each agent in Details. A switch acts at the agent's next request, and it never lets an agent do more than the person allowed when they connected it: a tool they didn't allow can't be switched on. A tool switched off for every agent in Tools and access keys shows as off in each agent's Details, can't be switched on there, and is not counted in the agent's row. An agent with every tool off gets nothing. Every change is in the history log, with who made it.
 
 A suggestion an agent sends names it in the Inbox and the review, as "Claude Code, with Kofi's OK".
 
