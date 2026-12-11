@@ -1,0 +1,174 @@
+name: TPCH_REV_ANALYSIS
+description: Semantic view for revenue analysis
+tables:
+  - name: CUSTOMERS
+    description: Main table for customer data
+    base_table:
+      database: SNOWFLAKE_SAMPLE_DATA
+      schema: TPCH_SF1
+      table: CUSTOMER
+    primary_key:
+      columns:
+        - C_CUSTKEY
+    dimensions:
+      - name: CUSTOMER_NAME
+        synonyms:
+          - customer name
+        description: Name of the customer
+        expr: customers.c_name
+        data_type: VARCHAR(25)
+        access_modifier: public_access
+      - name: CUSTOMER_SEGMENT
+        synonyms:
+          - market segment
+          - segment
+        description: Customer market segment
+        expr: c_mktsegment
+        data_type: VARCHAR(10)
+        access_modifier: public_access
+        is_enum: true
+        sample_values:
+          - AUTOMOBILE
+          - BUILDING
+          - FURNITURE
+          - HOUSEHOLD
+          - MACHINERY
+      - name: C_CUSTKEY
+        expr: C_CUSTKEY
+        data_type: NUMBER(38,0)
+        access_modifier: public_access
+    metrics:
+      - name: CUSTOMER_COUNT
+        description: Count of number of customers
+        expr: COUNT(c_custkey)
+        data_type: NUMBER(18,0)
+        access_modifier: public_access
+  - name: LINE_ITEMS
+    description: Line items in orders
+    base_table:
+      database: SNOWFLAKE_SAMPLE_DATA
+      schema: TPCH_SF1
+      table: LINEITEM
+    primary_key:
+      columns:
+        - L_ORDERKEY
+        - L_LINENUMBER
+    dimensions:
+      - name: L_LINENUMBER
+        expr: L_LINENUMBER
+        data_type: NUMBER(38,0)
+        access_modifier: public_access
+      - name: L_ORDERKEY
+        expr: L_ORDERKEY
+        data_type: NUMBER(38,0)
+        access_modifier: public_access
+    facts:
+      - name: DISCOUNTED_PRICE
+        description: Extended price after discount
+        expr: l_extendedprice * (1 - l_discount)
+        data_type: NUMBER(25,4)
+        access_modifier: public_access
+      - name: LINE_ITEM_ID
+        expr: CONCAT(l_orderkey, '-', l_linenumber)
+        data_type: VARCHAR(134217728)
+        access_modifier: public_access
+      - name: LIST_PRICE
+        description: Extended price before discount
+        expr: l_extendedprice
+        data_type: NUMBER(12,2)
+        access_modifier: private_access
+  - name: ORDERS
+    synonyms:
+      - sales orders
+    description: All orders table for the sales domain
+    base_table:
+      database: SNOWFLAKE_SAMPLE_DATA
+      schema: TPCH_SF1
+      table: ORDERS
+    primary_key:
+      columns:
+        - O_ORDERKEY
+    dimensions:
+      - name: IS_URGENT
+        description: Whether the order was placed as urgent
+        expr: o_orderpriority = '1-URGENT'
+        data_type: BOOLEAN
+        access_modifier: public_access
+        labels:
+          - filter
+      - name: ORDER_DATE
+        description: Date when the order was placed
+        expr: o_orderdate
+        data_type: DATE
+        access_modifier: public_access
+      - name: ORDER_YEAR
+        description: Year when the order was placed
+        expr: YEAR(o_orderdate)
+        data_type: NUMBER(4,0)
+        access_modifier: public_access
+      - name: O_CUSTKEY
+        expr: O_CUSTKEY
+        data_type: NUMBER(38,0)
+        access_modifier: public_access
+      - name: O_ORDERKEY
+        expr: O_ORDERKEY
+        data_type: NUMBER(38,0)
+        access_modifier: public_access
+    facts:
+      - name: COUNT_LINE_ITEMS
+        expr: COUNT(line_items.line_item_id)
+        data_type: NUMBER(18,0)
+        access_modifier: public_access
+    metrics:
+      - name: AVERAGE_LINE_ITEMS_PER_ORDER
+        description: Average number of line items per order
+        expr: AVG(orders.count_line_items)
+        data_type: NUMBER(36,6)
+        access_modifier: public_access
+      - name: MAX_LIST_PRICE
+        description: Highest line price before discount
+        expr: MAX(line_items.list_price)
+        data_type: NUMBER(12,2)
+        access_modifier: private_access
+      - name: ORDER_AVERAGE_VALUE
+        description: Average order value across all orders
+        expr: AVG(orders.o_totalprice)
+        data_type: NUMBER(30,8)
+        access_modifier: public_access
+      - name: TOTAL_REVENUE
+        synonyms:
+          - revenue
+          - sales
+        description: Revenue after discounts, summed over line items
+        expr: SUM(line_items.discounted_price)
+        data_type: NUMBER(38,4)
+        access_modifier: public_access
+relationships:
+  - name: LINE_ITEM_TO_ORDERS
+    left_table: LINE_ITEMS
+    right_table: ORDERS
+    relationship_columns:
+      - left_column: L_ORDERKEY
+        right_column: O_ORDERKEY
+  - name: ORDERS_TO_CUSTOMERS
+    left_table: ORDERS
+    right_table: CUSTOMERS
+    relationship_columns:
+      - left_column: O_CUSTKEY
+        right_column: C_CUSTKEY
+metrics:
+  - name: REVENUE_PER_CUSTOMER
+    synonyms: []
+    description: Average revenue per customer
+    expr: orders.total_revenue / customers.customer_count
+    access_modifier: public_access
+module_custom_instructions:
+  sql_generation: Always round revenue to two decimal places.
+  question_categorization: Treat questions about order totals as financial questions.
+verified_queries:
+  - name: TOP_SEGMENTS_BY_REVENUE
+    question: Which market segments bring the most revenue?
+    sql: SELECT customer_segment, total_revenue FROM SEMANTIC_VIEW(tpch_rev_analysis DIMENSIONS customers.customer_segment METRICS orders.total_revenue) ORDER BY total_revenue DESC
+    verified_at: 1765411200
+    verified_by: Example Analyst
+    use_as_onboarding_question: true

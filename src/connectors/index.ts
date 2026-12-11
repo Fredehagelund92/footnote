@@ -9,6 +9,8 @@ import { manifest as gitMarkdown } from './git-markdown/manifest.ts'
 import { runtime as gitMarkdownRuntime } from './git-markdown/runtime.ts'
 import { manifest as googleDrive } from './google-drive/manifest.ts'
 import { runtime as googleDriveRuntime } from './google-drive/runtime.ts'
+import { manifest as snowflake } from './snowflake/manifest.ts'
+import { runtime as snowflakeRuntime } from './snowflake/runtime.ts'
 import { manifest as staticDefinitions } from './static-definitions/manifest.ts'
 import { runtime as staticDefinitionsRuntime } from './static-definitions/runtime.ts'
 
@@ -25,4 +27,7 @@ export const builtInConnectors: readonly ConnectorModule[] = [
   defineConnector(gitMarkdown, gitMarkdownRuntime),
   defineConnector(googleDrive, googleDriveRuntime),
   defineConnector(cubeCloud, cubeCloudRuntime),
+  defineConnector(snowflake, snowflakeRuntime, {
+    worker: new URL('./snowflake/worker.ts', import.meta.url),
+  }),
 ]

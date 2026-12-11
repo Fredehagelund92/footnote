@@ -510,6 +510,7 @@ describe('a source of a connector written to interface 3', () => {
       ['git-markdown', 3],
       ['google-drive', 3],
       ['cube-cloud', 3],
+      ['snowflake', 3],
     ])
     const test = await call('ravi', 'POST', '/sources/test', {
       type: 'static-definitions',

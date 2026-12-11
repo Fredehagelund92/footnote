@@ -24,6 +24,24 @@ import {
   type CubeCloudHost,
 } from './cube-cloud-server.ts'
 import { driveHost, type DriveHost } from './drive-server.ts'
+import {
+  calculations as snowflakeCalculations,
+  changedRefs as snowflakeChanged,
+  changedViews,
+  goodViews,
+  otherExportYaml,
+  partialViews,
+  reformattedViews,
+} from './snowflake-fixture.ts'
+import {
+  ACCOUNT as SNOWFLAKE_ACCOUNT,
+  DATABASE as SNOWFLAKE_DATABASE,
+  inventedKey,
+  SCHEMA as SNOWFLAKE_SCHEMA,
+  snowflakeHost,
+  USER as SNOWFLAKE_USER,
+  type SnowflakeHost,
+} from './snowflake-server.ts'
 import { gitHost, type GitHost } from './git-server.ts'
 import { objectHost, type ObjectHost } from './object-server.ts'
 
@@ -44,6 +62,9 @@ let driveKey = ''
 let serverFolder = ''
 /** Cube Cloud for the kit: one deployment per form of the invented model. */
 const cubeClouds: Record<'good' | 'reformatted' | 'changed' | 'partial', CubeCloudHost> =
+  {} as never
+/** Snowflake's SQL API for the kit: one account per form of the invented views. */
+const snowflakes: Record<'good' | 'reformatted' | 'changed' | 'partial', SnowflakeHost> =
   {} as never
 
 beforeAll(async () => {
@@ -162,12 +183,32 @@ beforeAll(async () => {
     const cloud = (cubeClouds[name as keyof typeof cubeClouds] = await cubeCloudHost())
     cloud.setMeta('7', meta)
   }
+  const snowflakeForms = {
+    good: goodViews(),
+    reformatted: reformattedViews(),
+    changed: changedViews(),
+    partial: partialViews(),
+  }
+  for (const [name, views] of Object.entries(snowflakeForms)) {
+    const account = (snowflakes[name as keyof typeof snowflakes] = await snowflakeHost())
+    for (const view of views) account.setView(view.name, view.yaml)
+    const files = Object.fromEntries(views.map((view) => [`semantic/${view.file}`, view.yaml]))
+    await host.repository(`snowflake-${name}`, { ...files, 'semantic/README.md': '# Views' })
+  }
+  // A view the account will not give, which the read leaves out.
+  snowflakes.partial.setView('BROKEN', 'name: [not, a, view')
+  // Snowflake's other export, and dbt's schema file: YAML that is no semantic view.
+  await host.repository('snowflake-wrong', {
+    'semantic/tpch_rev_analysis.yaml': otherExportYaml,
+    'semantic/schema.yml': 'version: 2\nmodels:\n  - name: orders\n',
+  })
 }, 60_000)
 afterAll(async () => {
   await host.close()
   await store.close()
   await drive.close()
   for (const cloud of Object.values(cubeClouds)) await cloud.close()
+  for (const account of Object.values(snowflakes)) await account.close()
   await rm(serverFolder, { recursive: true, force: true })
 })
 
@@ -760,3 +801,118 @@ describeConnector(defineConnector(templateManifest, templateRuntime), {
   serverFolder: () => serverFolder,
   planted: TOKEN,
 })
+
+/** A Snowflake account of the kit, read live with its user's key, or another key. */
+const snowflakeAccount = (
+  name: keyof typeof snowflakes,
+  { privateKey = snowflakes[name].privateKey, address = snowflakes[name].address } = {},
+): FixtureSource => ({
+  config: {
+    location: 'account',
+    address,
+    user: SNOWFLAKE_USER,
+    database: SNOWFLAKE_DATABASE.toLowerCase(),
+    schema: SNOWFLAKE_SCHEMA,
+    account: SNOWFLAKE_ACCOUNT,
+  },
+  secrets: { privateKey },
+})
+const snowflakeAddress = 'https://myorg-myaccount.snowflakecomputing.com'
+const snowflakeLive = { location: 'account', address: snowflakeAddress, user: 'FOOTNOTE_SVC' }
+
+describeConnector(
+  module('snowflake'),
+  {
+    folder: builtInFolder('snowflake'),
+    good: () => snowflakeAccount('good'),
+    refused: () => snowflakeAccount('good', { privateKey: inventedKey().privateKey }),
+    unreachable: () => snowflakeAccount('good', { address: 'http://127.0.0.1:9' }),
+    invalid: [
+      {
+        config: { location: 'account', user: 'FOOTNOTE_SVC', database: 'A', schema: 'B' },
+        field: 'address',
+      },
+      {
+        config: {
+          ...snowflakeLive,
+          address: 'ftp://myorg.snowflakecomputing.com',
+          database: 'A',
+          schema: 'B',
+        },
+        field: 'address',
+      },
+      { config: { ...snowflakeLive, database: 'A' }, field: 'schema' },
+      { config: { ...snowflakeLive, database: 'A; DROP', schema: 'B' }, field: 'database' },
+      { config: { ...snowflakeLive, database: 'A', schema: 'B', role: 'x y' }, field: 'role' },
+      {
+        config: { ...snowflakeLive, database: 'A', schema: 'B', warehouse: "w'" },
+        field: 'warehouse',
+      },
+      {
+        config: { ...snowflakeLive, database: 'A', schema: 'B', account: 'org.acct' },
+        field: 'account',
+      },
+      { config: { ...snowflakeLive, user: 'a b', database: 'A', schema: 'B' }, field: 'user' },
+    ],
+    partial: () => snowflakeAccount('partial'),
+    calculation: snowflakeCalculations,
+    expected: new URL('../../fixtures/snowflake/definitions.json', import.meta.url),
+    reformat: () => snowflakeAccount('reformatted'),
+    meaningChange: () => ({ source: snowflakeAccount('changed'), moved: snowflakeChanged }),
+    // A line of the invented private key: none of it may show in anything a read returns.
+    planted: () => snowflakes.good.privateKey.split('\n').at(5),
+    // Each read parses the views in the worker.
+    timeout: 60_000,
+  },
+  'read live from the account',
+)
+
+/** The views exported to a repository of the kit's Git host. */
+const snowflakeRepository = (name: string, token: string | null = TOKEN): FixtureSource => ({
+  config: {
+    location: 'git',
+    repository: host.address(`snowflake-${name}`),
+    ref: 'main',
+    folder: 'semantic',
+  },
+  secrets: token === null ? {} : { token },
+})
+
+describeConnector(
+  module('snowflake'),
+  {
+    folder: builtInFolder('snowflake'),
+    good: () => snowflakeRepository('good'),
+    refused: () => snowflakeRepository('good', 'not-the-token'),
+    unreachable: () => ({
+      ...snowflakeRepository('good'),
+      config: {
+        ...snowflakeRepository('good').config,
+        repository: 'http://127.0.0.1:9/nothing.git',
+      },
+    }),
+    invalid: [
+      { config: { location: 'git', ref: 'main' }, field: 'repository' },
+      { config: { location: 'folder' }, field: 'location' },
+      {
+        config: {
+          location: 'git',
+          repository: 'https://git.example.test/a.git',
+          ref: 'main',
+          folder: '../up',
+        },
+        field: 'folder',
+      },
+    ],
+    partial: () => snowflakeRepository('partial'),
+    calculation: snowflakeCalculations,
+    expected: new URL('../../fixtures/snowflake/definitions.json', import.meta.url),
+    reformat: () => snowflakeRepository('reformatted'),
+    meaningChange: () => ({ source: snowflakeRepository('changed'), moved: snowflakeChanged }),
+    wrongFormat: () => snowflakeRepository('wrong'),
+    serverFolder: () => fileURLToPath(new URL('../../fixtures/snowflake/views/', import.meta.url)),
+    planted: TOKEN,
+    timeout: 60_000,
+  },
+  'its exported views in Git',
+)

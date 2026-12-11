@@ -2,7 +2,7 @@
 title: Document connectors
 line: The two document connectors, which turn new and changed documents in the folders you choose into suggestions for owners.
 group: Connectors
-order: 6
+order: 7
 reviewed: 2026-11-20
 ---
 
