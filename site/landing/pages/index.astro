@@ -7,6 +7,7 @@ import '../styles/landing.css'
 import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 import { siteLinks } from '../../lib/site.ts'
 import { readSettings } from '../../lib/settings.ts'
+import { landingData } from '../../lib/structured-data.ts'
 import SiteFooter from '../../shared/SiteFooter.astro'
 import Agents from '../components/Agents.astro'
 import AskWindow from '../components/AskWindow.astro'
@@ -42,7 +43,19 @@ import compareDark from '../../../docs/images/docs/compare-dark.webp'
 */
 
 const words = releaseWords(released)
-const { docs, repository } = siteLinks(readSettings(process.env))
+const settings = readSettings(process.env)
+const { docs, repository } = siteLinks(settings)
+const title = 'Footnote. Tell your AI agents why the number moved'
+const description =
+  'Footnote is where your team writes down why a number moved. The owner checks it, and your connected AI agents read it before they answer. Open source, self-hosted, pre-1.0.'
+// The site's name for search engines, needing its absolute address: none on a build without one.
+const data = settings.site
+  ? landingData({
+      home: new URL(`${settings.root}/`, settings.site).href,
+      product: settings.product,
+      description,
+    })
+  : undefined
 
 /* The tour: one real screen of the app per step, in light and dark. */
 const tour = [
@@ -93,11 +106,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
 
 <html lang="en">
   <head>
-    <Head
-      title="Footnote. Tell your AI agents why the number moved"
-      description="Footnote is where your team writes down why a number moved. The owner checks it, and your connected AI agents read it before they answer. Open source, self-hosted, pre-1.0."
-      fonts={[inter]}
-    />
+    <Head {title} {description} fonts={[inter]} {data} />
     <script is:inline>
       // The page arrives and plays only with motion allowed, and never stays hidden: if its script
       // has not started in five seconds, the page shows as it is with reduced motion.
