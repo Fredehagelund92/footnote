@@ -20,7 +20,8 @@ describe("the browser demo's pages", () => {
 
   it('are not in the root sitemap, and robots.txt does not keep crawlers out of them', () => {
     const settings = { site: 'https://footnote.example', root: '' }
-    for (const sitemap of Object.values(rootSitemaps(settings))) expect(sitemap).not.toContain('/demo')
+    for (const sitemap of Object.values(rootSitemaps(settings)))
+      expect(sitemap).not.toContain('/demo')
     expect(robotsTxt(settings)).not.toMatch(/Disallow/)
   })
 })
