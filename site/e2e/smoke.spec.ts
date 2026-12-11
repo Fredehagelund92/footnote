@@ -49,8 +49,14 @@ for (const width of widths)
         await page.setViewportSize({ width, height: 900 })
         const problems = await open(page, path, theme)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-        // Long enough for the landing page's opening to play to its end.
-        await page.waitForTimeout(path === '/' ? 6000 : 300)
+        // The landing page's opening plays until the footnote under the chats has landed, which on a
+        // phone, where the chats stack, comes about six seconds in: axe reads a fading note's colours
+        // half mixed with the page.
+        if (path === '/')
+          await expect(page.locator('#hero .ag-cite')).toHaveCSS('opacity', '1', {
+            timeout: 15_000,
+          })
+        await page.waitForTimeout(300)
         const sideways = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         )
