@@ -65,6 +65,8 @@ export const publishedPages = [
   'try-the-demo',
   'run-locally',
   'help/set-up-your-workspace',
+  'connect-claude-code-to-dbt-metricflow',
+  'connect-an-agent-to-cube',
   'help/ask-a-question',
   'help/answer-lines',
   'help/privacy',

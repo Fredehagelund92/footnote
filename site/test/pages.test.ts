@@ -47,6 +47,8 @@ describe('the pages of the site', () => {
         { slug: 'try-the-demo' },
         { slug: 'run-locally' },
         { slug: 'set-up-your-workspace' },
+        { slug: 'connect-claude-code-to-dbt-metricflow' },
+        { slug: 'connect-an-agent-to-cube' },
       ],
     })
     expect(groups.at(-1)).toEqual({ slug: 'changelog' })

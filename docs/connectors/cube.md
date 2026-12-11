@@ -8,6 +8,8 @@ reviewed: 2026-11-05
 
 Read metrics and dimensions from Cube model files, in a Git repository or a folder on the server. A read needs no running Cube server, no database and no warehouse access, and it never stores SQL or a calculation.
 
+To go from a Cube model to an agent's first checked answer on one computer, follow [Cube over MCP](../connect-an-agent-to-cube.md).
+
 ## What your model needs
 
 1. A folder of **YAML** model files. JavaScript, Python and Jinja templates are skipped, and a symbolic link is never followed.

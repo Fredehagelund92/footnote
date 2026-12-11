@@ -3,7 +3,7 @@ title: Connect an agent
 line: Connect Claude, ChatGPT, Cursor or another agent, and what approving does.
 group: Agents
 order: 2
-minutes: 6
+minutes: 7
 reviewed: 2026-11-30
 open:
   label: Open Agents and access
@@ -62,6 +62,8 @@ A coding agent takes one prompt and does the rest itself. Choose Claude Code, Cu
 2. Let the agent run it. It adds the connection, writes one line into the project's instructions file (CLAUDE.md if there is one, otherwise AGENTS.md), and tells you how to sign in. It never asks for a key.
 
 Claude Code also has the one command to copy, and Cursor has **Add to Cursor**, which adds it in one click. Each one's own steps are under Prefer to do it by hand. Under Other agents they are for VS Code, with a link that installs it, for Codex, and for any agent that can add a server by its address.
+
+To go from the tool where your metrics are defined to a first checked answer, step by step, see [MetricFlow over MCP](https://getfootnote.io/docs/connect-claude-code-to-dbt-metricflow/), for dbt's semantic models and Claude Code, or [the same steps for views in model files](https://getfootnote.io/docs/connect-an-agent-to-cube/).
 
 ## Paste the prompt
 
