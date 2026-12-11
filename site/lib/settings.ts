@@ -65,6 +65,20 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
 export const followsMain = ({ version, releases }: Pick<Settings, 'version' | 'releases'>) =>
   version === 'next' && releases.length > 0
 
+/**
+ * The docs' folder that links from the landing page open: the newest release's, by number, or this
+ * build's own while there is no release. Empty when the docs are alone at /docs/.
+ */
+export function newestDocs({ version, releases }: Pick<Settings, 'version' | 'releases'>) {
+  const byNumber = (folder: string) => folder.split('.').map(Number) as [number, number]
+  const [newest] = [...releases].sort((a, b) => {
+    const [aMajor, aMinor] = byNumber(a)
+    const [bMajor, bMinor] = byNumber(b)
+    return bMajor - aMajor || bMinor - aMinor
+  })
+  return newest ?? version
+}
+
 /** The docs' path in this build, without a trailing slash: `/footnote/docs/0.1`, or `/docs`. */
 export const docsPath = ({ root, version }: Pick<Settings, 'root' | 'version'>) =>
   `${root}/docs${version ? `/${version}` : ''}`

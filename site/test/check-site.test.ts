@@ -7,7 +7,7 @@ import { checkIslands, checkSite } from '../scripts/check-site.ts'
 
 let dist: string
 const pages = [{ slug: 'privacy', title: 'Privacy' }] as SitePage[]
-const settings = { site: '', root: '/footnote', version: '0.1', demo: true }
+const settings = { site: '', root: '/footnote', version: '0.1', releases: [], demo: true }
 
 function write(path: string, text: string) {
   mkdirSync(dirname(join(dist, path)), { recursive: true })
@@ -49,6 +49,17 @@ describe('the built site', () => {
     write('index.html', body('<a href="/footnote/docs/">Docs</a>'))
     write('docs/0.1/index.html', body('Docs'))
     expect(checkSite(dist, settings, pages)).toEqual([])
+  })
+
+  it("opens a page of the newest release's docs in this build's docs, which main's build holds", () => {
+    write('index.html', body('<a href="/footnote/docs/0.1/privacy/#kept">Kept</a>'))
+    rmSync(join(dist, 'docs/0.1'), { recursive: true })
+    write('docs/next/privacy/index.html', body('<h2 id="kept">Kept</h2>'))
+    write('docs/next/llms.txt', '- [Privacy](/footnote/docs/next/privacy/): what is kept')
+    write('docs/next/llms-full.txt', 'Privacy')
+    write('docs/next/pagefind/pagefind.js', '')
+    write('docs/next/index.html', body('Docs'))
+    expect(checkSite(dist, { ...settings, version: 'next', releases: ['0.1'] }, pages)).toEqual([])
   })
 
   it('fails on a page that is not there', () => {

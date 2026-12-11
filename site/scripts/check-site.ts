@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { sitePages, unlistedHelpPages, type SitePage } from '../lib/pages.ts'
 import { checkPages } from '../lib/reader-ready.ts'
 import { checkReviewed } from '../lib/reviewed.ts'
-import { docsPath, readSettings, type Settings } from '../lib/settings.ts'
+import { docsPath, newestDocs, readSettings, type Settings } from '../lib/settings.ts'
 
 /*
   The last step of `npm run build`, over the landing page and the docs. On the pages as they were
@@ -38,19 +38,23 @@ function fileOf(dist: string, path: string): string | undefined {
 
 export function checkSite(
   dist: string,
-  settings: Pick<Settings, 'site' | 'root' | 'version' | 'demo'>,
+  settings: Pick<Settings, 'site' | 'root' | 'version' | 'releases' | 'demo'>,
   pages: readonly SitePage[],
 ): string[] {
   const problems: string[] = []
   const base = settings.root
   const docs = docsPath(settings).slice(base.length)
+  const newest = `/docs/${newestDocs(settings)}/`
   /**
-   * The file an address under the site opens. The landing page names a page of the docs without a
-   * version, /docs/privacy/, which the published site forwards to the newest release
-   * (scripts/collect.ts), so in a build with a version it is that version's page.
+   * The file an address under the site opens. The landing page names a page of the newest
+   * release's docs, /docs/0.1/privacy/, which this build of main does not hold, so here it is this
+   * build's page; scripts/vercel-build.ts checks the release's own once the site is put together. A
+   * page named without a version, /docs/privacy/, the published site forwards to the newest
+   * release (scripts/collect.ts), so in a build with a version it is that version's page too.
    */
   const opened = (path: string) =>
     fileOf(dist, path) ??
+    (path.startsWith(newest) ? fileOf(dist, `${docs}/${path.slice(newest.length)}`) : undefined) ??
     (settings.version && path.startsWith('/docs/')
       ? fileOf(dist, `${docs}/${path.slice('/docs/'.length)}`)
       : undefined)

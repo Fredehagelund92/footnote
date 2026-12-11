@@ -21,8 +21,8 @@ import { sitemapIndex, sitemapsIn } from '../lib/sitemap.ts'
     root follows main. A release brings them only while the root has none yet;
   - docs/versions.json lists the versions for the switcher, and docs/ forwards to the newest
     release, or to next until there is one. So does every page of the docs without a version,
-    /docs/privacy/, which is how the landing page links to them, and docs/llms.txt is the newest
-    release's own;
+    /docs/privacy/, for the links already out in the world (the landing page names the release's
+    own pages, lib/site.ts), and docs/llms.txt is the newest release's own;
   - the root's sitemap index (lib/sitemap.ts) names the root's own sitemaps and those of the
     newest release's docs. The docs of next have none, as search engines are told to skip them.
 
@@ -124,6 +124,24 @@ export function collect(site: string, built: string, folder: string) {
     const ofDocs = existsSync(docsIndex) ? sitemapsIn(readFileSync(docsIndex, 'utf8')) : []
     writeFileSync(index, sitemapIndex([...own, ...ofDocs]))
   }
+}
+
+/**
+ * The links from the landing page and the 404 page into the docs that open nothing in the site as
+ * it is put together. They name the newest release's pages (lib/site.ts), which the build of main
+ * cannot check, as that release's docs are built after it from its own tag.
+ */
+export function unopenedDocsLinks(site: string, root: string): string[] {
+  return ['index.html', '404.html'].flatMap((page) => {
+    const file = join(site, page)
+    if (!existsSync(file)) return []
+    const html = readFileSync(file, 'utf8')
+    return [...html.matchAll(/<a\b[^>]*?\shref="([^"#?]*)/g)]
+      .map((match) => match[1]!)
+      .filter((link) => link.startsWith(`${root}/docs/`))
+      .filter((link) => !existsSync(join(site, decodeURI(link.slice(root.length)), 'index.html')))
+      .map((link) => `${page}: "${link}" opens nothing in the docs as published`)
+  })
 }
 
 if (import.meta.main) {

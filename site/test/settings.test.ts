@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { docsPath, followsMain, readSettings } from '../lib/settings.ts'
+import { docsPath, followsMain, newestDocs, readSettings } from '../lib/settings.ts'
 
 describe('the build settings', () => {
   it('serve a build with none at the root of its host', () => {
@@ -23,6 +23,12 @@ describe('the build settings', () => {
     const settings = readSettings({ SITE_URL: 'https://example.com/footnote', DOCS_VERSION: '0.1' })
     expect(docsPath(settings)).toBe('/footnote/docs/0.1')
     expect(docsPath(readSettings({ DOCS_VERSION: 'next' }))).toBe('/docs/next')
+  })
+
+  it("name the newest release's docs by number, or this build's own while there is none", () => {
+    expect(newestDocs({ version: 'next', releases: ['0.9', '0.10', '0.2'] })).toBe('0.10')
+    expect(newestDocs({ version: 'next', releases: [] })).toBe('next')
+    expect(newestDocs({ version: '', releases: [] })).toBe('')
   })
 
   it('refuse an address that is not one, and a version that is neither a minor nor next', () => {

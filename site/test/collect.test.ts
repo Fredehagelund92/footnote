@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { sitemapIndex, sitemapsIn } from '../lib/sitemap.ts'
-import { collect } from '../scripts/collect.ts'
+import { collect, unopenedDocsLinks } from '../scripts/collect.ts'
 
 let scratch: string
 let site: string
@@ -143,5 +143,21 @@ describe('collecting the versions', () => {
   it('refuses any other folder', () => {
     expect(() => collect(site, build('first', '0.1'), '../0.1')).toThrow('no version folder')
     expect(() => collect(site, build('first', 'v0.1'), 'v0.1')).toThrow('no version folder')
+  })
+})
+
+describe("the landing page's links into the docs, once the site is put together", () => {
+  it('pass when the newest release has each page, and name each one it lacks', () => {
+    const main = build('main', 'next')
+    write(
+      join(main, 'index.html'),
+      '<a href="/footnote/docs/0.1/">Docs</a> <a href="/footnote/docs/0.1/privacy/#kept">Privacy</a> <a href="/footnote/">Home</a>',
+    )
+    write(join(main, '404.html'), '<a href="/footnote/docs/0.1/new-page/">New</a>')
+    collect(site, main, 'next')
+    collect(site, build('one', '0.1'), '0.1')
+    expect(unopenedDocsLinks(site, '/footnote')).toEqual([
+      '404.html: "/footnote/docs/0.1/new-page/" opens nothing in the docs as published',
+    ])
   })
 })

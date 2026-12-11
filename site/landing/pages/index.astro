@@ -47,7 +47,7 @@ const settings = readSettings(process.env)
 const { docs, repository } = siteLinks(settings)
 const title = 'Footnote. Tell your AI agents why the number moved'
 const description =
-  'Footnote is where your team writes down why a number moved. The owner checks it, and your connected AI agents read it before they answer. Open source, self-hosted, pre-1.0.'
+  'Your team writes down why a number moved, the owner checks it, and AI agents read it over MCP before they answer. For Cube and dbt MetricFlow. Open source, self-hosted, pre-1.0.'
 // The site's name for search engines, needing its absolute address: none on a build without one.
 const data = settings.site
   ? landingData({
@@ -130,7 +130,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             {headline.map((word, i) => <Fragment><span class="w" style={`--i:${i}`}>{word}</span>{' '}</Fragment>)}<span class="w" style={`--i:${headline.length}`}>guess</span>
           </h1>
           <div class="hero-row">
-            <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked.</p>
+            <p class="sub">The same question, asked of Claude twice. With Footnote, it answered from a note someone on the team wrote and its owner checked. Agents read the notes over MCP, for metrics defined in Cube or dbt MetricFlow.</p>
             <div class="hero-go">
               <div class="cta"><a class="btn btn-main" href="#run">Run the demo</a><a class="btn btn-line" href={docs()}>Read the docs</a></div>
               <p class="need">Runs on your computer with Docker.<span class="status"><i class={released ? 'dot' : 'dot none'}></i><b>{words.status}</b><a href={`${repository}#readme`}>What is true today</a></span></p>
@@ -308,7 +308,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             <p>It connects over MCP, the way agents reach other tools, and signs in as you. One line in your AGENTS.md tells it to ask first. It gets the first line, then each note that applies, with its source.</p>
           </div>
           <Agents />
-          <p class="small">Footnote reads the names of your metrics and dimensions from Cube or dbt. A document from Google Drive or Git arrives as a suggestion, and its owner decides whether to publish it. <a href={docs('connectors')}>Connectors</a>, <a href={docs('connect-an-agent')}>Connect an agent</a></p>
+          <p class="small">Footnote reads the names of your metrics and dimensions from <a href={docs('connectors/cube')}>Cube</a> or <a href={docs('connectors/dbt-metricflow')}>dbt MetricFlow</a>. A document from Google Drive or Git arrives as a suggestion, and its owner decides whether to publish it. <a href={docs('connectors')}>Connectors</a>, <a href={docs('connect-an-agent')}>Connect an agent</a></p>
         </div>
       </section>
 
@@ -328,6 +328,7 @@ const headline = 'Tell your AI agents why the number moved before they'.split(' 
             <li>From agents, Footnote keeps only what a question was about, and how often. Never the words, and never who asked.</li>
             <li>{words.versionNote}</li>
           </ul>
+          <p class="small rv">Each step in more detail, and what to try in the demo: <a href={docs('try-the-demo')}>Try the demo</a></p>
         </div>
       </section>
 
