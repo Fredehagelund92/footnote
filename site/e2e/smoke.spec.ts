@@ -73,7 +73,7 @@ for (const width of widths)
 
 test('the landing page, the docs and the 404 page are set in one design', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  /** What a reader sees of the design at the top of a page: its ground, its font, the logo and Run the demo. */
+  /** What a reader sees of the design at the top of a page: its ground, its font, the logo and Try the demo. */
   async function look(path: string) {
     await page.goto(path)
     await page.evaluate(() => document.fonts.ready)
