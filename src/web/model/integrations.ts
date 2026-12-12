@@ -3,9 +3,11 @@ import type { ConnectorManifest, ManifestField } from '@domain/connector-manifes
 import type { FamilyFound } from '@domain/family-found'
 import type { SourceHealth, SourceLast, SourceRead, SourceRetry } from '@domain/source-state'
 import cube from '@/assets/logos/cube.svg'
+import databricks from '@/assets/logos/databricks.svg?no-inline'
 import dbt from '@/assets/logos/dbt.svg'
 import googledrive from '@/assets/logos/googledrive.svg'
 import markdown from '@/assets/logos/markdown.svg'
+import snowflake from '@/assets/logos/snowflake.svg?no-inline'
 
 import type { DomainId } from './items'
 
@@ -81,12 +83,15 @@ export type Connector = {
 
 /**
  * The logos the app has, by connector id. Optional: a connector without one shows the picture its
- * manifest names.
+ * manifest names. Snowflake's and Databricks' are files of their own, not written into the first
+ * load: their owners' marks are used as given, unshortened, and would cost it more than a kilobyte.
  */
 export const logos: Record<string, string> = {
   cube,
   'cube-cloud': cube,
   'dbt-metricflow': dbt,
+  'databricks-metric-views': databricks,
+  snowflake,
   'google-drive': googledrive,
   'git-markdown': markdown,
 }

@@ -12,6 +12,12 @@ describe('the catalogue', () => {
     expect(connectors.map((c) => c.id).sort()).toEqual(builtInManifests.map((m) => m.id).sort())
     expect(connectorById('notion')).toBeUndefined()
   })
+
+  it("shows the tool's own logo on every cell but the list you write yourself", () => {
+    expect(connectors.filter((c) => !c.logo).map((c) => c.id)).toEqual(['static-definitions'])
+    expect(connectorById('snowflake')?.logo).toBe(logos.snowflake)
+    expect(connectorById('databricks-metric-views')?.logo).toBe(logos['databricks-metric-views'])
+  })
 })
 
 describe('the dbt cell', () => {
