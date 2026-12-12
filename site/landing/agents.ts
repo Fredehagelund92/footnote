@@ -31,6 +31,8 @@ export const clients = [
 export const sources = [
   { name: 'Cube', logo: 'l-cube' },
   { name: 'dbt MetricFlow', logo: 'l-dbt' },
+  { name: 'Snowflake', logo: 'l-snowflake' },
+  { name: 'Databricks', logo: 'l-databricks' },
   { name: 'Markdown in Git', logo: 'l-markdown' },
   { name: 'Google Drive', logo: 'l-drive' },
 ]

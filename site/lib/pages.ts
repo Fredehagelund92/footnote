@@ -111,6 +111,7 @@ export const publishedPages = [
   'connectors/cube-cloud',
   'connectors/databricks',
   'connectors/dbt-metricflow',
+  'connectors/snowflake',
   'connectors/static-list',
   'connectors/documents',
   'connectors/security',
