@@ -13,7 +13,7 @@ Footnote is an open-source, self-hosted service that keeps the reasons your metr
 the people who know write a short note for a metric, a period and a place such as a market, and the
 owner of that area checks it before it is published. AI agents such as Claude Code read the
 published notes over MCP before they answer a question about a metric defined in Cube, dbt
-MetricFlow or Databricks, and when nothing is written, the answer says so.
+MetricFlow, Snowflake or Databricks, and when nothing is written, the answer says so.
 
 [Try it in your browser][browser-demo]. The whole app runs in your browser tab, on an invented
 company, and Ask's answers are scripted. There is nothing to install.

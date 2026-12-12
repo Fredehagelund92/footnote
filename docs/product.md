@@ -290,6 +290,7 @@ Integrations connect Footnote to where metrics are defined and where documents l
 | Databricks      | Definitions | Read-only, from the metric views of a Unity Catalog catalog, with their calculations. |
 | Google Drive    | Context     | Through a service account an admin shares folders with. Documents become suggestions. |
 | Markdown in Git | Context     | Documents become suggestions.                                                         |
+| Snowflake       | Definitions | Read-only, from the semantic views of a schema, with their calculations.              |
 | dbt             | Definitions | Metrics and dimensions are a read-only copy, read from its semantic manifest.         |
 
 **A sync never publishes.** Definitions are a read-only copy that flags the context relying on them. Documents become suggestions in the owners' Inbox, one per document, grouped under the read that made them.

@@ -432,6 +432,8 @@ describe('the lists under the chats', () => {
     expect(agents.sources.map((source) => source.name)).toEqual([
       'Cube',
       'dbt MetricFlow',
+      'Snowflake',
+      'Databricks',
       'Markdown in Git',
       'Google Drive',
     ])
