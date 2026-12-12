@@ -8,6 +8,7 @@ import { DEMO_CONTEXT, demoTool } from './integrations'
 import { readyOf } from '../ready'
 import { domains, facts } from './world'
 import { creditMarket, inCreditMarket } from './credit-market'
+import { browserDemo } from '../browser-demo'
 
 // What the full-screen review shows for each waiting suggestion: a one-sentence summary, the
 // change split into blocks by kind, what agents will say before and after, and what to watch for.
@@ -849,24 +850,26 @@ function answered(r: Fixture, fields: Review['fields']): Fixture {
   }
 }
 
-export const reviews: Review[] = fixtures.map((fixture) => {
-  // A change that leaves every field as it is: the live item on both sides.
-  const fields = sides[fixture.id]?.(fixture) ?? {
-    before: live(fixture.title),
-    after: live(fixture.title),
-  }
-  const r = answered(fixture, fields)
-  return {
-    ...r,
-    // The Ready line, from the same rules as the service's (../ready.ts).
-    ready: readyOf(r),
-    fields,
-    // The demo's versions, by name: what agents get now, and what the suggestion would make it.
-    versions: {
-      before: r.mode === 'new' ? null : `${r.id}@now`,
-      after: r.mode === 'retire' ? null : `${r.id}@suggested`,
-    },
-  }
-})
+export const reviews: Review[] = fixtures
+  .filter((fixture) => !(browserDemo && fixture.id === 'gap-spain'))
+  .map((fixture) => {
+    // A change that leaves every field as it is: the live item on both sides.
+    const fields = sides[fixture.id]?.(fixture) ?? {
+      before: live(fixture.title),
+      after: live(fixture.title),
+    }
+    const r = answered(fixture, fields)
+    return {
+      ...r,
+      // The Ready line, from the same rules as the service's (../ready.ts).
+      ready: readyOf(r),
+      fields,
+      // The demo's versions, by name: what agents get now, and what the suggestion would make it.
+      versions: {
+        before: r.mode === 'new' ? null : `${r.id}@now`,
+        after: r.mode === 'retire' ? null : `${r.id}@suggested`,
+      },
+    }
+  })
 
 export const reviewFor = (id: string | undefined) => reviews.find((r) => r.id === id)

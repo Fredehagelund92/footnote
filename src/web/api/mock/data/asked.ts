@@ -2,6 +2,7 @@ import type { AskedMark } from '@contract/gaps'
 import { DEMO_TODAY } from '@/lib/today'
 import { MARKETS, seeded } from './many'
 import { metrics } from './world'
+import { browserDemo } from '../browser-demo'
 
 /**
  * What agents asked that nothing is written for, as Context by time marks it: the open gaps, each
@@ -15,18 +16,25 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10)
 const today = Date.parse(`${DEMO_TODAY}T00:00:00Z`)
 const daysAgo = (n: number) => iso(today - n * DAY)
 
-/** The demo's own: the two the Inbox has cards for, and a few small ones near today. */
+/**
+ * The demo's own: the two the Inbox has cards for, and a few small ones near today. In the browser
+ * demo agents found what the seeded demo has written for orders in Spain, so it has no gap.
+ */
 export const askedSeeds: AskedSeed[] = [
-  {
-    id: '7f0c8f8e-4f0b-4d1c-9a51-5d2f3c1a0001',
-    title: 'Orders in Spain, October 2026',
-    areaIds: ['sales'],
-    metrics: ['Orders'],
-    values: [{ dimension: 'Market', name: 'Spain' }],
-    day: daysAgo(1),
-    times: 9,
-    atLeast: false,
-  },
+  ...(browserDemo
+    ? []
+    : [
+        {
+          id: '7f0c8f8e-4f0b-4d1c-9a51-5d2f3c1a0001',
+          title: 'Orders in Spain, October 2026',
+          areaIds: ['sales'],
+          metrics: ['Orders'],
+          values: [{ dimension: 'Market', name: 'Spain' }],
+          day: daysAgo(1),
+          times: 9,
+          atLeast: false,
+        },
+      ]),
   {
     id: '7f0c8f8e-4f0b-4d1c-9a51-5d2f3c1a0002',
     title: 'Orders in Germany, November 2026',

@@ -7,6 +7,7 @@ import { NOTHING_COVERS } from './data/ask'
 import { metrics } from './data/world'
 import loopAnswers from './data/loop-answers.json'
 import browserDemoAnswers from './data/loop-answers-browser-demo.json'
+import exampleAnswers from './data/loop-answers-examples.json'
 import { browserDemo, demoAsk } from './browser-demo'
 
 // How the mock's answers arrive in a live chat, so Ask on the mock reads as it does on the service:
@@ -95,11 +96,18 @@ const wordsOf = (question: string) =>
     .replace(/[?.!]+$/, '')
 
 // The browser demo's world answers the questions about orders in Norway and the United Kingdom
-// its own way (data/credit-market.ts), with turns recorded on it.
+// its own way (data/credit-market.ts), with turns recorded on it; its example questions answer as
+// a local install does, with turns recorded on the seeded demo
+// (tests/web/integration/ask-demo-examples.test.ts writes them).
 const recorded = new Map(
   Object.entries({
     ...(loopAnswers as unknown as Record<string, LoopTurn>),
-    ...(browserDemo ? (browserDemoAnswers as unknown as Record<string, LoopTurn>) : {}),
+    ...(browserDemo
+      ? {
+          ...(browserDemoAnswers as unknown as Record<string, LoopTurn>),
+          ...(exampleAnswers as unknown as Record<string, LoopTurn>),
+        }
+      : {}),
   }).map(([q, turn]) => [wordsOf(q), turn]),
 )
 

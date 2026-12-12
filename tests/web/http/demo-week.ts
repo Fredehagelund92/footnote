@@ -8,6 +8,7 @@ import { TERMS } from '@/api/mock/data/terms'
 import { spainDraft } from '@/api/mock/data/drafts'
 import { reviews } from '@/api/mock/data/review'
 import { creditMarket } from '@/api/mock/data/credit-market'
+import { browserDemo } from '@/api/mock/browser-demo'
 import { facts, people as worldPeople, WORKSPACE_NAME } from '@/api/mock/data/world'
 import { seedAgents } from '@/api/mock/data/agents'
 import { agentScopes, toolScopes } from '@domain/agents'
@@ -285,9 +286,12 @@ const edits: { card: string; item: string; before: Before; after: After }[] = ((
   ]
 })()
 
-/** The checks that are due, by item: a date that passed, or a definition that changed. */
+/**
+ * The checks that are due, by item: a date that passed, or a definition that changed. The browser
+ * demo's returns note is not due yet, as on the seeded demo (data/world.ts).
+ */
 const due: Record<string, { card: string; reviewDate?: string; checkFlag?: 'needs_check' }> = {
-  itm_ra39ow6c: { card: 'check-returns', reviewDate: '2026-10-02' },
+  ...(browserDemo ? {} : { itm_ra39ow6c: { card: 'check-returns', reviewDate: '2026-10-02' } }),
   itm_kcy22j54: { card: 'check-margin', checkFlag: 'needs_check' },
   itm_pfet8zj3: { card: 'check-italy', reviewDate: '2026-09-18' },
 }
@@ -352,9 +356,9 @@ function itemOf(f: Fact): ContextItem {
   }
 }
 
-/** The library of the demo week: every live and archived item of the mock world. */
+/** The library of the demo week: every live and archived item of the mock world, drivers aside. */
 export const demoLibrary = (): ContextItem[] =>
-  facts.filter((f) => f.status !== 'Draft').map(itemOf)
+  facts.filter((f) => f.status !== 'Draft' && f.kind !== 'driver').map(itemOf)
 
 /** A context item as a suggestion's whole new version, with `after` applied. */
 function draftOf(item: ContextItem, after: After): Draft {

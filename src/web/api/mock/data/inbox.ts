@@ -7,24 +7,32 @@ import { reviews } from './review'
 import { DEMO_DEFINITIONS, demoTool } from './integrations'
 import { alertCardWords } from '@domain/alerts'
 import { creditMarket } from './credit-market'
+import { browserDemo } from '../browser-demo'
 
 /**
  * This week's questions from agents, as counts: what is kept about them (no question text, no
- * names). The Inbox says it in one quiet sentence, including when nothing needs you.
+ * names). The Inbox says it in one quiet sentence, including when nothing needs you. In the
+ * browser demo the 9 about orders in Spain found what the seeded demo has written for them.
  */
 export const week = {
   asked: 142,
   askedAtLeast: 142,
   askedToday: false,
-  found: 117,
-  nothing: 25,
+  found: browserDemo ? 126 : 117,
+  nothing: browserDemo ? 16 : 25,
   mostAbout: 'Orders in Spain',
 }
+
+/**
+ * The cards the browser demo leaves out, as the seeded demo has none like them: agents found what
+ * is written for orders in Spain, and the returns note is not due (world.ts).
+ */
+const notSeeded = new Set(browserDemo ? ['gap-spain', 'check-returns'] : [])
 
 const unitsSold = factById('itm_s90n5xps')!
 const campaign = factById('itm_eprlkrz2')!
 
-export const cards: InboxCard[] = [
+const allCards: InboxCard[] = [
   {
     id: 'sug-ines',
     type: 'suggestion',
@@ -342,6 +350,7 @@ export const cards: InboxCard[] = [
     factId: 'itm_pfet8zj3',
   },
 ]
+export const cards: InboxCard[] = allCards.filter((c) => !notSeeded.has(c.id))
 
 /* More suggestions waiting for Jon, one for each state the full-screen review shows. */
 const when: Record<string, string> = {

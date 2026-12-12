@@ -1,7 +1,10 @@
 import { withWhen, type DomainId, type Fact, type Metric, type StoredFact } from '@/model/items'
 import type { Invite, Person } from '@/model/people'
 import { DEMO_CONTEXT, demoTool } from './integrations'
+import { browserDemo } from '../browser-demo'
 import { creditMarket, inCreditMarket } from './credit-market'
+import seedItems from './seed-items.json' with { type: 'json' }
+import { demoDrivers } from './drivers'
 
 // Larchwood Outdoor, Footnote's demo world (docs/design/demo-world.md in the Footnote repository).
 // Real countries; invented people, events and .example addresses. Fact text has no causal words
@@ -242,7 +245,9 @@ const stored: StoredFact[] = [
     kind: 'note',
     where: ['Returns', 'Norway'],
     valid: { from: '2026-04-28' },
-    status: 'Needs a recheck',
+    // Past its check date in the mock's own world; the seeded demo moves it with the install day
+    // (seed-items.json), so in the browser demo it is not due yet.
+    status: browserDemo ? 'Live' : 'Needs a recheck',
     checkedBy: 'Jon Abara',
     checkedOn: '2 Jul 2026',
     source: 'https://wiki.example/data/changelog/2026-04-28',
@@ -250,8 +255,9 @@ const stored: StoredFact[] = [
       'Returns are recognised when the bank confirms the refund. Cancelled refunds are excluded.',
     dontConclude:
       "The drop in Norway returns at the end of April 2026 isn't a change in what customers did.",
-    outOfDate: 'Its check date passed on 2 Oct.',
-    reviewDate: '2026-10-02',
+    ...(browserDemo
+      ? { reviewDate: '2026-11-06' }
+      : { outOfDate: 'Its check date passed on 2 Oct.', reviewDate: '2026-10-02' }),
   },
   {
     id: 'itm_2a1wp53q',
@@ -325,38 +331,62 @@ const stored: StoredFact[] = [
       "Sweden orders didn't jump in January 2026. The report started counting bank transfers.",
   },
   // The store credit conflict, in its market (credit-market.ts): Norway here, the United Kingdom in
-  // the browser demo.
+  // the browser demo, which words it as the seeded demo does (db/seed/story.ts).
   {
     id: 'itm_gift_store_credit',
     title: `${creditMarket.name} orders count store credit`,
-    summary: `Orders ${inCreditMarket} include orders paid with store credit and gift cards, in euros at the daily rate.`,
     domain: 'sales',
     kind: 'note',
     where: ['Orders', creditMarket.name],
-    valid: {},
     status: 'Live',
     checkedBy: 'Jon Abara',
     checkedOn: '5 Sep 2026',
-    source: 'https://wiki.example/data/definitions/orders',
-    quote: 'Store credit and gift card payments are included in order value.',
-    dontConclude: `A rise in ${creditMarket.name} orders paid with store credit isn't new money.`,
     disagreesWith: 'itm_gift_card_only',
+    ...(browserDemo
+      ? {
+          summary:
+            'United Kingdom orders include orders paid with store credit and gift cards, on the day the customer pays.',
+          valid: { from: '2026-01-01' },
+          source: 'https://wiki.example/finance/united-kingdom-orders',
+          quote: 'Store credit and gift card payments are booked as orders in the United Kingdom.',
+          dontConclude:
+            'Higher orders in the United Kingdom after a gift card sale are not new customers.',
+        }
+      : {
+          summary: `Orders ${inCreditMarket} include orders paid with store credit and gift cards, in euros at the daily rate.`,
+          valid: {},
+          source: 'https://wiki.example/data/definitions/orders',
+          quote: 'Store credit and gift card payments are included in order value.',
+          dontConclude: `A rise in ${creditMarket.name} orders paid with store credit isn't new money.`,
+        }),
   },
   {
     id: 'itm_gift_card_only',
     title: `${creditMarket.name} orders are card and cash payments only`,
-    summary: `Orders ${inCreditMarket} count only card and cash payments. Store credit and gift cards are left out.`,
     domain: 'sales',
     kind: 'note',
     where: ['Orders', creditMarket.name],
-    valid: {},
     status: 'Live',
     checkedBy: 'Sofia Brandt',
     checkedOn: '2 Oct 2026',
-    source: `https://wiki.example/finance/${creditMarket.slug}-payment-types`,
-    quote: `${creditMarket.name} order value is taken from card and cash settlements.`,
-    dontConclude: `Lower ${creditMarket.name} orders than the shop report isn't missing data.`,
     disagreesWith: 'itm_gift_store_credit',
+    ...(browserDemo
+      ? {
+          summary:
+            'United Kingdom orders count only card and cash payments. Store credit and gift cards are left out.',
+          valid: { from: '2026-01-01' },
+          source: 'https://wiki.example/payments/united-kingdom-settlement',
+          quote: 'United Kingdom settlement files carry card and cash payments only.',
+          dontConclude:
+            'Orders in the United Kingdom are not the whole value customers spent there.',
+        }
+      : {
+          summary: `Orders ${inCreditMarket} count only card and cash payments. Store credit and gift cards are left out.`,
+          valid: {},
+          source: `https://wiki.example/finance/${creditMarket.slug}-payment-types`,
+          quote: `${creditMarket.name} order value is taken from card and cash settlements.`,
+          dontConclude: `Lower ${creditMarket.name} orders than the shop report isn't missing data.`,
+        }),
   },
   // Two owners, two domains: Sales and Paid media read net revenue in Spain differently.
   {
@@ -941,7 +971,19 @@ const stored: StoredFact[] = [
   },
 ]
 
-export const facts: Fact[] = stored.map(withWhen)
+/**
+ * The world's context items. The browser demo's also hold the seeded demo's own items that its
+ * example questions name on a new install (seed-items.json): those that apply, and those their Not
+ * told rows list, so the answers recorded on the seeded demo (loop-answers-examples.json) open
+ * every item they name. They are the seed's (db/seed/fixtures/items.ts), word for word and by its
+ * ids, each check date moved to the demo's today as an install moves it to its own (`checkDateOn`),
+ * so one past it needs a recheck as on the install; tests/web/mock/browser-demo.test.ts holds them
+ * to the seed. And the drivers the seeded demo publishes (drivers.ts, all but the draft).
+ */
+export const facts: Fact[] = [
+  ...[...stored, ...(browserDemo ? (seedItems as StoredFact[]) : [])].map(withWhen),
+  ...(browserDemo ? demoDrivers().filter((f) => f.status !== 'Draft') : []),
+]
 
 export const factById = (id: string) => facts.find((f) => f.id === id)
 
