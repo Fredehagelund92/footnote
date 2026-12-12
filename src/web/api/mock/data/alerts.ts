@@ -9,6 +9,7 @@ import {
 } from '@/model/alerts'
 import type { DomainId } from '@/model/items'
 import { creditMarket } from './credit-market'
+import { browserDemo } from '../browser-demo'
 
 // The demo world's alert rules and what they raised lately, and the mock's record of what people
 // changed, kept until the page reloads. The rules' sentences are the domain's, as the service's are.
@@ -55,8 +56,10 @@ export const RULES: Rule[] = [
   },
   {
     ...ruleWords('due'),
-    last: 'Today, 2 items',
-    lastHref: '/inbox?card=check-returns',
+    // The browser demo's returns note is not due (world.ts).
+    ...(browserDemo
+      ? { last: 'Today, 1 item', lastHref: '/inbox?card=check-margin' }
+      : { last: 'Today, 2 items', lastHref: '/inbox?card=check-returns' }),
     lastDomain: 'sales',
     lastIn: { marketing: { last: 'Fri 18 Sep, 1 item', href: '/inbox?card=check-italy' } },
   },
@@ -81,15 +84,20 @@ export const RAISED: Raised[] = [
     domain: 'sales',
     href: '/inbox?card=gap-germany',
   },
-  {
-    id: 'r-spain',
-    rule: 'gap',
-    title: 'Orders in Spain: not found, 9 times',
-    line: 'A Nothing written yet card went to Jon Abara and Sofia Brandt.',
-    when: 'Today, 06:05',
-    domain: 'sales',
-    href: '/inbox?card=gap-spain',
-  },
+  // In the browser demo agents found what the seeded demo has written for orders in Spain.
+  ...(browserDemo
+    ? []
+    : [
+        {
+          id: 'r-spain',
+          rule: 'gap',
+          title: 'Orders in Spain: not found, 9 times',
+          line: 'A Nothing written yet card went to Jon Abara and Sofia Brandt.',
+          when: 'Today, 06:05',
+          domain: 'sales',
+          href: '/inbox?card=gap-spain',
+        } satisfies Raised,
+      ]),
   {
     id: 'r-net-revenue',
     rule: 'disagree',

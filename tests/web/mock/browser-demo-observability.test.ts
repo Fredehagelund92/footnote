@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type * as Obs from '@/api/mock/data/observability'
 import type * as Inbox from '@/api/mock/data/inbox'
+import type * as Alerts from '@/api/mock/data/alerts'
+import type * as Asked from '@/api/mock/data/asked'
 
 /*
   In the browser demo the store credit conflict is about the United Kingdom, so Observability's
-  topics move a market: the totals by answer stay the Inbox's own, and the alert opens a topic that
-  exists. The mock is loaded again under the switch, as browser-demo.test.ts does.
+  topics move a market, and agents found what the seeded demo has written for orders in Spain, so
+  the 9 calls about it are Checked and nothing says they found nothing: the totals by answer stay
+  the Inbox's own, and the alert opens a topic that exists. The mock is loaded again under the
+  switch, as browser-demo.test.ts does.
 */
 
 type Sums = Record<string, number>
@@ -18,6 +22,8 @@ const sums = (topics: typeof Obs.topicSeed): Sums => {
 
 let demo: typeof Obs
 let inbox: typeof Inbox
+let alerts: typeof Alerts
+let asked: typeof Asked
 let normal: Sums
 
 beforeAll(async () => {
@@ -27,6 +33,8 @@ beforeAll(async () => {
   vi.resetModules()
   demo = await import('@/api/mock/data/observability')
   inbox = await import('@/api/mock/data/inbox')
+  alerts = await import('@/api/mock/data/alerts')
+  asked = await import('@/api/mock/data/asked')
 })
 afterAll(() => {
   vi.unstubAllEnvs()
@@ -34,8 +42,24 @@ afterAll(() => {
 })
 
 describe("the browser demo's topics", () => {
-  it('add up by answer as the default demo does', () => {
-    expect(sums(demo.topicSeed)).toEqual(normal)
+  it("add up by answer as the default demo does, Spain's 9 Checked", () => {
+    expect(sums(demo.topicSeed)).toEqual({
+      ...normal,
+      grounded: normal.grounded + 9,
+      missing: normal.missing - 9,
+    })
+    const spain = demo.topicSeed.find((t) => t.id === 'orders-spain')!
+    expect(spain.week).toMatchObject({ grounded: 10, missing: 0 })
+    expect(spain.gap).toBeUndefined()
+    expect(inbox.week).toMatchObject({ asked: 142, found: 126, nothing: 16 })
+  })
+
+  it('say nowhere that agents found nothing about orders in Spain', () => {
+    const spain = /Spain/
+    expect(inbox.cards.filter((c) => c.type === 'gap' && spain.test(c.title))).toEqual([])
+    expect(alerts.RAISED.filter((r) => spain.test(r.title))).toEqual([])
+    expect(demo.reportSeed.filter((r) => spain.test(r.title))).toEqual([])
+    expect(asked.askedSeeds.filter((a) => spain.test(a.title))).toEqual([])
   })
 
   it('hold the topic the Inbox alert opens', () => {

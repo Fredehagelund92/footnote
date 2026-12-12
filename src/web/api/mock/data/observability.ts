@@ -14,6 +14,7 @@ import {
 import type { DomainId } from '@/model/items'
 import { ALL_VALUES } from '@/model/observability'
 import { creditMarket } from './credit-market'
+import { browserDemo } from '../browser-demo'
 import { markets } from './world'
 
 // What Observability counts: what agents asked and how it was answered, as scopes and counts only.
@@ -22,7 +23,7 @@ import { markets } from './world'
 //
 // The last 7 days are the numbers the Inbox already says: 142 asked, 117 found something written
 // down (94 checked, 12 covering part, 4 where it disagrees, 7 that may be out of date) and 25 found
-// nothing written down. Longer ranges run back from those, a week at a time, so every page, filter
+// nothing written down; in the browser demo 103 checked and 16 found nothing (WEEK). Longer ranges run back from those, a week at a time, so every page, filter
 // and range adds up the same way. A count under 5 is never shown as a number: it could point to
 // one person.
 
@@ -32,16 +33,29 @@ const zero = (): Counts => ({ grounded: 0, partial: 0, conflict: 0, stale: 0, mi
 const LAST = Date.UTC(2026, 9, 22)
 const DAY = 86_400_000
 
-/** The 7 days the board draws, Friday 16 to Thursday 22 October. */
-const WEEK: [number, number, number, number, number][] = [
-  [15, 2, 0, 1, 6],
-  [17, 2, 1, 1, 6],
-  [8, 1, 0, 0, 2],
-  [6, 1, 0, 1, 1],
-  [20, 3, 1, 2, 2],
-  [16, 2, 1, 1, 3],
-  [12, 1, 1, 1, 5],
-]
+/**
+ * The 7 days the board draws, Friday 16 to Thursday 22 October. In the browser demo the 9 calls
+ * about orders in Spain found what the seeded demo has written for them, so they are Checked.
+ */
+const WEEK: [number, number, number, number, number][] = browserDemo
+  ? [
+      [17, 2, 0, 1, 4],
+      [19, 2, 1, 1, 4],
+      [9, 1, 0, 0, 1],
+      [6, 1, 0, 1, 1],
+      [21, 3, 1, 2, 1],
+      [17, 2, 1, 1, 2],
+      [14, 1, 1, 1, 3],
+    ]
+  : [
+      [15, 2, 0, 1, 6],
+      [17, 2, 1, 1, 6],
+      [8, 1, 0, 0, 2],
+      [6, 1, 0, 1, 1],
+      [20, 3, 1, 2, 2],
+      [16, 2, 1, 1, 3],
+      [12, 1, 1, 1, 5],
+    ]
 
 /** The 7 days before: 129 asked, 27 found nothing, so this week reads +10% and 2 fewer. */
 const PREV_WEEK: [number, number, number, number, number][] = [
@@ -160,9 +174,11 @@ const TOPICS: Topic[] = [
   topic('orders-poland', 'Orders', 'Poland', 'sales', [4, 2, 0, 1, 6], {
     gap: { label: 'A suggestion waits', href: '/inbox/sug-agent/review' },
   }),
-  topic('orders-spain', 'Orders', 'Spain', 'sales', [1, 2, 0, 0, 9], {
-    gap: { label: 'Draft ready', href: '/inbox?card=gap-spain' },
-  }),
+  browserDemo
+    ? topic('orders-spain', 'Orders', 'Spain', 'sales', [10, 2, 0, 0, 0])
+    : topic('orders-spain', 'Orders', 'Spain', 'sales', [1, 2, 0, 0, 9], {
+        gap: { label: 'Draft ready', href: '/inbox?card=gap-spain' },
+      }),
   topic('orders-germany', 'Orders', 'Germany', 'sales', [0, 0, 0, 0, 3], {
     gap: { label: 'No draft yet', href: '/inbox?card=gap-germany' },
   }),
@@ -240,17 +256,22 @@ const REPORTS: Report[] = [
     when: 'Thu 15 Oct',
     href: '/context/itm_gift_card_only',
   },
-  {
-    id: 'r-spain',
-    title: 'Orders in Spain: nothing written for October',
-    line: 'From an agent: reported a Not found. No name is kept.',
-    state: 'looked',
-    domain: 'sales',
-    from: 'Claude app',
-    agent: true,
-    when: 'Wed 21 Oct',
-    href: '/inbox?card=gap-spain',
-  },
+  // In the browser demo agents found what the seeded demo has written for orders in Spain.
+  ...(browserDemo
+    ? []
+    : [
+        {
+          id: 'r-spain',
+          title: 'Orders in Spain: nothing written for October',
+          line: 'From an agent: reported a Not found. No name is kept.',
+          state: 'looked',
+          domain: 'sales',
+          from: 'Claude app',
+          agent: true,
+          when: 'Wed 21 Oct',
+          href: '/inbox?card=gap-spain',
+        } satisfies Report,
+      ]),
   {
     id: 'r-discount',
     title: 'Discount cost, Black Friday: an old check date',
@@ -447,5 +468,5 @@ export function obsData(state: ObsState): ObsData {
   }
 }
 
-export { TOPICS as topicSeed, DAYS as daySeed }
+export { TOPICS as topicSeed, DAYS as daySeed, REPORTS as reportSeed }
 export type { DomainId, Publish, Report, Topic, Day }

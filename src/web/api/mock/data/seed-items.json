@@ -1,0 +1,693 @@
+[
+  {
+    "id": "itm_le293hsk",
+    "title": "Checklist before you report a change in Orders",
+    "summary": "Before you share a change in Orders, go through four checks. It takes about ten minutes. Keep the checklist with your report, so readers know what you checked. If a check fails, say so in the report.",
+    "body": "Before you share a change in Orders:\n\n1. Make sure the last day is complete. Some sources arrive a day late.\n2. Look for anything written down for the market and the dates.\n3. Compare with the same weeks last year.\n4. Check that every number uses the same currency.\n\nIf a check fails, say so in the report. The owner of the domain can help with the rest.",
+    "domain": "customer_value",
+    "kind": "guide",
+    "where": ["Orders", "Norway", "Climbing"],
+    "valid": {
+      "from": "2024-07-26"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "6 Oct 2024",
+    "source": "https://wiki.example/analytics/handbook/before-you-report",
+    "quote": "Every reported change must pass the four checks in this list.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-06"
+  },
+  {
+    "id": "itm_4c4tor40",
+    "title": "Norway launch campaign started on 21 September 2025",
+    "summary": "We started the Norway launch campaign on 21 September 2025. Expect more sign-ups in Norway in the first weeks. It ran on TV, social and search at the same time.",
+    "domain": "sales",
+    "kind": "event",
+    "where": ["Returns", "Orders", "Norway"],
+    "valid": {
+      "from": "2025-09-21"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "28 Nov 2025",
+    "source": "https://wiki.example/marketing/campaigns/norway-launch-2025-09-21",
+    "quote": "The Norway launch campaign starts on 21 September 2025 on TV, social and search.",
+    "dontConclude": "",
+    "reviewDate": "2027-01-08"
+  },
+  {
+    "id": "itm_tdioynn3",
+    "title": "What explains the movement of Orders in February 2024?",
+    "summary": "What happened to Orders in February 2024? A good answer about Orders in February 2024 starts with the closures, outages, new rules and campaigns written down.",
+    "domain": "paid_media",
+    "kind": "guide",
+    "where": ["Orders", "Norway"],
+    "valid": {
+      "from": "2024-02-13"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "10 Mar 2024",
+    "source": "https://wiki.example/analytics/good-answers/orders-2024-02",
+    "quote": "Start with the size of the change, then the context items that apply.",
+    "dontConclude": "",
+    "reviewDate": "2027-05-08"
+  },
+  {
+    "id": "itm_ctka1wio",
+    "title": "Orders are booked in the currency of each market",
+    "summary": "Orders in every market are booked in its own currency and turned into euros at the rate of the day. Compare markets in euros only.",
+    "domain": "sales",
+    "kind": "note",
+    "where": ["Orders", "Market"],
+    "valid": {
+      "from": "2025-01-01"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "31 Jan 2025",
+    "source": "https://wiki.example/data/definitions/orders",
+    "quote": "Every order is converted to euros at the rate of the day.",
+    "dontConclude": "",
+    "reviewDate": "2026-12-22"
+  },
+  {
+    "id": "itm_o8cvi4kv",
+    "title": "What to rule out before explaining a jump in Orders",
+    "summary": "Before you explain a jump in Orders, rule out late data and anything booked twice. A jump in one market only is more often data than business. Then check whether a campaign or a holiday weekend started that week. Look for a change in how we count Orders.",
+    "body": "Before you explain a jump in Orders, rule out these:\n\n1. Late data from the day before that arrives all at once.\n2. Anything booked twice after a change of payment provider.\n3. A change in how we count Orders.\n\nIf none of these fit, compare the market with the others. Then ask the owner of the domain.",
+    "domain": "paid_media",
+    "kind": "guide",
+    "where": ["Orders", "United Kingdom"],
+    "valid": {
+      "from": "2026-03-06"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "28 Mar 2026",
+    "source": "https://wiki.example/analytics/handbook/explaining-jumps",
+    "quote": "Most one-day jumps are late files arriving together.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-26"
+  },
+  {
+    "id": "itm_7wqlcaps",
+    "title": "United Kingdom launch campaign started on 5 January 2026",
+    "summary": "We started the United Kingdom launch campaign on 5 January 2026. Welcome discounts were doubled while it ran. Expect more sign-ups in the United Kingdom in the first weeks.",
+    "domain": "sales",
+    "kind": "event",
+    "where": ["New customers", "Orders", "United Kingdom"],
+    "valid": {
+      "from": "2026-01-05"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "10 Mar 2026",
+    "source": "https://wiki.example/marketing/campaigns/united-kingdom-launch-2026-01-05",
+    "quote": "The United Kingdom launch campaign starts on 5 January 2026 on TV, social and search.",
+    "dontConclude": "",
+    "reviewDate": "2027-08-06"
+  },
+  {
+    "id": "itm_2u2ykowt",
+    "title": "What explains the movement of Orders in September 2025?",
+    "summary": "What happened to Orders in September 2025? A good answer about Orders in September 2025 starts with the closures, outages, new rules and campaigns written down. It says which markets moved most.",
+    "domain": "customer_value",
+    "kind": "guide",
+    "where": ["Orders", "United Kingdom"],
+    "valid": {
+      "from": "2025-09-08"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "6 Dec 2025",
+    "source": "https://wiki.example/analytics/good-answers/orders-2025-09",
+    "quote": "Start with the size of the change, then the context items that apply.",
+    "dontConclude": "",
+    "reviewDate": "2026-12-27"
+  },
+  {
+    "id": "itm_uca8wspd",
+    "title": "How to investigate a drop in Orders in the United Kingdom",
+    "summary": "Before you explain a drop in Orders in the United Kingdom, check what's written down for those dates. Write down what you find, so the next person doesn't start over.",
+    "body": "Start with the dates. Pick the exact weeks the drop shows in the United Kingdom, and the same weeks a year earlier.\n\nThen work through these:\n\n1. Look for closures, outages and new rules in the United Kingdom in those weeks.\n2. Compare the United Kingdom with a market that had none of them.\n3. Check whether the way we count Orders changed in that time.\n\nIf you still can't explain it, ask the owner of the domain. Say what you've checked, so they don't repeat it.\n\nSee also: Data for Units per order before 5 December 2025 is not reliable",
+    "domain": "marketing",
+    "kind": "guide",
+    "where": ["Orders", "United Kingdom"],
+    "valid": {
+      "from": "2025-09-07"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "19 Nov 2025",
+    "source": "https://wiki.example/analytics/handbook/investigating-drops",
+    "quote": "Rule out data problems before you look for a business reason.",
+    "dontConclude": "",
+    "reviewDate": "2027-03-17"
+  },
+  {
+    "id": "itm_yakb4kwg",
+    "title": "Orders excludes test accounts",
+    "summary": "We leave the accounts our own teams use for testing out of Orders. There are a few hundred of them in each market.",
+    "domain": "sales",
+    "kind": "note",
+    "where": ["Orders", "United Kingdom"],
+    "valid": {
+      "from": "2024-02-22"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "16 Apr 2024",
+    "source": "https://wiki.example/data/definitions/orders",
+    "quote": "Accounts flagged as internal or test are removed before Orders is calculated.",
+    "dontConclude": "",
+    "reviewDate": "2027-02-05"
+  },
+  {
+    "id": "itm_4vqscwcx",
+    "title": "Comparing Orders between the United Kingdom and other markets",
+    "summary": "Before you compare Orders in the United Kingdom with other markets, line up the same dates for all of them. Use a share of the total when markets differ a lot in size.",
+    "body": "Markets differ in size, currency and rules, so a raw comparison misleads.\n\n1. Use the same dates for every market.\n2. Put money in euros, at the rate of the day.\n3. Leave out any market with a closure or an outage in that time.\n\nThe owner of the domain keeps a list of markets that compare well with the United Kingdom.\n\nSee also: Online sales to the United States stopped on 6 December 2025",
+    "domain": "sales",
+    "kind": "guide",
+    "where": ["Orders", "United Kingdom", "Footwear"],
+    "valid": {
+      "from": "2026-02-01"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "21 Apr 2026",
+    "source": "https://wiki.example/analytics/handbook/comparing-markets",
+    "quote": "Exclude markets with known disruptions from comparisons.",
+    "dontConclude": "",
+    "reviewDate": "2027-01-16"
+  },
+  {
+    "id": "itm_rsw5vol5",
+    "title": "What explains the movement of Orders in January 2025?",
+    "summary": "What happened to Orders in January 2025? A good answer about Orders in January 2025 starts with the closures, outages, new rules and campaigns written down. It says which markets moved most.",
+    "domain": "sales",
+    "kind": "guide",
+    "where": ["Orders", "United Kingdom", "Climbing"],
+    "valid": {
+      "from": "2025-01-10"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "14 Apr 2025",
+    "source": "https://wiki.example/analytics/good-answers/orders-2025-01",
+    "quote": "A good answer cites the context items it used and their dates.",
+    "dontConclude": "",
+    "reviewDate": "2027-09-14"
+  },
+  {
+    "id": "itm_5cqyhj5d",
+    "title": "Norway launch campaign started on 21 March 2026",
+    "summary": "We started the Norway launch campaign on 21 March 2026. Welcome discounts were doubled while it ran. Compare Norway with a market without a campaign in the same weeks.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["Returns", "Discount cost", "Norway"],
+    "valid": {
+      "from": "2026-03-21"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "13 Jun 2026",
+    "source": "https://wiki.example/marketing/campaigns/norway-launch-2026-03-21",
+    "quote": "Budget for the Norway launch is approved from 21 March 2026.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-28"
+  },
+  {
+    "id": "itm_wtqwnj1p",
+    "title": "New VAT rate applied in Norway from 10 September 2025",
+    "summary": "A new VAT rate started in Norway on 10 September 2025. Figures after VAT use the new rate from that day, and figures before VAT stay the same.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Active customers", "Returns", "Norway", "Camping"],
+    "valid": {
+      "from": "2025-09-10"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "27 Nov 2025",
+    "source": "https://tax.example/norway/vat/2025-09-10",
+    "quote": "The standard VAT rate in Norway changes from 10 September 2025.",
+    "dontConclude": "",
+    "reviewDate": "2027-08-02"
+  },
+  {
+    "id": "itm_em0gqc83",
+    "title": "A change to the returns rules in Spain took effect on 21 July 2025, which also changed how returns are counted in the weekly reports",
+    "summary": "New returns rules started in Spain on 21 July 2025, and the weekly reports changed with them. Customers now have 30 days to send a product back.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["Gross sales", "Orders", "Spain"],
+    "valid": {
+      "from": "2025-07-21"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "10 Nov 2025",
+    "source": "https://regulator.example/spain/returns-rules/2025-07-21",
+    "quote": "A refund is paid only after the returned product is checked.",
+    "dontConclude": "",
+    "reviewDate": "2027-08-15"
+  },
+  {
+    "id": "itm_9w0v6882",
+    "title": "What to rule out before explaining a jump in Orders",
+    "summary": "Before you explain a jump in Orders, rule out late data and anything booked twice. Look for a change in how we count Orders. A jump in one market only is more often data than business.",
+    "body": "Before you explain a jump in Orders, rule out these:\n\n1. Late data from the day before that arrives all at once.\n2. Anything booked twice after a change of payment provider.\n3. A change in how we count Orders.\n\nIf none of these fit, compare the market with the others. Then ask the owner of the domain.\n\nSee also: Checklist before you report a change in Online share",
+    "domain": "sales",
+    "kind": "guide",
+    "where": ["Orders", "Spain"],
+    "valid": {
+      "from": "2024-07-01"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "2 Nov 2024",
+    "source": "https://wiki.example/analytics/handbook/explaining-jumps",
+    "quote": "Rule out data issues before attributing a jump to business activity.",
+    "dontConclude": "",
+    "reviewDate": "2027-06-11"
+  },
+  {
+    "id": "itm_35c4ozxc",
+    "title": "Which markets drove the change in Orders, with Spain as the baseline?",
+    "summary": "Which markets moved most against Spain? A good answer ranks the markets by their change in Orders against Spain over the same weeks. It shows each market's share of the total change.",
+    "domain": "customer_value",
+    "kind": "guide",
+    "where": ["Orders", "Spain", "Climbing"],
+    "valid": {
+      "from": "2024-06-28"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "5 Nov 2024",
+    "source": "https://wiki.example/analytics/good-answers/orders-by-market",
+    "quote": "Rank markets by their share of the total change against the baseline.",
+    "dontConclude": "",
+    "reviewDate": "2027-03-11"
+  },
+  {
+    "id": "itm_9omvkhl1",
+    "title": "Orders excludes test accounts",
+    "summary": "We leave the accounts our own teams use for testing out of Orders. New test accounts are left out from the day they're made.",
+    "domain": "sales",
+    "kind": "note",
+    "where": ["Orders", "Spain"],
+    "valid": {
+      "from": "2024-05-14"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "28 Jul 2024",
+    "source": "https://wiki.example/data/definitions/orders",
+    "quote": "Accounts flagged as internal or test are removed before Orders is calculated.",
+    "dontConclude": "",
+    "reviewDate": "2026-11-03"
+  },
+  {
+    "id": "itm_k4p3nj1b",
+    "title": "Payment provider delays order data in Poland",
+    "summary": "Orders in Poland arrive two days late while the payment provider moves its servers. Recent days look low until the data catches up.",
+    "domain": "sales",
+    "kind": "issue",
+    "where": ["Orders", "Poland"],
+    "valid": {
+      "from": "2026-10-01",
+      "until": "2026-10-14"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "2 Oct 2026",
+    "source": "https://status.example/incidents/payments-poland-2026-10-01",
+    "quote": "Poland settlement files are delayed by up to 48 hours during the data centre move.",
+    "dontConclude": "Low orders in Poland for these days do not mean that customers ordered less. Wait until the data catches up before comparing Poland with other markets."
+  },
+  {
+    "id": "itm_msie9bn7",
+    "title": "A change to the returns rules in Canada took effect on 18 June 2026, which also changed how returns are counted in the weekly reports",
+    "summary": "New returns rules started in Canada on 18 June 2026, and the weekly reports changed with them. Compare Gross sales in Canada only with weeks after the change.",
+    "domain": "sandbox",
+    "kind": "event",
+    "where": ["Gross sales", "Orders", "Canada"],
+    "valid": {
+      "from": "2026-06-18",
+      "until": "2026-08-04"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "9 Aug 2026",
+    "source": "https://regulator.example/canada/returns-rules/2026-06-18",
+    "quote": "From 18 June 2026, retailers in Canada must accept returns for 30 days after the order arrives.",
+    "dontConclude": ""
+  },
+  {
+    "id": "itm_yv32eaxv",
+    "title": "France launch campaign started on 31 March 2026",
+    "summary": "We started the France launch campaign on 31 March 2026. It ran on TV, social and search at the same time. Compare France with a market without a campaign in the same weeks.",
+    "domain": "sandbox",
+    "kind": "event",
+    "where": ["Orders", "Average order value", "France"],
+    "valid": {
+      "from": "2026-03-31"
+    },
+    "status": "Live",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "17 Jun 2026",
+    "source": "https://wiki.example/marketing/campaigns/france-launch-2026-03-31",
+    "quote": "The France launch campaign starts on 31 March 2026 on TV, social and search.",
+    "dontConclude": "",
+    "reviewDate": "2027-06-10"
+  },
+  {
+    "id": "itm_k9jeqjr8",
+    "title": "Outage affected tracking in Norway on 27 February 2024",
+    "summary": "An outage affected our tracking in Norway on 27 February 2024, and some visits and sign-ups weren't recorded. Leave that day out when you compare weeks.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Conversion rate", "Norway"],
+    "valid": {
+      "from": "2024-02-27"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "1 Jul 2024",
+    "source": "https://status.example/incidents/norway-2024-02-27",
+    "quote": "Tracking events for Norway were dropped between 09:10 and 17:45 on 27 February 2024.",
+    "dontConclude": "",
+    "reviewDate": "2027-08-14"
+  },
+  {
+    "id": "itm_i8eql33e",
+    "title": "Norway launch campaign started on 20 December 2025",
+    "summary": "We started the Norway launch campaign on 20 December 2025. Welcome discounts were doubled while it ran. Expect more sign-ups in Norway in the first weeks.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Repeat purchase rate", "Conversion rate", "Norway", "Footwear"],
+    "valid": {
+      "from": "2025-12-20"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "23 Mar 2026",
+    "source": "https://wiki.example/marketing/campaigns/norway-launch-2025-12-20",
+    "quote": "The Norway launch campaign starts on 20 December 2025 on TV, social and search.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-16"
+  },
+  {
+    "id": "itm_rjuischb",
+    "title": "Marketplace sales in Norway paused on 13 November 2024",
+    "summary": "A marketplace partner paused all of our listings in Norway on 13 November 2024 while it checked product labels. Leave Norway out when you add markets together for these weeks.",
+    "domain": "customer_value",
+    "kind": "event",
+    "where": ["Discount cost", "Norway"],
+    "valid": {
+      "from": "2024-11-13"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "12 Feb 2025",
+    "source": "https://marketplace.example/norway/notices/2024-11-13",
+    "quote": "Listings by the seller in Norway are paused from 13 November 2024 pending a label review.",
+    "dontConclude": "",
+    "reviewDate": "2026-12-13"
+  },
+  {
+    "id": "itm_fkyomvnv",
+    "title": "Payment provider switched in Norway on 7 May 2026",
+    "summary": "We switched Norway to a new payment provider on 7 May 2026. Expect On-time shipping rate in Norway to be uneven for the first few days. Everyone had to add their card again.",
+    "domain": "customer_value",
+    "kind": "event",
+    "where": ["On-time shipping rate", "Norway"],
+    "valid": {
+      "from": "2026-05-07",
+      "until": "2027-01-08"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "30 Aug 2026",
+    "source": "https://wiki.example/payments/norway-provider-change-2026-05-07",
+    "quote": "Cutover for Norway is planned for 7 May 2026 at 06:00 local time.",
+    "dontConclude": ""
+  },
+  {
+    "id": "itm_zb43ih8t",
+    "title": "New VAT rate applied in Norway from 7 September 2024",
+    "summary": "A new VAT rate started in Norway on 7 September 2024. Figures after VAT use the new rate from that day, and figures before VAT stay the same.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["On-time shipping rate", "Norway"],
+    "valid": {
+      "from": "2024-09-07"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "10 Oct 2024",
+    "source": "https://tax.example/norway/vat/2024-09-07",
+    "quote": "From 7 September 2024, retailers in Norway charge the new rate on all sales.",
+    "dontConclude": "",
+    "reviewDate": "2027-06-27"
+  },
+  {
+    "id": "itm_ln84dg7y",
+    "title": "United Kingdom launch campaign started on 19 May 2024",
+    "summary": "We started the United Kingdom launch campaign on 19 May 2024. Welcome discounts were doubled while it ran. Expect more sign-ups in the United Kingdom in the first weeks.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Cost per acquisition", "Orders", "United Kingdom"],
+    "valid": {
+      "from": "2024-05-19"
+    },
+    "status": "Needs a recheck",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "10 Jul 2024",
+    "source": "https://wiki.example/marketing/campaigns/united-kingdom-launch-2024-05-19",
+    "quote": "Budget for the United Kingdom launch is approved from 19 May 2024.",
+    "dontConclude": "",
+    "outOfDate": "Its check date passed on 15 Oct.",
+    "reviewDate": "2026-10-15"
+  },
+  {
+    "id": "itm_no2oz6rh",
+    "title": "A change to the returns rules in the United Kingdom took effect on 7 July 2025, which also changed how returns are counted in the weekly reports",
+    "summary": "New returns rules started in the United Kingdom on 7 July 2025, and the weekly reports changed with them. Weekly reports from that day count returns a little later than before.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["Units per order", "Conversion rate", "United Kingdom"],
+    "valid": {
+      "from": "2025-07-07"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "5 Oct 2025",
+    "source": "https://regulator.example/united-kingdom/returns-rules/2025-07-07",
+    "quote": "From 7 July 2025, retailers in the United Kingdom must accept returns for 30 days after the order arrives.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-20"
+  },
+  {
+    "id": "itm_ak86gw9e",
+    "title": "New VAT rate applied in the United Kingdom from 6 July 2024",
+    "summary": "A new VAT rate started in the United Kingdom on 6 July 2024. The rate covers every product group in the United Kingdom. Finance keeps the old and the new rate side by side in the tax sheet.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["On-time shipping rate", "United Kingdom"],
+    "valid": {
+      "from": "2024-07-06"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "16 Oct 2024",
+    "source": "https://tax.example/united-kingdom/vat/2024-07-06",
+    "quote": "From 6 July 2024, retailers in the United Kingdom charge the new rate on all sales.",
+    "dontConclude": "",
+    "reviewDate": "2027-05-27"
+  },
+  {
+    "id": "itm_0nu2w1db",
+    "title": "New VAT rate applied in the United Kingdom from 21 February 2024",
+    "summary": "A new VAT rate started in the United Kingdom on 21 February 2024. Figures after VAT use the new rate from that day, and figures before VAT stay the same.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["On-time shipping rate", "United Kingdom"],
+    "valid": {
+      "from": "2024-02-21"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "17 Jun 2024",
+    "source": "https://tax.example/united-kingdom/vat/2024-02-21",
+    "quote": "From 21 February 2024, retailers in the United Kingdom charge the new rate on all sales.",
+    "dontConclude": "",
+    "reviewDate": "2027-04-05"
+  },
+  {
+    "id": "itm_15przt1m",
+    "title": "Returns excludes test accounts",
+    "summary": "We leave the accounts our own teams use for testing out of Returns. Ask the data team if you need them included. Your number can be a little lower than in the finance team's report, which counts them.",
+    "domain": "marketing",
+    "kind": "note",
+    "where": ["Returns", "Netherlands", "Footwear"],
+    "valid": {
+      "from": "2026-06-18"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "25 Aug 2026",
+    "source": "https://wiki.example/data/definitions/returns",
+    "quote": "Accounts flagged as internal or test are removed before Returns is calculated.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-06"
+  },
+  {
+    "id": "itm_gf81rno5",
+    "title": "United Kingdom launch campaign started on 7 June 2026",
+    "summary": "We started the United Kingdom launch campaign on 7 June 2026. It ran on TV, social and search at the same time. Welcome discounts were doubled while it ran.",
+    "domain": "customer_value",
+    "kind": "event",
+    "where": ["Returns", "United Kingdom"],
+    "valid": {
+      "from": "2026-06-07"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "29 Aug 2026",
+    "source": "https://wiki.example/marketing/campaigns/united-kingdom-launch-2026-06-07",
+    "quote": "Budget for the United Kingdom launch is approved from 7 June 2026.",
+    "dontConclude": "",
+    "reviewDate": "2027-09-16"
+  },
+  {
+    "id": "itm_k24u6bl7",
+    "title": "Online sales to the Netherlands stopped on 20 April 2026",
+    "summary": "A new customs rule stopped all online sales to the Netherlands on 20 April 2026. Parcels already on their way still arrived. Leave the Netherlands out when you add markets together for these weeks.",
+    "domain": "marketing",
+    "kind": "event",
+    "where": ["Returns", "Netherlands"],
+    "valid": {
+      "from": "2026-04-20",
+      "until": "2026-06-01"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "10 Jun 2026",
+    "source": "https://customs.example/netherlands/notices/2026-04-20",
+    "quote": "Carriers must stop accepting webshop parcels for the Netherlands from 20 April 2026. Parcels already in transit may enter.",
+    "dontConclude": ""
+  },
+  {
+    "id": "itm_au2d1bi2",
+    "title": "Returns excludes test accounts",
+    "summary": "We leave the accounts our own teams use for testing out of Returns. Ask the data team if you need them included.",
+    "domain": "marketing",
+    "kind": "note",
+    "where": ["Returns", "United States"],
+    "valid": {
+      "from": "2026-04-12"
+    },
+    "status": "Live",
+    "checkedBy": "Tomas Eriksen",
+    "checkedOn": "12 May 2026",
+    "source": "https://wiki.example/data/definitions/returns",
+    "quote": "Test accounts never count towards reported figures.",
+    "dontConclude": "",
+    "reviewDate": "2027-04-30"
+  },
+  {
+    "id": "itm_wyg65ovx",
+    "title": "How did Returns change in the Netherlands in April 2026?",
+    "summary": "How did Returns change in the Netherlands in April 2026? A good answer compares Returns in the Netherlands with the month before and a year earlier. It lists what's written down for that month.",
+    "domain": "paid_media",
+    "kind": "guide",
+    "where": ["Returns", "Netherlands"],
+    "valid": {
+      "from": "2026-04-09"
+    },
+    "status": "Needs a recheck",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "6 Jul 2026",
+    "source": "https://wiki.example/analytics/good-answers/returns-netherlands",
+    "quote": "Answer with the month-on-month and year-on-year change first.",
+    "dontConclude": "",
+    "reviewDate": "2026-12-18"
+  },
+  {
+    "id": "itm_qh1p1apw",
+    "title": "A change to the returns rules in Norway took effect on 14 December 2025, which also changed how returns are counted in the weekly reports",
+    "summary": "New returns rules started in Norway on 14 December 2025, and the weekly reports changed with them. Compare Net revenue in Norway only with weeks after the change.",
+    "domain": "sales",
+    "kind": "event",
+    "where": ["Net revenue", "Norway"],
+    "valid": {
+      "from": "2025-12-14"
+    },
+    "status": "Needs a recheck",
+    "checkedBy": "Jon Abara",
+    "checkedOn": "10 Feb 2026",
+    "source": "https://regulator.example/norway/returns-rules/2025-12-14",
+    "quote": "From 14 December 2025, retailers in Norway must accept returns for 30 days after the order arrives.",
+    "dontConclude": "",
+    "outOfDate": "Its check date passed on 4 Oct.",
+    "reviewDate": "2026-10-04"
+  },
+  {
+    "id": "itm_lz4fh4eq",
+    "title": "Outage affected tracking in Spain on 3 August 2025",
+    "summary": "An outage affected our tracking in Spain on 3 August 2025, and some visits and sign-ups weren't recorded. We couldn't fill in the missing events afterwards.",
+    "domain": "customer_value",
+    "kind": "event",
+    "where": ["Conversion rate", "Spain"],
+    "valid": {
+      "from": "2025-08-03"
+    },
+    "status": "Live",
+    "checkedBy": "Noor Haddad",
+    "checkedOn": "19 Sep 2025",
+    "source": "https://status.example/incidents/spain-2025-08-03",
+    "quote": "Tracking events for Spain were dropped between 09:10 and 17:45 on 3 August 2025.",
+    "dontConclude": "",
+    "reviewDate": "2027-07-07"
+  },
+  {
+    "id": "itm_0my69stt",
+    "title": "Outage affected tracking in Spain on 24 October 2025",
+    "summary": "An outage affected our tracking in Spain on 24 October 2025, and some visits and sign-ups weren't recorded. Leave that day out when you compare weeks.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Cost per acquisition", "On-time shipping rate", "Spain"],
+    "valid": {
+      "from": "2025-10-24"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "27 Jan 2026",
+    "source": "https://status.example/incidents/spain-2025-10-24",
+    "quote": "Event collection for Spain was degraded on 24 October 2025. Payments were not affected.",
+    "dontConclude": "",
+    "reviewDate": "2027-03-25"
+  },
+  {
+    "id": "itm_1szshdbo",
+    "title": "A change to the returns rules in Spain took effect on 22 September 2025, which also changed how returns are counted in the weekly reports",
+    "summary": "New returns rules started in Spain on 22 September 2025, and the weekly reports changed with them. Customers now have 30 days to send a product back. Most returns reach the warehouse within a week.",
+    "domain": "paid_media",
+    "kind": "event",
+    "where": ["Units sold", "On-time shipping rate", "Spain"],
+    "valid": {
+      "from": "2025-09-22"
+    },
+    "status": "Live",
+    "checkedBy": "Priya Nair",
+    "checkedOn": "16 Jan 2026",
+    "source": "https://regulator.example/spain/returns-rules/2025-09-22",
+    "quote": "From 22 September 2025, retailers in Spain must accept returns for 30 days after the order arrives.",
+    "dontConclude": "",
+    "reviewDate": "2027-09-06"
+  }
+]

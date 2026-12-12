@@ -4,7 +4,8 @@ import type { LoopTurn } from '@contract/answer'
 import { mockQuestions } from '@/api/mock/data/ask'
 import mockAnswers from '@/api/mock/data/loop-answers.json'
 import { facts } from '@/api/mock/data/world'
-import { browserDemo } from '@/api/mock/browser-demo'
+import { browserDemo, demoAsk } from '@/api/mock/browser-demo'
+import seedItems from '@/api/mock/data/seed-items.json'
 import { serverItemId } from '../http/demo-week.ts'
 import { askWorld } from './ask-world.ts'
 
@@ -15,10 +16,13 @@ import { askWorld } from './ask-world.ts'
   by question, with each item by the mock's own id, so a citation opens the mock's item. Every
   question must come back as an answer the reader made, never one that stopped.
 
-  With VITE_BROWSER_DEMO=on the demo week is the browser demo's, whose store credit conflict is
-  about the United Kingdom (src/web/api/mock/data/credit-market.ts), and only the answers that
-  move with it are written: the turns that cite the store credit pair, itm_gift_,
-  there or in the mock's own answer (loop-answers-browser-demo.json, which the browser demo reads over the mock's own).
+  With VITE_BROWSER_DEMO=on the demo week is the browser demo's, which tells the seeded demo's
+  present: its store credit conflict is about the United Kingdom (src/web/api/mock/data/credit-market.ts),
+  its returns note is not due, and it holds the seed's items that Ask's example questions read
+  (data/seed-items.json). Only the answers that move with it are written: the turns that cite an
+  item it changes or adds, there or in the mock's own answer (loop-answers-browser-demo.json,
+  which the browser demo reads over the mock's own). Ask's example questions are left out: their
+  turns are the seeded demo's own (ask-demo-examples.test.ts).
 */
 
 const ML = 'Maria Lindqvist'
@@ -27,10 +31,13 @@ const world = askWorld()
 const mockIds = new Map(facts.map((f) => [serverItemId(f.id), f.id]))
 const withMockIds = (turn: LoopTurn) =>
   JSON.stringify(turn).replace(/\bitm_[a-z0-9]+\b/g, (id) => mockIds.get(id) ?? id)
-/** A turn the browser demo answers differently: one that cites the store credit pair, now or in the mock's own answers. */
-const aboutCredit = (question: string, turn: LoopTurn) =>
+/** The items the browser demo changes or adds. */
+const moved = ['itm_gift_', 'itm_ra39ow6c', ...seedItems.map((f) => f.id)]
+/** A turn the browser demo answers differently, other than an example question's: one that cites a moved item, now or in the mock's own answers. */
+const movesInBrowserDemo = (question: string, turn: LoopTurn) =>
+  !(demoAsk.questions as readonly string[]).includes(question) &&
   [withMockIds(turn), JSON.stringify((mockAnswers as Record<string, LoopTurn>)[question])].some(
-    (json) => json.includes('itm_gift_'),
+    (json) => moved.some((id) => json.includes(id)),
   )
 
 describe("the mock's Ask answers", () => {
@@ -48,7 +55,7 @@ describe("the mock's Ask answers", () => {
     if (!out) return
     const written = browserDemo
       ? Object.fromEntries(
-          Object.entries(turns).filter(([question, turn]) => aboutCredit(question, turn)),
+          Object.entries(turns).filter(([question, turn]) => movesInBrowserDemo(question, turn)),
         )
       : turns
     const json = JSON.stringify(written, null, 2).replace(
