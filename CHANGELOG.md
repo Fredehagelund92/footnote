@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.2](https://github.com/Fredehagelund92/footnote/compare/v0.1.1...v0.1.2) (2026-12-12)
+
+
+### Features
+
+* **connectors:** read Databricks metric views as a definitions source ([#728](https://github.com/Fredehagelund92/footnote/issues/728)) ([0d3d492](https://github.com/Fredehagelund92/footnote/commit/0d3d492722ee0e31861a1f34ef516bea310b6f65))
+* **connectors:** read Snowflake semantic views as a definitions source ([#729](https://github.com/Fredehagelund92/footnote/issues/729)) ([920e21c](https://github.com/Fredehagelund92/footnote/commit/920e21ce82702bda84702953795df14ae9b2ec00))
+* **web:** group an agent's tools and say each one's state in words ([#732](https://github.com/Fredehagelund92/footnote/issues/732)) ([ad8a450](https://github.com/Fredehagelund92/footnote/commit/ad8a45071b97ec6846cddd5d05b4af83d3073ce6))
+* **web:** show the Snowflake and Databricks logos beside their integrations ([#733](https://github.com/Fredehagelund92/footnote/issues/733)) ([818fda4](https://github.com/Fredehagelund92/footnote/commit/818fda4841d0d473520b714de85e3b77c00e322c))
+
+
+### Fixes
+
+* **web:** make the browser demo answer example questions like a local install ([#734](https://github.com/Fredehagelund92/footnote/issues/734)) ([0343bad](https://github.com/Fredehagelund92/footnote/commit/0343badb2670f6a66d667d9bb19950b40873892d))
+
 ## [0.1.1](https://github.com/Fredehagelund92/footnote/compare/v0.1.0...v0.1.1) (2026-12-11)
 
 

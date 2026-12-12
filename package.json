@@ -1,6 +1,6 @@
 {
   "name": "footnote",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "description": "A governed library of checked facts that AI agents read before they answer",
