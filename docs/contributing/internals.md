@@ -83,7 +83,7 @@ The rules in the guide's contract section are the invariants I-1 to I-8 ([the ta
 
 ## Scanning and the restore drill
 
-- `.github/workflows/security.yml` runs from the CI workflow, and the CI gate needs it. It covers `package-lock.json` and `site/package-lock.json`, with exceptions in `osv-scanner.toml`, and `.gitleaks.toml` (the default rules, the private-profile marker and the made-up keys the tests must recognise). The marker rule is proved on two files the workflow writes, one with the marker and one without, since no file in the repository may carry it.
+- `.github/workflows/security.yml` runs from the CI workflow, and the CI gate needs it. It covers `package-lock.json` and `site/package-lock.json`, with exceptions in `osv-scanner.toml`, and `.gitleaks.toml` (the default rules, the private-profile marker and the made-up keys the tests must recognise), with single findings that are not secrets pinned by fingerprint in `.gitleaksignore`. The marker rule is proved on two files the workflow writes, one with the marker and one without, since no file in the repository may carry it.
 - Run the scans locally:
 
   ```sh

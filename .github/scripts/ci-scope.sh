@@ -28,7 +28,7 @@ while IFS= read -r path; do
     site/*)
       ;;
     db/* | src/server/* | *auth* | *sign-in* | *mcp* | *security* | *SECURITY* | \
-      .gitleaks.toml | osv-scanner.toml | .github/* | package*.json | */package*.json | \
+      .gitleaks.toml | .gitleaksignore | osv-scanner.toml | .github/* | package*.json | */package*.json | \
       .nvmrc | .npmrc | Dockerfile | docker/* | compose.yaml)
       sensitive=true ;;
     # The help pages, the templates and the API description are read by the app and its tests.

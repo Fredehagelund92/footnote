@@ -1,0 +1,7 @@
+# Single findings that are not secrets, pinned by gitleaks fingerprint (commit:file:rule:line), so
+# only that one finding is excused and any other key-like text, here or elsewhere, is still flagged.
+# Broader exceptions live in .gitleaks.toml.
+
+# Not a secret: the pattern in the Snowflake key-pair signer that recognises a PKCS #8 key in the
+# pasted text, which the private-key rule reads as a key. The line entered the history in this commit.
+920e21ce82702bda84702953795df14ae9b2ec00:src/connectors/snowflake/key-pair.ts:private-key:17
