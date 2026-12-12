@@ -70,7 +70,7 @@ view>`, and names no domain: each one warns `missing_domain` and is mapped to a 
      or `MEDIAN`, and no type otherwise;
    - for a measure, the measures its `MEASURE()` calls read, by ref, and the columns its
      calculation reads, by name.
-7. Ends with a digest of the listing as its version and its cursor. Every read that is not
+7. Ends with a digest of the listing as its version, and as its cursor only when the read was whole. Every read that is not
    unchanged is a full listing: a metric view, measure or field that left is marked missing, and
    the items that rely on it are flagged. A metric view the sign-in can no longer select from
    leaves the listing too.

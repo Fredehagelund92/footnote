@@ -461,6 +461,21 @@ describe('a read', () => {
     expect(next.definitions.some((d) => d.name.startsWith('sales.returns_metrics.'))).toBe(false)
   })
 
+  it('leaves no cursor after a read in part, so the next read of the same listing reads again', async () => {
+    workspace.setTables(
+      fixtureTables().map((table) =>
+        table.name === 'returns_metrics' ? { ...table, view_definition: 'measures: [' } : table,
+      ),
+    )
+    const first = await read()
+    expect(first.complete).toBe(false)
+    expect(first.cursor).toBeFalsy()
+    const again = await read(source(), first.cursor)
+    expect(again.unchanged).toBeUndefined()
+    expect(again.complete).toBe(false)
+    expect(again.warnings.map((w) => w.code)).toContain('databricks-metric-views.unreadable_view')
+  })
+
   it('reads again under a cursor of another reader', async () => {
     const other = await read(source(), JSON.stringify({ reader: 'cube-cloud/1', build: 'x' }))
     expect(other.unchanged).toBeUndefined()

@@ -523,7 +523,7 @@ export const runtime = defineRuntime<Config>({
     })
     const cursor = JSON.stringify({ reader: READER, listing: digest })
     if (cursorOf(context.cursor)?.listing === digest) {
-      // The metric views the last read saw: the core keeps what that read found.
+      // Only a complete read leaves a cursor, so this listing was read whole last time.
       yield { type: 'end', version: digest, complete: true, unchanged: true, cursor }
       return
     }
@@ -535,11 +535,7 @@ export const runtime = defineRuntime<Config>({
     yield* missingWarnings(listing)
     yield* mapped.warnings
     for (const definition of mapped.definitions) yield { type: 'definition', definition }
-    yield {
-      type: 'end',
-      version: digest,
-      complete: mapped.complete && listing.whole && listing.missing.length === 0,
-      cursor,
-    }
+    const complete = mapped.complete && listing.whole && listing.missing.length === 0
+    yield { type: 'end', version: digest, complete, ...(complete ? { cursor } : {}) }
   },
 })
