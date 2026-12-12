@@ -74,6 +74,7 @@ Published on the public site too.
 | [The Cube connector](connectors/cube.md)                 | Reading definitions from a Cube model                     |
 | [Cube Cloud](connectors/cube-cloud.md)                   | Reading definitions from a Cube Cloud deployment          |
 | [dbt MetricFlow](connectors/dbt-metricflow.md)           | Reading definitions from dbt's semantic manifest          |
+| [Snowflake semantic views](connectors/snowflake.md)      | Reading definitions from Snowflake's semantic views       |
 | [Static list](connectors/static-list.md)                 | Definitions an admin writes in the form                   |
 | [Document connectors](connectors/documents.md)           | Documents that become suggestions for owners              |
 | [Connector security](connectors/security.md)             | What a connector may reach, and how that is enforced      |

@@ -1,0 +1,62 @@
+# An invented view, written by hand as a team would author it for
+# SYSTEM$CREATE_SEMANTIC_VIEW_FROM_YAML: names in lower case, one quoted.
+name: shop_returns
+description: Returns of an invented shop.
+tables:
+  - name: returns
+    description: One row for each return the shop receives.
+    base_table:
+      database: example_db
+      schema: example_schema
+      table: returns
+    primary_key:
+      columns: [return_id]
+    dimensions:
+      - name: return_id
+        expr: return_id
+        data_type: NUMBER(38,0)
+      - name: '"returnReason"'
+        synonyms: [reason, why returned]
+        description: Why the customer sent the order back, as the return form asks it.
+        expr: reason_code
+        data_type: VARCHAR(40)
+      - name: return_channel$code
+        expr: channel
+        data_type: VARCHAR
+      - name: status
+        description: Where the return stands.
+        expr: status
+        data_type: VARCHAR(20)
+      - name: carrier_zone
+        description: The carrier's own zone code.
+        expr: zone
+        data_type: INTERVAL
+    time_dimensions:
+      - name: returned_at
+        description: When the return arrived at the warehouse.
+        expr: returned_at
+        data_type: TIMESTAMP_NTZ
+    facts:
+      - name: refund_amount
+        expr: amount_eur * exchange_rate
+        data_type: NUMBER(18,2)
+    metrics:
+      - name: return_count
+        synonyms: [returns]
+        description: Returns received.
+        expr: COUNT(return_id)
+      - name: refunded
+        description: >-
+          The money paid back to customers for the returns received, in euros, after the
+          exchange rate of the day the refund was booked. A refund that was promised but not yet
+          paid is not in it, and neither is a voucher the customer took instead of money, since a
+          voucher is booked as a discount on a later order. A partial refund counts what was paid,
+          not the value of the order, so the refunded money can be less than the value of the
+          returned goods. Shipping costs the shop pays for a return are not refunds and stay out.
+        expr: SUM(returns.refund_amount)
+        data_type: NUMBER(38,2)
+      - name: status
+        description: Returns that are closed.
+        expr: COUNT_IF(status = 'closed')
+    future_setting:
+      note: A key Snowflake may add later, read past.

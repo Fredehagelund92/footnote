@@ -4,6 +4,7 @@ import { manifest as cubeCloud } from './cube-cloud/manifest.ts'
 import { manifest as dbtMetricflow } from './dbt-metricflow/manifest.ts'
 import { manifest as gitMarkdown } from './git-markdown/manifest.ts'
 import { manifest as googleDrive } from './google-drive/manifest.ts'
+import { manifest as snowflake } from './snowflake/manifest.ts'
 import { manifest as staticDefinitions } from './static-definitions/manifest.ts'
 
 /**
@@ -18,4 +19,5 @@ export const builtInManifests: readonly ConnectorManifest[] = [
   gitMarkdown,
   googleDrive,
   cubeCloud,
+  snowflake,
 ]

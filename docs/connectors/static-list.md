@@ -2,7 +2,7 @@
 title: Static list
 line: Metrics and dimensions an admin writes in the form as a JSON list, for a trial or a team without a semantic layer.
 group: Connectors
-order: 5
+order: 6
 reviewed: 2026-11-20
 ---
 

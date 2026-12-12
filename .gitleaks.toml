@@ -45,3 +45,9 @@ regexes = ['''^[0-9a-f]{16}$''']
 description = "Not a secret: the key name Shift+Escape (the clear-filters code and its e2e specs), which the generic-api-key rule mistakes for a key"
 targetRules = ["generic-api-key"]
 regexes = ['''^Shift\+Escape$''']
+
+[[allowlists]]
+description = "Not a secret: the pattern in the Snowflake key-pair signer that recognises a PKCS #8 key in the pasted text, which the private-key rule reads as a key. The history keeps the first version of the line, so the entry covers the pattern, not the file"
+condition = "AND"
+paths = ['''^src/connectors/snowflake/key-pair\.ts$''']
+regexes = ['''BEGIN PRIVATE KEY-----\(\[A-Za-z0-9\+/=\\s\]\+\)-----END PRIVATE KEY''']
