@@ -12,8 +12,8 @@
 Footnote is an open-source, self-hosted service that keeps the reasons your metrics moved:
 the people who know write a short note for a metric, a period and a place such as a market, and the
 owner of that area checks it before it is published. AI agents such as Claude Code read the
-published notes over MCP before they answer a question about a metric defined in Cube or dbt
-MetricFlow, and when nothing is written, the answer says so.
+published notes over MCP before they answer a question about a metric defined in Cube, dbt
+MetricFlow or Databricks, and when nothing is written, the answer says so.
 
 [Try it in your browser][browser-demo]. The whole app runs in your browser tab, on an invented
 company, and Ask's answers are scripted. There is nothing to install.
@@ -90,9 +90,10 @@ it is pushed, and the owner publishes each release.
 - The whole loop works on the demo. Someone writes a context item, its owner reviews it and
   publishes it, agents read it over MCP, and a question nothing answers goes back to the owner.
 - Agents read only what an owner published. Drafts, suggestions and comments never reach them.
-- Footnote reads metric definitions from Cube and dbt MetricFlow, and from Snowflake semantic
-  views, a connector built from Snowflake's docs and not yet verified against a live account. It
-  turns documents in Git and Google Drive into suggestions for an owner to review.
+- Footnote reads metric definitions from Cube, dbt MetricFlow, Snowflake semantic views and
+  Databricks metric views. The Snowflake and Databricks connectors are built from their vendors'
+  documentation and public samples, and not yet verified against a live account. Footnote turns
+  documents in Git and Google Drive into suggestions for an owner to review.
 - Agents on your computer, such as Claude Code, connect over MCP and sign in as a person. An agent
   in the cloud needs Footnote at an address on the internet.
 - In the demo, Ask answers on scripted models. Started with a model key, it answers on a real

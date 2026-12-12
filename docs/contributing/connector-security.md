@@ -161,6 +161,14 @@ is bound to the setting that says it is in use, and a move away from it forgets 
   reads metadata only and lasts 5 minutes. That token goes only to the REST API's `/v1/meta` and
   lives in memory for that read only. No `meta-private` scope is asked for, so private members
   stay out of reach.
+- A Databricks service principal's OAuth secret (built) is a secret like a token, bound to the
+  workspace address and the client ID. A read sends it, with the client ID, only to the
+  workspace's `/oidc/v1/token`, the declared sign-in host, for a token with the scope
+  `unity-catalog:read`, which lives in memory for that read only and goes only to the workspace's
+  Unity Catalog API. A personal access token, the other way to sign in, is bound to the workspace
+  address and sent there as it is, with no POST at all. The sign-in host is the workspace itself,
+  so the core would let a POST to any of its paths through: the connector posts only to the token
+  endpoint, and a manifest setting that limits signing in to one path would enforce it.
 - Later, for sign-in with OAuth: a refresh token is a secret, an access token lives only in
   memory, the manifest lists the scopes and Integrations shows them before connecting, and only read
   scopes are allowed.

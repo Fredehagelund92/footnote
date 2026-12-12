@@ -287,6 +287,7 @@ Integrations connect Footnote to where metrics are defined and where documents l
 | --------------- | ----------- | ------------------------------------------------------------------------------------- |
 | Cube            | Definitions | Metrics and dimensions are a read-only copy.                                          |
 | Cube Cloud      | Definitions | Read-only, from a deployment's metadata. It sees no calculations.                     |
+| Databricks      | Definitions | Read-only, from the metric views of a Unity Catalog catalog, with their calculations. |
 | Google Drive    | Context     | Through a service account an admin shares folders with. Documents become suggestions. |
 | Markdown in Git | Context     | Documents become suggestions.                                                         |
 | dbt             | Definitions | Metrics and dimensions are a read-only copy, read from its semantic manifest.         |

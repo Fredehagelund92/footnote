@@ -23,6 +23,14 @@ import {
   withUnreadableView,
   type CubeCloudHost,
 } from './cube-cloud-server.ts'
+import {
+  databricksHost,
+  fixtureTables,
+  reformattedTables,
+  withNetRevenue,
+  withUnreadableMetricView,
+  type DatabricksHost,
+} from './databricks-server.ts'
 import { driveHost, type DriveHost } from './drive-server.ts'
 import {
   calculations as snowflakeCalculations,
@@ -65,6 +73,9 @@ const cubeClouds: Record<'good' | 'reformatted' | 'changed' | 'partial', CubeClo
   {} as never
 /** Snowflake's SQL API for the kit: one account per form of the invented views. */
 const snowflakes: Record<'good' | 'reformatted' | 'changed' | 'partial', SnowflakeHost> =
+  {} as never
+/** Databricks for the kit: one workspace per form of the invented metric views. */
+const workspaces: Record<'good' | 'reformatted' | 'changed' | 'partial' | 'wrong', DatabricksHost> =
   {} as never
 
 beforeAll(async () => {
@@ -202,6 +213,12 @@ beforeAll(async () => {
     'semantic/tpch_rev_analysis.yaml': otherExportYaml,
     'semantic/schema.yml': 'version: 2\nmodels:\n  - name: orders\n',
   })
+  workspaces.good = await databricksHost()
+  workspaces.reformatted = await databricksHost({ tables: reformattedTables(fixtureTables()) })
+  workspaces.changed = await databricksHost({ tables: withNetRevenue(fixtureTables()) })
+  workspaces.partial = await databricksHost({ tables: withUnreadableMetricView(fixtureTables()) })
+  workspaces.wrong = await databricksHost()
+  workspaces.wrong.alien()
 }, 60_000)
 afterAll(async () => {
   await host.close()
@@ -209,6 +226,7 @@ afterAll(async () => {
   await drive.close()
   for (const cloud of Object.values(cubeClouds)) await cloud.close()
   for (const account of Object.values(snowflakes)) await account.close()
+  for (const workspace of Object.values(workspaces)) await workspace.close()
   await rm(serverFolder, { recursive: true, force: true })
 })
 
@@ -687,6 +705,92 @@ describeConnector(module('cube-cloud'), {
   wrongFormat: () =>
     cubeCloud('good', { apiAddress: `${cubeClouds.good.restAddress}/elsewhere/v1` }),
   planted: () => cubeClouds.good.apiKey,
+})
+
+/** A Databricks workspace of the kit, signed in to as its service principal, or with another secret. */
+const databricks = (
+  name: keyof typeof workspaces,
+  {
+    clientSecret = workspaces[name].clientSecret,
+    catalog = name === 'reformatted' ? 'larchwood_test' : 'larchwood',
+  } = {},
+): FixtureSource => ({
+  config: {
+    address: workspaces[name].address,
+    catalog,
+    signIn: 'oauth',
+    clientId: workspaces[name].clientId,
+  },
+  secrets: { clientSecret },
+})
+const workspaceAddress = 'https://dbc-a1b2c3d4-e5f6.cloud.databricks.com'
+
+describeConnector(module('databricks-metric-views'), {
+  folder: builtInFolder('databricks-metric-views'),
+  good: () => databricks('good'),
+  refused: () => databricks('good', { clientSecret: 'dose-not-the-secret' }),
+  unreachable: () => ({
+    ...databricks('good'),
+    config: { ...databricks('good').config, address: 'http://127.0.0.1:9' },
+  }),
+  invalid: [
+    { config: { catalog: 'main', signIn: 'token' }, field: 'address' },
+    {
+      config: { address: 'ftp://dbc.example.test', catalog: 'main', signIn: 'token' },
+      field: 'address',
+    },
+    { config: { address: workspaceAddress, signIn: 'token' }, field: 'catalog' },
+    {
+      config: { address: workspaceAddress, catalog: 'main.sales', signIn: 'token' },
+      field: 'catalog',
+    },
+    {
+      config: {
+        address: workspaceAddress,
+        catalog: 'main',
+        schemas: 'sales, main.sales',
+        signIn: 'token',
+      },
+      field: 'schemas',
+    },
+    { config: { address: workspaceAddress, catalog: 'main', signIn: 'password' }, field: 'signIn' },
+    { config: { address: workspaceAddress, catalog: 'main', signIn: 'oauth' }, field: 'clientId' },
+    {
+      config: {
+        address: workspaceAddress,
+        catalog: 'main',
+        signIn: 'oauth',
+        clientId: 'not an id',
+      },
+      field: 'clientId',
+    },
+  ],
+  partial: () => databricks('partial'),
+  // Each calculation, join, filter and source of the invented metric views: none may cross.
+  calculation: [
+    'SUM(source.amount_eur)',
+    "status <> 'test'",
+    'source.customer_id = customer.customer_id',
+    'MEASURE(revenue) / MEASURE(order_count)',
+    "FILTER (WHERE customer.region = 'EU')",
+    'trailing 7 day',
+    "DATE_TRUNC('WEEK'",
+    'larchwood.sales.orders',
+    'returned_at IS NOT NULL',
+  ],
+  expected: new URL('../../fixtures/databricks-metric-views/definitions.json', import.meta.url),
+  reformat: () => databricks('reformatted'),
+  // Revenue net of discounts: it moves, and average order value, built on it, moves with it.
+  meaningChange: () => ({
+    source: databricks('changed'),
+    moved: [
+      'databricks:sales.orders_metrics.average_order_value',
+      'databricks:sales.orders_metrics.revenue',
+    ],
+  }),
+  wrongFormat: () => databricks('wrong'),
+  planted: () => workspaces.good.clientSecret,
+  timeout: 60_000,
 })
 
 /** The template's metrics file (tests/fixtures/template/metrics.json), as far as the kit edits it. */

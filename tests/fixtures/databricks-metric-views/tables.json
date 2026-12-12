@@ -1,0 +1,474 @@
+[
+  {
+    "browse_only": false,
+    "catalog_name": "larchwood",
+    "columns": [
+      {
+        "name": "order_id",
+        "position": 0,
+        "type_json": "{\"name\":\"order_id\",\"type\":\"long\",\"nullable\":false,\"metadata\":{}}",
+        "type_name": "LONG",
+        "type_text": "bigint",
+        "nullable": false
+      }
+    ],
+    "created_at": 1796115600000,
+    "full_name": "larchwood.sales.orders",
+    "name": "orders",
+    "schema_name": "sales",
+    "securable_kind": "TABLE_DELTA",
+    "table_type": "MANAGED",
+    "updated_at": 1796115600000
+  },
+  {
+    "browse_only": false,
+    "catalog_name": "larchwood",
+    "columns": [
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Order date"
+        },
+        "name": "order_date",
+        "nullable": true,
+        "position": 0,
+        "type_json": "{\"name\":\"order_date\",\"type\":\"date\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"DATE(source.ordered_at)\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Order date\\\"}\"}}",
+        "type_name": "DATE",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "date"
+      },
+      {
+        "column_masks": {},
+        "comment": "The region of the customer who placed the order, as the customer table holds it on the day the order is read. Larchwood Outdoor sells in four regions: Nordics, EU, UK and North America. A customer who moves keeps the region of their first order until the customer team updates the record, which it does at the start of each month. Orders placed through a marketplace take the region of the marketplace, not of the customer, because the marketplace does not share where its customers live. Wholesale accounts are in the region of their head office.",
+        "metadata": {
+          "display_name": "Customer region",
+          "synonyms": ["market", "territory"]
+        },
+        "name": "region",
+        "nullable": true,
+        "position": 1,
+        "type_json": "{\"name\":\"region\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"customer.region\",\"comment\":\"The region of the customer who placed the order, as the customer table holds it on the day the order is read. Larchwood Outdoor sells in four regions: Nordics, EU, UK and North America. A customer who moves keeps the region of their first order until the customer team updates the record, which it does at the start of each month. Orders placed through a marketplace take the region of the marketplace, not of the customer, because the marketplace does not share where its customers live. Wholesale accounts are in the region of their head office.\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Customer region\\\",\\\"synonyms\\\":[\\\"market\\\",\\\"territory\\\"]}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "comment": "Web shop, store or marketplace.",
+        "metadata": {
+          "display_name": "Sales channel"
+        },
+        "name": "channel",
+        "nullable": true,
+        "position": 2,
+        "type_json": "{\"name\":\"channel\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"source.channel\",\"comment\":\"Web shop, store or marketplace.\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Sales channel\\\"}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Order status"
+        },
+        "name": "Order Status",
+        "nullable": true,
+        "position": 3,
+        "type_json": "{\"name\":\"Order Status\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"source.status\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Order status\\\"}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Product family",
+          "synonyms": ["category"]
+        },
+        "name": "product_family",
+        "nullable": true,
+        "position": 4,
+        "type_json": "{\"name\":\"product_family\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"family.family_name\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Product family\\\",\\\"synonyms\\\":[\\\"category\\\"]}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "comment": "Order value in euros, after discounts and before returns.",
+        "metadata": {
+          "display_name": "Revenue",
+          "synonyms": ["sales", "turnover"],
+          "format": {
+            "number_currency": {
+              "currency_code": "EUR"
+            }
+          }
+        },
+        "name": "revenue",
+        "nullable": true,
+        "position": 5,
+        "type_json": "{\"name\":\"revenue\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(source.amount_eur)\",\"comment\":\"Order value in euros, after discounts and before returns.\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Revenue\\\",\\\"synonyms\\\":[\\\"sales\\\",\\\"turnover\\\"],\\\"format\\\":{\\\"currency\\\":{\\\"currency_code\\\":\\\"EUR\\\"}}}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Orders"
+        },
+        "name": "order_count",
+        "nullable": true,
+        "position": 6,
+        "type_json": "{\"name\":\"order_count\",\"type\":\"long\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"COUNT(1)\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Orders\\\"}\"}}",
+        "type_name": "LONG",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "bigint"
+      },
+      {
+        "column_masks": {},
+        "comment": "Revenue per order.",
+        "metadata": {
+          "display_name": "Average order value",
+          "synonyms": ["AOV", "basket size"],
+          "format": {
+            "number_currency": {
+              "currency_code": "EUR"
+            }
+          }
+        },
+        "name": "average_order_value",
+        "nullable": true,
+        "position": 7,
+        "type_json": "{\"name\":\"average_order_value\",\"type\":\"decimal(38,12)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"MEASURE(revenue) / MEASURE(order_count)\",\"comment\":\"Revenue per order.\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Average order value\\\",\\\"synonyms\\\":[\\\"AOV\\\",\\\"basket size\\\"],\\\"format\\\":{\\\"currency\\\":{\\\"currency_code\\\":\\\"EUR\\\"}}}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(38,12)"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "EU revenue"
+        },
+        "name": "EU Revenue",
+        "nullable": true,
+        "position": 8,
+        "type_json": "{\"name\":\"EU Revenue\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(source.amount_eur) FILTER (WHERE customer.region = 'EU')\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"EU revenue\\\"}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      },
+      {
+        "column_masks": {},
+        "comment": "Revenue of the seven order dates up to each one.",
+        "metadata": {
+          "display_name": "Revenue, last 7 days"
+        },
+        "name": "revenue_trailing_7d",
+        "nullable": true,
+        "position": 9,
+        "type_json": "{\"name\":\"revenue_trailing_7d\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(source.amount_eur)\",\"metric_view.window\":[{\"offset\":\"\",\"semiadditive\":\"last\",\"range\":\"trailing 7 day\",\"order\":\"order_date\"}],\"comment\":\"Revenue of the seven order dates up to each one.\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Revenue, last 7 days\\\"}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      }
+    ],
+    "comment": "Orders placed in the web shop, the stores and through marketplaces.",
+    "created_at": 1796115600000,
+    "data_access_configuration_id": "00000000-0000-0000-0000-000000000000",
+    "etag": "CAESCAAAAAAAAAAA",
+    "full_name": "larchwood.sales.orders_metrics",
+    "generation": 1,
+    "metastore_id": "00000000-0000-0000-0000-000000000000",
+    "name": "orders_metrics",
+    "properties": {
+      "view.catalogAndNamespace.numParts": "2",
+      "view.catalogAndNamespace.part.0": "spark_catalog",
+      "view.catalogAndNamespace.part.1": "default",
+      "metric_view.from.name": "larchwood.sales.orders",
+      "metric_view.from.type": "ASSET",
+      "metric_view.joins": "[{\"name\":\"customer\"},{\"name\":\"product\",\"joins\":[{\"name\":\"family\"}]}]",
+      "metric_view.where": "status <> 'test'",
+      "view.query.out.col.0": "order_date",
+      "view.query.out.col.1": "region",
+      "view.query.out.col.2": "channel",
+      "view.query.out.col.3": "Order Status",
+      "view.query.out.col.4": "product_family",
+      "view.query.out.col.5": "revenue",
+      "view.query.out.col.6": "order_count",
+      "view.query.out.col.7": "average_order_value",
+      "view.query.out.col.8": "EU Revenue",
+      "view.query.out.col.9": "revenue_trailing_7d",
+      "view.query.out.numCols": "10"
+    },
+    "related_entity_hints": {
+      "policy": {
+        "exists": false
+      },
+      "tag": {
+        "exists": false
+      }
+    },
+    "row_filters": {},
+    "schema_name": "sales",
+    "securable_kind": "TABLE_METRIC_VIEW",
+    "securable_type": "TABLE",
+    "storage_mode": "CUSTOMER_HOSTED",
+    "table_id": "00000000-0000-0000-0000-000000000000",
+    "table_type": "METRIC_VIEW",
+    "updated_at": 1796115660000,
+    "view_definition": "version: 1.1\n\nsource: larchwood.sales.orders\n\njoins:\n  - name: customer\n    source: larchwood.sales.customers\n    \"on\": source.customer_id = customer.customer_id\n  - name: product\n    source: larchwood.sales.products\n    \"on\": source.product_id = product.product_id\n    joins:\n      - name: family\n        source: larchwood.sales.product_families\n        \"on\": product.family_id = family.family_id\n\nfilter: status <> 'test'\n\ndimensions:\n  - name: order_date\n    expr: DATE(source.ordered_at)\n\n  - name: region\n    expr: customer.region\n\n  - name: channel\n    expr: source.channel\n\n  - name: Order Status\n    expr: source.status\n\n  - name: product_family\n    expr: family.family_name\n\nmeasures:\n  - name: revenue\n    expr: SUM(source.amount_eur)\n\n  - name: order_count\n    expr: COUNT(1)\n\n  - name: average_order_value\n    expr: MEASURE(revenue) / MEASURE(order_count)\n\n  - name: EU Revenue\n    expr: SUM(source.amount_eur) FILTER (WHERE customer.region = 'EU')\n\n  - name: revenue_trailing_7d\n    expr: SUM(source.amount_eur)\n    window:\n      - order: order_date\n        range: trailing 7 day\n        semiadditive: last\n\nmaterialization:\n  schedule: EVERY 6 HOURS\n  mode: relaxed\n  materialized_views:\n    - name: by_day\n      type: aggregated\n      dimensions:\n        - order_date\n      measures:\n        - revenue"
+  },
+  {
+    "browse_only": false,
+    "catalog_name": "larchwood",
+    "columns": [
+      {
+        "name": "order_id",
+        "position": 0,
+        "type_json": "{\"name\":\"order_id\",\"type\":\"long\",\"nullable\":false,\"metadata\":{}}",
+        "type_name": "LONG",
+        "type_text": "bigint",
+        "nullable": false
+      }
+    ],
+    "created_at": 1796115600000,
+    "full_name": "larchwood.sales.orders_by_day",
+    "name": "orders_by_day",
+    "schema_name": "sales",
+    "securable_kind": "TABLE_VIEW",
+    "table_type": "VIEW",
+    "updated_at": 1796115600000,
+    "view_definition": "SELECT order_id FROM larchwood.sales.orders"
+  },
+  {
+    "browse_only": false,
+    "catalog_name": "larchwood",
+    "columns": [
+      {
+        "column_masks": {},
+        "name": "return_reason",
+        "nullable": true,
+        "position": 0,
+        "type_json": "{\"name\":\"return_reason\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"reason\",\"metric_view.type\":\"dimension\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "name": "returned_units",
+        "nullable": true,
+        "position": 1,
+        "type_json": "{\"name\":\"returned_units\",\"type\":\"long\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(units)\",\"metric_view.type\":\"measure\"}}",
+        "type_name": "LONG",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "bigint"
+      },
+      {
+        "column_masks": {},
+        "name": "returned_value",
+        "nullable": true,
+        "position": 2,
+        "type_json": "{\"name\":\"returned_value\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(value_eur)\",\"metric_view.type\":\"measure\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      }
+    ],
+    "created_at": 1796115600000,
+    "data_access_configuration_id": "00000000-0000-0000-0000-000000000000",
+    "etag": "CAESCAAAAAAAAAAA",
+    "full_name": "larchwood.sales.returns_metrics",
+    "generation": 1,
+    "metastore_id": "00000000-0000-0000-0000-000000000000",
+    "name": "returns_metrics",
+    "properties": {
+      "view.catalogAndNamespace.numParts": "2",
+      "view.catalogAndNamespace.part.0": "spark_catalog",
+      "view.catalogAndNamespace.part.1": "default",
+      "metric_view.from.sql": "SELECT * FROM larchwood.sales.returns WHERE returned_at IS NOT NULL",
+      "metric_view.from.type": "SQL",
+      "view.query.out.col.0": "return_reason",
+      "view.query.out.col.1": "returned_units",
+      "view.query.out.col.2": "returned_value",
+      "view.query.out.numCols": "3"
+    },
+    "related_entity_hints": {
+      "policy": {
+        "exists": false
+      },
+      "tag": {
+        "exists": false
+      }
+    },
+    "row_filters": {},
+    "schema_name": "sales",
+    "securable_kind": "TABLE_METRIC_VIEW",
+    "securable_type": "TABLE",
+    "storage_mode": "CUSTOMER_HOSTED",
+    "table_id": "00000000-0000-0000-0000-000000000000",
+    "table_type": "METRIC_VIEW",
+    "updated_at": 1796115660000,
+    "view_definition": "version: 0.1\n\nsource: SELECT * FROM larchwood.sales.returns WHERE returned_at IS NOT NULL\n\ndimensions:\n  - name: return_reason\n    expr: reason\n\nmeasures:\n  - name: returned_units\n    expr: SUM(units)\n\n  - name: returned_value\n    expr: SUM(value_eur)"
+  },
+  {
+    "browse_only": false,
+    "catalog_name": "larchwood",
+    "columns": [
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Campaign"
+        },
+        "name": "campaign",
+        "nullable": true,
+        "position": 0,
+        "type_json": "{\"name\":\"campaign\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"source.campaign_name\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Campaign\\\"}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "comment": "Search, social or email.",
+        "metadata": {
+          "display_name": "Marketing channel"
+        },
+        "name": "channel",
+        "nullable": true,
+        "position": 1,
+        "type_json": "{\"name\":\"channel\",\"type\":\"string\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"source.channel\",\"comment\":\"Search, social or email.\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Marketing channel\\\"}\"}}",
+        "type_name": "STRING",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "string"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Week"
+        },
+        "name": "week",
+        "nullable": true,
+        "position": 2,
+        "type_json": "{\"name\":\"week\",\"type\":\"date\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"DATE_TRUNC('WEEK', source.spent_on)\",\"metric_view.type\":\"dimension\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Week\\\"}\"}}",
+        "type_name": "DATE",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "date"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Spend",
+          "synonyms": ["cost", "ad spend"],
+          "format": {
+            "number_currency": {
+              "currency_code": "EUR"
+            }
+          }
+        },
+        "name": "spend",
+        "nullable": true,
+        "position": 3,
+        "type_json": "{\"name\":\"spend\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(source.cost_eur)\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Spend\\\",\\\"synonyms\\\":[\\\"cost\\\",\\\"ad spend\\\"],\\\"format\\\":{\\\"currency\\\":{\\\"currency_code\\\":\\\"EUR\\\"}}}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      },
+      {
+        "column_masks": {},
+        "comment": "Spend of the campaign over every channel.",
+        "metadata": {
+          "display_name": "Spend, all channels"
+        },
+        "name": "spend_all_channels",
+        "nullable": true,
+        "position": 4,
+        "type_json": "{\"name\":\"spend_all_channels\",\"type\":\"decimal(28,2)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"SUM(source.cost_eur)\",\"comment\":\"Spend of the campaign over every channel.\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Spend, all channels\\\"}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(28,2)"
+      },
+      {
+        "column_masks": {},
+        "metadata": {
+          "display_name": "Share of spend",
+          "format": {
+            "number_percentage": {
+              "decimal_places": {
+                "type": "exact",
+                "places": 1
+              }
+            }
+          }
+        },
+        "name": "channel_share",
+        "nullable": true,
+        "position": 5,
+        "type_json": "{\"name\":\"channel_share\",\"type\":\"decimal(38,12)\",\"nullable\":true,\"metadata\":{\"metric_view.expr\":\"MEASURE(spend) / MEASURE(spend_all_channels)\",\"metric_view.type\":\"measure\",\"semantic_metadata\":\"{\\\"display_name\\\":\\\"Share of spend\\\",\\\"format\\\":{\\\"percentage\\\":{\\\"decimal_places\\\":{\\\"type\\\":\\\"exact\\\",\\\"places\\\":1}}}}\"}}",
+        "type_name": "DECIMAL",
+        "type_precision": 0,
+        "type_scale": 0,
+        "type_text": "decimal(38,12)"
+      }
+    ],
+    "comment": "Paid campaigns, by week.",
+    "created_at": 1796115600000,
+    "data_access_configuration_id": "00000000-0000-0000-0000-000000000000",
+    "etag": "CAESCAAAAAAAAAAA",
+    "full_name": "larchwood.marketing.campaign_metrics",
+    "generation": 1,
+    "metastore_id": "00000000-0000-0000-0000-000000000000",
+    "name": "campaign_metrics",
+    "properties": {
+      "view.catalogAndNamespace.numParts": "2",
+      "view.catalogAndNamespace.part.0": "spark_catalog",
+      "view.catalogAndNamespace.part.1": "default",
+      "metric_view.from.name": "larchwood.marketing.campaign_spend",
+      "metric_view.from.type": "ASSET",
+      "view.query.out.col.0": "campaign",
+      "view.query.out.col.1": "channel",
+      "view.query.out.col.2": "week",
+      "view.query.out.col.3": "spend",
+      "view.query.out.col.4": "spend_all_channels",
+      "view.query.out.col.5": "channel_share",
+      "view.query.out.numCols": "6"
+    },
+    "related_entity_hints": {
+      "policy": {
+        "exists": false
+      },
+      "tag": {
+        "exists": false
+      }
+    },
+    "row_filters": {},
+    "schema_name": "marketing",
+    "securable_kind": "TABLE_METRIC_VIEW",
+    "securable_type": "TABLE",
+    "storage_mode": "CUSTOMER_HOSTED",
+    "table_id": "00000000-0000-0000-0000-000000000000",
+    "table_type": "METRIC_VIEW",
+    "updated_at": 1796115660000,
+    "view_definition": "version: 1.1\n\nsource: larchwood.marketing.campaign_spend\n\ndimensions:\n  - name: campaign\n    expr: source.campaign_name\n\n  - name: channel\n    expr: source.channel\n\n  - name: week\n    expr: DATE_TRUNC('WEEK', source.spent_on)\n\nmeasures:\n  - name: spend\n    expr: SUM(source.cost_eur)\n\n  - name: spend_all_channels\n    expr: SUM(source.cost_eur)\n    partition:\n      exclude:\n        - channel\n\n  - name: channel_share\n    expr: MEASURE(spend) / MEASURE(spend_all_channels)"
+  }
+]

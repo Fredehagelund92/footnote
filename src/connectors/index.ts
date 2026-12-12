@@ -3,6 +3,8 @@ import { manifest as cube } from './cube/manifest.ts'
 import { runtime as cubeRuntime } from './cube/runtime.ts'
 import { manifest as cubeCloud } from './cube-cloud/manifest.ts'
 import { runtime as cubeCloudRuntime } from './cube-cloud/runtime.ts'
+import { manifest as databricksMetricViews } from './databricks-metric-views/manifest.ts'
+import { runtime as databricksMetricViewsRuntime } from './databricks-metric-views/runtime.ts'
 import { manifest as dbtMetricflow } from './dbt-metricflow/manifest.ts'
 import { runtime as dbtMetricflowRuntime } from './dbt-metricflow/runtime.ts'
 import { manifest as gitMarkdown } from './git-markdown/manifest.ts'
@@ -29,5 +31,8 @@ export const builtInConnectors: readonly ConnectorModule[] = [
   defineConnector(cubeCloud, cubeCloudRuntime),
   defineConnector(snowflake, snowflakeRuntime, {
     worker: new URL('./snowflake/worker.ts', import.meta.url),
+  }),
+  defineConnector(databricksMetricViews, databricksMetricViewsRuntime, {
+    worker: new URL('./databricks-metric-views/worker.ts', import.meta.url),
   }),
 ]

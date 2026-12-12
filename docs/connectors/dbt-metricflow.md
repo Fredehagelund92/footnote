@@ -2,7 +2,7 @@
 title: dbt MetricFlow
 line: Reading metrics and dimensions from the semantic manifest your dbt pipeline writes, wherever it puts the file.
 group: Connectors
-order: 4
+order: 5
 reviewed: 2026-11-20
 ---
 

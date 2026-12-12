@@ -72,6 +72,12 @@ const words: Record<
           by:
             currency: EUR`,
   },
+  'databricks-metric-views': {
+    lead: 'Reads the metric views of a Unity Catalog catalog through its API. Read-only: it starts no SQL warehouse and never reads data. Each measure and field arrives with its calculation, so a change to one sends what relies on it back to its owners to check.',
+    // A group of its metrics is a metric view, which names no domain: each is mapped here.
+    group: { one: 'metric view', many: 'metric views' },
+    noFileLinks: true,
+  },
   'google-drive': {
     lead: 'Reads the Google Docs in folders shared with its service account. Each new or changed document becomes one suggestion for the owners of its domain.',
   },

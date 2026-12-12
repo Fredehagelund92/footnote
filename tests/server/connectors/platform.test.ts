@@ -114,6 +114,7 @@ describe('the registry of connectors', () => {
       ['google-drive', 3],
       ['cube-cloud', 3],
       ['snowflake', 3],
+      ['databricks-metric-views', 3],
     ])
     // The demo type has no form, so it is not a connector to add; its words still come from it.
     expect(registry.connector('demo')).toBeUndefined()
@@ -406,6 +407,7 @@ describe('the sources admins add, over the registry', () => {
       ['google-drive', 3],
       ['cube-cloud', 3],
       ['snowflake', 3],
+      ['databricks-metric-views', 3],
     ])
   })
 })
