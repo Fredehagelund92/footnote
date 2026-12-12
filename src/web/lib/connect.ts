@@ -152,6 +152,10 @@ export function toolsLine(r: Pick<Connected, 'tools'>, workspace: Workspace) {
   return on === 0 ? 'Off' : on === all ? `All ${all} tools` : `${on} of ${all} tools`
 }
 
+/** What an agent's Details say over its list of tools: "5 of 7 on", counting every tool it lists. */
+export const toolsCount = (r: Pick<Connected, 'tools'>, workspace: Workspace) =>
+  `${toolsOn(r, workspace).length} of ${r.tools.length} on`
+
 /** When a row was last used, as its line ends: "Last used: Today", or "Never used" for a new key. */
 export const usedLine = (r: Pick<Connected, 'used'>) =>
   r.used === 'Never' ? 'Never used' : `Last used: ${r.used}`

@@ -266,11 +266,43 @@ test('a tool off for every agent is off for each agent, and counted off', async 
   const own = tools.getByRole('switch', { name: 'write_draft' })
   await expect(own).not.toBeChecked()
   await expect(own).toBeDisabled()
-  await expect(tools).toContainText('Off for every agent, in Tools and access keys.')
+  const row = page
+    .getByRole('list', { name: 'Drafts' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('switch', { name: 'write_draft' }) })
+  await expect(row).toContainText('Off for every agent, in Tools and access keys.')
+  await expect(row).toContainText(/Off$/)
+  await expect(page.getByText('6 of 7 on', { exact: true })).toBeVisible()
   await everyAgent.click()
   await expect(own).toBeChecked()
   await expect(own).toBeEnabled()
+  await expect(row).toContainText(/On$/)
+  await expect(page.getByText('7 of 7 on', { exact: true })).toBeVisible()
   await expect(kofi.first()).toContainText('Claude CodeAll 7 tools')
+})
+
+test("an agent's tools are grouped, each says On or Off, and Send a draft says it sends", async ({
+  page,
+}) => {
+  await go(page, '/settings/agents')
+  await page.getByRole('button', { name: 'Details of Claude Code for Kofi Mensah' }).click()
+  const tools = page.getByRole('list', { name: 'Tools Claude Code may call' })
+  await expect(tools.getByRole('heading')).toHaveText(['Read context', 'Tell the owner', 'Drafts'])
+  await expect(page.getByRole('list', { name: 'Drafts' }).getByRole('switch')).toHaveCount(3)
+  const send = tools.getByRole('switch', { name: 'send_draft' })
+  const sendRow = page
+    .getByRole('list', { name: 'Drafts' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('switch', { name: 'send_draft' }) })
+  await expect(sendRow).toContainText("Sends for Kofi: the draft goes to an owner's Inbox.")
+  await expect(sendRow).toContainText(/On$/)
+  await expect(page.getByText('7 of 7 on', { exact: true })).toBeVisible()
+  await send.click()
+  await expect(send).not.toBeChecked()
+  await expect(sendRow).toContainText(/Off$/)
+  await expect(sendRow).toContainText("Send a draft of the person's own to the owner")
+  await expect(sendRow).not.toContainText('Sends for Kofi')
+  await expect(page.getByText('6 of 7 on', { exact: true })).toBeVisible()
 })
 
 test("a tool the person didn't allow can't be switched on", async ({ page }) => {
@@ -284,4 +316,33 @@ test("a tool the person didn't allow can't be switched on", async ({ page }) => 
   const tools = page.getByRole('list', { name: 'Tools Cursor may call' })
   await expect(tools.getByRole('switch', { name: 'send_draft' })).toBeDisabled()
   await expect(tools).toContainText("Jon didn't allow this when connecting it.")
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test("each of an agent's tool switches has a 44 px tap area of its own", async ({ page }) => {
+    await go(page, '/settings/agents')
+    await page.getByRole('button', { name: 'Details of Claude Code for Kofi Mensah' }).click()
+    const tools = page.getByRole('list', { name: 'Tools Claude Code may call' })
+    await expect(tools.getByRole('switch')).toHaveCount(agentToolNames.length)
+    const areas = await tools.evaluate((list) =>
+      [...list.querySelectorAll<HTMLElement>('[role=switch]')].map((el) => {
+        // The tap area is the switch's ::after, set around its padding box by negative insets.
+        const area = getComputedStyle(el, '::after')
+        const border = parseFloat(getComputedStyle(el).borderTopWidth)
+        const box = el.getBoundingClientRect()
+        const height = box.height - 2 * border - parseFloat(area.top) - parseFloat(area.bottom)
+        const width = box.width - 2 * border - parseFloat(area.left) - parseFloat(area.right)
+        return { top: box.top + box.height / 2 - height / 2, height, width }
+      }),
+    )
+    for (const area of areas) {
+      expect(area.height).toBeGreaterThanOrEqual(43.9)
+      expect(area.width).toBeGreaterThanOrEqual(43.9)
+    }
+    // One under the other, no two overlap.
+    for (const [above, below] of areas.slice(0, -1).map((a, i) => [a, areas[i + 1]!] as const))
+      expect(below.top).toBeGreaterThanOrEqual(above.top + above.height - 0.5)
+  })
 })

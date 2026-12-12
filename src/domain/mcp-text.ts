@@ -34,6 +34,17 @@ export const agentToolNames = [
 ] as const
 export type AgentToolName = (typeof agentToolNames)[number]
 
+/**
+ * The kinds of tool, in the order people read them: what an agent reads, what it tells an owner,
+ * and the person's drafts it writes and sends. Settings lists each agent's tools under these.
+ */
+export const toolGroups = [
+  { id: 'read', title: 'Read context' },
+  { id: 'tell', title: 'Tell the owner' },
+  { id: 'drafts', title: 'Drafts' },
+] as const
+export type ToolGroup = (typeof toolGroups)[number]['id']
+
 /** The glossary's words the tools use with people. */
 const fact = concepts.contextItem.name
 const facts = `${fact}s`
@@ -49,6 +60,8 @@ export const AGENT_TOOLS: readonly {
   name: AgentToolName
   /** The plain name: shown first, with the exact tool name small beside it. */
   title: string
+  /** The kind of tool it is, which Settings lists it under. */
+  group: ToolGroup
   what: string
   takes: string
   returns: string
@@ -56,6 +69,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'get_context',
     title: 'Get context for a question',
+    group: 'read',
     what: 'The context that applies to a question about a metric, with one sentence to relay.',
     takes: 'The question, or its metrics, dimension values and dates.',
     returns: `The answer line, the ${facts} that apply, and one sentence to relay.`,
@@ -63,6 +77,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'find_context',
     title: 'Find or list context',
+    group: 'read',
     what: `Find ${facts} and definitions by words, or list them by kind or domain.`,
     takes: 'A few words, a kind or a domain, all optional.',
     returns: `Each ${fact}'s title and summary, never its text, and each definition's meaning, a page at a time.`,
@@ -70,6 +85,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'read_context',
     title: `Read a ${fact} or a definition`,
+    group: 'read',
     what: `One ${fact} or one definition in full, with its links.`,
     takes: `A ${fact}, or a definition by its name.`,
     returns: `A ${fact}'s text, source, check date, ${notToConclude} line and what it links to and from; a definition's words, owner, family and the ${facts} about it.`,
@@ -77,6 +93,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'report',
     title: 'Tell the owner',
+    group: 'tell',
     what: 'Tell the owner something is missing, wrong or unclear.',
     takes: 'What is wrong, after the person says yes.',
     returns: 'That it was sent, and to which owner.',
@@ -84,6 +101,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'write_draft',
     title: 'Write a draft',
+    group: 'drafts',
     what: "Write or change a draft of the person's own. It is never sent.",
     takes: 'The words and what they apply to, or the fields to change in a draft.',
     returns:
@@ -92,6 +110,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'read_draft',
     title: 'Read a draft',
+    group: 'drafts',
     what: "Read a draft of the person's own as it is now, with what changed.",
     takes: 'The draft, and the revision the agent read last.',
     returns: "Each field, who changed it last and when, and the draft's revision.",
@@ -99,6 +118,7 @@ export const AGENT_TOOLS: readonly {
   {
     name: 'send_draft',
     title: 'Send a draft',
+    group: 'drafts',
     what: "Send a draft of the person's own to the owner, after the person says yes.",
     takes: 'The draft, and the revision the person said yes to.',
     returns:

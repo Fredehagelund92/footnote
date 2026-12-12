@@ -116,7 +116,7 @@ The page looks every few seconds. After two minutes it shows what usually helps,
 
 Connected agents lists every agent by its name, with who it works for and how many of its tools are on.
 
-Open Details on a row to see each tool the agent can call. What each tool does, takes and gives back is in [Agent tools](tools.md).
+Open Details on a row to see each tool the agent can call, grouped by what it does: Read context, Tell the owner and Drafts. Each tool says On or Off, and the list says how many are on. While Send a draft is on, it is marked, since it sends drafts for the person. What each tool does, takes and gives back is in [Agent tools](tools.md).
 
 An agent publishes only where an owner lets it [publish without review](publish-without-review.md), and Details shows where, with Turn off. Details also lists the suggestions it sent lately.
 

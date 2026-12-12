@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { unfold } from './go.ts'
 
 // axe on every place of the app, at 390 and 1440 wide, in light and dark (docs/design/
 // accessibility.md, "The gates"): WCAG 2.2 AA, and no finding of any weight. The overlays an
@@ -400,6 +401,28 @@ for (const { name, width, height } of widths) {
           page.getByRole('list', { name: 'Where Claude Code publishes without review' }),
         ).toBeVisible()
         expect(await violations(page)).toEqual([])
+      })
+
+      // An agent's tools in its Details: on, switched off, off for every agent, and Send a draft
+      // marked while on.
+      test("an agent's tools in its Details, one off and one off for every agent", async ({
+        page,
+      }) => {
+        await page.goto(withTheme('/settings/agents', theme))
+        await page.getByRole('button', { name: 'Details of Claude Code for Kofi Mensah' }).click()
+        const tools = page.getByRole('list', { name: 'Tools Claude Code may call' })
+        await tools.getByRole('switch', { name: 'report' }).click()
+        await expect(tools.getByRole('switch', { name: 'report' })).not.toBeChecked()
+        await unfold(page, 'Tools and access keys')
+        await page
+          .locator('section')
+          .filter({ has: page.getByRole('heading', { name: 'Tools and access keys' }) })
+          .getByRole('switch', { name: 'write_draft' })
+          .click()
+        await expect(tools.getByRole('switch', { name: 'write_draft' })).toBeDisabled()
+        await page.mouse.move(0, 0)
+        expect(await violations(page)).toEqual([])
+        expect(await fitsTheScreen(page)).toBe(true)
       })
 
       // Folds open: the context item's row with its text and the way to its page (a card that
