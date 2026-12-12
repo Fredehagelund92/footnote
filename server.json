@@ -3,7 +3,7 @@
   "name": "io.github.Fredehagelund92/footnote",
   "title": "Footnote",
   "description": "Your team writes down why a number moved, its owner checks it, and AI agents read it first",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "repository": {
     "url": "https://github.com/Fredehagelund92/footnote",
     "source": "github"
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/fredehagelund92/footnote:0.1.1",
+      "identifier": "ghcr.io/fredehagelund92/footnote:0.1.2",
       "transport": {
         "type": "streamable-http",
         "url": "http://localhost:3000/mcp"
