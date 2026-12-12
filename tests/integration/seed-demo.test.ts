@@ -6,9 +6,6 @@ import { demoDrivers } from '../../db/seed/fixtures/drivers.ts'
 import { FIXTURE_TODAY, checkDateOn } from '../../db/seed/fixtures/reference-data.ts'
 import { gapFixtures } from '../../db/seed/fixtures/gaps.ts'
 import { generateItems, regression } from '../../db/seed/fixtures/items.ts'
-import type { LoopTurn } from '../../src/contract/answer.ts'
-import exampleAnswers from '../../src/web/api/mock/data/loop-answers-examples.json'
-import { answerOf, installAnswers } from '../web/integration/demo-examples.ts'
 import { testDatabase } from './support.ts'
 
 const { client, url } = testDatabase()
@@ -194,25 +191,5 @@ it(
     expect(calls[0]!.families).toEqual(['chatgpt', 'claude_ai', 'claude_code', 'cursor'])
     expect(calls[0]!.norway).toEqual([{ state: 'grounded', first: norway[0]!.id }])
     expect(calls[0]!.germany).toBe('stale')
-  },
-)
-
-/*
-  The browser demo answers Ask's example questions with turns recorded on this demo
-  (tests/web/integration/ask-demo-examples.test.ts), so a reader who asks them in the browser and
-  on a local install gets the same answer: here, on the present above, each still answers as
-  recorded, in the same state, with as many items applying and the same items in the same order.
-  A change to the seed or to how the service answers that moves one fails here; record the turns
-  again.
-*/
-it(
-  "answers Ask's example questions as the browser demo shows them",
-  { timeout: 120_000 },
-  async () => {
-    const turns = await installAnswers(url, installDay)
-    const recorded = exampleAnswers as unknown as Record<string, LoopTurn>
-    expect(Object.keys(turns)).toEqual(Object.keys(recorded))
-    for (const [question, turn] of Object.entries(turns))
-      expect(answerOf(turn), question).toEqual(answerOf(recorded[question]!))
   },
 )

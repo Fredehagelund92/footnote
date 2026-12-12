@@ -19,8 +19,8 @@ import { installAnswers } from './demo-examples.ts'
   the browser demo does not hold fails here, by its id.
 
   It seeds a whole demo, so it runs only when asked to write: with EXAMPLE_ANSWERS_OUT set, the
-  turns are written there. tests/integration/seed-demo.test.ts holds the written turns to the seed
-  on every run.
+  turns are written there. ask-demo-examples-match.test.ts holds the written turns to the seed on
+  every run.
 */
 
 const out = process.env.EXAMPLE_ANSWERS_OUT

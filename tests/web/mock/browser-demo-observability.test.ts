@@ -50,8 +50,8 @@ describe("the browser demo's topics", () => {
   it("add up by answer as the default demo does, Spain's 9 Checked", () => {
     expect(sums(demo.topicSeed)).toEqual({
       ...normal,
-      grounded: normal.grounded + 9,
-      missing: normal.missing - 9,
+      grounded: normal.grounded! + 9,
+      missing: normal.missing! - 9,
     })
     const spain = demo.topicSeed.find((t) => t.id === 'orders-spain')!
     expect(spain.week).toMatchObject({ grounded: 10, missing: 0 })

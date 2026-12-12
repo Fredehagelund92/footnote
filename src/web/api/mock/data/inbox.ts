@@ -32,7 +32,7 @@ const notSeeded = new Set(browserDemo ? ['gap-spain', 'check-returns'] : [])
 const unitsSold = factById('itm_s90n5xps')!
 const campaign = factById('itm_eprlkrz2')!
 
-export const cards: InboxCard[] = [
+const allCards: InboxCard[] = [
   {
     id: 'sug-ines',
     type: 'suggestion',
@@ -349,7 +349,8 @@ export const cards: InboxCard[] = [
     secondary: [UPDATE_IT, 'Archive', ASK_SOMEONE],
     factId: 'itm_pfet8zj3',
   },
-].filter((c) => !notSeeded.has(c.id))
+]
+export const cards: InboxCard[] = allCards.filter((c) => !notSeeded.has(c.id))
 
 /* More suggestions waiting for Jon, one for each state the full-screen review shows. */
 const when: Record<string, string> = {

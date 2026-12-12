@@ -2,9 +2,7 @@
   "How many test accounts does units sold leave out in Norway?": {
     "kind": "answer",
     "text": "Footnote keeps no figures of the business itself, only what is written about them. What is written for Units sold and Norway.\n\nUnits sold excludes test accounts: Units sold in Norway leaves out the 312 accounts our teams use to test the webshop. From 29 May 2026 the test accounts of the new app are left out too.[1]",
-    "sources": [
-      "itm_s90n5xps"
-    ],
+    "sources": ["itm_s90n5xps"],
     "state": "grounded",
     "footer": {
       "denominator": "1 of 76 published context items you can see applies.",
@@ -16,14 +14,8 @@
       "Searched “How many test accounts does units sold leave out in Norway?” (read as Units sold and Norway), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Units sold",
-        "Norway"
-      ],
-      "about": [
-        "metric:units_sold",
-        "value:market/norway"
-      ],
+      "names": ["Units sold", "Norway"],
+      "about": ["metric:units_sold", "value:market/norway"],
       "period": "23 Oct 2026",
       "note": null,
       "assumedToday": true,
@@ -299,10 +291,7 @@
         "title": "Units sold excludes test accounts",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:units_sold",
-          "value:market/norway"
-        ],
+        "about": ["metric:units_sold", "value:market/norway"],
         "status": "live",
         "checked": "2026-07-02",
         "outOfDate": null,
@@ -337,28 +326,20 @@
       "Searched “What is net revenue?” (read as Net revenue), any date: 3 found."
     ],
     "subject": {
-      "names": [
-        "Net revenue"
-      ],
-      "about": [
-        "metric:net_revenue"
-      ],
+      "names": ["Net revenue"],
+      "about": ["metric:net_revenue"],
       "period": "23 Oct 2026",
       "note": null,
       "assumedToday": true,
       "carried": false,
-      "uncovered": [
-        "metric:net_revenue"
-      ],
+      "uncovered": ["metric:net_revenue"],
       "unwritten": []
     },
     "nearby": [],
     "conflict": [],
     "definitions": [],
     "defined": {
-      "names": [
-        "Net revenue"
-      ],
+      "names": ["Net revenue"],
       "tool": "Cube",
       "cards": [
         {
@@ -373,11 +354,7 @@
           "owners": [],
           "context": {
             "count": 3,
-            "items": [
-              "itm_spain_vat_in",
-              "itm_spain_vat_out",
-              "itm_qh1p1apw"
-            ]
+            "items": ["itm_spain_vat_in", "itm_spain_vat_out", "itm_qh1p1apw"]
           },
           "inWords": true
         }
@@ -486,10 +463,7 @@
         "title": "Net revenue in Spain includes VAT",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:net_revenue",
-          "value:market/spain"
-        ],
+        "about": ["metric:net_revenue", "value:market/spain"],
         "status": "live",
         "checked": "2026-10-12",
         "outOfDate": null,
@@ -500,10 +474,7 @@
         "title": "Net revenue in Spain excludes VAT",
         "kind": "rule",
         "domain": "domain:area_paid_media",
-        "about": [
-          "metric:net_revenue",
-          "value:market/spain"
-        ],
+        "about": ["metric:net_revenue", "value:market/spain"],
         "status": "live",
         "checked": "2026-10-03",
         "outOfDate": null,
@@ -514,10 +485,7 @@
         "title": "A change to the returns rules in Norway took effect on 14 December 2025, which also changed how returns are counted in the weekly reports",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:net_revenue",
-          "value:market/norway"
-        ],
+        "about": ["metric:net_revenue", "value:market/norway"],
         "status": "live",
         "checked": "2026-02-10",
         "outOfDate": null,
@@ -540,12 +508,7 @@
   "Why did orders in Norway drop in August?": {
     "kind": "answer",
     "text": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[1]\n\nNorway launch campaign started on 21 September 2025: We started the Norway launch campaign on 21 September 2025. Expect more sign-ups in Norway in the first weeks. It ran on TV, social and search at the same time.[2]\n\nOrders are booked in the currency of each market: Orders in every market are booked in its own currency and turned into euros at the rate of the day. Compare markets in euros only.[3]\n\nWhat explains the movement of Orders in February 2024? What happened to Orders in February 2024? A good answer about Orders in February 2024 starts with the closures, outages, new rules and campaigns written down.[4]",
-    "sources": [
-      "itm_norway_stop",
-      "itm_4c4tor40",
-      "itm_ctka1wio",
-      "itm_tdioynn3"
-    ],
+    "sources": ["itm_norway_stop", "itm_4c4tor40", "itm_ctka1wio", "itm_tdioynn3"],
     "state": "grounded",
     "footer": {
       "denominator": "5 of 76 published context items you can see apply.",
@@ -557,14 +520,8 @@
       "Searched “Why did orders in Norway drop in August?” (read as Orders and Norway), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Orders",
-        "Norway"
-      ],
-      "about": [
-        "metric:orders",
-        "value:market/norway"
-      ],
+      "names": ["Orders", "Norway"],
+      "about": ["metric:orders", "value:market/norway"],
       "period": "1-31 Aug 2026",
       "note": "year not given",
       "assumedToday": false,
@@ -974,10 +931,7 @@
         "title": "Online sales to Norway stopped on 4 August 2026",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "value:market/norway"],
         "status": "live",
         "checked": "2026-10-03",
         "outOfDate": null,
@@ -988,11 +942,7 @@
         "title": "Norway launch campaign started on 21 September 2025",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2025-11-28",
         "outOfDate": null,
@@ -1003,9 +953,7 @@
         "title": "Orders are booked in the currency of each market",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders"
-        ],
+        "about": ["metric:orders"],
         "status": "live",
         "checked": "2025-01-31",
         "outOfDate": null,
@@ -1016,10 +964,7 @@
         "title": "What explains the movement of Orders in February 2024?",
         "kind": "guide",
         "domain": "domain:area_paid_media",
-        "about": [
-          "metric:orders",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "value:market/norway"],
         "status": "live",
         "checked": "2024-03-10",
         "outOfDate": null,
@@ -1037,9 +982,7 @@
       },
       {
         "domain": "domain:area_paid_media",
-        "people": [
-          "person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"
-        ]
+        "people": ["person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"]
       }
     ],
     "overview": null,
@@ -1048,11 +991,7 @@
   "Did discount cost in Norway fall after 9 May?": {
     "kind": "answer",
     "text": "What is written for Discount cost and Norway.\n\nNorway launch campaign started on 21 March 2026: We started the Norway launch campaign on 21 March 2026. Welcome discounts were doubled while it ran. Compare Norway with a market without a campaign in the same weeks.[1]\n\nNew VAT rate applied in Norway from 3 August 2025: A new VAT rule applied in Norway from 3 August 2025 to 5 June 2026 and taxed discounts as part of the price. We cut welcome discounts in Norway in that time, and discount cost there is lower for those months.[2]\n\nMarketplace sales in Norway paused on 13 November 2024: A marketplace partner paused all of our listings in Norway on 13 November 2024 while it checked product labels. Leave Norway out when you add markets together for these weeks.[3]",
-    "sources": [
-      "itm_5cqyhj5d",
-      "itm_7ini5esz",
-      "itm_rjuischb"
-    ],
+    "sources": ["itm_5cqyhj5d", "itm_7ini5esz", "itm_rjuischb"],
     "state": "grounded",
     "footer": {
       "denominator": "3 of 76 published context items you can see apply.",
@@ -1064,14 +1003,8 @@
       "Searched “Did discount cost in Norway fall after 9 May?” (read as Discount cost and Norway), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Discount cost",
-        "Norway"
-      ],
-      "about": [
-        "metric:discount_cost",
-        "value:market/norway"
-      ],
+      "names": ["Discount cost", "Norway"],
+      "about": ["metric:discount_cost", "value:market/norway"],
       "period": "10 May to 23 Oct 2026",
       "note": null,
       "assumedToday": false,
@@ -1303,11 +1236,7 @@
         "title": "Norway launch campaign started on 21 March 2026",
         "kind": "event",
         "domain": "domain:area_marketing",
-        "about": [
-          "metric:discount_cost",
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:discount_cost", "metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2026-06-13",
         "outOfDate": null,
@@ -1318,10 +1247,7 @@
         "title": "New VAT rate applied in Norway from 3 August 2025",
         "kind": "event",
         "domain": "domain:area_marketing",
-        "about": [
-          "metric:discount_cost",
-          "value:market/norway"
-        ],
+        "about": ["metric:discount_cost", "value:market/norway"],
         "status": "live",
         "checked": "2026-09-01",
         "outOfDate": null,
@@ -1332,10 +1258,7 @@
         "title": "Marketplace sales in Norway paused on 13 November 2024",
         "kind": "event",
         "domain": "domain:area_customer_value",
-        "about": [
-          "metric:discount_cost",
-          "value:market/norway"
-        ],
+        "about": ["metric:discount_cost", "value:market/norway"],
         "status": "live",
         "checked": "2025-02-12",
         "outOfDate": null,
@@ -1346,9 +1269,7 @@
     "owners": [
       {
         "domain": "domain:area_marketing",
-        "people": [
-          "person:5b208400-b428-480a-87a7-cbf92db9f16b"
-        ]
+        "people": ["person:5b208400-b428-480a-87a7-cbf92db9f16b"]
       },
       {
         "domain": "domain:area_customer_value",
@@ -1364,12 +1285,7 @@
   "Do United Kingdom orders include store credit or not?": {
     "kind": "answer",
     "text": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders count store credit: United Kingdom orders include orders paid with store credit and gift cards, on the day the customer pays.[1]\n\nUnited Kingdom orders are card and cash payments only: United Kingdom orders count only card and cash payments. Store credit and gift cards are left out.[2]\n\nWhat to rule out before explaining a jump in Orders: Before you explain a jump in Orders, rule out late data and anything booked twice. A jump in one market only is more often data than business. Then check whether a campaign or a holiday weekend started that week. Look for a change in how we count Orders.[3]\n\nUnited Kingdom launch campaign started on 5 January 2026: We started the United Kingdom launch campaign on 5 January 2026. Welcome discounts were doubled while it ran. Expect more sign-ups in the United Kingdom in the first weeks.[4]",
-    "sources": [
-      "itm_gift_store_credit",
-      "itm_gift_card_only",
-      "itm_o8cvi4kv",
-      "itm_7wqlcaps"
-    ],
+    "sources": ["itm_gift_store_credit", "itm_gift_card_only", "itm_o8cvi4kv", "itm_7wqlcaps"],
     "state": "conflict",
     "footer": {
       "denominator": "11 of 76 published context items you can see apply.",
@@ -1381,14 +1297,8 @@
       "Searched “Do United Kingdom orders include store credit or not?” (read as Orders and United Kingdom), any date: 1 found."
     ],
     "subject": {
-      "names": [
-        "Orders",
-        "United Kingdom"
-      ],
-      "about": [
-        "metric:orders",
-        "value:market/united_kingdom"
-      ],
+      "names": ["Orders", "United Kingdom"],
+      "about": ["metric:orders", "value:market/united_kingdom"],
       "period": "23 Oct 2026",
       "note": null,
       "assumedToday": true,
@@ -1451,10 +1361,7 @@
         "to": "2026-10-23"
       }
     },
-    "conflict": [
-      "itm_gift_store_credit",
-      "itm_gift_card_only"
-    ],
+    "conflict": ["itm_gift_store_credit", "itm_gift_card_only"],
     "definitions": [
       {
         "name": "Orders",
@@ -1780,10 +1687,7 @@
         "title": "United Kingdom orders count store credit",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-09-05",
         "outOfDate": null,
@@ -1794,10 +1698,7 @@
         "title": "United Kingdom orders are card and cash payments only",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-10-02",
         "outOfDate": null,
@@ -1808,10 +1709,7 @@
         "title": "What to rule out before explaining a jump in Orders",
         "kind": "guide",
         "domain": "domain:area_paid_media",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-03-28",
         "outOfDate": null,
@@ -1822,11 +1720,7 @@
         "title": "United Kingdom launch campaign started on 5 January 2026",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:new_customers",
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:new_customers", "metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-03-10",
         "outOfDate": null,
@@ -1844,9 +1738,7 @@
       },
       {
         "domain": "domain:area_paid_media",
-        "people": [
-          "person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"
-        ]
+        "people": ["person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"]
       }
     ],
     "overview": null,

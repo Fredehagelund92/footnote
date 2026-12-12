@@ -3,7 +3,7 @@ import type { Invite, Person } from '@/model/people'
 import { DEMO_CONTEXT, demoTool } from './integrations'
 import { browserDemo } from '../browser-demo'
 import { creditMarket, inCreditMarket } from './credit-market'
-import seedItems from './seed-items.json'
+import seedItems from './seed-items.json' with { type: 'json' }
 import { demoDrivers } from './drivers'
 
 // Larchwood Outdoor, Footnote's demo world (docs/design/demo-world.md in the Footnote repository).

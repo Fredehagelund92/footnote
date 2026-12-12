@@ -2,12 +2,7 @@
   "How did orders in Norway change in October 2026?": {
     "kind": "answer",
     "text": "What is written for Orders and Norway.\n\nOnline sales to Norway stopped on 4 August 2026: A new customs rule stopped all online sales to Norway from 4 August 2026, so orders there fell to almost nothing.[1]\n\nChecklist before you report a change in Orders: Before you share a change in Orders, go through four checks. It takes about ten minutes. Keep the checklist with your report, so readers know what you checked. If a check fails, say so in the report.[2]\n\nNorway launch campaign started on 21 September 2025: We started the Norway launch campaign on 21 September 2025. Expect more sign-ups in Norway in the first weeks. It ran on TV, social and search at the same time.[3]\n\nWhat explains the movement of Orders in February 2024? What happened to Orders in February 2024? A good answer about Orders in February 2024 starts with the closures, outages, new rules and campaigns written down.[4]",
-    "sources": [
-      "itm_norway_stop",
-      "itm_le293hsk",
-      "itm_4c4tor40",
-      "itm_tdioynn3"
-    ],
+    "sources": ["itm_norway_stop", "itm_le293hsk", "itm_4c4tor40", "itm_tdioynn3"],
     "state": "grounded",
     "footer": {
       "denominator": "5 of 1,410 published context items you can see apply.",
@@ -19,14 +14,8 @@
       "Searched “How did orders in Norway change in October 2026?” (read as Orders and Norway), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Orders",
-        "Norway"
-      ],
-      "about": [
-        "metric:orders",
-        "value:market/norway"
-      ],
+      "names": ["Orders", "Norway"],
+      "about": ["metric:orders", "value:market/norway"],
       "period": "1-31 Oct 2026",
       "note": null,
       "assumedToday": false,
@@ -544,11 +533,7 @@
         "title": "Checklist before you report a change in Orders",
         "kind": "guide",
         "domain": "domain:area_customer_value",
-        "about": [
-          "metric:orders",
-          "value:market/norway",
-          "value:product/climbing"
-        ],
+        "about": ["metric:orders", "value:market/norway", "value:product/climbing"],
         "status": "live",
         "checked": "2024-10-06",
         "outOfDate": null,
@@ -559,11 +544,7 @@
         "title": "Norway launch campaign started on 21 September 2025",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2025-11-28",
         "outOfDate": null,
@@ -574,10 +555,7 @@
         "title": "What explains the movement of Orders in February 2024?",
         "kind": "guide",
         "domain": "domain:area_paid_media",
-        "about": [
-          "metric:orders",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "value:market/norway"],
         "status": "live",
         "checked": "2024-03-10",
         "outOfDate": null,
@@ -602,9 +580,7 @@
       },
       {
         "domain": "domain:area_paid_media",
-        "people": [
-          "person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"
-        ]
+        "people": ["person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"]
       }
     ],
     "overview": null,
@@ -613,12 +589,7 @@
   "Do United Kingdom orders include gift-card money?": {
     "kind": "answer",
     "text": "What is written for Orders and United Kingdom.\n\nUnited Kingdom orders are card and cash payments only: United Kingdom orders count only card and cash payments. Store credit and gift cards are left out.[1]\n\nUnited Kingdom orders count store credit: United Kingdom orders include orders paid with store credit and gift cards, on the day the customer pays.[2]\n\nWhat to rule out before explaining a jump in Orders: Before you explain a jump in Orders, rule out late data and anything booked twice. A jump in one market only is more often data than business. Then check whether a campaign or a holiday weekend started that week. Look for a change in how we count Orders.[3]\n\nUnited Kingdom launch campaign started on 5 January 2026: We started the United Kingdom launch campaign on 5 January 2026. Welcome discounts were doubled while it ran. Expect more sign-ups in the United Kingdom in the first weeks.[4]",
-    "sources": [
-      "itm_gift_card_only",
-      "itm_gift_store_credit",
-      "itm_o8cvi4kv",
-      "itm_7wqlcaps"
-    ],
+    "sources": ["itm_gift_card_only", "itm_gift_store_credit", "itm_o8cvi4kv", "itm_7wqlcaps"],
     "state": "conflict",
     "footer": {
       "denominator": "10 of 1,410 published context items you can see apply.",
@@ -630,14 +601,8 @@
       "Searched “Do United Kingdom orders include gift-card money?” (read as Orders and United Kingdom), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Orders",
-        "United Kingdom"
-      ],
-      "about": [
-        "metric:orders",
-        "value:market/united_kingdom"
-      ],
+      "names": ["Orders", "United Kingdom"],
+      "about": ["metric:orders", "value:market/united_kingdom"],
       "period": "23 Oct 2026",
       "note": null,
       "assumedToday": true,
@@ -775,10 +740,7 @@
       "moves": [],
       "more": 0
     },
-    "conflict": [
-      "itm_gift_card_only",
-      "itm_gift_store_credit"
-    ],
+    "conflict": ["itm_gift_card_only", "itm_gift_store_credit"],
     "definitions": [
       {
         "name": "Orders",
@@ -1155,10 +1117,7 @@
         "title": "United Kingdom orders are card and cash payments only",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-10-23",
         "outOfDate": null,
@@ -1169,10 +1128,7 @@
         "title": "United Kingdom orders count store credit",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-10-23",
         "outOfDate": null,
@@ -1183,10 +1139,7 @@
         "title": "What to rule out before explaining a jump in Orders",
         "kind": "guide",
         "domain": "domain:area_paid_media",
-        "about": [
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-03-28",
         "outOfDate": null,
@@ -1197,11 +1150,7 @@
         "title": "United Kingdom launch campaign started on 5 January 2026",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:new_customers",
-          "metric:orders",
-          "value:market/united_kingdom"
-        ],
+        "about": ["metric:new_customers", "metric:orders", "value:market/united_kingdom"],
         "status": "live",
         "checked": "2026-03-10",
         "outOfDate": null,
@@ -1219,9 +1168,7 @@
       },
       {
         "domain": "domain:area_paid_media",
-        "people": [
-          "person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"
-        ]
+        "people": ["person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"]
       }
     ],
     "overview": null,
@@ -1230,12 +1177,7 @@
   "Why did Norway returns drop at the end of April?": {
     "kind": "answer",
     "text": "What is written for Returns and Norway.\n\nReturns changed definition on 28 April 2026: From 28 April 2026, Norway returns count only refunds that reached the customer's bank. Cancelled refunds counted before, so earlier weeks read about 4 percent higher.[1]\n\nNorway launch campaign started on 21 March 2026: We started the Norway launch campaign on 21 March 2026. Welcome discounts were doubled while it ran. Compare Norway with a market without a campaign in the same weeks.[2]\n\nNorway launch campaign started on 21 September 2025: We started the Norway launch campaign on 21 September 2025. Expect more sign-ups in Norway in the first weeks. It ran on TV, social and search at the same time.[3]\n\nNew VAT rate applied in Norway from 10 September 2025: A new VAT rate started in Norway on 10 September 2025. Figures after VAT use the new rate from that day, and figures before VAT stay the same.[4]",
-    "sources": [
-      "itm_ra39ow6c",
-      "itm_5cqyhj5d",
-      "itm_4c4tor40",
-      "itm_wtqwnj1p"
-    ],
+    "sources": ["itm_ra39ow6c", "itm_5cqyhj5d", "itm_4c4tor40", "itm_wtqwnj1p"],
     "state": "grounded",
     "footer": {
       "denominator": "4 of 1,410 published context items you can see apply.",
@@ -1247,14 +1189,8 @@
       "Searched “Why did Norway returns drop at the end of April?” (read as Returns and Norway), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Returns",
-        "Norway"
-      ],
-      "about": [
-        "metric:returns",
-        "value:market/norway"
-      ],
+      "names": ["Returns", "Norway"],
+      "about": ["metric:returns", "value:market/norway"],
       "period": "21-30 Apr 2026",
       "note": null,
       "assumedToday": false,
@@ -1724,10 +1660,7 @@
         "title": "Returns changed definition on 28 April 2026",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2026-06-04",
         "outOfDate": null,
@@ -1738,11 +1671,7 @@
         "title": "Norway launch campaign started on 21 March 2026",
         "kind": "event",
         "domain": "domain:area_marketing",
-        "about": [
-          "metric:discount_cost",
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:discount_cost", "metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2026-06-13",
         "outOfDate": null,
@@ -1753,11 +1682,7 @@
         "title": "Norway launch campaign started on 21 September 2025",
         "kind": "event",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "metric:returns",
-          "value:market/norway"
-        ],
+        "about": ["metric:orders", "metric:returns", "value:market/norway"],
         "status": "live",
         "checked": "2025-11-28",
         "outOfDate": null,
@@ -1791,15 +1716,11 @@
       },
       {
         "domain": "domain:area_marketing",
-        "people": [
-          "person:5b208400-b428-480a-87a7-cbf92db9f16b"
-        ]
+        "people": ["person:5b208400-b428-480a-87a7-cbf92db9f16b"]
       },
       {
         "domain": "domain:area_paid_media",
-        "people": [
-          "person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"
-        ]
+        "people": ["person:d8c06a17-6a1f-4a95-813c-0d920a7c5446"]
       }
     ],
     "overview": null,
@@ -1808,12 +1729,7 @@
   "How did orders in Spain change in October 2026?": {
     "kind": "answer",
     "text": "What is written for Orders and Spain.\n\nA change to the returns rules in Spain took effect on 21 July 2025, which also changed how returns are counted in the weekly reports: New returns rules started in Spain on 21 July 2025, and the weekly reports changed with them. Customers now have 30 days to send a product back.[1]\n\nWhat to rule out before explaining a jump in Orders: Before you explain a jump in Orders, rule out late data and anything booked twice. Look for a change in how we count Orders. A jump in one market only is more often data than business.[2]\n\nWhich markets drove the change in Orders, with Spain as the baseline? Which markets moved most against Spain? A good answer ranks the markets by their change in Orders against Spain over the same weeks. It shows each market's share of the total change.[3]\n\nOrders are booked in the currency of each market: Orders in every market are booked in its own currency and turned into euros at the rate of the day. Compare markets in euros only.[4]",
-    "sources": [
-      "itm_em0gqc83",
-      "itm_9w0v6882",
-      "itm_35c4ozxc",
-      "itm_ctka1wio"
-    ],
+    "sources": ["itm_em0gqc83", "itm_9w0v6882", "itm_35c4ozxc", "itm_ctka1wio"],
     "state": "grounded",
     "footer": {
       "denominator": "5 of 1,410 published context items you can see apply.",
@@ -1825,14 +1741,8 @@
       "Searched “How did orders in Spain change in October 2026?” (read as Orders and Spain), any date: 0 found."
     ],
     "subject": {
-      "names": [
-        "Orders",
-        "Spain"
-      ],
-      "about": [
-        "metric:orders",
-        "value:market/spain"
-      ],
+      "names": ["Orders", "Spain"],
+      "about": ["metric:orders", "value:market/spain"],
       "period": "1-31 Oct 2026",
       "note": null,
       "assumedToday": false,
@@ -2287,11 +2197,7 @@
         "title": "A change to the returns rules in Spain took effect on 21 July 2025, which also changed how returns are counted in the weekly reports",
         "kind": "event",
         "domain": "domain:area_marketing",
-        "about": [
-          "metric:gross_sales",
-          "metric:orders",
-          "value:market/spain"
-        ],
+        "about": ["metric:gross_sales", "metric:orders", "value:market/spain"],
         "status": "live",
         "checked": "2025-11-10",
         "outOfDate": null,
@@ -2302,10 +2208,7 @@
         "title": "What to rule out before explaining a jump in Orders",
         "kind": "guide",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders",
-          "value:market/spain"
-        ],
+        "about": ["metric:orders", "value:market/spain"],
         "status": "live",
         "checked": "2024-11-02",
         "outOfDate": null,
@@ -2316,11 +2219,7 @@
         "title": "Which markets drove the change in Orders, with Spain as the baseline?",
         "kind": "guide",
         "domain": "domain:area_customer_value",
-        "about": [
-          "metric:orders",
-          "value:market/spain",
-          "value:product/climbing"
-        ],
+        "about": ["metric:orders", "value:market/spain", "value:product/climbing"],
         "status": "live",
         "checked": "2024-11-05",
         "outOfDate": null,
@@ -2331,9 +2230,7 @@
         "title": "Orders are booked in the currency of each market",
         "kind": "rule",
         "domain": "domain:area_sales",
-        "about": [
-          "metric:orders"
-        ],
+        "about": ["metric:orders"],
         "status": "live",
         "checked": "2025-01-31",
         "outOfDate": null,
@@ -2351,9 +2248,7 @@
       },
       {
         "domain": "domain:area_marketing",
-        "people": [
-          "person:5b208400-b428-480a-87a7-cbf92db9f16b"
-        ]
+        "people": ["person:5b208400-b428-480a-87a7-cbf92db9f16b"]
       },
       {
         "domain": "domain:area_customer_value",
