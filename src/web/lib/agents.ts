@@ -6,7 +6,7 @@ import { ASK_FIRST_LINE, claudeCodeCommand, promptOf, promptParts } from '@/lib/
 import { MCP_URL, SLUG } from '@/lib/brand'
 import type { AgentId } from '@/lib/connect'
 import { friendlyAgentName } from '@domain/app-family'
-import { AGENT_TOOLS, finishDraftPrompt, writeContextPrompt } from '@domain/mcp-text'
+import { AGENT_TOOLS, finishDraftPrompt, toolGroups, writeContextPrompt } from '@domain/mcp-text'
 
 // How an agent connects, one switch per agent (lib/connect-clients.ts). A coding agent gets one
 // prompt: it adds the server, writes the Ask-first line into the project's instructions file and
@@ -192,8 +192,11 @@ export const agentName = (a: { kind?: 'app' | 'key'; agent: string }) => {
   return named === 'your agent' ? 'Your agent' : named
 }
 
-/** The tools an agent can call, with what each does in plain words: Settings and the docs list the same. */
-export { AGENT_TOOLS }
+/**
+ * The tools an agent can call, with what each does in plain words, and the kinds Settings groups
+ * them under: Settings and the docs list the same.
+ */
+export { AGENT_TOOLS, toolGroups }
 
 /** The tools a connected agent can call on connecting, as the live line names them. */
 export const TOOL_NAMES = AGENT_TOOLS.map((t) => t.name)

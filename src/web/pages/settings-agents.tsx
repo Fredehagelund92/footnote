@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { toast } from '@/lib/toast'
-import { KeyRoundIcon } from '@/components/icons'
+import { KeyRoundIcon, TriangleAlertIcon } from '@/components/icons'
 import { CONNECT_LINE, ConnectAgent } from '@/components/connect-agent'
 import { ToolLogo } from '@/components/footnote/tool-logo'
 import { Badge } from '@/components/ui/badge'
@@ -34,11 +34,12 @@ import type { Settings } from '@/api/client'
 import { toApiError } from '@/api/errors'
 import { autoPublishQuery, useAgentConnections, useSettings, useWrite } from '@/api/queries'
 import { PolicyCard } from '@/pages/agent-policies'
-import { AGENT_TOOLS, agentInSentence, agentName, logoFor } from '@/lib/agents'
+import { AGENT_TOOLS, agentInSentence, agentName, logoFor, toolGroups } from '@/lib/agents'
 import {
   connectedLine,
   keysHint,
   ownLine,
+  toolsCount,
   toolsLine,
   toolsOn,
   usedLine,
@@ -281,6 +282,98 @@ function notAllowedLine(r: Connected) {
   return `${r.who.split(' ')[0]} didn't allow this when connecting it.`
 }
 
+const toolOf = (name: AgentToolName) => AGENT_TOOLS.find((t) => t.name === name)
+
+/** A tool's state in a word beside its switch, which screen readers hear from the switch itself. */
+function StateWord({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'min-w-6 text-right text-xs',
+        on ? 'font-medium text-foreground' : 'text-muted-foreground',
+      )}
+    >
+      {on ? 'On' : 'Off'}
+    </span>
+  )
+}
+
+/**
+ * One tool of one agent: its names, what it does or why it is off, and its state in a word with
+ * the switch. An off row recedes into the fold's band; Send a draft, while on, says it sends for
+ * the person, with the caution mark.
+ */
+function ToolRow({
+  r,
+  tool,
+  on: switched,
+  allowed,
+  admin,
+  workspace,
+  onTool,
+}: Connected['tools'][number] & {
+  r: Connected
+  admin: boolean
+  workspace: Settings['tools']
+  onTool: (tool: AgentToolName, on: boolean) => void
+}) {
+  const id = `agent-${r.id}-${tool}`
+  const workspaceOff = workspace[tool] === false
+  const on = switched && allowed && !workspaceOff
+  const sends = on && tool === 'send_draft'
+  const hint = !allowed
+    ? notAllowedLine(r)
+    : workspaceOff
+      ? 'Off for every agent, in Tools and access keys.'
+      : sends
+        ? `Sends for ${r.who.split(' ')[0]}: the draft goes to an owner's Inbox${r.policies.length ? ', or publishes at once where it publishes without review' : ''}.`
+        : toolOf(tool)?.what
+  return (
+    <li
+      className={cn(
+        'grid min-h-row-table grid-cols-(--cols-trail-auto) items-center gap-3 px-3 py-2',
+        on && 'bg-background',
+      )}
+    >
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <label htmlFor={id} className={cn('text-sm', !on && 'text-muted-foreground')}>
+          {toolOf(tool)?.title ?? tool}{' '}
+          <code className="font-mono text-xs text-muted-foreground">{tool}</code>
+        </label>
+        <span
+          className={cn(
+            'flex items-start gap-1 text-xs text-muted-foreground',
+            sends && 'text-caution',
+          )}
+        >
+          {sends && <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />}
+          {hint}
+        </span>
+      </span>
+      {admin ? (
+        <span className="flex items-center gap-2">
+          <StateWord on={on} />
+          <Switch
+            id={id}
+            checked={on}
+            disabled={!allowed || workspaceOff}
+            onCheckedChange={(next) => onTool(tool, next)}
+            className="pointer-coarse:after:inset-y-(--touch-inset)"
+          />
+        </span>
+      ) : (
+        <span
+          id={id}
+          className={cn('shrink-0 text-xs', on ? 'font-medium' : 'text-muted-foreground')}
+        >
+          {on ? 'On' : 'Off'}
+        </span>
+      )}
+    </li>
+  )
+}
+
 /** The tools of one agent, each with its switch, who changed one, and what it sent lately: the fold under its row. */
 function AgentDetails({
   r,
@@ -322,38 +415,34 @@ function AgentDetails({
         )}
       >
         <div className="flex flex-col gap-2">
-          <h4 className="text-xs font-medium text-muted-foreground">Tools it may call</h4>
-          <ul className="flex flex-col gap-2" aria-label={`Tools ${agentInSentence(r)} may call`}>
-            {r.tools.map(({ tool, on, allowed }) => {
-              const id = `agent-${r.id}-${tool}`
-              const workspaceOff = workspace[tool] === false
-              const hint = !allowed
-                ? notAllowedLine(r)
-                : workspaceOff
-                  ? 'Off for every agent, in Tools and access keys.'
-                  : AGENT_TOOLS.find((t) => t.name === tool)?.what
+          <div className="flex items-baseline justify-between gap-3">
+            <h4 className="text-xs font-medium text-muted-foreground">Tools it may call</h4>
+            <span className="text-xs text-muted-foreground">{toolsCount(r, workspace)}</span>
+          </div>
+          <ul className="flex flex-col gap-3" aria-label={`Tools ${agentInSentence(r)} may call`}>
+            {toolGroups.map((group) => {
+              const tools = r.tools.filter((t) => toolOf(t.tool)?.group === group.id)
+              const heading = `agent-${r.id}-${group.id}`
               return (
-                <li key={tool} className="flex items-start justify-between gap-3">
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <label htmlFor={id} className="text-sm">
-                      {AGENT_TOOLS.find((t) => t.name === tool)?.title ?? tool}{' '}
-                      <code className="font-mono text-xs text-muted-foreground">{tool}</code>
-                    </label>
-                    <span className="text-xs text-muted-foreground">{hint}</span>
-                  </span>
-                  {admin ? (
-                    <Switch
-                      id={id}
-                      checked={on && allowed && !workspaceOff}
-                      disabled={!allowed || workspaceOff}
-                      onCheckedChange={(next) => onTool(tool, next)}
-                    />
-                  ) : (
-                    <span id={id} className="shrink-0 text-xs text-muted-foreground">
-                      {on && allowed && !workspaceOff ? 'On' : 'Off'}
-                    </span>
-                  )}
-                </li>
+                tools.length > 0 && (
+                  <li key={group.id} className="flex flex-col gap-1">
+                    <h5 id={heading} className="text-xs text-muted-foreground">
+                      {group.title}
+                    </h5>
+                    <ul aria-labelledby={heading} className="flex flex-col divide-y border">
+                      {tools.map((t) => (
+                        <ToolRow
+                          key={t.tool}
+                          r={r}
+                          {...t}
+                          admin={admin}
+                          workspace={workspace}
+                          onTool={onTool}
+                        />
+                      ))}
+                    </ul>
+                  </li>
+                )
               )
             })}
           </ul>
@@ -771,11 +860,14 @@ export function Agents() {
                 ),
                 hint: what,
                 value: (
-                  <Switch
-                    id={`tool-${name}`}
-                    checked={tools[name] ?? true}
-                    onCheckedChange={(on) => setTool(name, on)}
-                  />
+                  <span className="flex items-center gap-2">
+                    <StateWord on={tools[name] ?? true} />
+                    <Switch
+                      id={`tool-${name}`}
+                      checked={tools[name] ?? true}
+                      onCheckedChange={(on) => setTool(name, on)}
+                    />
+                  </span>
                 ),
               })),
               {

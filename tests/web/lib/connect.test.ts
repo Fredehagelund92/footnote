@@ -10,6 +10,7 @@ import {
   phaseAt,
   seenAt,
   STOP_MS,
+  toolsCount,
   toolsLine,
   toolsOn,
   usedLine,
@@ -164,7 +165,9 @@ describe('access keys on Connected agents', () => {
     const workspace = (await api.getSettings()).tools
     expect(toolsOn(kofi, workspace)).not.toContain('write_draft')
     expect(toolsLine(kofi, workspace)).toBe('6 of 7 tools')
+    expect(toolsCount(kofi, workspace)).toBe('6 of 7 on')
     expect(toolsLine(kofi, { ...workspace, write_draft: true })).toBe('All 7 tools')
+    expect(toolsCount(kofi, { ...workspace, write_draft: true })).toBe('7 of 7 on')
   })
 
   it('switches one tool per agent, never wider than what it was allowed', async () => {
