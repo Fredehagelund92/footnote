@@ -3,6 +3,7 @@ import type * as Obs from '@/api/mock/data/observability'
 import type * as Inbox from '@/api/mock/data/inbox'
 import type * as Alerts from '@/api/mock/data/alerts'
 import type * as Asked from '@/api/mock/data/asked'
+import type * as Review from '@/api/mock/data/review'
 
 /*
   In the browser demo the store credit conflict is about the United Kingdom, so Observability's
@@ -24,10 +25,13 @@ let demo: typeof Obs
 let inbox: typeof Inbox
 let alerts: typeof Alerts
 let asked: typeof Asked
+let review: typeof Review
+let normalReview: typeof Review
 let normal: Sums
 
 beforeAll(async () => {
   vi.resetModules()
+  normalReview = await import('@/api/mock/data/review')
   normal = sums((await import('@/api/mock/data/observability')).topicSeed)
   vi.stubEnv('VITE_BROWSER_DEMO', 'on')
   vi.resetModules()
@@ -35,6 +39,7 @@ beforeAll(async () => {
   inbox = await import('@/api/mock/data/inbox')
   alerts = await import('@/api/mock/data/alerts')
   asked = await import('@/api/mock/data/asked')
+  review = await import('@/api/mock/data/review')
 })
 afterAll(() => {
   vi.unstubAllEnvs()
@@ -60,6 +65,12 @@ describe("the browser demo's topics", () => {
     expect(alerts.RAISED.filter((r) => spain.test(r.title))).toEqual([])
     expect(demo.reportSeed.filter((r) => spain.test(r.title))).toEqual([])
     expect(asked.askedSeeds.filter((a) => spain.test(a.title))).toEqual([])
+  })
+
+  it('serve no draft about orders in Spain, as the default demo does', () => {
+    expect(normalReview.reviews.map((r) => r.id)).toContain('gap-spain')
+    expect(review.reviews.map((r) => r.id)).not.toContain('gap-spain')
+    expect(review.reviews.filter((r) => /Spain/.test(r.title))).toEqual([])
   })
 
   it('hold the topic the Inbox alert opens', () => {
