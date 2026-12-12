@@ -8,10 +8,10 @@ reviewed: 2026-12-12
 
 2026-12-12
 
-Footnote can now read metric definitions from Snowflake and Databricks.
+It can now read metric definitions from Snowflake and Databricks.
 
 - Snowflake semantic views and Databricks metric views are new definitions sources. Both were built from the vendors' documentation and public samples, and have not yet been verified against a live account.
-- In Integrations, Snowflake and Databricks show their own logos, as Cube and dbt do.
+- In Integrations, Snowflake and Databricks now show their own logos, as the other tools do.
 - In Agents and access, an agent's Details group its tools under Read context, Tell the owner and Drafts, say On or Off beside each switch, and count how many are on, such as 5 of 7 on. While Send a draft is on, its line says whom it sends for.
 - The browser demo answers its four example questions as a local install with the demo data does, such as Checked for the question about orders in Spain.
 
