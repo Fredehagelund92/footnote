@@ -6,7 +6,7 @@
 # release, pull the tag and put its digest here: docker buildx imagetools inspect <image:tag>.
 
 # Every package, for the web build.
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS deps
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS deps
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY scripts/check-node-version.mjs scripts/
@@ -22,13 +22,13 @@ RUN VITE_API_MODE=http npx vite build \
     && node scripts/web-csp.ts dist/web/index.html docker/security-headers.conf security-headers.conf
 
 # Only the packages the service runs with.
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS service-deps
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS service-deps
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY scripts/check-node-version.mjs scripts/
 RUN npm ci --omit=dev
 
-FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS service
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS service
 # pg_dump and pg_restore of PostgreSQL 18, for backups and the restore drill
 # (docs/back-up-restore-and-upgrade.md, "Back up"): Debian's own are older than the server. And git, which the
 # sources that read a Git repository run (src/server/modules/connectors/git.ts). And PAM from
