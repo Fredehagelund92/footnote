@@ -116,7 +116,7 @@ describe("Ask's loop", () => {
       ...turnOf(first),
       reads: [{ tool: 'get_context', input: { about: 'orders in Norway' }, result: { ids: [] } }],
     }
-    await expect(api.ask({ question: 'are you sure?', turns: [edited as never] })).rejects.toThrow()
+    await expect(api.ask({ question: 'are you sure?', turns: [edited] })).rejects.toThrow()
   })
 
   it('cites no item an edited earlier reply points at, when no read returns it now', async () => {

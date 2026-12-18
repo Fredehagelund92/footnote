@@ -219,8 +219,8 @@ describe('a query', () => {
       /Relative ranges/,
     ],
   ])('refuses %s, plainly', (_what, query, message) => {
-    expect(() => load(query as CubeQuery, asOf)).toThrow(QueryError)
-    expect(() => load(query as CubeQuery, asOf)).toThrow(message)
+    expect(() => load(query, asOf)).toThrow(QueryError)
+    expect(() => load(query, asOf)).toThrow(message)
   })
 
   it('lists the values of dimensions without measures, and a store order has no platform', () => {
