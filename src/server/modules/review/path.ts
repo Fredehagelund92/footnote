@@ -391,7 +391,7 @@ export function createReviewPath(
           drivers.map((d) => d.side),
         )
       : scope && !wordsSame && only !== 'formatting' && only !== 'order' && only !== 'dates'
-        ? answer(candidate as AnswerBundle, { scope }, { today: clock.today() })
+        ? answer(candidate, { scope }, { today: clock.today() })
             .items.filter((item) => !named.has(item.id))
             .filter((item) =>
               aboutTheSameThing(
