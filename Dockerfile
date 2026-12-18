@@ -85,7 +85,7 @@ HEALTHCHECK --start-period=5m --start-interval=2s --interval=30s --timeout=5s --
 # and no folder named, it reads none: the install starts empty, and an admin connects a tool.
 CMD ["sh", "-c", "[ \"$SEED_DEMO\" != on ] || [ -n \"$FOOTNOTE_SERVER_FOLDERS\" ] || export CUBE_MODEL_DIR=\"${CUBE_MODEL_DIR:-/app/db/seed/cube}\"; node db/prepare.ts && exec node src/server/main.ts"]
 
-FROM nginx:1.31-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS web
+FROM nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8 AS web
 # nginx as its own user, not root: no `user` line (that needs root), its pid file and the
 # config the entrypoint writes from the template in places that user owns. And busybox, newer than
 # the base image carries, for its high finding (CVE-2026-140044).
