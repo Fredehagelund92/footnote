@@ -1,7 +1,12 @@
 version: 2
 updates:
+  # The app and the site are separate npm packages, listed together so a group can span both. The site
+  # test (site/test/menu-icons.test.ts) needs the site's lucide to equal the app's lucide-react, so the
+  # two must reach one pull request. The group has to come first: a dependency joins the first group it matches.
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /site
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
@@ -10,6 +15,13 @@ updates:
     # No labels: each labeled event cancels the earlier CI run of the same PR.
     labels: []
     groups:
+      lucide:
+        patterns:
+          - 'lucide'
+          - 'lucide-react'
+        update-types:
+          - minor
+          - patch
       types:
         patterns:
           - '@types/*'
@@ -35,26 +47,6 @@ updates:
       # so a bump needs a hand-written schema migration, not a Dependabot PR.
       - dependency-name: 'pg-boss'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
-      # Majors are upgraded deliberately, not by Dependabot.
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major']
-
-  # The site is its own npm package. A bad upgrade can only break the site build.
-  - package-ecosystem: npm
-    directory: /site
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 3
-    commit-message:
-      prefix: 'chore(deps)'
-    # No labels: each labeled event cancels the earlier CI run of the same PR.
-    labels: []
-    groups:
-      minor-and-patch:
-        update-types:
-          - minor
-          - patch
-    ignore:
       # Majors are upgraded deliberately, not by Dependabot.
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
