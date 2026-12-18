@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.3](https://github.com/Fredehagelund92/footnote/compare/v0.1.2...v0.1.3) (2026-12-18)
+
+
+### Features
+
+* **site:** name Snowflake beside Databricks on the landing page and show connector logos ([#736](https://github.com/Fredehagelund92/footnote/issues/736)) ([5064eac](https://github.com/Fredehagelund92/footnote/commit/5064eac39bec496b1112f27baff1db4616ff8f84))
+
+
+### Fixes
+
+* **ci:** clear the semver and shadow-utils findings, stop Dependabot labels cancelling CI ([#744](https://github.com/Fredehagelund92/footnote/issues/744)) ([9443c9f](https://github.com/Fredehagelund92/footnote/commit/9443c9f10d1c96a10926964d4c0331e8ce89a0d2))
+
 ## [0.1.2](https://github.com/Fredehagelund92/footnote/compare/v0.1.1...v0.1.2) (2026-12-12)
 
 
