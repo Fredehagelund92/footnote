@@ -7,6 +7,8 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: 'chore(deps)'
+    # No labels: each labeled event cancels the earlier CI run of the same PR.
+    labels: []
     groups:
       types:
         patterns:
@@ -45,6 +47,8 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: 'chore(deps)'
+    # No labels: each labeled event cancels the earlier CI run of the same PR.
+    labels: []
     groups:
       minor-and-patch:
         update-types:
@@ -62,6 +66,8 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    # No labels: each labeled event cancels the earlier CI run of the same PR.
+    labels: []
     groups:
       minor-and-patch:
         update-types:
@@ -79,6 +85,8 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    # No labels: each labeled event cancels the earlier CI run of the same PR.
+    labels: []
     groups:
       minor-and-patch:
         update-types:
