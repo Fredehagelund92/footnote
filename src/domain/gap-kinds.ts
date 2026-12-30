@@ -20,7 +20,7 @@ export type GapType = (typeof gapTypes)[number]
 
 /**
  * FR-609: a gap's three states. Open: agents keep asking and nothing covers it yet. Covered
- * (`resolved`): context was published for it. Set aside (`wont_fix`): its owners decided it is not
+ * (`resolved`): published context answers it. Set aside (`wont_fix`): its owners decided it is not
  * something to write down; it never reopens by itself.
  */
 export const gapStatuses = ['open', 'wont_fix', 'resolved'] as const

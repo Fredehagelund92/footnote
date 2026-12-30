@@ -148,9 +148,15 @@ export const idOf = (card: NeedCard) =>
 
 /**
  * A Nothing written yet card's line: how often agents found nothing this week, and when someone pressed Tell
- * the owner in Ask, that too. Agents' count alone when nobody told the owners.
+ * the owner in Ask, that too. Agents' count alone when nobody told the owners. When something is
+ * written about it by now, that too, so the card does not read as if nothing were.
  */
-function gapLine(times: number | null, told: number): string {
+function gapLine(times: number | null, told: number, written: boolean): string {
+  const asked = askedLine(times, told)
+  return written ? `${asked} Something is written about it now.` : asked
+}
+
+function askedLine(times: number | null, told: number): string {
   const agents =
     times === null
       ? 'Agents found nothing written down for this, fewer than 5 times this week.'
@@ -261,7 +267,7 @@ function cardOf(card: NeedCard, me: string, now: Date, person: (id: string) => s
         ...base,
         type: 'gap',
         title: card.title,
-        line: gapLine(card.times, card.told),
+        line: gapLine(card.times, card.told, card.written),
         detail: card.draft
           ? 'A draft is ready. Check every part before you publish.'
           : `Nothing is drafted yet: write what agents should know about ${card.title}.`,

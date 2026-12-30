@@ -79,8 +79,8 @@ export const gapDetailSchema = z.extend(gapSchema, {
   /** Only owners of the area and administrators read notes (FR-611); null for anyone else. */
   notes: z.nullable(z.array(gapNoteSchema)),
   /**
-   * The live edition when the gap was covered (FR-610): the one that carries the context published
-   * for it. Null while it is not covered, and for a gap covered before Footnote recorded the edition:
+   * The live edition when the gap was covered (FR-610), which carries the context that answers it.
+   * Null while it is not covered, and for a gap covered before Footnote recorded the edition:
    * unknown stays unknown.
    */
   resolvedEdition: z.nullable(z.string()),

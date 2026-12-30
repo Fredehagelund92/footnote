@@ -333,7 +333,8 @@ export function createReviewService(tx: Queryable, clock: Clock) {
       recheck ? 'item.rechecked' : 'decision.accept',
     )
     // Context written for a Nothing written yet card covers its gap once agents get it (FR-609).
-    if (p.sourceGapId) await createGapsService(tx).cover(p.sourceGapId, version.version.title)
+    if (p.sourceGapId)
+      await createGapsService(tx).cover(p.sourceGapId, `Published "${version.version.title}".`)
     return { proposal, edition }
   }
 

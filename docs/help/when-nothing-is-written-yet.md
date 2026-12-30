@@ -3,8 +3,8 @@ title: Nothing written yet
 line: The Inbox card a question with no answer raises, and how to write the context, check a draft or close it.
 group: Inbox
 order: 4
-minutes: 6
-reviewed: 2026-12-03
+minutes: 7
+reviewed: 2026-12-30
 open:
   label: Open the Inbox
   href: /inbox
@@ -44,6 +44,22 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 
 Write the item as [Write context](write-context.md) says, and [review a draft](review-a-suggestion.md) as any suggestion.
 
+## Written some other way
+
+You don't have to write from the card. Context published any other way counts too, such as from Write context, an agent's draft or a merge from your repository. Every 15 minutes the topic of each card about something missing is asked as an agent would ask it, and the card closes when the answer is Checked or Outdated.
+
+The latest month agents asked about and found nothing must be answered too, besides the card's own month. A month counts as a whole, so an item about one day in it answers the month.
+
+A card stays when its topic is only partly answered, or the items disagree. It then says Something is written about it now, so read what agents get before you write more.
+
+A card someone reported on, a person with Tell the owner or an agent with a report or feedback, stays even when its topic is answered. It says Something is written about it now, and closes only from the card: publish from it, or press **Not something we write down**.
+
+These also close only from their own card:
+
+- A card raised because an answer was reported as wrong or unclear, or because a definition changed.
+- A card whose question had words that match no name in Definitions.
+- A card about no metric and no value, such as a dimension alone or a word sent to an admin.
+
 ## Ask someone who knows
 
 Often the person who knows what happened is not you. Open **More** on the card, press **Ask someone who knows** and paste the link wherever your company talks. Nothing is sent for you: the card only says the day you copied the link, never who opened it.
@@ -56,7 +72,7 @@ Only people who can sign in can answer. With company sign-in, an admin can map a
 
 ## Undo
 
-Undo is offered for a few seconds as the card closes. A card you answered is under All, as Done. If a publish that covered a card is undone, the card comes back.
+Undo is offered for a few seconds as the card closes. A card you answered is under All, as Done. If a publish that covered a card is undone, the card comes back, unless something else still answers it.
 
 Once an item covers the topic, a question about it is answered from that item. If the item ever needs a look, its card is under Needs a recheck: [Keep context up to date](keep-context-up-to-date.md).
 

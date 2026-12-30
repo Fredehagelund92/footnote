@@ -167,10 +167,12 @@ neither.
 
 A gap is `open`, `resolved` (Covered) or `wont_fix` (Set aside), and moves only as
 `gap_transitions` lists (FR-609): a publish of a suggestion whose
-`proposals.source_gap_id` names it covers it, Not something we write down sets it aside, and
-the Undo of either opens it again. A trigger refuses any other change of status with
-`check_violation`. `gaps.resolved_edition_seq` is the live edition when it was covered, allowed
-only on a covered gap.
+`proposals.source_gap_id` names it covers it, so does the `gaps.detect` job when what agents get
+answers the topic of an open `missing` gap with no report (`gap_weekly_counts.reports`), Not
+something we write down sets it aside, and the Undo of a publish or a setting aside opens it
+again. A trigger refuses any other change of status with `check_violation`.
+`gaps.resolved_edition_seq` is the live edition when it was covered, allowed only on a covered
+gap.
 Every way of seeing a gap goes through `cl_gap_touch`: an open gap for the topic and type is
 updated; a `wont_fix` gap keeps its status and only counts (FR-609); a resolved gap ignores
 evidence from before its `status_since` hour, and newer evidence opens a new gap. The MCP tool

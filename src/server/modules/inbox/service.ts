@@ -10,11 +10,11 @@ import {
   type AlertState,
   type RaiseSubject,
 } from '../../../domain/alerts.ts'
-import { topicScope, topicWords } from '../../../domain/answer.ts'
+import { answer, topicScope, topicWords } from '../../../domain/answer.ts'
 import { reportingFamily } from '../../../domain/app-family.ts'
 import { monthWords } from '../../../domain/dates.ts'
 import { listWords } from '../../../domain/proposal-attributes.ts'
-import { askedWeeks, visibleCount } from '../../../domain/gaps.ts'
+import { askedWeeks, visibleCount, type GapType } from '../../../domain/gaps.ts'
 import { compareIds } from '../../../domain/resolver.ts'
 import {
   actionGroup,
@@ -239,6 +239,7 @@ export function createInboxFeedService(
     const rows = await tx.query<{
       id: string
       ref: string
+      type: GapType
       at: string
       area: string | null
       areas: string[]
@@ -257,7 +258,7 @@ export function createInboxFeedService(
       thisWeek: string
       weeks: { week: string; calls: number }[]
     }>(
-      `select g.id::text, g.ref, g.status_since::text as at, t.area_id as area,
+      `select g.id::text, g.ref, g.type::text as type, g.status_since::text as at, t.area_id as area,
               g.first_seen::text as first, g.last_seen::text as last,
               date_trunc('week', g.first_seen)::date::text as "firstWeek",
               date_trunc('week', now() at time zone 'UTC')::date::text as "thisWeek",
@@ -292,6 +293,13 @@ export function createInboxFeedService(
             month: row.month,
           })
         : null
+      // Asked of the engine as an agent would be, so the card never says nothing is written where
+      // something is. A topic of words alone has no question to ask, and a gap of another type is
+      // about what is written already.
+      const state =
+        row.type === 'missing' && bundle && scope && row.metrics.length + row.values.length
+          ? answer(bundle, { scope }, { today: clock.today() }).state
+          : 'missing'
       return {
         id: cardKey.gap(row.id),
         group: 'gap',
@@ -320,6 +328,7 @@ export function createInboxFeedService(
         // The card reaches only those who manage the gap, and hides small counts as `times` does.
         ...askedWeeks(row.weeks, row.firstWeek, row.thisWeek, min),
         told: row.told,
+        written: state !== 'missing' && state !== 'failed',
         draft: row.draft,
         asked: row.copied ? { copiedOn: row.copied } : null,
       }
@@ -679,6 +688,7 @@ export function createInboxFeedService(
         weeks: [],
         total: { calls: 0, atLeast: false },
         told: 0,
+        written: false,
         draft: null,
         asked: null,
       })

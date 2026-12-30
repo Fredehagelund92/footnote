@@ -80037,6 +80037,9 @@
                               "told": {
                                 "type": "number"
                               },
+                              "written": {
+                                "type": "boolean"
+                              },
                               "draft": {
                                 "anyOf": [
                                   {
@@ -80083,6 +80086,7 @@
                               "weeks",
                               "total",
                               "told",
+                              "written",
                               "draft",
                               "asked"
                             ]
