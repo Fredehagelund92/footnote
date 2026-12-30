@@ -46,11 +46,19 @@ Write the item as [Write context](write-context.md) says, and [review a draft](r
 
 ## Written some other way
 
-You don't have to write from the card. Context published any other way counts too, such as from Write context, an agent's draft or a merge from your repository. Every 15 minutes each open card's topic is asked as an agent would ask it, and the card closes when the answer is Checked or Outdated.
+You don't have to write from the card. Context published any other way counts too, such as from Write context, an agent's draft or a merge from your repository. Every 15 minutes the topic of each card about something missing is asked as an agent would ask it, and the card closes when the answer is Checked or Outdated.
+
+The latest month agents asked about and found nothing must be answered too, besides the card's own month. A month counts as a whole, so an item about one day in it answers the month.
 
 A card stays when its topic is only partly answered, or the items disagree. It then says Something is written about it now, so read what agents get before you write more.
 
-Where someone said something is missing, with Tell the owner or through an agent, the card waits until something published after their report answers the topic.
+A card someone reported on, a person with Tell the owner or an agent with a report or feedback, stays even when its topic is answered. It says Something is written about it now, and closes only from the card: publish from it, or press **Not something we write down**.
+
+These also close only from their own card:
+
+- A card raised because an answer was reported as wrong or unclear, or because a definition changed.
+- A card whose question had words that match no name in Definitions.
+- A card about no metric and no value, such as a dimension alone or a word sent to an admin.
 
 ## Ask someone who knows
 

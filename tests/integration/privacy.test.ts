@@ -54,7 +54,6 @@ const columns = {
     'created_at',
     'status_since',
     'resolved_edition_seq',
-    'reported_edition_seq',
   ],
   feedback: [
     'id',
@@ -243,8 +242,7 @@ it('lets anonymous tables reference only non-person tables, in every schema', as
     { source: 'gap_notes', target: 'gaps' },
     { source: 'gap_report_keys', target: 'gaps' },
     { source: 'gap_weekly_counts', target: 'gaps' },
-    // The edition that covered it, and the one agents got at its latest report.
-    { source: 'gaps', target: 'editions' },
+    // The edition that covered it.
     { source: 'gaps', target: 'editions' },
     { source: 'gaps', target: 'topics' },
     { source: 'obs_caught_weekly', target: 'areas' },

@@ -17,6 +17,7 @@ import { anyDate } from '../../src/domain/validity.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { identifier, localRoles } from '../../src/server/db/roles.ts'
 import { systemClock } from '../../src/server/clock.ts'
+import { coverAnswered } from '../../src/server/modules/gaps/answered.ts'
 import { gapDetectionJob } from '../../src/server/modules/gaps/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
@@ -619,10 +620,10 @@ describe('a gap answered without its card (FR-609)', () => {
     return { id, values }
   }
   /** Published by an owner as the API does, with no gap named. */
-  async function publish(values: string[]) {
+  async function publish(values: string[], extra: Draft = {}) {
     const r = await ok<PublishItemResult>(
       call('POST', '/items/publish', 'owner', {
-        draft: draft({ scope: about(...values), validity: month }),
+        draft: draft({ scope: about(...values), validity: month, ...extra }),
       }),
     )
     if (!r.published) throw new Error('not published')
@@ -634,6 +635,31 @@ describe('a gap answered without its card (FR-609)', () => {
   const card = async (id: string) =>
     (await ok<Feed>(call('GET', '/inbox/feed?tab=needs', 'owner'))).cards.find(
       (c) => c.id === `gap:${id}`,
+    )
+  /** Agents ask about the same values in another month this week, and find nothing. */
+  const askedIn = (values: string[], start: string) =>
+    client.query(
+      `with t as (insert into topics (key,area_id,metric_keys,value_keys,month)
+                  values ($1,'finance','{metric:orders}',$2,$3) returning id)
+       insert into topic_week_counts (topic_id,week,status,calls,no_item_calls)
+       select id, date_trunc('week', now() at time zone 'UTC')::date, 'no_match', 1, 1 from t`,
+      [`test|${randomUUID()}`, values, start],
+    )
+  const reports = async (id: string) =>
+    (
+      await client.query<{ reports: number }>(
+        'select coalesce(sum(reports),0)::int as reports from gap_weekly_counts where gap_id=$1',
+        [id],
+      )
+    ).rows[0]!.reports
+  /** An agent's feedback that something is missing, about an answer that found nothing. */
+  const feedback = (id: string) =>
+    client.query(
+      `with d as (insert into deliveries (client_label,edition_seq,overlay_seq,tool_schema_digest,topic_id,scope,status)
+                  select 'claude-code', l.seq, 0, 'digest', g.topic_id, '{}', 'no_match'
+                    from gaps g, live_edition l where g.id=$1 returning id)
+       insert into feedback (delivery_id,verdict,client_label) select id, 'missing', 'claude-code' from d`,
+      [id],
     )
   const moves = async (id: string) =>
     (
@@ -683,24 +709,99 @@ describe('a gap answered without its card (FR-609)', () => {
     expect(await card(gap.id)).toMatchObject({ written: true })
   })
 
-  it('keeps a topic reported as missing something until something new answers it', async () => {
-    const gap = await missing(0)
-    const item = await publish(gap.values)
-    // Someone who was given that item says something is missing.
-    await client.query(
-      "select cl_gap_touch(topic_id,'missing',2::smallint,now(),null,1) from gaps where id=$1",
-      [gap.id],
-    )
+  it('keeps a gap somebody reported on although it is answered, and closes the same gap without one', async () => {
+    const reported = await missing(1)
+    const unreported = await missing()
+    await publish(reported.values)
+    await publish(unreported.values)
     await run()
-    expect(await state(gap.id)).toBe('open')
-    // Checking the item again adds nothing they had not seen.
-    await bulk('owner', { action: 'check', rows: [item.itemId] })
-    await run()
-    expect(await state(gap.id)).toBe('open')
+    expect(await state(reported.id)).toBe('open')
+    expect(await card(reported.id)).toMatchObject({ written: true })
+    expect(await state(unreported.id)).toBe('resolved')
+  })
 
+  it('counts feedback that waits for the run as a report, before and after it is counted', async () => {
+    const gap = await missing()
+    await feedback(gap.id)
+    await publish(gap.values)
+    // Not counted yet: a check that runs without the detection still sees it.
+    await coverAnswered(apiDatabase(url), '2026-10-08')
+    expect([await reports(gap.id), await state(gap.id)]).toEqual([0, 'open'])
+    // The run counts it first, then checks.
+    await run()
+    expect([await reports(gap.id), await state(gap.id)]).toEqual([1, 'open'])
+  })
+
+  it('waits for the latest month agents asked about, and closes once both are answered', async () => {
+    const gap = await missing()
+    await askedIn(gap.values, '2019-04-01')
     await publish(gap.values)
     await run()
+    expect(await state(gap.id)).toBe('open')
+    await publish(gap.values, { validity: { start: '2019-04-01', end: '2019-04-30' } })
+    await run()
     expect(await state(gap.id)).toBe('resolved')
+  })
+
+  it('stays open when only the latest month asked about is answered, not its own', async () => {
+    const gap = await missing()
+    await askedIn(gap.values, '2019-04-01')
+    await publish(gap.values, { validity: { start: '2019-04-01', end: '2019-04-30' } })
+    await run()
+    expect(await state(gap.id)).toBe('open')
+  })
+
+  it('leaves a gap of another type to its own card, and never says something is written', async () => {
+    const { values } = await missing()
+    const [{ id }] = (
+      await client.query<{ id: string }>(
+        `select cl_gap_touch(id,'incorrect',3::smallint,now()) as id from topics where value_keys=$1`,
+        [values],
+      )
+    ).rows as [{ id: string }]
+    await publish(values)
+    await run()
+    expect(await state(id)).toBe('open')
+    expect(await card(id)).toMatchObject({ written: false })
+  })
+
+  it('runs beside a publish from a card without a deadlock, and both close their gap', async () => {
+    const own = await missing()
+    const other = await missing()
+    // Both are answered already, so the job wants the very row the card's publish covers.
+    await publish(own.values)
+    await publish(other.values)
+    const waiting = async (n: number) => {
+      for (let tries = 0; ; tries++) {
+        const { rows } = await client.query<{ n: number }>(
+          `select count(*)::int as n from pg_locks where locktype='advisory' and not granted
+              and database = (select oid from pg_database where datname = current_database())`,
+        )
+        if (rows[0]!.n >= n) return
+        if (tries >= 200) throw new Error(`Never ${n} waiting`)
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+    }
+    // The publish stops at its first history entry, the job behind it; then both go on at once.
+    await client.query('begin')
+    let published: ReturnType<typeof call>
+    let ran: ReturnType<typeof run>
+    try {
+      await client.query("select pg_advisory_xact_lock(hashtextextended('context_layer.audit', 0))")
+      published = call('POST', '/items/publish', 'owner', {
+        draft: draft({ scope: about(...own.values), validity: month }),
+        gapId: own.id,
+      })
+      await waiting(1)
+      ran = run()
+      await waiting(2)
+    } finally {
+      await client.query('commit')
+    }
+    const [response, result] = await Promise.all([published, ran])
+    expect(response.statusCode, response.body).toBe(200)
+    expect(result.covered).toBeGreaterThanOrEqual(1)
+    expect([await state(own.id), await state(other.id)]).toEqual(['resolved', 'resolved'])
   })
 })
 

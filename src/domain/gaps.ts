@@ -28,9 +28,10 @@ export type GapNoteSource = (typeof gapNoteSources)[number]
 export const gapHistoryActions = ['gap.status_changed'] as const
 
 /**
- * The only moves a gap makes, as `gap_transitions` lists them: a publish that names it covers it,
- * Not something we write down sets it aside, and the Undo of either opens it again. A miss seen
- * again after it was covered opens a new gap instead.
+ * The only moves a gap makes, as `gap_transitions` lists them: a publish that names it covers it (so
+ * does what agents get answering a missing gap nobody reported on), Not something we write down sets
+ * it aside, and the Undo of a publish or a setting aside opens it again. A miss seen again after it
+ * was covered opens a new gap instead.
  */
 export const gapMoves = {
   cover: { from: 'open', to: 'resolved' },

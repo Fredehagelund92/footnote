@@ -415,7 +415,7 @@ export function createGapsService(tx: Queryable) {
     async cover(id: string, reason: string): Promise<void> {
       const [gap] = await tx.query<{ id: string; ref: string; areaId: string | null }>(
         `select g.id::text, g.ref, t.area_id as "areaId" from gaps g join topics t on t.id = g.topic_id
-          where g.id = $1 for update of g`,
+          where g.id = $1 for no key update of g`,
         [id],
       )
       if (gap) await moved(gap, 'cover', reason)
