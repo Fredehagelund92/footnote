@@ -353,6 +353,25 @@ async function compile(
   }
 }
 
+/**
+ * Cube calls `parseExpression`, from cron-parser 4, to check the schedules of a model. Version 4
+ * has a published flaw, so package.json gives Cube version 5 (no Cube release asks for it yet),
+ * where the same call is `parse`. Without this every model with a cron schedule fails to compile
+ * (tests/server/connectors/cube-cron.test.ts). It goes when Cube asks for version 5 itself.
+ */
+function giveCubeItsCronCall(): void {
+  const fromCube = createRequire(
+    createRequire(import.meta.url).resolve('@cubejs-backend/schema-compiler'),
+  )
+  const { CronExpressionParser: parser } = fromCube('cron-parser') as {
+    CronExpressionParser: {
+      parse(expression: string, options?: object): unknown
+      parseExpression?(expression: string, options?: object): unknown
+    }
+  }
+  parser.parseExpression = (expression, options) => parser.parse(expression, options)
+}
+
 process.once('message', (message: unknown) => {
   void (async () => {
     let answer: unknown
@@ -364,6 +383,7 @@ process.once('message', (message: unknown) => {
       childProcess.spawnSync = libcAnswers(
         host.libc ?? 'gnu',
       ) as unknown as typeof childProcess.spawnSync
+      giveCubeItsCronCall()
       answer = await compile(input.files, input.domainAliases ?? {}, warnings)
     } catch (error) {
       // Compiler exceptions may embed calculations or file contents: only a fixed code says why,
