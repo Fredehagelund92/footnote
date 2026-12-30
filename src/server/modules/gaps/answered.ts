@@ -80,8 +80,9 @@ async function answeredOf(tx: Queryable, topics: readonly Topic[], today: string
 /**
  * Covers each open missing gap nobody reported on that agents are answered on now. Returns how many.
  * The topics are asked with no lock held; those answered are then asked again under the release
- * lock, taken before the gap rows and the history as a publish does. A row another transaction holds
- * waits for the next run.
+ * lock, taken before the gap rows and the history as a publish does. Each gap's own lock, which
+ * `cl_gap_touch` takes first, comes before its row: a report that arrives meanwhile waits, finds the
+ * gap covered and opens a new one. A gap or row another transaction holds waits for the next run.
  */
 export async function coverAnswered(database: Database, today: string): Promise<number> {
   const found = await database.transaction(null, async (tx) =>
@@ -90,10 +91,15 @@ export async function coverAnswered(database: Database, today: string): Promise<
   if (!found.length) return 0
   return database.transaction(null, async (tx) => {
     await lockReleases(tx)
+    const free = await tx.query<{ id: string }>(
+      `select id::text from gaps where id = any($1::uuid[])
+          and pg_try_advisory_xact_lock(hashtextextended('cl.gap:' || topic_id || ':missing', 0))`,
+      [found.map((topic) => topic.id)],
+    )
     const held = await tx.query<{ id: string }>(
       `select id::text from gaps where id = any($1::uuid[]) and status = 'open'
         order by id for no key update skip locked`,
-      [found.map((topic) => topic.id)],
+      [free.map((gap) => gap.id)],
     )
     const topics = await topicsOf(tx, `g.id = any($1::uuid[]) and ${unreported}`, [
       held.map((gap) => gap.id),
@@ -106,16 +112,34 @@ export async function coverAnswered(database: Database, today: string): Promise<
 }
 
 /**
- * A publish was undone: a gap this job covered on its edition or a later one is open again when the
- * topic is no longer answered. A gap covered from its card goes back with that publish's own Undo.
+ * The gaps covered on edition `since` or a later one that agents are answered on now: those the Undo
+ * of a publish on `since` could leave unanswered. Read before that Undo, for `reopenUnanswered`.
  */
-export async function reopenUnanswered(tx: Queryable, today: string, since: string): Promise<void> {
+export async function answeredSince(tx: Queryable, today: string, since: string) {
   const covered = await topicsOf(
     tx,
-    `g.status = 'resolved' and g.resolved_edition_seq >= $1::bigint
+    `g.status = 'resolved' and g.resolved_edition_seq >= $1::bigint`,
+    [since],
+  )
+  return (await answeredOf(tx, covered, today)).map((topic) => topic.id)
+}
+
+/**
+ * A publish was undone: a gap this job covered that was answered until then (`before`, from
+ * `answeredSince`) is open again when its topic no longer is. A gap covered from its card goes back
+ * with that publish's own Undo.
+ */
+export async function reopenUnanswered(
+  tx: Queryable,
+  today: string,
+  before: readonly string[],
+): Promise<void> {
+  const covered = await topicsOf(
+    tx,
+    `g.id = any($1::uuid[]) and g.status = 'resolved'
         and not exists (select 1 from proposals p
                          where p.source_gap_id = g.id and p.state = 'accepted')`,
-    [since],
+    [before],
   )
   const answered = new Set(await answeredOf(tx, covered, today))
   const gaps = createGapsService(tx)

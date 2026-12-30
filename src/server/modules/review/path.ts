@@ -49,7 +49,7 @@ import {
   publishEdition,
   type ServingBundle,
 } from '../editions/index.ts'
-import { createGapsService, reopenUnanswered } from '../gaps/index.ts'
+import { answeredSince, createGapsService, reopenUnanswered } from '../gaps/index.ts'
 import { forReader } from '../library/index.ts'
 import { draftChecks, touchedChecks } from '../saved-questions/index.ts'
 import {
@@ -1032,6 +1032,12 @@ export function createReviewPath(
       )
       serve.push(...replaced.map((x) => x.id))
     }
+    const undone = rows
+      .filter((d) => d.outcome === 'accept' && d.servedAt)
+      .map((d) => Number(d.servedAt))
+    const answered = undone.length
+      ? await answeredSince(tx, clock.today(), String(Math.min(...undone)))
+      : []
     let edition: { seq: string; label: string } | null = null
     if (serve.length || close.length) {
       const published = await publishEdition(
@@ -1083,10 +1089,7 @@ export function createReviewPath(
       )
     }
     // A gap covered because this publish answered it is open again (FR-609).
-    const published = rows
-      .filter((d) => d.outcome === 'accept' && d.servedAt)
-      .map((d) => Number(d.servedAt))
-    if (published.length) await reopenUnanswered(tx, clock.today(), String(Math.min(...published)))
+    if (answered.length) await reopenUnanswered(tx, clock.today(), answered)
     return { edition: edition?.label ?? null }
   }
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type {
   DeletedDraft,
@@ -62,7 +63,7 @@ const ok = async <T>(response: Promise<{ statusCode: number; body: string; json:
 }
 
 /** A market of its own for each item, so no item clashes with another. */
-const markets = Array.from({ length: 120 }, (_, i) => `m${String(i).padStart(2, '0')}`)
+const markets = Array.from({ length: 160 }, (_, i) => `m${String(i).padStart(2, '0')}`)
 let nextMarket = 0
 
 beforeAll(async () => {
@@ -671,6 +672,36 @@ describe('a gap answered without its card (FR-609)', () => {
       )
     ).rows
 
+  /** Until `n` connections to this database wait for an advisory lock. */
+  const waiting = async (n: number) => {
+    for (let tries = 0; ; tries++) {
+      const { rows } = await client.query<{ n: number }>(
+        `select count(*)::int as n from pg_locks where locktype='advisory' and not granted
+            and database = (select oid from pg_database where datname = current_database())`,
+      )
+      if (rows[0]!.n >= n) return
+      if (tries >= 200) throw new Error(`Never ${n} waiting`)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+  /** An agent's report of something missing on the gap's topic, with its note. */
+  const report = (on: Pick<typeof client, 'query'>, id: string, note: string) =>
+    on.query(
+      `select cl_gap_touch(topic_id,'missing',2::smallint,now(),null,1,$2,'report_gap') from gaps where id=$1`,
+      [id, note],
+    )
+  /** Every gap on the topic of `id`, oldest first, with its notes. */
+  const onTopic = async (id: string) =>
+    (
+      await client.query<{ id: string; status: string; notes: string[] }>(
+        `select g.id::text, g.status::text,
+                array(select n.note from gap_notes n where n.gap_id = g.id) as notes
+           from gaps g where g.topic_id = (select topic_id from gaps where id=$1)
+          order by g.id = $1 desc`,
+        [id],
+      )
+    ).rows
+
   it('leaves the Inbox once agents are answered, once, and Undo brings it back', async () => {
     const gap = await missing()
     await run()
@@ -699,6 +730,18 @@ describe('a gap answered without its card (FR-609)', () => {
     await run()
     expect((await undo('owner', second.undo.token)).statusCode).toBe(200)
     expect(await state(gap.id)).toBe('resolved')
+  })
+
+  it('stays covered when an unrelated publish is undone after its own item was archived', async () => {
+    const gap = await missing()
+    const unrelated = await publish([`val:market/${markets[nextMarket++]!}`])
+    const { itemId } = await publish(gap.values)
+    await run()
+    expect(await state(gap.id)).toBe('resolved')
+    expect((await bulk('owner', { action: 'archive', rows: [itemId] })).done).toEqual([itemId])
+    expect((await undo('owner', unrelated.undo.token)).statusCode).toBe(200)
+    expect(await state(gap.id)).toBe('resolved')
+    expect(await moves(gap.id)).toHaveLength(1)
   })
 
   it('keeps a topic only partly answered, and says something is written', async () => {
@@ -771,17 +814,6 @@ describe('a gap answered without its card (FR-609)', () => {
     // Both are answered already, so the job wants the very row the card's publish covers.
     await publish(own.values)
     await publish(other.values)
-    const waiting = async (n: number) => {
-      for (let tries = 0; ; tries++) {
-        const { rows } = await client.query<{ n: number }>(
-          `select count(*)::int as n from pg_locks where locktype='advisory' and not granted
-              and database = (select oid from pg_database where datname = current_database())`,
-        )
-        if (rows[0]!.n >= n) return
-        if (tries >= 200) throw new Error(`Never ${n} waiting`)
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-    }
     // The publish stops at its first history entry, the job behind it; then both go on at once.
     await client.query('begin')
     let published: ReturnType<typeof call>
@@ -802,6 +834,50 @@ describe('a gap answered without its card (FR-609)', () => {
     expect(response.statusCode, response.body).toBe(200)
     expect(result.covered).toBeGreaterThanOrEqual(1)
     expect([await state(own.id), await state(other.id)]).toEqual(['resolved', 'resolved'])
+  })
+
+  it('puts a report that arrives while the job works on a new open gap, with its note', async () => {
+    const gap = await missing()
+    await publish(gap.values)
+    const agent = new pg.Client({ connectionString: url })
+    await agent.connect()
+    try {
+      // The job stops at its first history entry, with the gap picked and not yet covered.
+      await client.query('begin')
+      let ran: ReturnType<typeof run>
+      let reported: ReturnType<typeof report>
+      try {
+        await client.query(
+          "select pg_advisory_xact_lock(hashtextextended('context_layer.audit', 0))",
+        )
+        ran = run()
+        await waiting(1)
+        reported = report(agent, gap.id, 'Still nothing on returns.')
+        await waiting(2)
+      } finally {
+        await client.query('commit')
+      }
+      await Promise.all([ran, reported])
+    } finally {
+      await agent.end()
+    }
+    expect(await onTopic(gap.id)).toMatchObject([
+      { id: gap.id, status: 'resolved', notes: [] },
+      { status: 'open', notes: ['Still nothing on returns.'] },
+    ])
+  })
+
+  it('leaves a gap being reported on for the next run, which finds the report', async () => {
+    const gap = await missing()
+    await publish(gap.values)
+    await transaction(client, async () => {
+      await report(client, gap.id, 'Still nothing on returns.')
+      await coverAnswered(apiDatabase(url), '2026-10-08')
+    })
+    await run()
+    expect(await onTopic(gap.id)).toEqual([
+      { id: gap.id, status: 'open', notes: ['Still nothing on returns.'] },
+    ])
   })
 })
 
