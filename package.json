@@ -169,10 +169,13 @@
     "@cubejs-backend/native@1.8.27": true
   },
   "overrides": {
+    "@cubejs-backend/schema-compiler": {
+      "cron-parser": "5.10.3"
+    },
     "basic-ftp": "6.2.4",
     "handlebars": "4.7.10",
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.31",
     "shelljs": "0.10.0",
-    "tar": "8.0.4"
+    "tar": "8.2.3"
   }
 }
