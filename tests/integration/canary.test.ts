@@ -256,7 +256,7 @@ it(
       ).rows,
     ).toEqual([{ app_family: 'other' }])
     const jobContext = { database } as JobContext
-    await gapDetectionJob.run(jobContext)
+    await gapDetectionJob().run(jobContext)
     await retentionJob.run(jobContext)
     // A week on, the week of the calls is over and its counts are kept without limit.
     const weekOn = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)

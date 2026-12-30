@@ -55,7 +55,7 @@ The service runs its own jobs on the same database. A job that came due while th
 | `evals.weekly`           | Mondays          | Runs the weekly evaluation, when test runs are turned on          |
 | `connectors.sync`        | Every 5 minutes  | Reads each source that is due, on its own schedule                |
 | `jobs.watchdog`          | Every 5 minutes  | Raises an alert for a job that is late or a source out of date    |
-| `gaps.detect`            | Every 15 minutes | Turns questions that found nothing into Nothing written yet cards |
+| `gaps.detect`            | Every 15 minutes | Opens Nothing written yet cards, and closes those answered by now |
 | `alerts.raise`           | Every 15 minutes | Runs the alert rules, which raise Inbox cards                     |
 
 `GET /api/v1/operations` shows each job's last success and last error, the queue, the sources and model spending, for an admin session. To run a job now:

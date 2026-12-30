@@ -314,8 +314,10 @@ export function createGapsService(tx: Queryable) {
     details: Record<string, unknown> = {},
   ) {
     await tx.query(
+      // The job that covers answered gaps is no person.
       `insert into audit_log(actor_id,actor_kind,action,area_id,subject_type,subject_id,details)
-       values(cl_person(),'person',$1,$2,'gap',$3,$4)`,
+       values(cl_person(),case when cl_person() is null then 'system' else 'person' end,
+              $1,$2,'gap',$3,$4)`,
       [action, gap.areaId, gap.ref, JSON.stringify(details)],
     )
   }
@@ -407,16 +409,16 @@ export function createGapsService(tx: Queryable) {
       await managed(id)
     },
     /**
-     * Context written for a gap was published: an open gap is covered, whoever published it. One
-     * set aside or covered already stays as it is.
+     * An open gap is covered, for `reason`: context written for it was published, whoever published
+     * it, or agents are answered on its topic. One set aside or covered already stays as it is.
      */
-    async cover(id: string, title: string): Promise<void> {
+    async cover(id: string, reason: string): Promise<void> {
       const [gap] = await tx.query<{ id: string; ref: string; areaId: string | null }>(
         `select g.id::text, g.ref, t.area_id as "areaId" from gaps g join topics t on t.id = g.topic_id
           where g.id = $1 for update of g`,
         [id],
       )
-      if (gap) await moved(gap, 'cover', `Published "${title}".`)
+      if (gap) await moved(gap, 'cover', reason)
     },
     /**
      * The publish that covered a gap on `edition` was undone: the gap is open again, unless

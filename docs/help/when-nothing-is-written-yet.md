@@ -3,8 +3,8 @@ title: Nothing written yet
 line: The Inbox card a question with no answer raises, and how to write the context, check a draft or close it.
 group: Inbox
 order: 4
-minutes: 6
-reviewed: 2026-12-03
+minutes: 7
+reviewed: 2026-12-30
 open:
   label: Open the Inbox
   href: /inbox
@@ -43,6 +43,14 @@ The owners of the topic's domain get it, and admins. A topic that spans domains 
 | Is not for the context | **Not something we write down**          | The card closes, and agents keep saying honestly that nothing is written down                          |
 
 Write the item as [Write context](write-context.md) says, and [review a draft](review-a-suggestion.md) as any suggestion.
+
+## Written some other way
+
+You don't have to write from the card. Context published any other way counts too, such as from Write context, an agent's draft or a merge from your repository. Every 15 minutes each open card's topic is asked as an agent would ask it, and the card closes when the answer is Checked or Outdated.
+
+A card stays when its topic is only partly answered, or the items disagree. It then says Something is written about it now, so read what agents get before you write more.
+
+Where someone said something is missing, with Tell the owner or through an agent, the card waits until something published after their report answers the topic.
 
 ## Ask someone who knows
 

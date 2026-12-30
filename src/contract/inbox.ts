@@ -114,6 +114,8 @@ export const cardSchema = z.union([
      * reaches only those who manage the gap, who see its reports in full.
      */
     told: z.number(),
+    /** Agents now get something about it that does not answer it, so the gap stays open. */
+    written: z.boolean(),
     /** The draft started from it, if any. */
     draft: z.nullable(z.string()),
     asked: askedSchema,

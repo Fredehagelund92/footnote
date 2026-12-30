@@ -261,6 +261,7 @@ describe('the Inbox', () => {
       ],
       total: { calls: 9, atLeast: true },
       told: 0,
+      written: false,
       draft: 'p9',
       asked: null,
     }
@@ -337,6 +338,13 @@ describe('the Inbox', () => {
     )
     expect(line(0, 2)).toBe(
       'People asked Ask about this, found nothing written down and told you, 2 times this week.',
+    )
+    // Something written by now that does not answer it: the card stays, and says so.
+    expect(
+      inboxOf(feed([{ ...gap, draft: null, times: 5, written: true }]), 'Jon Abara', domains, now)
+        .cards[0]!.line,
+    ).toBe(
+      'Agents found nothing written down for this, 5 times this week. Something is written about it now.',
     )
     // A count under the minimum stays hidden on the card: fewer than 5, never none.
     expect(line(null, 0)).toBe(

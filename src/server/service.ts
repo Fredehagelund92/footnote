@@ -283,7 +283,7 @@ async function compose(
     jobs: [
       ...maintenanceJobs,
       outboxRelayJob,
-      gapDetectionJob,
+      gapDetectionJob({ clock }),
       alertsJob({ clock }),
       weeklyRollupJob({ clock }),
       snapshotJob({ clock }),

@@ -17,6 +17,7 @@ import { anyDate } from '../../src/domain/validity.ts'
 import { buildApp } from '../../src/server/app.ts'
 import { identifier, localRoles } from '../../src/server/db/roles.ts'
 import { systemClock } from '../../src/server/clock.ts'
+import { gapDetectionJob } from '../../src/server/modules/gaps/index.ts'
 import { createLogger } from '../../src/server/observability/logger.ts'
 import { idleJobs } from '../server/idle-jobs.ts'
 import { foundation, people } from './fixtures.ts'
@@ -60,7 +61,7 @@ const ok = async <T>(response: Promise<{ statusCode: number; body: string; json:
 }
 
 /** A market of its own for each item, so no item clashes with another. */
-const markets = Array.from({ length: 90 }, (_, i) => `m${String(i).padStart(2, '0')}`)
+const markets = Array.from({ length: 120 }, (_, i) => `m${String(i).padStart(2, '0')}`)
 let nextMarket = 0
 
 beforeAll(async () => {
@@ -587,6 +588,119 @@ describe('publishing from a Nothing written yet card (#201)', () => {
     expect((await client.query('select count(*)::int as n from proposals')).rows).toEqual(
       before.rows,
     )
+  })
+})
+
+describe('a gap answered without its card (FR-609)', () => {
+  // A month of their own: no other test's item holds in it.
+  const month = { start: '2019-03-01', end: '2019-03-31' }
+  const job = gapDetectionJob({ clock: systemClock('2026-10-08') })
+  const run = () =>
+    job.run({ database: apiDatabase(url) } as Parameters<typeof job.run>[0]) as Promise<{
+      covered: number
+    }>
+
+  const about = (...values: string[]) => ({
+    metrics: ['metric:orders'],
+    dimensions: [],
+    dimensionValues: values.map((value) => ({ dimension: 'dim:market', value })),
+  })
+  /** A missing gap about orders in markets of its own, with `reports` of something missing. */
+  async function missing(reports = 0, count = 1) {
+    const values = Array.from({ length: count }, () => `val:market/${markets[nextMarket++]!}`)
+    const [{ id }] = (
+      await client.query<{ id: string }>(
+        `with t as (insert into topics (key,area_id,metric_keys,value_keys,month)
+                    values ($1,'finance','{metric:orders}',$2,$3) returning id)
+         select cl_gap_touch((select id from t),'missing',$4::smallint,now(),null,$5) as id`,
+        [`test|${randomUUID()}`, values, month.start, reports ? 2 : 1, reports],
+      )
+    ).rows as [{ id: string }]
+    return { id, values }
+  }
+  /** Published by an owner as the API does, with no gap named. */
+  async function publish(values: string[]) {
+    const r = await ok<PublishItemResult>(
+      call('POST', '/items/publish', 'owner', {
+        draft: draft({ scope: about(...values), validity: month }),
+      }),
+    )
+    if (!r.published) throw new Error('not published')
+    return r
+  }
+  const state = async (id: string) =>
+    (await client.query<{ status: string }>('select status::text from gaps where id=$1', [id]))
+      .rows[0]!.status
+  const card = async (id: string) =>
+    (await ok<Feed>(call('GET', '/inbox/feed?tab=needs', 'owner'))).cards.find(
+      (c) => c.id === `gap:${id}`,
+    )
+  const moves = async (id: string) =>
+    (
+      await client.query<{ actor: string; to: string; reason: string }>(
+        `select a.actor_kind as actor, a.details->>'to' as to, a.details->>'reason' as reason
+           from audit_log a join gaps g on g.ref = a.subject_id
+          where g.id=$1 and a.action='gap.status_changed' order by a.seq`,
+        [id],
+      )
+    ).rows
+
+  it('leaves the Inbox once agents are answered, once, and Undo brings it back', async () => {
+    const gap = await missing()
+    await run()
+    expect(await card(gap.id)).toMatchObject({ written: false })
+
+    const published = await publish(gap.values)
+    // Until the job runs, the card stays, and no longer reads as if nothing were written.
+    expect(await card(gap.id)).toMatchObject({ written: true })
+    expect((await run()).covered).toBeGreaterThanOrEqual(1)
+    expect(await state(gap.id)).toBe('resolved')
+    expect(await card(gap.id)).toBeUndefined()
+    expect(await run()).toMatchObject({ covered: 0 })
+    expect(await moves(gap.id)).toEqual([
+      { actor: 'system', to: 'resolved', reason: 'What agents get now answers it.' },
+    ])
+
+    expect((await undo('owner', published.undo.token)).statusCode).toBe(200)
+    expect(await state(gap.id)).toBe('open')
+    expect(await card(gap.id)).toMatchObject({ written: false })
+  })
+
+  it('stays covered when a publish is undone and another item still answers it', async () => {
+    const gap = await missing()
+    await publish(gap.values)
+    const second = await publish(gap.values)
+    await run()
+    expect((await undo('owner', second.undo.token)).statusCode).toBe(200)
+    expect(await state(gap.id)).toBe('resolved')
+  })
+
+  it('keeps a topic only partly answered, and says something is written', async () => {
+    const gap = await missing(0, 2)
+    await publish(gap.values.slice(0, 1))
+    await run()
+    expect(await state(gap.id)).toBe('open')
+    expect(await card(gap.id)).toMatchObject({ written: true })
+  })
+
+  it('keeps a topic reported as missing something until something new answers it', async () => {
+    const gap = await missing(0)
+    const item = await publish(gap.values)
+    // Someone who was given that item says something is missing.
+    await client.query(
+      "select cl_gap_touch(topic_id,'missing',2::smallint,now(),null,1) from gaps where id=$1",
+      [gap.id],
+    )
+    await run()
+    expect(await state(gap.id)).toBe('open')
+    // Checking the item again adds nothing they had not seen.
+    await bulk('owner', { action: 'check', rows: [item.itemId] })
+    await run()
+    expect(await state(gap.id)).toBe('open')
+
+    await publish(gap.values)
+    await run()
+    expect(await state(gap.id)).toBe('resolved')
   })
 })
 

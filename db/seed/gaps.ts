@@ -46,6 +46,12 @@ export async function seedGaps(client: pg.Client) {
          values ($1, $2, $3, $4, $5)`,
         [gap.id, week.week, week.reports, week.personReports ?? 0, week.noItemCalls],
       )
+    // A reported gap stands at the edition that was live, as cl_gap_touch leaves it.
+    if (gap.weeks.some((week) => week.reports > 0))
+      await client.query(
+        'update gaps set reported_edition_seq = (select seq from live_edition) where id = $1',
+        [gap.id],
+      )
     for (const note of gap.notes)
       await client.query(
         'insert into gap_notes (gap_id, source, note, created_hour) values ($1, $2, $3, $4)',
