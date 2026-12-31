@@ -996,6 +996,7 @@ export function reviewOf(
           })),
         }
       : {}),
+    ...(sheet.dateHint ? { dateHint: sheet.dateHint } : {}),
     // Every live item it overlaps, each answered on its own, with the answer it already has.
     ...(sheet.clashes.length
       ? {

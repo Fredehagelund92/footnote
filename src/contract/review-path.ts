@@ -297,6 +297,12 @@ export const reviewSheetSchema = z.object({
    */
   instructionLike: z.array(z.object({ field: textField, words: z.array(z.string()) })),
   /**
+   * That the suggested version speaks of a time that ended before its dates start: "This says
+   * October, but its dates start on 30 December." Absent when the dates fit, when that can't be
+   * told for sure, and for an archive. It informs; Publish never waits on it.
+   */
+  dateHint: z.optional(z.string()),
+  /**
    * Values its writer added in "Applies to" that no vocabulary has yet, each with its dimension's
    * name and the other names its writer gave: publishing the suggestion publishes them too, in its
    * domain (values without figures).

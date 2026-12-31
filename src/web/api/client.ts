@@ -17,6 +17,7 @@ import type { AskedMarks } from '@contract/gaps'
 import type { AnswerQuestion, Question, QuestionLink } from '@contract/questions'
 import type { MyShare, MyShares, ShareChatInput, SharedChat } from '@contract/shared-chats'
 import type { AgentToolName } from '@domain/agents'
+import type { FiscalYearStart } from '@domain/dates'
 import type { FamilyMeaningChoice } from '@domain/family-meaning-line'
 import type { ObsFilter, TopicSum, ValueGroup, ValueSort } from '@domain/obs-filters'
 import type { ScopeSearchResult } from '@contract/scope'
@@ -105,6 +106,8 @@ export type Workspace = {
    * connected.
    */
   writingHelp: boolean
+  /** The day the workspace's fiscal year starts on, once an admin set it: what Q3 means here. */
+  fiscalYearStart?: FiscalYearStart
   /**
    * Which steps of a new install's setup checklist are done, by step id (lib/setup.ts), and the
    * definitions the server's own configuration reads, such as a model folder: its source's id and

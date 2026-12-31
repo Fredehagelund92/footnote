@@ -34,6 +34,8 @@ export type DateFitInput = {
    * when nobody knows it: then only a time with its year is read.
    */
   written: string | null
+  /** The day the dates are chosen on, when the words may be from an earlier day. */
+  today?: string
   /** The workspace's fiscal calendar; null until it sets one, and then fiscal words are not read. */
   fiscalYearStart: FiscalYearStart | null
 }
@@ -289,11 +291,12 @@ function readSentence(
  */
 export function dateMisfit(input: DateFitInput): DateMisfit | null {
   const { validity, written, kind } = input
+  const chosen = input.today ?? written
   const starts = validity.start
   // Always, a way to investigate and a driver have no time of their own; dates that start later
-  // than the day of writing were chosen for what is to come.
+  // than the day they were chosen on are for what is to come.
   if (starts <= anyDate.start || kind === 'guide' || kind === 'driver') return null
-  if (written !== null && starts > written) return null
+  if (chosen && starts > chosen) return null
   const title = sentencesOf(input.title)
   const body = sentencesOf(input.text)
   const about: Time[] = []

@@ -22,6 +22,7 @@ export {
 } from './agent-drafts.ts'
 export { candidateBundle, draftBundle, previewDelivery } from './preview.ts'
 export { checkDraft } from './checks.ts'
+export { misfitOf } from './date-misfit.ts'
 export { insertVersion, readVersion, readVersions, type StoredVersion } from './versions.ts'
 export { proposalEvent, proposalEvents, type ProposalChange } from './events.ts'
 export { attachedQuestions, attachedTests } from './tests.ts'

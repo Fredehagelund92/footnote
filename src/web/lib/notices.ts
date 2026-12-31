@@ -62,3 +62,31 @@ export function useCountNotice(person: string, id: string, counted: readonly str
   }
   return { shown: !kept || counted.some((c) => !kept.has(c)), close }
 }
+
+/** A short name for words, so what was put away is known again without keeping the words. */
+function nameOf(words: string) {
+  let hash = 5381
+  for (let i = 0; i < words.length; i++) hash = (Math.imul(hash, 33) ^ words.charCodeAt(i)) >>> 0
+  return `${hash.toString(36)}.${words.length}`
+}
+
+/** How many put-away hints a browser remembers: the oldest are forgotten first. */
+const PUT_AWAY_KEPT = 100
+
+/**
+ * Hints the person put away, each known by the words it was about: one stays away for the same
+ * words, and other words are another hint.
+ */
+export function usePutAway(person: string, id: string) {
+  const [names, setNames] = React.useState(() =>
+    (read(person, id) ?? '').split(' ').filter(Boolean),
+  )
+  return {
+    has: (words: string) => names.includes(nameOf(words)),
+    put: (words: string) => {
+      const next = [...names, nameOf(words)].slice(-PUT_AWAY_KEPT)
+      setNames(next)
+      keep(person, id, next.join(' '))
+    },
+  }
+}

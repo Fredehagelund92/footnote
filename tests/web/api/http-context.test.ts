@@ -658,23 +658,33 @@ describe('a draft, as the Context list and its page read it', () => {
 describe('a draft the person writes with their agent, as the editor keeps up with it', () => {
   const at = (s: number) => `2026-11-27T10:00:${String(s).padStart(2, '0')}.000Z`
   it("names each field by the editor's words: the text is the summary and the detail", () => {
-    const session = sessionOf({
-      revision: 4,
-      fieldStamps: {
-        title: { by: 'person', revision: 2, at: at(2) },
-        summary: { by: 'agent', agent: 'Claude', revision: 1, at: at(1) },
-        body: { by: 'agent', agent: 'Claude', revision: 4, at: at(4) },
-        validity: { by: 'agent', agent: 'Claude', revision: 3, at: at(3) },
-        notToConclude: { by: 'agent', revision: 3, at: at(3) },
+    const session = sessionOf(
+      {
+        revision: 4,
+        fieldStamps: {
+          title: { by: 'person', revision: 2, at: at(2) },
+          summary: { by: 'agent', agent: 'Claude', revision: 1, at: at(1) },
+          body: { by: 'agent', agent: 'Claude', revision: 4, at: at(4) },
+          validity: { by: 'agent', agent: 'Claude', revision: 3, at: at(3) },
+          notToConclude: { by: 'agent', revision: 3, at: at(3) },
+        },
+        provenance: {
+          by: 'agent',
+          fields: {
+            title: 'confirmed',
+            body: 'prefilled',
+            summary: 'derived',
+            validity: 'derived',
+          },
+          flags: [],
+        },
       },
-      provenance: {
-        by: 'agent',
-        fields: { title: 'confirmed', body: 'prefilled', summary: 'derived', validity: 'derived' },
-        flags: [],
-      },
-    })
+      0,
+    )
     expect(session).toEqual({
       revision: 4,
+      // The day the words last changed, whoever changed them.
+      writtenOn: '2026-11-27',
       fields: {
         title: { by: 'person', revision: 2, at: at(2), mark: 'confirmed' },
         // The later of its two parts, with that part's mark.
@@ -686,7 +696,7 @@ describe('a draft the person writes with their agent, as the editor keeps up wit
   })
 
   it('has no field for a draft nobody changed since Footnote kept who does', () => {
-    expect(sessionOf({ revision: 1, fieldStamps: {}, provenance: null })).toEqual({
+    expect(sessionOf({ revision: 1, fieldStamps: {}, provenance: null }, 0)).toEqual({
       revision: 1,
       fields: {},
     })

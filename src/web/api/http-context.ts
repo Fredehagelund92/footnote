@@ -451,6 +451,7 @@ const sessionParts: Record<SessionField, readonly MarkedField[]> = {
  */
 export function sessionOf(
   proposal: Pick<ProposalRecord, 'revision' | 'fieldStamps' | 'provenance'>,
+  shift: number,
 ): DraftSession {
   const fields: DraftSession['fields'] = {}
   for (const [field, of] of Object.entries(sessionParts) as [SessionField, MarkedField[]][]) {
@@ -471,7 +472,15 @@ export function sessionOf(
     }
     fields[field] = by
   }
-  return { revision: proposal.revision, fields }
+  const [written] = [fields.title?.at, fields.text?.at]
+    .filter((at) => !!at)
+    .sort()
+    .reverse()
+  return {
+    revision: proposal.revision,
+    fields,
+    ...(written ? { writtenOn: serviceDay(written, shift) } : {}),
+  }
 }
 
 /**

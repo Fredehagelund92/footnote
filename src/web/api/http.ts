@@ -842,7 +842,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
           ...factOfDraft(proposal, names, vocabulary),
           ...(proposal.state === 'changes_requested' ? { returned: true } : {}),
           // Only its writer reads a draft: the editor keeps up with their agent's changes to it.
-          ...(proposal.state === 'draft' ? { session: sessionOf(proposal) } : {}),
+          ...(proposal.state === 'draft' ? { session: sessionOf(proposal, calendar.shift) } : {}),
         },
         history: [] as Version[],
       }
@@ -1449,6 +1449,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       return {
         name: named.name,
         writingHelp: named.writingHelp,
+        ...(named.fiscalYearStart ? { fiscalYearStart: named.fiscalYearStart } : {}),
         domains: workspace.domains,
         people,
         invites: invited,
@@ -1535,7 +1536,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const names = { person: () => who.name, domainOwners: () => [] }
       // Writing help or the person's agent may have named a value since the words were read.
       const vocabulary = await readWordsFor(draftValueKeys(proposal))
-      return { ...factOfDraft(proposal, names, vocabulary), session: sessionOf(proposal) }
+      return {
+        ...factOfDraft(proposal, names, vocabulary),
+        session: sessionOf(proposal, calendar.shift),
+      }
     },
     conflicts: async ({ whose }) =>
       (await read(() => client.conflicts.list({ whose }))).rows.map(conflictRowOf),

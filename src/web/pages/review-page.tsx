@@ -26,7 +26,11 @@ import { ownersOf } from '@/model/people'
 import type { Fact } from '@/model/items'
 import { AgentAvatar, PersonAvatar, StateLine } from '@/components/footnote/bits'
 import { KindLabel } from '@/components/footnote/review-parts'
-import { ClaimCheck, InstructionWarning } from '@/components/footnote/review-page-parts'
+import {
+  ClaimCheck,
+  DateHintNote,
+  InstructionWarning,
+} from '@/components/footnote/review-page-parts'
 import { ItemDocument } from '@/components/footnote/item-document'
 import { Canvas, Paper } from '@/components/footnote/doc'
 import { useQuery } from '@tanstack/react-query'
@@ -834,6 +838,7 @@ function TheChange({
         </div>
       )}
       {r.instructionLike && <InstructionWarning found={r.instructionLike} />}
+      {r.dateHint && <DateHintNote words={r.dateHint} />}
       {r.synced && <SyncedFrom r={r} />}
       {r.claims && <ClaimCheck claims={r.claims} from={r.from} drafted={!!r.drafted} />}
       {/* A driver says what it moves, which way and how its owner knows (FR-150). */}

@@ -1583,10 +1583,14 @@ export function createRouter({
     },
     me: { get: authorized.me.get.handler(({ context }) => context.session!.person) },
     workspace: {
-      get: authorized.workspace.get.handler(async ({ context }) => ({
-        ...(await readWorkspace(context.tx)),
-        writingHelp: helpModelThere && (await readWritingHelp(context.tx)).on,
-      })),
+      get: authorized.workspace.get.handler(async ({ context }) => {
+        const { fiscalYearStart } = await readCalendar(context.tx)
+        return {
+          ...(await readWorkspace(context.tx)),
+          writingHelp: helpModelThere && (await readWritingHelp(context.tx)).on,
+          ...(fiscalYearStart ? { fiscalYearStart } : {}),
+        }
+      }),
     },
     writingHelp: {
       start: authorized.writingHelp.start.handler(async ({ context, input }) => {
@@ -1714,6 +1718,7 @@ export function createRouter({
           importItems(
             context.tx,
             {
+              clock,
               proposals: context.proposals,
               submit: submitForReview(context),
             },

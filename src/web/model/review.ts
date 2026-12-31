@@ -284,6 +284,11 @@ export type Review = {
    */
   instructionLike?: { field: string; words: string[] }[]
   /**
+   * That it speaks of a time that ended before its dates start, in a sentence: "This says October,
+   * but its dates start on 30 December." Absent when the dates fit.
+   */
+  dateHint?: string
+  /**
    * Values its writer added in "Applies to", each with its dimension: publishing it publishes them
    * too (values without figures). Absent when there are none.
    */

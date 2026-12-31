@@ -1391,6 +1391,12 @@ describe('the review', () => {
     expect(reviewOf(sheet(), 'p1')).not.toHaveProperty('instructionLike')
   })
 
+  it('says that its dates start after the time it speaks of, and nothing when they fit', () => {
+    const dateHint = 'This says October, but its dates start on 30 December.'
+    expect(reviewOf(sheet({ dateHint }), 'p1')).toMatchObject({ dateHint })
+    expect(reviewOf(sheet(), 'p1')).not.toHaveProperty('dateHint')
+  })
+
   it('carries an agent’s claims, the clash still to answer, and what a retirement archives', () => {
     const agent = reviewOf(
       sheet({

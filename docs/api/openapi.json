@@ -11877,6 +11877,9 @@
                         ]
                       }
                     },
+                    "dateHint": {
+                      "type": "string"
+                    },
                     "newValues": {
                       "type": "array",
                       "items": {
@@ -15350,6 +15353,9 @@
                                 "words"
                               ]
                             }
+                          },
+                          "dateHint": {
+                            "type": "string"
                           },
                           "newValues": {
                             "type": "array",
@@ -98901,6 +98907,21 @@
                     },
                     "writingHelp": {
                       "type": "boolean"
+                    },
+                    "fiscalYearStart": {
+                      "type": "object",
+                      "properties": {
+                        "month": {
+                          "type": "number"
+                        },
+                        "day": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "month",
+                        "day"
+                      ]
                     }
                   },
                   "required": [

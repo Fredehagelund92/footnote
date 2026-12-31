@@ -66,6 +66,7 @@ import {
 import { useAutosave, type SaveState } from '@/lib/autosave'
 import { problemsOf, sourceProblem, type EditorField } from '@/lib/editor-problems'
 import { causeIn } from '@/lib/cause-words'
+import { useDateHint } from '@/lib/date-hint'
 import {
   namedValues,
   writingChecks,
@@ -75,6 +76,7 @@ import {
 } from '@/lib/writing-checks'
 import { firstLit, setLights, WritingLights } from '@/lib/writing-lights'
 import { ChecksCount, WritingChecks } from '@/components/footnote/writing-checks'
+import { DateHintLine } from '@/components/footnote/date-hint'
 import '@/components/editor/style.css'
 import { docExtensions } from '@/lib/doc-extensions'
 import { noteEmoji } from '@/lib/emoji-note'
@@ -577,6 +579,7 @@ function Editor({
   const me = useMe()
   const domains = useDomains()
   const domainList = useDomainList()
+  const workspace = useWorkspace()
   const people = usePeople()
   const vocabulary = useVocabulary()
   const glossary = useGlossary()
@@ -651,6 +654,10 @@ function Editor({
   // does a draft that kept itself before a date was picked: its Always was never chosen either.
   const datesOpen = mode === 'new' || original?.status === 'Draft'
   const [whenChosen, setWhenChosen] = React.useState(() => !datesOpen || initial.when !== 'always')
+  const setWhen = (w: WhenValue) => {
+    setWhenChosen(true)
+    setForm((f) => ({ ...f, when: w.mode, from: w.from, until: w.until }))
+  }
 
   const editor = useEditor({
     immediatelyRender: true,
@@ -806,6 +813,24 @@ function Editor({
     () => whensOfText(`${form.title}\n${text}`, today()),
     [form.title, text],
   )
+  // Dates that start after the time the text speaks of, said beside When. A draft's words count
+  // from the day they last changed; nobody knows that day for a published item's, so there only a
+  // time with its year is read.
+  const asOpened = form.title === initial.title && text === plainText(initial.body)
+  const written = !notLive
+    ? null
+    : mode === 'new' || !asOpened
+      ? today()
+      : (original?.session?.writtenOn ?? original?.sentAt ?? null)
+  const dateHint = useDateHint(me.name, {
+    title: form.title,
+    text,
+    kind: form.kind,
+    written,
+    today: today(),
+    fiscalYearStart: workspace.fiscalYearStart ?? null,
+    when: whenOf(form),
+  })
   // A cause the text gives, which agents pass on as the writer's words.
   const cause = causeIn(`${form.title}\n${text}`)
   // Writing checks (FR-151): how the text reads to agents, by rule, against the meanings of what it
@@ -1253,7 +1278,6 @@ function Editor({
   // an empty draft in by rule. A phone has no dock beside a page.
   const dockKind = useDock()?.kind
   const helping = dockKind === 'write'
-  const workspace = useWorkspace()
   const helpable = !mobile && (session.on || savesDraft)
   const helpThere = workspace.writingHelp && helpable
   const ruleOnly = useSession().answeredBy === 'reader'
@@ -2271,12 +2295,20 @@ function Editor({
                   value={whenOf(form)}
                   asking={asksWhen ? 'When did it happen? Pick a date' : undefined}
                   offers={whenOffers}
-                  onChange={(w) => {
-                    setWhenChosen(true)
-                    setForm((f) => ({ ...f, when: w.mode, from: w.from, until: w.until }))
-                  }}
+                  onChange={setWhen}
                 />
               </Coming>
+              <DateHintLine
+                hint={dateHint.hint}
+                onUse={(w) => {
+                  setWhen(w)
+                  focusField('when')
+                }}
+                onKeep={() => {
+                  dateHint.putAway()
+                  focusField('when')
+                }}
+              />
               {versionOf('when', 'mt-1 mb-2 max-w-xl')}
             </PropertyRow>
           </PropertyGroup>
