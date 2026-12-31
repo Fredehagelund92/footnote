@@ -100,4 +100,29 @@ describe('what it needs to know', () => {
       dateMisfit(about('Orders fell by a third in October.', { ...later, today: '2027-01-04' })),
     ).not.toBeNull()
   })
+
+  it('is quick on any text, and says nothing of a sentence too long to be one', () => {
+    const long = [
+      'october 2026: was ',
+      'fell in october 2026 than ',
+      ': ',
+      'was notedly ',
+      'aed',
+      'was first in october 2026 because ',
+      '. In October 2026 orders fell',
+      ' ',
+      '1/2/2026 ',
+    ]
+    const started = performance.now()
+    for (const part of long) {
+      const text = part.repeat(Math.ceil(20_000 / part.length))
+      dateMisfit(about(text))
+      dateMisfit(about(`Orders fell in October 2026 ${text}`))
+    }
+    // About 0.1 s together: far from what a busy machine makes of it.
+    expect(performance.now() - started).toBeLessThan(5_000)
+    expect(
+      dateMisfit(about(`Orders fell in October, ${'and fell, '.repeat(80)}and rose.`)),
+    ).toBeNull()
+  })
 })

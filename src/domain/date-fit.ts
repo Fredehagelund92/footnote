@@ -175,8 +175,7 @@ const FIGURES_OF =
 const FROM_ON =
   /(?:^|\s)(?:as of|as from|effective|effective from|starting|starting in|beginning)\s$/
 /** Words that split a sentence into what happened and why: the time belongs to its own part. */
-const JOINS =
-  /, as\b|(?<=\b(?:was|were|had|fell|rose|[a-z]{2,}ed)\b.*): |\b(?:because|since|so|when|while|after|although|though|but|and then)\b/g
+const JOINS = /, as\b|: |\b(?:because|since|so|when|while|after|although|though|but|and then)\b/g
 const RELATIVE_TIME =
   /\b(?:last|this|next|past|previous|recent|yesterday|today|tomorrow|ago|fortnight|weekend|earlier|later|before last|to date|ytd|mtd|qtd|wtd)\b/
 const YEAR = /\b(?:19|20)\d{2}\b/
@@ -194,10 +193,15 @@ const sentencesOf = (text: string) =>
     .map((sentence) => sentence.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
 
-/** Where a part of a sentence around `at` starts and ends. */
+/**
+ * The part of a sentence a time belongs to. A colon parts what happened from why, and not a time
+ * from what happened in it, as "August 2026: orders fell" does.
+ */
 function clauseAt(lower: string, { start, end }: NamedPeriod): string {
+  const happened = /\b(?:was|were|had|fell|rose|[a-z]{2,}ed)\b/.exec(lower)?.index ?? lower.length
   let [from, to] = [0, lower.length]
   for (const join of lower.matchAll(JOINS)) {
+    if (join[0] === ': ' && join.index < happened) continue
     const after = join.index + join[0].length
     if (after <= start) from = after
     else if (join.index >= end) {
@@ -229,6 +233,9 @@ function saysOf(words: string, period: Period): string {
   const days = periodWords({ start: period.from, end: shiftDate(period.to, 1) })
   return `${words.toLowerCase()} (${days.replace(/^(?:in|on|from) /, '')})`
 }
+
+/** The longest sentence read: a longer one is no sentence, and is never sure. */
+const SENTENCE_MOST = 600
 
 /** One sentence, read; null when it names a time that can't be told for sure. */
 function readSentence(
@@ -331,7 +338,7 @@ export function dateMisfit(input: DateFitInput): DateMisfit | null {
   const about: Time[] = []
   for (const [i, words] of [...title, ...body].entries()) {
     const heading = i < title.length
-    if (STANDING.test(words.toLowerCase())) return null
+    if (words.length > SENTENCE_MOST || STANDING.test(words.toLowerCase())) return null
     const sentence = readSentence(words, input, heading, body[0]?.toLowerCase() ?? '')
     if (!sentence) return null
     // A rule beside the time makes the note about the rule, and the time an example of it.

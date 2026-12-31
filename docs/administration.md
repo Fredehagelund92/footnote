@@ -125,6 +125,7 @@ Admins can read it. Reading or exporting it is not itself logged.
 `POST /imports` takes a YAML or JSON item file, up to 5,000 items. Nothing is ever published by an import: an import makes suggestions for owners to review.
 
 - A dry run is the default, and changes nothing. Each entry gets the checks of the form.
+- An entry whose dates start after a time its text names with a year, such as October 2026, gets a warning. A warning never stops an import.
 - An entry with an `id` suggests a change to that item, and an entry equal to what is live proposes nothing.
 - To apply, send `Idempotency-Key`. It makes suggestions only when no entry has an error and there are at most 500 to make.
 - `submit: false` keeps them as drafts.
