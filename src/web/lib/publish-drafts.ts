@@ -1,4 +1,4 @@
-import type { Undoable } from '@/api/client'
+import type { MovedCheckDates, Undoable } from '@/api/client'
 import { useWrite } from '@/api/queries'
 import { ApiError } from '@/api/errors'
 import { planFacts, publishesNow, publishParts, type Me, type Skip } from '@/lib/bulk'
@@ -36,7 +36,7 @@ export type DraftsPublished = {
   /** The domains whose owners got a suggestion, by name: "Marketing and Sales". */
   to: string
   undo: Undoable['undo']
-}
+} & MovedCheckDates
 
 /**
  * Publishes the drafts, and says what it did; `summary` is its line in History. Refused, with the
@@ -74,6 +74,7 @@ export function usePublishDrafts() {
       skipped: [...plan.skipped, ...(result.skipped ?? [])],
       to: parts.to,
       undo: result.undo,
+      ...(result.checkDates ? { checkDates: result.checkDates } : {}),
     }
   }
 }

@@ -12,7 +12,7 @@ import { newValuesSchema } from '../domain/values.ts'
 import { itemKinds, itemSchema } from '../domain/item.ts'
 import { itemChecks, itemTrusts } from '../domain/status.ts'
 import { reachSchema } from './answer.ts'
-import { answerBriefSchema, reviewFieldsSchema } from './review-path.ts'
+import { answerBriefSchema, movedCheckDateSchema, reviewFieldsSchema } from './review-path.ts'
 import { savedDraftSchema as savedQuestionDraftSchema } from './saved-questions.ts'
 import { undoOfferSchema } from './undo.ts'
 
@@ -57,6 +57,8 @@ export const itemBulkResultSchema = z.object({
   sent: z.array(z.string()),
   skipped: z.array(bulkRowSkipSchema),
   failed: z.array(z.object({ id: z.string(), title: z.string(), message: z.string() })),
+  /** The rows of `done` published with a check date that had passed, each with its new one. */
+  checkDates: z.array(z.object({ id: z.string(), checkDate: z.string() })),
   /** Its line in the History log; null when it changed nothing. */
   change: z.nullable(z.object({ id: z.string(), summary: z.string() })),
   undo: z.nullable(undoOfferSchema),
@@ -264,6 +266,7 @@ export const publishItemResultSchema = z.union([
     itemId: z.string(),
     proposalId: z.string(),
     edition: z.nullable(z.string()),
+    checkDate: movedCheckDateSchema,
     undo: undoOfferSchema,
   }),
   z.object({

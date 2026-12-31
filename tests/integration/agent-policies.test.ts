@@ -453,6 +453,32 @@ describe('publishing without review', () => {
     }
   })
 
+  it("publishes a draft of the owner's own agent whose check date passed before it was sent", async () => {
+    const app = await connect('owner')
+    await switchTo(boss, true)
+    expect((await setPolicy(owner, app.agentId)).status).toBe(200)
+    const wire = await mcpClient(app.token)
+    const written = await wire.callTool({ name: 'write_draft', arguments: suggestion() })
+    const { draft_id } = written.structuredContent as { draft_id: string }
+    // Written long ago: its check date came and went while it was a draft.
+    const { rows } = await admin.query<{ revision: number }>(
+      `update proposals set draft = draft || '{"reviewDate":"2026-01-02"}' where id=$1 returning revision`,
+      [draft_id],
+    )
+    const sent = await wire.callTool({
+      name: 'send_draft',
+      arguments: { draft_id, revision: rows[0]!.revision },
+    })
+    await wire.close()
+    const reply = sent.structuredContent as Reply
+    expect(reply).toMatchObject({ status: 'published', policy: { published: true } })
+    expect(reply.message).toMatch(/Its check date had passed: the next one is \d+ \w+ \d{4}\.$/)
+    expect((await proposal(draft_id)).state).toBe('accepted')
+    // Taken back, so the rules of the next tests clash with nothing.
+    const [decision] = await decisionsOf(draft_id)
+    expect((await undo(owner, decision!.id)).status).toBe(200)
+  })
+
   it('stops at the daily cap, counting what was undone', async () => {
     const app = await connect('author')
     await switchTo(boss, true)

@@ -353,9 +353,16 @@ export const publishInputSchema = z.strictObject({
   ),
   reason: z.optional(z.string().check(z.minLength(1), z.maxLength(500))),
 })
+/**
+ * The item's new check date, when the one it was published with had passed: a published item is
+ * never due on its first day (FR-135). Null when it kept its own.
+ */
+export const movedCheckDateSchema = z.nullable(z.string())
+
 export const publishResultSchema = z.object({
   proposal: reviewProposalSchema,
   edition: z.nullable(editionSchema),
+  checkDate: movedCheckDateSchema,
   undo: undoOfferSchema,
 })
 
@@ -405,7 +412,13 @@ export const publishSkipCodes = [
   'refused',
 ] as const
 export const publishReadResultSchema = z.object({
-  published: z.array(z.object({ id: z.string(), edition: z.nullable(z.string()) })),
+  published: z.array(
+    z.object({
+      id: z.string(),
+      edition: z.nullable(z.string()),
+      checkDate: movedCheckDateSchema,
+    }),
+  ),
   skipped: z.array(
     z.object({ id: z.string(), code: z.enum(publishSkipCodes), message: z.string() }),
   ),

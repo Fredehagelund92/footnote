@@ -2,6 +2,7 @@ import { useWrite } from '@/api/queries'
 import { publishesNow } from '@/lib/bulk'
 import type { Definition } from '@/lib/definitions'
 import { openDock } from '@/lib/dock'
+import { withCheckDates } from '@/lib/publish-lines'
 import { toast } from '@/lib/toast'
 import { today } from '@/lib/today'
 import { useDomains, useMe } from '@/lib/workspace'
@@ -53,12 +54,12 @@ export function useSaveDriver() {
     }
     const domain = domains[fact.domain]
     if (publishesNow(fact, me, domains)) {
-      const { id } = await write('saveItem', {
+      const { id, checkDates } = await write('saveItem', {
         fact: { ...fact, status: 'Live', checkedBy: me.name, checkedOn: dateLabel(today()) },
         isNew,
       })
       toast(isNew || fact.status === 'Draft' ? 'Published' : 'Saved', {
-        description: 'People read it on both metrics.',
+        description: withCheckDates('People read it on both metrics.', checkDates),
         ...open(id),
       })
       return id

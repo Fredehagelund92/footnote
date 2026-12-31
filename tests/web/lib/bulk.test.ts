@@ -28,7 +28,13 @@ import {
   toMarkdown,
   TYPE_ABOVE,
 } from '@/lib/bulk'
-import { leftOutLine, nextLine, nothingToPublish, publishedWhen } from '@/lib/publish-lines'
+import {
+  leftOutLine,
+  nextLine,
+  nothingToPublish,
+  publishedWhen,
+  withCheckDates,
+} from '@/lib/publish-lines'
 import { reduce, start } from '@/api/mock/store'
 import type { LogEntry } from '@/model/items'
 
@@ -548,6 +554,21 @@ describe('publishing drafts from the list', () => {
     expect(publishedWhen(0, 2)).toBe('Agents get them once an owner publishes them.')
     expect(CONFIRM_ABOVE).toBe(5)
     expect(PUBLISH_MAX).toBe(50)
+  })
+
+  it('says what happened to a check date that had passed, and nothing when none had', () => {
+    const said = 'Agents get it from the next question.'
+    expect(withCheckDates(said)).toBe(said)
+    expect(withCheckDates(said, [])).toBe(said)
+    expect(withCheckDates(said, ['2027-01-06'])).toBe(
+      'Agents get it from the next question. Its check date had passed, so the next one is 6 Jan 2027.',
+    )
+    expect(withCheckDates('Agents get them.', ['2027-01-06'], 3)).toBe(
+      'Agents get them. 1 had a check date that had passed, so its next one is 6 Jan 2027.',
+    )
+    expect(withCheckDates('Agents get them.', ['2027-01-06', '2026-10-22'], 3)).toBe(
+      'Agents get them. 2 had check dates that had passed, so each got a new one, counted from today.',
+    )
   })
 
   it('publishes a draft through the mock as the service would: it is live, the rest wait', async () => {

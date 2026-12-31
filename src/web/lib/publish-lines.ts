@@ -1,4 +1,5 @@
 import { count, PUBLISH_MAX, type Skip } from '@/lib/bulk'
+import { dateLabel } from '@/model/validity'
 
 // What a Publish says about the rows it takes and leaves: kept out of bulk.ts, which the first load
 // carries, because only the Publish dialog, the drafts reader and the Context bar read them.
@@ -10,6 +11,19 @@ export const publishedWhen = (published: number, sent = 0) =>
     : sent === 1
       ? 'Agents get it once an owner publishes it.'
       : 'Agents get them once an owner publishes them.'
+
+/**
+ * What a Publish did to check dates that had passed, after `said` in its toast: a published item is
+ * never due on its first day, so each got a new one, counted from today. `of` is how many it took.
+ */
+export function withCheckDates(said: string, dates: readonly string[] = [], of = 1) {
+  if (!dates.length) return said
+  if (of === 1)
+    return `${said} Its check date had passed, so the next one is ${dateLabel(dates[0]!)}.`
+  return dates.length === 1
+    ? `${said} 1 had a check date that had passed, so its next one is ${dateLabel(dates[0]!)}.`
+    : `${said} ${dates.length} had check dates that had passed, so each got a new one, counted from today.`
+}
 
 /** The line above the bar after a Publish took its batch: "4 drafts are still ticked: ...". */
 export const nextLine = (n: number) =>

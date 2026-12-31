@@ -18141,6 +18141,16 @@
                         }
                       ]
                     },
+                    "checkDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "undo": {
                       "type": "object",
                       "properties": {
@@ -18168,6 +18178,7 @@
                   "required": [
                     "proposal",
                     "edition",
+                    "checkDate",
                     "undo"
                   ]
                 }
@@ -21210,11 +21221,22 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "checkDate": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
                           "id",
-                          "edition"
+                          "edition",
+                          "checkDate"
                         ]
                       }
                     },
@@ -43028,6 +43050,16 @@
                             }
                           ]
                         },
+                        "checkDate": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "undo": {
                           "type": "object",
                           "properties": {
@@ -43057,6 +43089,7 @@
                         "itemId",
                         "proposalId",
                         "edition",
+                        "checkDate",
                         "undo"
                       ]
                     },
@@ -44040,6 +44073,24 @@
                         ]
                       }
                     },
+                    "checkDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "checkDate": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkDate"
+                        ]
+                      }
+                    },
                     "change": {
                       "anyOf": [
                         {
@@ -44098,6 +44149,7 @@
                     "sent",
                     "skipped",
                     "failed",
+                    "checkDates",
                     "change",
                     "undo"
                   ]

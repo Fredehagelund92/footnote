@@ -826,6 +826,7 @@ export function createReviewPath(
     return {
       proposal: decided.proposal,
       edition: decided.edition,
+      checkDate: decided.checkDate,
       undo: await undoOffer(tx, `decision:${decision}`),
     }
   }
@@ -923,10 +924,19 @@ export function createReviewPath(
         })
         await tx.query('release savepoint publish_read')
         decisions.push(await lastDecision(p.id, ['accept']))
-        result.published.push({ id, edition: decided.edition?.label ?? null })
+        result.published.push({
+          id,
+          edition: decided.edition?.label ?? null,
+          checkDate: decided.checkDate,
+        })
       } catch (error) {
         await tx.query('rollback to savepoint publish_read')
-        skip('refused', error instanceof ORPCError ? error.message : "It couldn't be published.")
+        skip(
+          'refused',
+          error instanceof ORPCError
+            ? error.message
+            : "Something went wrong on our side, so it wasn't published. Try again in a minute.",
+        )
       }
     }
     if (decisions.length) result.undo = await undoOffer(tx, `decisions:${decisions.join(',')}`)

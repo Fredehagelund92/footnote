@@ -95,6 +95,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { DRAFT_LABEL } from '@/model/ask'
 import { itemPageQuery, useInbox, useReviews, useSavedQuestions, useWrite } from '@/api/queries'
 import { rememberSending, useHeld, useUndo, type Sending } from '@/lib/undo'
+import { withCheckDates } from '@/lib/publish-lines'
 import { publishing, refusedWords, usePublishing } from '@/lib/publishing'
 import { checkDraft, itemOfReview, savesQuestion } from '@/lib/saved-check'
 import { SavedLine } from '@/components/obs/saved-line'
@@ -349,8 +350,11 @@ function PublishReady({
     const published = await write('publishReviews', { ids: items.map((r) => r.id) })
     setConfirm(false)
     undo.offer(`Published ${n}`, published.undo, {
-      description:
+      description: withCheckDates(
         "Agents get them from the next question. The ones you haven't read are still waiting.",
+        published.checkDates,
+        n,
+      ),
       undone: { title: `Back: ${n} waiting again`, description: 'Nothing was published.' },
     })
   }
@@ -1951,7 +1955,7 @@ export function ReviewPage({ id }: { id: string }) {
   const commits: Record<ReviewAction, (note?: JSONContent, reason?: string) => Promise<Finished>> =
     {
       publish: async () => {
-        const { undo } = await write('publishReview', {
+        const { undo, checkDates } = await write('publishReview', {
           id: r.id,
           ...(r.clash ? { relations: answers } : {}),
           saveQuestion: savesQuestion(r.id),
@@ -1960,7 +1964,7 @@ export function ReviewPage({ id }: { id: string }) {
           undo,
           outcome: 'Published',
           message: `Published “${r.title}”`,
-          description: publishedWords(r, answers),
+          description: withCheckDates(publishedWords(r, answers), checkDates),
         }
       },
       archive: async () => {

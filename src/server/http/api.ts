@@ -2035,6 +2035,16 @@ export function registerApiRoutes(app: FastifyInstance, services: ApiServices): 
     // A comment line every 15 s keeps idle live streams open through proxies.
     eventIteratorKeepAliveInterval: 15_000,
     clientInterceptors: [
+      // Outside the log below, which keeps the failure as it was thrown: the person reads that
+      // nothing was changed and what to do, never the library's "Internal server error".
+      async (options) => {
+        try {
+          return await options.next()
+        } catch (error) {
+          if (error instanceof ORPCError) throw error
+          throw new ORPCError('INTERNAL_SERVER_ERROR', { message: refusals.failed, cause: error })
+        }
+      },
       onError((error, { context }) => {
         const status = error instanceof ORPCError ? error.status : 500
         // The request's own logger, so the line carries the request id (NFR-071).

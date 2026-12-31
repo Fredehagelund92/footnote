@@ -301,7 +301,14 @@ export type PolicyOutcome = {
   setBy: { id: string; name: string }
   areaName: string
 } & (
-  | { published: true; decisionId: string; itemId: string; edition: string }
+  | {
+      published: true
+      decisionId: string
+      itemId: string
+      edition: string
+      /** Its new check date, when the one it was sent with had passed. */
+      checkDate: string | null
+    }
   | { published: false; skip: PolicySkip }
 )
 
@@ -445,6 +452,7 @@ export async function publishUnderPolicy(
       decisionId: published.undo.token.replace(/^decision:/, ''),
       itemId: published.proposal.itemId ?? '',
       edition: published.edition?.label ?? '',
+      checkDate: published.checkDate,
     }
   } catch (error) {
     await tx.query('rollback to savepoint policy_publish')

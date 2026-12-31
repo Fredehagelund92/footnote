@@ -12,8 +12,10 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { DontPublishDialog } from '@/components/footnote/dont-publish-dialog'
 import { text } from '@/components/templates/comment-box/utils'
+import type { MovedCheckDates, Undoable } from '@/api/client'
 import { useWrite } from '@/api/queries'
 import { toApiError } from '@/api/errors'
+import { withCheckDates } from '@/lib/publish-lines'
 import { navigate } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import { useUndo } from '@/lib/undo'
@@ -38,7 +40,7 @@ export function useWaitingDecision(fact: Fact) {
   /** Runs a decision once; it leaves the page, which no longer waits, and offers Undo. */
   const run = (
     what: NonNullable<typeof busy>,
-    send: () => Promise<{ undo: { token: string; until: string | null } } | void>,
+    send: () => Promise<(Undoable & MovedCheckDates) | void>,
     said: { message: string; description: string },
     failed: string,
   ) => {
@@ -50,7 +52,10 @@ export function useWaitingDecision(fact: Fact) {
         setAsked(null)
         setWords('')
         navigate('/context')
-        if (done) undo.offer(said.message, done.undo, { description: said.description })
+        if (done)
+          undo.offer(said.message, done.undo, {
+            description: withCheckDates(said.description, done.checkDates),
+          })
         else toast(said.message, { description: said.description })
       },
       (error: unknown) => {
