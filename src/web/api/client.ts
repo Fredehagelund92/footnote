@@ -617,12 +617,13 @@ export interface FootnoteApi {
   /**
    * A suggestion sent from the editor to the owners: `fact` is the version it suggests. It waits,
    * visibly, until they decide. `gap` is the Nothing written yet card it answers, as for `saveItem`.
+   * `published`: the person may publish it by now, so the service did at once, and `id` is the item.
    */
   sendSuggestion: (input: {
     sent: Omit<Sent, 'id'>
     fact: Fact
     gap?: string
-  }) => Promise<{ id: string } & MovedCheckDates>
+  }) => Promise<{ id: string; published: boolean } & MovedCheckDates>
   withdrawSuggestion: (input: { id: string }) => Promise<void>
   /** Takes back exactly what one write changed, and nothing done since. */
   undo: (input: { token: string }) => Promise<void>

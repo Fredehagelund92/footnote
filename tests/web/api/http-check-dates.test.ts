@@ -58,6 +58,7 @@ it('passes on the new check date of a suggestion the service published at once',
   }
   expect(await api.sendSuggestion({ sent, fact })).toEqual({
     id: 'itm_orders001',
+    published: true,
     checkDates: ['2027-01-06'],
   })
 })

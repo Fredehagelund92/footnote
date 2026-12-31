@@ -1062,17 +1062,17 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     return { undo: decided.undo }
   }
 
-  /**
-   * Publishes a suggestion, or archives what a retirement names: one accept by an owner. Each
-   * answer goes to the live item it was given for, and only to it: one answer never stands for
-   * another item, so the service refuses while an overlap has none.
-   */
   /** The check dates a publish moved, as every publish answers them. */
   const moved = (dates: readonly (string | null)[]): MovedCheckDates => {
     const checkDates = dates.filter((date) => date !== null)
     return checkDates.length ? { checkDates } : {}
   }
 
+  /**
+   * Publishes a suggestion, or archives what a retirement names: one accept by an owner. Each
+   * answer goes to the live item it was given for, and only to it: one answer never stands for
+   * another item, so the service refuses while an overlap has none.
+   */
   const publish = async (id: string, answers: Record<string, Relation> = {}) => {
     const ref = await refFor(id)
     const relations = ref.clashes.flatMap((itemId) => {
@@ -1756,10 +1756,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const done = await publishFromEditor(fact, !suggestion.factId, {}, gap)
       if (done.published) {
         published[done.itemId] = 'just now'
-        return { id: done.itemId, ...moved([done.checkDate]) }
+        return { id: done.itemId, published: true, ...moved([done.checkDate]) }
       }
       sent = [{ ...suggestion, id: done.proposalId }, ...sent]
-      return { id: done.proposalId }
+      return { id: done.proposalId, published: false }
     },
     withdrawSuggestion: async ({ id }) => {
       const proposal = await read(() => client.proposals.get({ id: id.replace(/^waiting:/, '') }))
