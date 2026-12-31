@@ -135,7 +135,7 @@ const PAST =
  * makes the time part of a longer name: "Gift cards sold in October expire after a year."
  */
 const GOES_ON =
-  /^(?:\s*(?:$|[.,;:!?()–—-])|['’]s\b|\s(?:and|or|but|because|since|as|so|when|while|after|before|although|though|due|by|on|at|in|for|from|to|with|without|under|over|during|between|alone|too|again|already|only|compared|versus|than|which|where|until|following|thanks|instead)\b)/
+  /^(?:\s*(?:$|[.,;:!?()\u2013\u2014-])|['’]s\b|\s(?:and|or|but|because|since|as|so|when|while|after|before|although|though|due|by|on|at|in|for|from|to|with|without|under|over|during|between|alone|too|again|already|only|compared|versus|than|which|where|until|following|thanks|instead)\b)/
 /** Things people do on any day: news about a time only when something was off with them. */
 const ACT = any(
   'sent|paid|shipped|loaded|delivered|given|gave|arrived|(?<!units )sold|left|paused|included',
@@ -265,7 +265,7 @@ function readSentence(
       return null
     if (DOWN_ON.test(before) && claim.period.from !== claim.period.to) continue
     if (THING.test(after) || RELATIVE.test(before)) return null
-    const range = / (?:to|until|till|through|and) |[-–—]/.test(
+    const range = / (?:to|until|till|through|and) |[-\u2013\u2014]/.test(
       words.replace(/\d{4}-\d{2}(-\d{2})?/g, ''),
     )
     const since = !range && /^since /.test(words)
