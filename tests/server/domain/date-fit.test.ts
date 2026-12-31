@@ -101,7 +101,7 @@ describe('what it needs to know', () => {
     ).not.toBeNull()
   })
 
-  it('is quick on any text, and says nothing of a sentence too long to be one', () => {
+  it('is quick on any text, and says nothing of a text or a sentence too long to be about one time', () => {
     const long = [
       'october 2026: was ',
       'fell in october 2026 than ',
@@ -115,7 +115,7 @@ describe('what it needs to know', () => {
     ]
     const started = performance.now()
     for (const part of long) {
-      const text = part.repeat(Math.ceil(20_000 / part.length))
+      const text = part.repeat(Math.floor(4_900 / part.length))
       dateMisfit(about(text))
       dateMisfit(about(`Orders fell in October 2026 ${text}`))
     }

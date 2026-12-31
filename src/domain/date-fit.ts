@@ -234,6 +234,8 @@ function saysOf(words: string, period: Period): string {
   return `${words.toLowerCase()} (${days.replace(/^(?:in|on|from) /, '')})`
 }
 
+/** The longest text read, as it is read while a person types: a longer one is seldom about one time. */
+const TEXT_MOST = 5_000
 /** The longest sentence read: a longer one is no sentence, and is never sure. */
 const SENTENCE_MOST = 600
 
@@ -333,6 +335,7 @@ export function dateMisfit(input: DateFitInput): DateMisfit | null {
   // than the day they were chosen on are for what is to come.
   if (starts <= anyDate.start || kind === 'guide' || kind === 'driver') return null
   if (chosen && starts > chosen) return null
+  if (input.text.length > TEXT_MOST) return null
   const title = sentencesOf(input.title)
   const body = sentencesOf(input.text)
   const about: Time[] = []
