@@ -99,7 +99,8 @@ const EITHER = any(
     'removed|bought|acquired|appointed|joined|left(?! out)|ended|finished|completed|tested|changed',
     'agreed|decided|signed|approved|confirmed|discussed|requested|asked|chose|chosen|proposed',
     'founded|hired|written|wrote|documented|noted|noticed|checked|reviewed|corrected|updated',
-    'found|learned|discovered|promised|voted|met|told|printed|made',
+    'found|learned|discovered|promised|voted|met|told|printed|made|back|(?:was|were) (?:opened|first|last)|stopped [a-z]+ing|for good|forever|permanently',
+    '(?:team|company|staff|group|chain|network|department) (?:grew|shrank|doubled|halved)',
   ].join('|'),
 )
 /**
@@ -115,7 +116,7 @@ const DONE = new Set(
 )
 const DONE_TO = /\b(?:was|were|been) (?:(?:not|also|all|only|again|twice|[a-z]+ly) )*([a-z]+)\b/g
 const PARTICIPLE =
-  /(?:ed|wn|orn|oken|osen)$|^(?:taken|held|won|seen|done|put|kept|read|run|driven|written|built|made|found|told|set|cut|bought|taught|brought|spent|begun|sold|led|laid)$/
+  /(?:ed|wn|orn|oken|osen|itten|idden|olen|ozen|aken|iven|built|bought|brought|caught|taught|sought|sold|told|held|found|bound|wound|ground|set|put|cut|shut|split|spread|shed|let|hung|dug|fed|led|laid|paid|sent|lent|bent|spent|dealt|swept|struck|stuck|won|begun|run|seen|done|made|read|lit|rid|sung|sunk|shrunk|shot|eaten|beaten|fallen|fought)$/
 /** Whether words say something was done that is no state of its time. */
 const acted = (words: string) =>
   [...words.matchAll(DONE_TO)].some(
@@ -126,7 +127,25 @@ const acted = (words: string) =>
 const CLOSED = /(?<!\b(?:was|were|been|stayed|kept) )\bclosed\b/
 /** So may what "stopped in May", or was stopped by a rule on one day. */
 const STOPPED = /(?<!\b(?:was|were|been) )\bstopped\b(?! (?:in|on|at|from|last)\b)/
+/** A sentence about the past has one of these; one without says how things are: "Stores close at six." */
+const PAST =
+  /\b(?:did|came|went|got|gave|took|knew|saw|thought|left|held|kept|ran|won|meant|dealt|built|spent|made|put|cut|set|[a-z]{2,}ed)\b/
+/**
+ * What may come after a time that ends its thought: "fell in October because ...". Any other word
+ * makes the time part of a longer name: "Gift cards sold in October expire after a year."
+ */
+const GOES_ON =
+  /^(?:\s*(?:$|[.,;:!?()–—-])|['’]s\b|\s(?:and|or|but|because|since|as|so|when|while|after|before|although|though|due|by|on|at|in|for|from|to|with|without|under|over|during|between|alone|too|again|already|only|compared|versus|than|which|where|until|following|thanks|instead)\b)/
+/** Things people do on any day: news about a time only when something was off with them. */
+const ACT = any(
+  'sent|paid|shipped|loaded|delivered|given|gave|arrived|(?<!units )sold|left|paused|included',
+)
+const OFF =
+  /\b(?:twice|double|late|later|early|slow(?:ly)?|wrong(?:ly)?|not|never|no|missing|only|half|instead|without|mistake|error|loss|fewer|more|less|than|because|due|out|paused|gone|one-off)\b|n['’]t\b|\d/
 const VERB = new RegExp(`${HAPPENED.source}|${LASTING.source}`)
+/** A level somebody sets stays where it was moved to: "The rent went up in October." */
+const SET_LEVEL =
+  /\b(?:prices?|rents?|wages?|salar(?:y|ies)|pay|fees?|discounts?|tariffs?|tax(?:es)?|vat|budgets?|targets?|limits?|bonus(?:es)?|commissions?)(?: [a-z]+){0,3} (?:rose|grew|fell|dropped|went (?:up|down)|increased|decreased|doubled|tripled|halved|climbed|jumped)\b/
 /** What people did to something, as "we dropped free shipping", may last too. */
 const WE_CHANGED =
   /\b(?:we|they|management|the (?:team|board|company|owners?)) (?:dropped|stopped|lifted|increased|decreased|pushed|pulled|broke|delayed|improved)\b/
@@ -145,7 +164,7 @@ const TOLD = /\b(?:published|reported|announced|posted|released|written)(?: (?:u
 const THING =
   /^(?:['’]s\b| (?:(?:price|sales|reseller|store|product|test|new|old|first) )?(?:lists?|plans?|budgets?|forecasts?|targets?|campaigns?|polic(?:y|ies)|contracts?|agreements?|releases?|versions?|editions?|reports?|rules?|meetings?|surveys?|reviews?|decks?|catalogues?|collections?|files?|pages?)\b)/
 /** A sentence that says what the news is not: "It is not a trend." */
-const DENIAL = /^(?:this|that|it|the \w+) (?:is|does|do)(?: not|n['’]t)\b/
+const DENIAL = /^(?:(?:this|that|it|the \w+) (?:is|does|do)|do)(?: not|n['’]t)\b/
 /** A word before the time that makes the sentence about something else than that time. */
 const RELATIVE =
   /\b(?:who|whom|whose|which|that|what|where|if|when|unless|until|till|before|after)\b/
@@ -156,7 +175,8 @@ const FIGURES_OF =
 const FROM_ON =
   /(?:^|\s)(?:as of|as from|effective|effective from|starting|starting in|beginning)\s$/
 /** Words that split a sentence into what happened and why: the time belongs to its own part. */
-const JOINS = /, as\b|\b(?:because|since|so|when|while|after|although|though|but|and then)\b/g
+const JOINS =
+  /, as\b|(?<=\b(?:was|were|had|fell|rose|[a-z]{2,}ed)\b.*): |\b(?:because|since|so|when|while|after|although|though|but|and then)\b/g
 const RELATIVE_TIME =
   /\b(?:last|this|next|past|previous|recent|yesterday|today|tomorrow|ago|fortnight|weekend|earlier|later|before last|to date|ytd|mtd|qtd|wtd)\b/
 const YEAR = /\b(?:19|20)\d{2}\b/
@@ -271,7 +291,16 @@ function readSentence(
       // "The strike in October was followed by ..." is about what followed.
       const subject = before.replace(/(?:^|\s)[a-z]+(?: all of)?\s$/, '')
       if (subject && !VERB.test(before) && !FIGURES_OF.test(before) && !heading) return null
-      if (acted(verb) || EITHER.test(verb) || CLOSED.test(verb) || WE_CHANGED.test(verb))
+      if (VERB.test(before) && !GOES_ON.test(after)) return null
+      if (ACT.test(verb) && !OFF.test(verb.replace(words, lead?.[0] ?? ''))) return null
+      if (/\bsent (?:out )?to\b/.test(verb)) return null
+      if (
+        acted(verb) ||
+        EITHER.test(verb) ||
+        CLOSED.test(verb) ||
+        WE_CHANGED.test(verb) ||
+        SET_LEVEL.test(verb)
+      )
         return null
       if (/\bstopped\b/.test(verb) && (day || !STOPPED.test(verb))) return null
       if (!lasts && !HAPPENED.test(verb)) return null
@@ -309,6 +338,14 @@ export function dateMisfit(input: DateFitInput): DateMisfit | null {
     const goesOn = sentence.about.length > 0 && sentence.about.every((time) => time.open)
     const today = heading ? TITLE_PRESENT : PRESENT
     if (today.test(sentence.rest) && !goesOn && !DENIAL.test(sentence.rest)) return null
+    if (
+      !heading &&
+      !goesOn &&
+      !PAST.test(sentence.rest) &&
+      !VERB.test(sentence.rest) &&
+      !DENIAL.test(sentence.rest)
+    )
+      return null
     about.push(...sentence.about)
   }
   // The one time all the others are in: a day of the month the note is about. Of two that go on,

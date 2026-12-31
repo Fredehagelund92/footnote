@@ -128,11 +128,9 @@ test('the owner reads it in the review of a suggestion', async ({ page }) => {
   await expect(page).not.toHaveURL(/\/context\/new/)
   await signInAs(page, 'Jon Abara')
   await go(page, '/inbox')
-  await page
-    .getByRole('link', { name: new RegExp(TITLE) })
-    .first()
-    .click()
-  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await page.getByRole('button', { name: new RegExp(`${TITLE} Ines Duarte suggests`) }).click()
+  // The demo week has an item about the same thing, which the button to the review says.
+  await page.getByRole('button', { name: /^(Review|Compare with what's published)$/ }).click()
   await expect(page.getByRole('region', { name: 'Its dates' })).toContainText(
     'This says September, but its dates start on 23 October.',
   )

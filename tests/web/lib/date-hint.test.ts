@@ -37,7 +37,7 @@ describe('the hint beside When', () => {
   })
 
   it('moves only the start of a time that goes on', () => {
-    const since = 'The outlet stores were opened in September 2026.'
+    const since = 'The outlet stores opened in September 2026.'
     expect(hint(since, from('2026-12-30'))?.fix).toEqual({
       when: { mode: 'from', from: '2026-09-01', until: '' },
       label: 'Start on 1 Sept 2026',
@@ -56,7 +56,7 @@ describe('the hint beside When', () => {
     for (const text of [
       fell,
       'The site was down on 14 October.',
-      'The outlet stores were opened in September 2026.',
+      'The outlet stores opened in September 2026.',
     ]) {
       const found = hint(text, from('2026-12-30'))
       expect(found, text).not.toBeNull()
