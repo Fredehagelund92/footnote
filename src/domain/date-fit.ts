@@ -1,0 +1,334 @@
+import {
+  longDayWords,
+  periodsNamed,
+  periodWords,
+  type FiscalYearStart,
+  type NamedPeriod,
+  type Period,
+} from './dates.ts'
+import type { ItemKind } from './item.ts'
+import { anyDate, shiftDate, type DateWindow } from './validity.ts'
+
+/*
+  Whether a note's dates start after the time its words speak of: "Orders fell in October", dated
+  from 30 December, is never found by a question about October. Plain rules, no model. The editor
+  says it beside When, the review says it to the owner, and an import and an agent's draft get it in
+  their answer.
+
+  A wrong hint costs more than a missing one, so every rule here is a reason to stay silent. There
+  is a hint only when the words say that something was so at a named time, that time is the one
+  thing they are about, and it ended before the dates start. Words that may mean otherwise are left
+  alone: a time named to compare or in passing ("than in October", "agreed on 3 October"), a rule
+  that counts from now on, a plan, a month or quarter that could be another one, and two times that
+  are not one inside the other.
+*/
+
+export type DateFitInput = {
+  title: string
+  /** The words as agents read them, with no markup. */
+  text: string
+  validity: DateWindow
+  kind?: ItemKind | undefined
+  /**
+   * The day the words were written, which "last month" and a month without a year count from. Null
+   * when nobody knows it: then only a time with its year is read.
+   */
+  written: string | null
+  /** The workspace's fiscal calendar; null until it sets one, and then fiscal words are not read. */
+  fiscalYearStart: FiscalYearStart | null
+}
+
+export type DateMisfit = {
+  /** The time the words speak of, as they name it: "October", "last month (November 2026)". */
+  says: string
+  /** The days of that time. An `until` of null is a time that goes on: "since October". */
+  speaksOf: { from: string; until: string | null }
+  /** The day the dates start. */
+  starts: string
+}
+
+const any = (words: string) => new RegExp(`\\b(?:${words})\\b`)
+
+/** Words of a rule that counts from now on, a habit, a plan or a state of today: no hint at all. */
+const STANDING = any(
+  [
+    'from now on|going forward|from today|from tomorrow|from then on|since then|until then|ever since',
+    'now|nowadays|still|currently|at present|no longer|any ?more|to this day|so far|by now',
+    'always|never|every|each|whenever|usually|normally|typically|generally|often|sometimes',
+    'must|should|shall|will|planned|expected|scheduled|upcoming|proposed',
+  ].join('|'),
+)
+/** A verb about today: the sentence says how things are, not what happened. */
+const IS = 'is|are|am|has|have|does|do|can|may|might|could|would'
+const PRESENT = any(
+  [
+    IS,
+    'appl(?:y|ies)|allows?|counts?|includes?|excludes?|contains?|shows?|means?|uses?|needs?|gets?',
+    'starts?|begins?|ends?|goes|comes|runs?|moves?|opens?|closes?|takes?|stays?|remains?|holds?',
+    'covers?|assumes?|says?|accepts?|leaves?|becomes?|follows?|works?',
+  ].join('|'),
+)
+/** In a title "start" and "counts" are as often nouns: only these say how things are. */
+const TITLE_PRESENT = any(IS)
+/**
+ * Verbs of what was so during a time: how a figure moved, what failed, how something was counted.
+ * Only these make a time the days a note is about.
+ */
+const HAPPENED = any(
+  [
+    'was|were|had|fell|rose|grew|shrank|sank|slid|dropped|dipped|peaked|doubled|tripled|halved',
+    'jumped|spiked|surged|slowed|slumped|climbed|increased|decreased|declined|improved|worsened',
+    'recovered|failed|crashed|broke|stopped|lifted|pushed|pulled|hit|delayed|lost|missed|skipped',
+    'waited|lasted|ran (?:out|late|low)|sold|shipped|arrived|counted|booked|tracked|recorded',
+    'charged|loaded|paid|sent|included|affected|caused|cost|went (?:missing|bankrupt|down|up)',
+  ].join('|'),
+)
+/** Verbs of a change that lasts, so its time goes on: "renamed in September". */
+const LASTING = any(
+  'switched|replaced|renamed|rebranded|introduced|launched|opened|started|began|merged|migrated|moved (?:to|into|over)|went (?:live|into force|into effect)|came into (?:force|effect)|took effect',
+)
+/**
+ * Verbs of a change that may have lasted or not ("raised", "closed"), and of what people settled or
+ * found out at a time, which is seldom the time the note is about: "In October we agreed ...".
+ */
+const EITHER = any(
+  [
+    'raised|lowered|reduced|cut|set|capped|shut|moved(?! (?:to|into|over))|built|created|added',
+    'removed|bought|acquired|appointed|joined|left(?! out)|ended|finished|completed|tested|changed',
+    'agreed|decided|signed|approved|confirmed|discussed|requested|asked|chose|chosen|proposed',
+    'founded|hired|written|wrote|documented|noted|noticed|checked|reviewed|corrected|updated',
+    'found|learned|discovered|promised|voted|met|told|printed|made',
+  ].join('|'),
+)
+/**
+ * What was done to something while a time lasted, or went wrong in it. Any other "was ...ed" is an
+ * act of that time, such as "staff were trained", and the note is about what came of it.
+ */
+const DONE = new Set(
+  [
+    'closed delayed missed skipped lost hit flooded counted booked tracked recorded logged charged',
+    'loaded paid sent shipped delivered given affected caused left stopped paused blocked cancelled',
+    'interrupted duplicated doubled tripled halved overstated understated inflated',
+  ].flatMap((words) => words.split(' ')),
+)
+const DONE_TO = /\b(?:was|were|been) (?:(?:not|also|all|only|again|twice|[a-z]+ly) )*([a-z]+)\b/g
+const PARTICIPLE =
+  /(?:ed|wn|orn|oken|osen)$|^(?:taken|held|won|seen|done|put|kept|read|run|driven|written|built|made|found|told|set|cut|bought|taught|brought|spent|begun|sold|led|laid)$/
+/** Whether words say something was done that is no state of its time. */
+const acted = (words: string) =>
+  [...words.matchAll(DONE_TO)].some(
+    ([, done]) =>
+      PARTICIPLE.test(done!) && !DONE.has(done!) && !LASTING.test(done!) && done !== 'down',
+  )
+/** "The outlet closed in May" may be for good; "was closed in May" is how it was in May. */
+const CLOSED = /(?<!\b(?:was|were|been|stayed|kept) )\bclosed\b/
+/** So may what "stopped in May", or was stopped by a rule on one day. */
+const STOPPED = /(?<!\b(?:was|were|been) )\bstopped\b(?! (?:in|on|at|from|last)\b)/
+const VERB = new RegExp(`${HAPPENED.source}|${LASTING.source}`)
+/** What people did to something, as "we dropped free shipping", may last too. */
+const WE_CHANGED =
+  /\b(?:we|they|management|the (?:team|board|company|owners?)) (?:dropped|stopped|lifted|increased|decreased|pushed|pulled|broke|delayed|improved)\b/
+
+/** What comes before a time that is named only to compare. */
+const COMPARED =
+  /\b(?:than|as|like|unlike|versus|vs\.?|against|above|below|over|under|compared (?:with|to)|relative to|(?:up|down) (?:[\d.,]+ ?%? )?from)(?: (?:in|for|that of|those of|the|all of))*\s$/
+/** "Orders were down on October" compares; "the tool was down on 5 November" doesn't. */
+const DOWN_ON = /\b(?:up|down) (?:[\d.,]+ ?%? )?on\s$/
+/** "Higher than they had been in October." */
+const THAN = /\bthan\b[^,;:]*$/
+/** What was done about the news, not the news: a result published after its quarter ended. */
+const TOLD = /\b(?:published|reported|announced|posted|released|written)(?: (?:up|in|on|as of))*\s$/
+
+/** The things with a month in their name: "the October release", "October price list". */
+const THING =
+  /^(?:['’]s\b| (?:(?:price|sales|reseller|store|product|test|new|old|first) )?(?:lists?|plans?|budgets?|forecasts?|targets?|campaigns?|polic(?:y|ies)|contracts?|agreements?|releases?|versions?|editions?|reports?|rules?|meetings?|surveys?|reviews?|decks?|catalogues?|collections?|files?|pages?)\b)/
+/** A sentence that says what the news is not: "It is not a trend." */
+const DENIAL = /^(?:this|that|it|the \w+) (?:is|does|do)(?: not|n['’]t)\b/
+/** A word before the time that makes the sentence about something else than that time. */
+const RELATIVE =
+  /\b(?:who|whom|whose|which|that|what|where|if|when|unless|until|till|before|after)\b/
+const DURING = /(?:^|\s)(?:in|during|throughout|within|across|over|through)(?: all of)?\s$/
+/** The figures of a time: "Revenue for October was booked twice", "Orders in October fell". */
+const FIGURES_OF =
+  /^(?:the )?(?:figures?|numbers?|totals?|data|orders|sales|revenue|returns|refunds|margins?|costs?|traffic) (?:for|in|during)\s$/
+const FROM_ON =
+  /(?:^|\s)(?:as of|as from|effective|effective from|starting|starting in|beginning)\s$/
+/** Words that split a sentence into what happened and why: the time belongs to its own part. */
+const JOINS = /, as\b|\b(?:because|since|so|when|while|after|although|though|but|and then)\b/g
+const RELATIVE_TIME =
+  /\b(?:last|this|next|past|previous|recent|yesterday|today|tomorrow|ago|fortnight|weekend|earlier|later|before last|to date|ytd|mtd|qtd|wtd)\b/
+const YEAR = /\b(?:19|20)\d{2}\b/
+const FISCAL = /\b(?:fy ?'?\d{2,4}|fiscal|financial)\b/
+
+/** A time a sentence speaks of; `open` when it goes on from there: "since October". */
+type Time = { period: Period; says: string; open: boolean }
+/** A sentence: the times it speaks of, and its words without any time, to read its verbs in. */
+type Sentence = { about: Time[]; rest: string }
+
+/** The sentences of a text: a line, or up to a full stop before the next one. */
+const sentencesOf = (text: string) =>
+  text
+    .split(/\n+|(?<=[.!?])\s+(?=\S)/)
+    .map((sentence) => sentence.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+
+/** Where a part of a sentence around `at` starts and ends. */
+function clauseAt(lower: string, { start, end }: NamedPeriod): string {
+  let [from, to] = [0, lower.length]
+  for (const join of lower.matchAll(JOINS)) {
+    const after = join.index + join[0].length
+    if (after <= start) from = after
+    else if (join.index >= end) {
+      to = join.index
+      break
+    }
+  }
+  return lower.slice(from, to)
+}
+
+/**
+ * Whether a time can be told for sure from its words: relative words and a missing year need the
+ * day they were written, and a quarter or a fiscal year the workspace's calendar.
+ */
+function certain(words: string, input: DateFitInput): boolean {
+  const start = input.fiscalYearStart
+  if (/\d[/.]\d/.test(words)) return false
+  if (FISCAL.test(words)) return start !== null
+  // Q3 is another quarter on a fiscal calendar, and nobody said which one is meant.
+  const january = !start || (start.month === 1 && start.day === 1)
+  if (/\b(?:q[1-4]|h[12]|quarter|half)\b/.test(words) && !january) return false
+  return YEAR.test(words) || input.written !== null
+}
+
+/** The time as the words name it, with what a relative one means: "last month (November 2026)". */
+function saysOf(words: string, period: Period): string {
+  if (!RELATIVE_TIME.test(words.toLowerCase()))
+    return words.replace(/^(?:from|between|the|early|mid|late)\b/i, (word) => word.toLowerCase())
+  const days = periodWords({ start: period.from, end: shiftDate(period.to, 1) })
+  return `${words.toLowerCase()} (${days.replace(/^(?:in|on|from) /, '')})`
+}
+
+/** One sentence, read; null when it names a time that can't be told for sure. */
+function readSentence(
+  sentence: string,
+  input: DateFitInput,
+  heading: boolean,
+  first: string,
+): Sentence | null {
+  const lower = sentence.toLowerCase()
+  if (lower.length !== sentence.length) return null
+  const about: Time[] = []
+  const named = (text: string) =>
+    // With no day of writing, only a time with its year counts, and that needs no today.
+    periodsNamed(text, input.written ?? input.validity.start, input.fiscalYearStart)
+  let rest = lower
+  for (const claim of named(lower)) {
+    const words = lower.slice(claim.start, claim.end)
+    const before = lower.slice(0, claim.start)
+    const after = lower.slice(claim.end)
+    // "May" and "in March" are no verbs.
+    rest = rest.slice(0, claim.start) + '#'.repeat(claim.end - claim.start) + rest.slice(claim.end)
+    if (COMPARED.test(before) || THAN.test(before) || TOLD.test(before)) continue
+    if (!claim.period || !certain(words, input)) return null
+    if (/^(?:until|till|before|after|by|up to|around|about|circa|prior|later|beyond)\b/.test(words))
+      return null
+    if (DOWN_ON.test(before) && claim.period.from !== claim.period.to) continue
+    if (THING.test(after) || RELATIVE.test(before)) return null
+    const range = / (?:to|until|till|through|and) |[-–—]/.test(
+      words.replace(/\d{4}-\d{2}(-\d{2})?/g, ''),
+    )
+    const since = !range && /^since /.test(words)
+    const fromOn = !range && (FROM_ON.test(before) || (/^from /.test(words) && !before))
+    const relative = RELATIVE_TIME.test(words)
+    const day = claim.period.from === claim.period.to
+    const placed =
+      since ||
+      fromOn ||
+      // "October orders fell", "Last month deliveries were late", "August 2026: ..."
+      !before ||
+      /^(?:early|mid|late) in /.test(words) ||
+      DURING.test(before) ||
+      FIGURES_OF.test(before) ||
+      (/(?:^|\s)on\s$/.test(before) && (day || range)) ||
+      (/(?:^|\s)at\s$/.test(before) && /\b(?:start|beginning|end|close)\b/.test(words)) ||
+      // "Orders fell last month", "on Black Friday, 27 November 2026".
+      (relative && /[a-z] $/.test(before) && !/\b(?:the|a|by|from|to|of|at|on)\s$/.test(before)) ||
+      (day && /, $/.test(before)) ||
+      (range && /^(?:between|from) /.test(words))
+    if (!placed) return null
+    // The time itself: "since October" starts in October, and "paid late in October" is paid late.
+    const lead = /^(?:since|from|early in|mid in|late in) (?!.* (?:to|until|till|and) )/.exec(words)
+    const own = lead ? named(words.slice(lead[0].length))[0]?.period : claim.period
+    if (!own) return null
+    const clause = clauseAt(lower, claim)
+    const starts = since || fromOn
+    // A title such as "October orders" has no verb: the first sentence has it.
+    const verb = heading && !HAPPENED.test(lower) ? first : clause
+    const lasts = !range && LASTING.test(verb)
+    if (!starts) {
+      // "The strike in October was followed by ..." is about what followed.
+      const subject = before.replace(/(?:^|\s)[a-z]+(?: all of)?\s$/, '')
+      if (subject && !VERB.test(before) && !FIGURES_OF.test(before) && !heading) return null
+      if (acted(verb) || EITHER.test(verb) || CLOSED.test(verb) || WE_CHANGED.test(verb))
+        return null
+      if (/\bstopped\b/.test(verb) && (day || !STOPPED.test(verb))) return null
+      if (!lasts && !HAPPENED.test(verb)) return null
+    }
+    about.push({
+      period: own,
+      says: saysOf(sentence.slice(claim.start + (lead?.[0].length ?? 0), claim.end), own),
+      open: starts || lasts,
+    })
+  }
+  return { about, rest }
+}
+
+/**
+ * The time a note's words speak of, when its dates start only after it; null when the dates fit, or
+ * when that can't be told for sure.
+ */
+export function dateMisfit(input: DateFitInput): DateMisfit | null {
+  const { validity, written, kind } = input
+  const starts = validity.start
+  // Always, a way to investigate and a driver have no time of their own; dates that start later
+  // than the day of writing were chosen for what is to come.
+  if (starts <= anyDate.start || kind === 'guide' || kind === 'driver') return null
+  if (written !== null && starts > written) return null
+  const title = sentencesOf(input.title)
+  const body = sentencesOf(input.text)
+  const about: Time[] = []
+  for (const [i, words] of [...title, ...body].entries()) {
+    const heading = i < title.length
+    if (STANDING.test(words.toLowerCase())) return null
+    const sentence = readSentence(words, input, heading, body[0]?.toLowerCase() ?? '')
+    if (!sentence) return null
+    // A rule beside the time makes the note about the rule, and the time an example of it.
+    const goesOn = sentence.about.length > 0 && sentence.about.every((time) => time.open)
+    const today = heading ? TITLE_PRESENT : PRESENT
+    if (today.test(sentence.rest) && !goesOn && !DENIAL.test(sentence.rest)) return null
+    about.push(...sentence.about)
+  }
+  // The one time all the others are in: a day of the month the note is about. Of two that go on,
+  // "since mid September" and "since 15 September", the one that says it closest.
+  const within = (a: Time, b: Time) => a.period.from <= b.period.from && b.period.to <= a.period.to
+  const widest = about.find((a) => about.every((b) => within(a, b)))
+  const time = about.every((a) => a.open)
+    ? (about.find((a) => widest && about.every((b) => within(b, a))) ?? null)
+    : widest
+  if (!time || time.period.to >= starts) return null
+  return {
+    says: time.says,
+    speaksOf: { from: time.period.from, until: time.open ? null : time.period.to },
+    starts,
+  }
+}
+
+/** The day of a hint, with its year only when the year is not plain from the time it names. */
+const startWords = ({ speaksOf, starts }: DateMisfit) =>
+  speaksOf.from.slice(0, 4) === starts.slice(0, 4)
+    ? longDayWords(starts).replace(/ \d{4}$/, '')
+    : longDayWords(starts)
+
+/** The hint to the person who writes: "This says October, but your dates start on 30 December." */
+export const misfitWords = (misfit: DateMisfit, whose: 'your' | 'its' = 'your') =>
+  `This says ${misfit.says}, but ${whose} dates start on ${startWords(misfit)}.`

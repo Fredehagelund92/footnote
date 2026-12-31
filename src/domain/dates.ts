@@ -1061,28 +1061,18 @@ function numericPeriod(words: string): Named | null {
   return isCalendarDate(day) ? { period: { from: day, to: day }, what: ['day first'] } : null
 }
 
-/**
- * The period the words of a text name. `text` is normalised (lower case, single spaces), and
- * `taken` holds the places other names already took, which are never read as dates. With `loose`,
- * what people write loosely is read too, and nothing comes back unreadable. `timeZone` is the one
- * today is counted in, and `fiscalYearStart` the workspace's: with it, fiscal words are read on
- * the fiscal calendar for agents too.
- */
-export function readDates(
+type ClaimOptions = {
+  taken?: ReadonlySet<number>
+  fiscalYearStart?: FiscalYearStart | null
+  loose?: boolean
+}
+
+/** Every period the words of a text name, in order, and the words that name one Footnote can't read. */
+function claimsIn(
   text: string,
   today: string,
-  {
-    taken = new Set<number>(),
-    timeZone = 'UTC',
-    fiscalYearStart = null,
-    loose = false,
-  }: {
-    taken?: ReadonlySet<number>
-    timeZone?: string
-    fiscalYearStart?: FiscalYearStart | null
-    loose?: boolean
-  } = {},
-): DatesRead {
+  { taken = new Set<number>(), fiscalYearStart = null, loose = false }: ClaimOptions,
+): Claim[] {
   // A name stops a date: "Q3" never runs into the name after it.
   const claims: Claim[] = []
   for (const m of text.matchAll(numericDate)) {
@@ -1142,7 +1132,41 @@ export function readDates(
       if (claims.some((c) => c.start < end && m.index < c.end)) continue
       claims.push({ start: m.index, end, unreadable: true })
     }
-  claims.sort((a, b) => a.start - b.start)
+  return claims.sort((a, b) => a.start - b.start)
+}
+
+/** A period a text names, with where its words are; no `period` when Footnote can't place them. */
+export type NamedPeriod = DateSpan & { period?: Period }
+
+/**
+ * Every period the words of a text name, each on its own, read as a person writes them (`loose`):
+ * what a note's own words speak of, where `readDates` gives the one period of a question. `text`
+ * is lower case with single spaces.
+ */
+export const periodsNamed = (
+  text: string,
+  today: string,
+  fiscalYearStart: FiscalYearStart | null = null,
+): NamedPeriod[] =>
+  claimsIn(text, today, { fiscalYearStart, loose: true }).map((claim) => ({
+    start: claim.start,
+    end: claim.end,
+    ...('period' in claim ? { period: claim.period } : {}),
+  }))
+
+/**
+ * The period the words of a text name. `text` is normalised (lower case, single spaces), and
+ * `taken` holds the places other names already took, which are never read as dates. With `loose`,
+ * what people write loosely is read too, and nothing comes back unreadable. `timeZone` is the one
+ * today is counted in, and `fiscalYearStart` the workspace's: with it, fiscal words are read on
+ * the fiscal calendar for agents too.
+ */
+export function readDates(
+  text: string,
+  today: string,
+  { timeZone = 'UTC', loose = false, ...options }: ClaimOptions & { timeZone?: string } = {},
+): DatesRead {
+  const claims = claimsIn(text, today, { ...options, loose })
   if (!claims.length) return { status: 'none' }
   const spans = claims.map(({ start, end }) => ({ start, end }))
   const words = (c: DateSpan) => `'${text.slice(c.start, c.end)}'`
