@@ -1083,7 +1083,7 @@ function Editor({
     const fact = { ...draft, id: kept ?? draft.id }
     if (isSuggest) {
       // It waits visibly: a line on the item, and a row under All in your Inbox.
-      const { id } = await write('sendSuggestion', {
+      const { id, checkDates } = await write('sendSuggestion', {
         fact,
         gap: query.get('gap') ?? undefined,
         sent: {
@@ -1098,7 +1098,7 @@ function Editor({
       session.end()
       guard.release()
       toast(`Sent to ${ownerName}, owner of ${domains[form.domain]?.name}`, {
-        description: 'Agents get it once the owner publishes it.',
+        description: withCheckDates('Agents get it once the owner publishes it.', checkDates),
       })
       // A draft, or a suggestion sent again, has no item page yet: it waits in the Inbox.
       const item = original && original.status !== 'Draft' ? original : undefined

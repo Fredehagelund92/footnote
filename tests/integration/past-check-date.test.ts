@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { stringify } from 'yaml'
 import type { ItemImportReport } from '../../src/contract/admin.ts'
+import type { SettledConflict } from '../../src/contract/conflicts.ts'
 import type { ItemBulkResult, ItemPage, PublishItemResult } from '../../src/contract/context.ts'
 import type { ProposalRecord } from '../../src/contract/proposals.ts'
 import type { Draft } from '../../src/domain/draft.ts'
@@ -271,6 +272,28 @@ describe('publishing what you wrote yourself, with a check date that has passed'
       ],
       skipped: [],
     })
+  })
+
+  it('settles a conflict by publishing the item that is due for a check without its flag', async () => {
+    const { scope } = older()
+    const first = await overdue('owner', { scope })
+    const second = await overdue('owner', {
+      title: 'Orders count test accounts',
+      summary: 'Orders include every account, also the ones our teams test with.',
+      scope,
+      conflicts: [first],
+    })
+    const done = await ok<SettledConflict>('POST', '/conflicts/settle', 'owner', {
+      holderId: second,
+      otherId: first,
+      outcome: 'not_conflict',
+      reason: 'They apply to different weeks.',
+      versions: { holder: 1, other: 1 },
+    })
+    // Only the item that held the flag was published again.
+    expect(done.checkDates).toEqual([{ id: second, checkDate: NEXT }])
+    expect(await page(second)).toMatchObject({ reviewDate: NEXT })
+    expect(await page(first)).toMatchObject({ reviewDate: '2026-03-31' })
   })
 
   it('leaves a check date that is still ahead, today included, as it was written', async () => {

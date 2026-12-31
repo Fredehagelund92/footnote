@@ -38549,6 +38549,26 @@
                         "at"
                       ]
                     },
+                    "checkDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^itm_[a-z0-9]{8,16}$"
+                          },
+                          "checkDate": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkDate"
+                        ]
+                      }
+                    },
                     "undo": {
                       "type": "object",
                       "properties": {
@@ -38575,6 +38595,7 @@
                   },
                   "required": [
                     "decision",
+                    "checkDates",
                     "undo"
                   ]
                 }

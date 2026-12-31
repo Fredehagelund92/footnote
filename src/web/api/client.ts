@@ -622,7 +622,7 @@ export interface FootnoteApi {
     sent: Omit<Sent, 'id'>
     fact: Fact
     gap?: string
-  }) => Promise<{ id: string }>
+  }) => Promise<{ id: string } & MovedCheckDates>
   withdrawSuggestion: (input: { id: string }) => Promise<void>
   /** Takes back exactly what one write changed, and nothing done since. */
   undo: (input: { token: string }) => Promise<void>
@@ -633,7 +633,9 @@ export interface FootnoteApi {
   /** One pair, holder first, in either order of ids; null when the two no longer disagree. */
   conflict: (input: { holderId: string; otherId: string }) => Promise<Conflict | null>
   /** Keeps one (the other is archived), keeps both, or removes the flag, with a reason. */
-  settleConflict: (input: SettleConflict) => Promise<Undoable & { decision: ConflictDecision }>
+  settleConflict: (
+    input: SettleConflict,
+  ) => Promise<Undoable & MovedCheckDates & { decision: ConflictDecision }>
   /** Suggests to an item's owners that it is archived, with a reason; it waits in their Inbox (FR-112). */
   suggestArchiving: (input: { id: string; reason: string }) => Promise<void>
 

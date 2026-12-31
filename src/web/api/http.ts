@@ -1562,7 +1562,11 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     settleConflict: async (input) => {
       const done = await write('conflicts.settle', input, (o) => client.conflicts.settle(input, o))
       const people = await readPeople()
-      return { undo: done.undo, decision: decisionOf(done.decision, { person: people.name }) }
+      return {
+        undo: done.undo,
+        decision: decisionOf(done.decision, { person: people.name }),
+        ...moved(done.checkDates.map((r) => r.checkDate)),
+      }
     },
     suggestArchiving: async ({ id, reason }) => {
       const input = { id, reason }
@@ -1752,7 +1756,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const done = await publishFromEditor(fact, !suggestion.factId, {}, gap)
       if (done.published) {
         published[done.itemId] = 'just now'
-        return { id: done.itemId }
+        return { id: done.itemId, ...moved([done.checkDate]) }
       }
       sent = [{ ...suggestion, id: done.proposalId }, ...sent]
       return { id: done.proposalId }

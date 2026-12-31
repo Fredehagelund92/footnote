@@ -65,7 +65,7 @@ export function useSaveDriver() {
       return id
     }
     const to = domain?.owners[0] ?? ''
-    const { id } = await write('sendSuggestion', {
+    const { id, checkDates } = await write('sendSuggestion', {
       fact,
       sent: {
         ...(isNew ? {} : { factId: fact.id }),
@@ -77,7 +77,7 @@ export function useSaveDriver() {
       },
     })
     toast(`Sent to ${to}, owner of ${domain?.name ?? fact.domain}`, {
-      description: 'It is published once an owner decides.',
+      description: withCheckDates('It is published once an owner decides.', checkDates),
       ...open(id),
     })
     return id

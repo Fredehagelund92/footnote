@@ -125,6 +125,8 @@ export const settleConflictInputSchema = z.strictObject({
 
 export const settledConflictSchema = z.object({
   decision: conflictDecisionSchema,
+  /** The items it published with a check date that had passed, each with its new one (FR-135). */
+  checkDates: z.array(z.object({ id: itemIdSchema, checkDate: isoDate })),
   /** `conflict:<id>`, for Undo (decisions.undo) within the undo window, by the person who decided. */
   undo: undoOfferSchema,
 })

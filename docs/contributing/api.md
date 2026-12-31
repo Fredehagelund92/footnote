@@ -820,7 +820,8 @@ is in `src/contract/conflicts.ts`, the rules in `src/domain/conflicts.ts`.
   other, when both hold it), so it needs its owner; keeping both needs an owner of either. Keeping
   one also drops the kept item's flag on the archived one. The other owners are mentioned in a
   comment on the item (on the one that stays, when one is archived), and the decision is on both
-  items' history (`conflict`). Its `undo` token, `conflict:<id>`, goes to `POST /decisions/undo`
+  items' history (`conflict`). `checkDates` names each item it published whose check date had
+  passed, with its new one (FR-135). Its `undo` token, `conflict:<id>`, goes to `POST /decisions/undo`
   within the undo window, by the person who decided, and takes back exactly what it did.
 - `GET /items/{id}/page` gives `conflicts`: the live items the item is in a conflict with, either
   way round, that the person may read.

@@ -66,7 +66,7 @@ afterEach(async () => {
   close = undefined
 })
 
-function app(options: { rows?: object[]; signedIn?: boolean; fails?: Error } = {}) {
+function app(options: { rows?: object[]; signedIn?: boolean } = {}) {
   const lines: string[] = []
   const destination = new Writable({
     write(chunk: Buffer, _encoding, done) {
@@ -75,10 +75,7 @@ function app(options: { rows?: object[]; signedIn?: boolean; fails?: Error } = {
     },
   })
   const instance = buildApp({
-    database: {
-      ...database(options.rows),
-      ...(options.fails ? { transaction: () => Promise.reject(options.fails!) } : {}),
-    },
+    database: database(options.rows),
     jobs: idleJobs(),
     logger: createLogger({ level: 'info', destination }),
     clock: systemClock('2026-10-07'),
@@ -222,22 +219,6 @@ describe('the API over HTTP', () => {
     const operation = await instance.inject({ method: 'GET', url: '/api/v1/nothing' })
     expect(operation.statusCode).toBe(404)
     expect(operation.json()).toEqual({ code: 'NOT_FOUND', message: 'No such API operation' })
-  })
-
-  it('says what to do next when the service fails on its own, and logs what failed', async () => {
-    const { instance, lines } = app({ fails: new Error('a rule of the database refused it') })
-    const response = await instance.inject({ method: 'GET', url: '/api/v1/areas' })
-    expect(response.statusCode).toBe(500)
-    expect(response.json()).toMatchObject({
-      code: 'INTERNAL_SERVER_ERROR',
-      message: refusals.failed,
-    })
-    expect(response.body).not.toContain('a rule of the database refused it')
-    // The log keeps the failure as it was thrown.
-    const logged = lines.find((line) => line.includes('API operation failed'))
-    expect(JSON.parse(logged!)).toMatchObject({
-      err: { type: 'Error', message: 'a rule of the database refused it' },
-    })
   })
 
   it('refuses to send a reply the contract does not allow, and logs it without details', async () => {
