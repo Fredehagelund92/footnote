@@ -208,3 +208,24 @@ test("the rows' move takes pictures of what is on the screen only", async ({ pag
     expect(n.inSight).toBeGreaterThan(0)
   }
 })
+
+test('a chip pressed while the picker still leaves opens on its own values', async ({ page }) => {
+  await go(page, '/observability?d.market=norway&range=30')
+  const chip = page.getByRole('button', { name: /^Market is Norway\./ })
+  await expect(chip).toBeVisible()
+  await page.keyboard.press('f')
+  await page.getByRole('combobox', { name: /^Filter by a field/ }).fill('nor')
+  await expect(page.getByRole('option', { name: /^Norway/ })).toBeVisible()
+  // Escape, then the chip in the next frame: sooner than the picker's exit ends, on any machine.
+  await chip.evaluate(async (el: HTMLElement) => {
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    await new Promise(requestAnimationFrame)
+    el.click()
+  })
+  await expect(page.getByRole('listbox', { name: 'Search the values of Market' })).toBeVisible()
+  const search = page.getByRole('combobox', { name: 'Search the values of Market' })
+  await expect(search).toHaveValue('')
+  await expect(search).toBeFocused()
+})

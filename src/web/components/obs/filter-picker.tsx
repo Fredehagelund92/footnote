@@ -22,7 +22,6 @@ import {
   TagIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { useShown } from '@/lib/presence'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Kbd } from '@/components/ui/kbd'
@@ -249,8 +248,11 @@ const plural = (n: number, one: string, many = `${one}s`) =>
 export function FilterPicker(props: PickerProps) {
   const mobile = useIsMobile()
   const { at: asked, onClose } = props
-  // Held through the exit: the picker keeps its words and its place while it leaves.
-  const at = useShown(asked)
+  // Held through the exit: the picker keeps its words and its place while it leaves. Each opening
+  // is a body of its own, so one opened before the last has left starts on its own step.
+  const [opening, setOpening] = React.useState({ at: asked, n: 0 })
+  if (asked && asked !== opening.at) setOpening({ at: asked, n: opening.n + 1 })
+  const at = asked ?? opening.at
   const box = React.useRef<HTMLInputElement>(null)
   const title = at?.step ? (at.step === 'all' ? 'All dimensions' : keyWords(at.step)) : 'Filter'
   if (mobile)
@@ -269,7 +271,7 @@ export function FilterPicker(props: PickerProps) {
               ? 'Choose a field, then its values.'
               : 'Choose a field or a dimension, then its values.'}
           </SheetDescription>
-          {at && <PickerBody {...props} at={at} box={box} phone />}
+          {at && <PickerBody key={opening.n} {...props} at={at} box={box} phone />}
         </SheetContent>
       </Sheet>
     )
@@ -282,7 +284,7 @@ export function FilterPicker(props: PickerProps) {
         aria-label={title}
         className="w-110 max-w-(--available-width) gap-0 overflow-hidden p-0"
       >
-        {at && <PickerBody {...props} at={at} box={box} />}
+        {at && <PickerBody key={opening.n} {...props} at={at} box={box} />}
       </PopoverContent>
     </Popover>
   )
