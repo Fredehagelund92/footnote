@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.3](https://github.com/Fredehagelund92/footnote/compare/v0.1.2...v0.1.3) (2027-01-01)
+
+
+### Features
+
+* say when a note's dates start after the time it speaks of ([#769](https://github.com/Fredehagelund92/footnote/issues/769)) ([0147323](https://github.com/Fredehagelund92/footnote/commit/0147323e7846cd5d7aded0548096b3266eee371e))
+* **site:** name Snowflake beside Databricks on the landing page and show connector logos ([#736](https://github.com/Fredehagelund92/footnote/issues/736)) ([5064eac](https://github.com/Fredehagelund92/footnote/commit/5064eac39bec496b1112f27baff1db4616ff8f84))
+
+
+### Fixes
+
+* **ci:** clear the semver and shadow-utils findings, stop Dependabot labels cancelling CI ([#744](https://github.com/Fredehagelund92/footnote/issues/744)) ([9443c9f](https://github.com/Fredehagelund92/footnote/commit/9443c9f10d1c96a10926964d4c0331e8ce89a0d2))
+* **inbox:** close a gap card once agents are answered on its topic ([#764](https://github.com/Fredehagelund92/footnote/issues/764)) ([6a8fb72](https://github.com/Fredehagelund92/footnote/commit/6a8fb721bac943a22757b466fcb3b44c3e82d6cd))
+* move eight packages with published advisories to fixed versions ([#765](https://github.com/Fredehagelund92/footnote/issues/765)) ([336919e](https://github.com/Fredehagelund92/footnote/commit/336919e60b854c19a1305921b9c324ba21b8b5a2))
+* move js-yaml to 4.3.3 for its published advisory ([#768](https://github.com/Fredehagelund92/footnote/issues/768)) ([ceeab30](https://github.com/Fredehagelund92/footnote/commit/ceeab3079d7ddccf3ee8054f52b93b246a300691))
+* **review:** publish what an owner wrote themselves after its check date passed ([#767](https://github.com/Fredehagelund92/footnote/issues/767)) ([5e554ed](https://github.com/Fredehagelund92/footnote/commit/5e554edb8300f754a44f06d68140445936041a64))
+
 ## [0.1.2](https://github.com/Fredehagelund92/footnote/compare/v0.1.1...v0.1.2) (2026-12-12)
 
 
