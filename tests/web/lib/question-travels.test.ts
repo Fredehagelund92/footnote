@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { windowWords } from '@domain/dates'
+import { windowWords } from '@domain/calendar'
 import { whenOfPeriod } from '@/lib/when'
 import { questionAbout } from '@/model/ask'
 

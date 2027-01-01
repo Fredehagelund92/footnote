@@ -1,4 +1,4 @@
-import { dayWords } from './dates.ts'
+import { dayWords } from './calendar.ts'
 import { concepts } from './words.ts'
 
 /*

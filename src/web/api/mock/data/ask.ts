@@ -3,7 +3,7 @@ import { servedToAgents, type DomainId, type Fact } from '@/model/items'
 import { facts, markets, metrics } from './world'
 import { definitionSeed } from '../definitions'
 import { unreadSaid } from '@domain/say'
-import { asksDefinition } from '@domain/scope'
+import { asksDefinition } from '@domain/asks-meaning'
 import { plainText } from '@/lib/mentions'
 import {
   NAMES_NOTHING,

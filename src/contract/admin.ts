@@ -8,7 +8,7 @@ import {
   aboutBusinessLength,
   normalizeAboutBusiness,
 } from '../domain/about-business.ts'
-import { isTimeZone } from '../domain/dates.ts'
+import { isTimeZone } from '../domain/calendar.ts'
 import { EDITION_EXPORT_FORMAT } from '../domain/edition-export.ts'
 import { ITEM_FILE_MAX_LENGTH } from '../domain/item-file.ts'
 import { isHost, NEVER_READ_HOSTS_MAX, normalizeHost } from '../domain/never-read-hosts.ts'

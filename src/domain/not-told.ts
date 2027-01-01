@@ -1,5 +1,5 @@
 import type { Answer, AnswerBundle, LeftOut } from './answer.ts'
-import { dayWords } from './dates.ts'
+import { dayWords } from './calendar.ts'
 import { listWords } from './proposal-attributes.ts'
 import { heldBackWords } from './say.ts'
 import { anyDate, isAnyDate, shiftDate } from './validity.ts'

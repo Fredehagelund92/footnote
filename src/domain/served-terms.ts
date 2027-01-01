@@ -1,4 +1,4 @@
-import { dayWords } from './dates.ts'
+import { dayWords } from './calendar.ts'
 import { acceptedByRole } from './served-review.ts'
 import { parseTermRef } from './terms.ts'
 import {

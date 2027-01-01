@@ -36,13 +36,8 @@ import {
 } from '../../../domain/ask-catalogue.ts'
 import { dimensionOf, nounId } from '../../../domain/ask-nouns.ts'
 import { routeOf, type Route } from '../../../domain/ask-route.ts'
-import {
-  dateNote,
-  periodWords,
-  windowWords,
-  type Calendar,
-  type ChosenPeriod,
-} from '../../../domain/dates.ts'
+import { windowWords, type ChosenPeriod } from '../../../domain/calendar.ts'
+import { dateNote, periodWords, type Calendar } from '../../../domain/dates.ts'
 import { personInstead, personSaid, refusalOffers } from '../../../domain/say.ts'
 import { anyDate, shiftDate } from '../../../domain/validity.ts'
 import { productName } from '../../brand.ts'

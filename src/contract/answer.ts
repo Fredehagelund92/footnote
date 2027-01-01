@@ -9,7 +9,7 @@
 import * as z from 'zod/mini'
 import { actionIds } from '../domain/actions.ts'
 import { answerStates, leftOutReasons } from '../domain/answer.ts'
-import { chosenPeriodNames } from '../domain/dates.ts'
+import { chosenPeriodNames } from '../domain/calendar.ts'
 import { marks } from '../domain/markdown-blocks.ts'
 import { calendarDateSchema } from '../domain/validity.ts'
 import { CHAT_LINE, CHAT_SOURCES, CHAT_TURNS, LOOP_READS, LOOP_REPLY } from '../domain/ask-chat.ts'

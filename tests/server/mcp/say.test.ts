@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createToolService, failure, type ToolResult } from '../../../src/server/mcp/service.ts'
-import { periodWords, windowWords } from '../../../src/domain/dates.ts'
+import { windowWords } from '../../../src/domain/calendar.ts'
+import { periodWords } from '../../../src/domain/dates.ts'
 import { findSaid, knowsNext, notLookedUp, notProof, unreadSaid } from '../../../src/domain/say.ts'
 import { wordsToChange } from '../../../src/domain/words.ts'
 import { DEFAULT_PRODUCT_NAME } from '../../../src/domain/brand.ts'
