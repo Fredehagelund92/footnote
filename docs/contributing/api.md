@@ -1131,11 +1131,12 @@ Footnote v1's Settings (FR-815, FR-418, FR-818, golden plan P11a). Every read an
 `src/contract/index.ts`; the app's http binding words them for the screens
 (`src/web/api/http-settings.ts`).
 
-- `GET /workspace`: the workspace's name, and whether writing help is there to ask (an admin
-  turned it on and a real model is connected), for everyone signed in, and nothing else of the
-  settings. An administrator names it as any other setting, `PUT /settings/workspace.name` (one
-  line, at most 80 characters); a new install's is empty, and an answer's share card then says
-  only when it was answered.
+- `GET /workspace`: the workspace's name, whether writing help is there to ask (an admin
+  turned it on and a real model is connected), and the day its fiscal year starts on once an
+  admin set it, for everyone signed in, and nothing else of the settings. An administrator sets
+  the name as any other setting, `PUT /settings/workspace.name` (one line, at most 80
+  characters); a new install's is empty, and an answer's share card then says only when it was
+  answered.
 - The workspace's calendar, which Ask and agents read dates on: `PUT /settings/calendar.fiscal_year_start`
   (`{ "month": 4, "day": 1 }`, a day up to the 28th, or null, the default, which reads a fiscal
   year as the calendar year) and `PUT /settings/calendar.time_zone` (an IANA name such as
