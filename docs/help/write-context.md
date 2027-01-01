@@ -84,7 +84,7 @@ When your text says what happened in a time that ended before your dates start, 
 
 The line goes by itself once the dates fit. It never changes a date, and you can publish with it there.
 
-It is a rule that reads the words, with no AI model, in English. When it is not sure, it says nothing: a time you name only to compare, a rule that counts from now on, or a month without its year in an item published earlier. It reads a fiscal quarter only when an admin has set when your fiscal year starts.
+It is a rule that reads the words, with no AI model, in English. When it is not sure, it says nothing: a time you name only to compare, a rule that counts from now on, or a month without its year in an item published earlier or a file that was imported. It reads a fiscal quarter, or a quarter with no year that names a figure, such as Q3 sales, only when an admin has set when your fiscal year starts. It says nothing of a change your text says is over, such as a trial that started in October and failed.
 
 ## Try it before you publish
 

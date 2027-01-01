@@ -62,8 +62,6 @@ export type FieldBy = {
 export type DraftSession = {
   revision: number
   fields: Partial<Record<SessionField, FieldBy>>
-  /** The service's day the title or the text last changed: what "last month" in them counts from. */
-  writtenOn?: string
 }
 
 /** What the editor holds of a draft: the parts of its form each field is made of. */

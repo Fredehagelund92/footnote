@@ -89,6 +89,39 @@ const HAPPENED = any(
 const LASTING = any(
   'switched|replaced|renamed|rebranded|introduced|launched|opened|started|began|merged|migrated|moved (?:to|into|over)|went (?:live|into force|into effect)|came into (?:force|effect)|took effect',
 )
+/** The first verb of a part of a sentence, which its time belongs to; `lasting` when it lasts. */
+const FIRST_VERB = new RegExp(
+  `(?:\\b(?:was|were|had) (?:(?:been|[a-z]+ly) )*)?(?<lasting>${LASTING.source})|(?<happened>${HAPPENED.source})|\\b[a-z]{2,}ed\\b`,
+)
+/** What happened as something began is no change that lasts: "orders fell and we launched". */
+const MOVED = new RegExp(`(?!\\b(?:was|were|had)\\b)${HAPPENED.source}`)
+/** "Began to recover" says how something went, and what began, as a strike does, seldom lasts. */
+const BEGAN_TO = /\b(?:began|started (?:to|[a-z]+ing))\b/
+/** Words that say a change was over, or of a thing that is over by itself, as a strike is. */
+const ENDED = any(
+  [
+    'lasted|ended|finished|failed|over|closed|shut|cancelled|canceled|paused|stopped|dropped|scrapped',
+    'removed|eased|solved|fixed|resolved|repaired|mended|withdrawn|withdrew|reversed|reverted|undone|rolled (?:[a-z]+ )?back|went back|switched back|taken down',
+    'brief(?:ly)?|temporar(?:y|ily)|short-lived|one-off|again|until',
+    '(?:\\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|few|several)[ -](?:hour|day|week|month)s?',
+    'strikes?|sale|campaigns?|trials?|pilots?|pop-ups?|promotions?|offers?|tests?|experiments?|outages?',
+    'storms?|floods?|heat ?waves?|wars?|delays?|repairs|renovations?|season|contest|competition',
+  ].join('|'),
+)
+/** What came after the news, in a sentence of its own: "They recovered in November." */
+const AFTERWARDS = any(
+  'recovered|fixed|repaired|mended|solved|resolved|restored|resumed|reopened|caught up|(?:back|returned|went back) to normal|normal again',
+)
+/** A sentence of how things are done makes the note about that, whatever happened before it. */
+const RULE =
+  /\b(?:can|may|(?:is|are) (?!caused|explained|expected|linked|related)(?:(?:not|only|also|[a-z]+ly) )*[a-z]+(?:ed|en)|appl(?:y|ies)|allows?|counts?|includes?|excludes?|contains?|means?|uses?|needs?|gets?|starts?|begins?|ends?|goes|runs?|opens?|closes?|takes?|covers?|assumes?|accepts?|leaves?|follows?)\b/
+/** A quarter that names a figure: "Q3 sales were", "Q2 gross margin included"; in a title, any words on it. */
+const FIGURE =
+  '^ (?:[a-z]+ ){0,2}(?:sales|revenue|orders|returns|refunds|margins?|profits?|income|tickets?|baskets?|costs?|traffic|visits|visitors|conversion|rates?|volumes?|figures|numbers|totals?)'
+const QUARTER_FIGURE = new RegExp(`${FIGURE} ${HAPPENED.source}`)
+const QUARTER_TITLE = new RegExp(
+  `${FIGURE}(?:$|[.:,]| (?:(?:was|were|below|above|up|down|lower|higher|in|by)\\b|${HAPPENED.source}))`,
+)
 /**
  * Verbs of a change that may have lasted or not ("raised", "closed"), and of what people settled or
  * found out at a time, which is seldom the time the note is about: "In October we agreed ...".
@@ -197,7 +230,7 @@ const sentencesOf = (text: string) =>
  * The part of a sentence a time belongs to. A colon parts what happened from why, and not a time
  * from what happened in it, as "August 2026: orders fell" does.
  */
-function clauseAt(lower: string, { start, end }: NamedPeriod): string {
+function clauseAt(lower: string, { start, end }: NamedPeriod): [from: number, to: number] {
   const happened = /\b(?:was|were|had|fell|rose|[a-z]{2,}ed)\b/.exec(lower)?.index ?? lower.length
   let [from, to] = [0, lower.length]
   for (const join of lower.matchAll(JOINS)) {
@@ -209,7 +242,23 @@ function clauseAt(lower: string, { start, end }: NamedPeriod): string {
       break
     }
   }
-  return lower.slice(from, to)
+  return [from, to]
+}
+
+/**
+ * Whether what is said of a time lasts from then on; null when that can't be told. A lasting verb
+ * after another one, as in "orders fell in October, then began to recover", is not about the time.
+ */
+function lastsFrom(before: string, after: string): boolean | null {
+  const clause = before + after
+  if (!LASTING.test(clause)) return false
+  const first = FIRST_VERB.exec(clause)!
+  if (first.groups!.lasting)
+    return BEGAN_TO.test(clause) || MOVED.test(clause.slice(first.index + first[0].length))
+      ? null
+      : true
+  const moved = !!first.groups!.happened && !LASTING.test(before) && VERB.test(before)
+  return moved && (MOVED.test(before) || BEGAN_TO.test(after)) ? false : null
 }
 
 /**
@@ -224,6 +273,18 @@ function certain(words: string, input: DateFitInput): boolean {
   const january = !start || (start.month === 1 && start.day === 1)
   if (/\b(?:q[1-4]|h[12]|quarter|half)\b/.test(words) && !january) return false
   return YEAR.test(words) || input.written !== null
+}
+
+/**
+ * The days of a quarter with no year on the workspace's fiscal calendar: the latest that started.
+ */
+function fiscalQuarter(quarter: string, written: string, start: FiscalYearStart): Period | null {
+  const year = Number(written.slice(0, 4))
+  for (const named of [year + 1, year, year - 1]) {
+    const period = periodsNamed(`${quarter} fy${named}`, written, start)[0]?.period
+    if (period && period.from <= written) return period
+  }
+  return null
 }
 
 /** The time as the words name it, with what a relative one means: "last month (November 2026)". */
@@ -260,10 +321,17 @@ function readSentence(
     // "May" and "in March" are no verbs.
     rest = rest.slice(0, claim.start) + '#'.repeat(claim.end - claim.start) + rest.slice(claim.end)
     if (COMPARED.test(before) || THAN.test(before) || TOLD.test(before)) continue
-    if (!claim.period || !certain(words, input)) return null
+    const quarter = !before && /^q[1-4]$/.test(words) && /^ [a-z]/.test(after)
+    if (quarter && !(heading ? QUARTER_TITLE : QUARTER_FIGURE).test(after)) return null
+    const fiscal =
+      quarter && input.fiscalYearStart && input.written
+        ? fiscalQuarter(words, input.written, input.fiscalYearStart)
+        : null
+    if (quarter ? !fiscal : !claim.period || !certain(words, input)) return null
+    const period = fiscal ?? claim.period!
     if (/^(?:until|till|before|after|by|up to|around|about|circa|prior|later|beyond)\b/.test(words))
       return null
-    if (DOWN_ON.test(before) && claim.period.from !== claim.period.to) continue
+    if (DOWN_ON.test(before) && period.from !== period.to) continue
     if (THING.test(after) || RELATIVE.test(before)) return null
     const range = / (?:to|until|till|through|and) |[-\u2013\u2014]/.test(
       words.replace(/\d{4}-\d{2}(-\d{2})?/g, ''),
@@ -271,7 +339,7 @@ function readSentence(
     const since = !range && /^since /.test(words)
     const fromOn = !range && (FROM_ON.test(before) || (/^from /.test(words) && !before))
     const relative = RELATIVE_TIME.test(words)
-    const day = claim.period.from === claim.period.to
+    const day = period.from === period.to
     const placed =
       since ||
       fromOn ||
@@ -289,13 +357,20 @@ function readSentence(
     if (!placed) return null
     // The time itself: "since October" starts in October, and "paid late in October" is paid late.
     const lead = /^(?:since|from|early in|mid in|late in) (?!.* (?:to|until|till|and) )/.exec(words)
-    const own = lead ? named(words.slice(lead[0].length))[0]?.period : claim.period
+    const own = lead ? named(words.slice(lead[0].length))[0]?.period : period
     if (!own) return null
-    const clause = clauseAt(lower, claim)
+    const [from, to] = clauseAt(lower, claim)
     const starts = since || fromOn
     // A title such as "October orders" has no verb: the first sentence has it.
-    const verb = heading && !HAPPENED.test(lower) ? first : clause
-    const lasts = !range && LASTING.test(verb)
+    const elsewhere = heading && !VERB.test(lower)
+    const verb = elsewhere ? first : lower.slice(from, to)
+    const lasts =
+      !range &&
+      (elsewhere
+        ? lastsFrom(first, '')
+        : lastsFrom(lower.slice(from, claim.start), lower.slice(claim.end, to)))
+    // "Orders fell when the store opened in October" is about the orders.
+    if (lasts === null || (lasts && VERB.test(lower.slice(0, from)))) return null
     if (!starts) {
       // "The strike in October was followed by ..." is about what followed.
       const subject = before.replace(/(?:^|\s)[a-z]+(?: all of)?\s$/, '')
@@ -323,6 +398,22 @@ function readSentence(
   return { about, rest }
 }
 
+/** Whether a sentence only tells what came after the news, before the dates start. */
+function cameAfter(lower: string, happened: string, input: DateFitInput): boolean {
+  if (!AFTERWARDS.test(lower) || input.written === null) return false
+  const named = periodsNamed(lower, input.written, input.fiscalYearStart)
+  return (
+    named.length > 0 &&
+    named.every(
+      ({ start, end, period }) =>
+        period &&
+        certain(lower.slice(start, end), input) &&
+        period.from > happened &&
+        period.to < input.validity.start,
+    )
+  )
+}
+
 /**
  * The time a note's words speak of, when its dates start only after it; null when the dates fit, or
  * when that can't be told for sure.
@@ -339,17 +430,22 @@ export function dateMisfit(input: DateFitInput): DateMisfit | null {
   const title = sentencesOf(input.title)
   const body = sentencesOf(input.text)
   const about: Time[] = []
+  /** The last day of what happened, once a sentence says it: what follows may say more of it. */
+  let happened: string | null = null
   for (const [i, words] of [...title, ...body].entries()) {
     const heading = i < title.length
     if (words.length > SENTENCE_MOST || STANDING.test(words.toLowerCase())) return null
+    if (happened && cameAfter(words.toLowerCase(), happened, input)) continue
     const sentence = readSentence(words, input, heading, body[0]?.toLowerCase() ?? '')
     if (!sentence) return null
     // A rule beside the time makes the note about the rule, and the time an example of it.
     const goesOn = sentence.about.length > 0 && sentence.about.every((time) => time.open)
+    const told = happened !== null && !sentence.about.length && !RULE.test(sentence.rest)
     const today = heading ? TITLE_PRESENT : PRESENT
-    if (today.test(sentence.rest) && !goesOn && !DENIAL.test(sentence.rest)) return null
+    if (!told && today.test(sentence.rest) && !goesOn && !DENIAL.test(sentence.rest)) return null
     if (
       !heading &&
+      !told &&
       !goesOn &&
       !PAST.test(sentence.rest) &&
       !VERB.test(sentence.rest) &&
@@ -357,6 +453,13 @@ export function dateMisfit(input: DateFitInput): DateMisfit | null {
     )
       return null
     about.push(...sentence.about)
+    const ended = sentence.about.find((time) => !time.open)
+    if (ended && (!heading || HAPPENED.test(words.toLowerCase()))) happened ??= ended.period.to
+  }
+  // A time that goes on beside one that ended, or beside words that it was over, has no sure end.
+  if (about.some((time) => time.open)) {
+    if (!about.every((time) => time.open)) return null
+    if (ENDED.test(`${input.title}\n${input.text}`.toLowerCase())) return null
   }
   // The one time all the others are in: a day of the month the note is about. Of two that go on,
   // "since mid September" and "since 15 September", the one that says it closest.

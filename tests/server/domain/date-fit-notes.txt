@@ -411,3 +411,60 @@
 - | 2026-12-30 on | Loyalty | Points earned in October were doubled on 30 December.
 - | 2026-12-30 on | Swap | The October and November figures were swapped in the report.
 - | 2026-12-30 on | Budget | The marketing budget went down in October.
+
+# A change that ended, or a lasting verb that is about something else: never a wrong open end.
+- | 2026-12-30 on | Strike at the carrier | The strike began in October and lasted two weeks.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Orders dropped | Orders dropped in October, then began to recover.
+- | 2026-12-30 on | Pop-up store | The pop-up store opened in October for two weeks.
+- | 2026-12-30 on | Free delivery trial | Our free delivery trial started in October and failed.
+- | 2026-12-30 on | Express delivery | We launched express delivery in September. It ended after six weeks.
+- | 2026-12-30 on | Night shift | The night shift in Lund started in October and was cancelled.
+- | 2026-12-30 on | Autumn sale | The autumn sale started in October 2026.
+- | 2026-12-30 on | New checkout | We introduced a new checkout in August, and rolled it back a few days later.
+- | 2026-12-30 on | Orders in the new store | Orders fell when the new store opened in October.
+- | 2026-12-30 on | Slow bank | Because the bank was slow, we switched to another one in August. We went back after a month.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Visits down | Visits fell in October and then started to climb.
+2026-09-01 on | 2026-12-30 on | New courier | We switched courier in September because the old one was slow.
+2026-06-01 on | 2026-12-30 on | Members club | The members club was launched in June 2026.
+- | 2026-12-30 on | Newly opened stores | Orders in the newly opened stores fell in October after they ended their opening offer.
+
+# What the rest of the text says: how things are, and what came after.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | High returns | Returns were high in October. This is because of a faulty batch.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Orders fell | Orders fell in October. They recovered in November.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Site down | In October, orders fell by a third because the site was down. We fixed it on 3 November.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Strike in October | A strike in October stopped deliveries for two weeks. | missed
+2026-09-01 to 2026-09-30 | 2026-12-30 on | Double refunds | Refunds were paid twice in September 2026. The cause is a bug in the payment job.
+2026-08-01 to 2026-08-31 | 2026-12-30 on | Low stock of tents | Tent orders halved in August. It is a one-off. Stock was back to normal in September.
+- | 2026-12-30 on | Orders and returns | Orders fell in October. Returns rose in November.
+- | 2026-12-30 on | Net revenue | Refunds were counted twice in October. Net revenue is counted after refunds.
+- | 2026-12-30 on | Returns by post | Returns by post were slow in October. Customers can return boots in any store.
+- | 2026-12-30 on | Recovered | Orders fell in October. They recovered on 30 December.
+- | 2026-12-30 on | Still low | Visits fell in October. They are still low.
+- | 2026-12-30 on | How we count visits | A visit is one person on one day. Visits were counted twice in October.
+- | 2026-12-30 on | Return window | Returns were high in October. The return window is 30 days and applies to every store.
+
+# A month in figures, and a quarter as a name.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer orders | Orders fell by a third in 2026-10 because the site was down.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Returns | 2026-10: returns doubled because of a faulty batch.
+- | 2026-12-30 on | Above October | Orders were higher than in 2026-10.
+2026-08-01 to 2026-10-31 | 2026-12-30 on | Sales below plan | Q3 sales were 4% below plan. | fiscal=2-1
+2026-05-01 to 2026-07-31 | 2026-12-30 on | One-off in margin | Q2 gross margin included a one-off refund from the carrier. | fiscal=2-1
+2026-08-01 to 2026-10-31 | 2026-12-30 on | Higher ticket | Q3 average ticket rose by 6% because of the price rise. | fiscal=2-1
+2026-07-01 to 2026-09-30 | 2026-12-30 on | Sales below plan | Q3 sales were 4% below plan. | fiscal=1-1
+- | 2026-12-30 on | Sales below plan | Q3 sales were 4% below plan.
+- | 2026-12-30 on | Higher ticket | Q3 average ticket rose by 6% because of the price rise.
+- | 2026-12-30 on | Sales so far | Q3 sales were 4% below plan. | fiscal=4-1
+- | 2026-12-30 on | Plan for the quarter | The Q3 sales plan was approved by the board. | fiscal=2-1
+- | 2026-12-30 on | Restated | Q3 sales were restated by the finance team. | fiscal=2-1
+- | 2026-12-30 on | Better than Q2 | Q3 targets were higher than the year before. | fiscal=2-1
+- | 2026-12-30 on | Sales target | Q3 sales target was missed. | fiscal=2-1
+
+# Found by trying the rules on other sentences, after they were first run on the notes above.
+- | 2026-12-30 on | Heat wave | The heat wave started in July.
+- | 2026-12-30 on | Price war | A price war began in October.
+- | 2026-12-30 on | Packing fee | We introduced a packing fee in October. It was removed.
+- | 2026-12-30 on | Late deliveries | Since October 2026 deliveries were late. This was fixed.
+2026-10-01 on | 2026-12-30 on | New store opened in October | It was busy in the first days.
+- | 2026-12-30 on | New store opened in October | Orders in the old store fell in October.
+2026-08-01 to 2026-10-31 | 2026-12-30 on | Q3 sales | Sales were 4% below plan. | fiscal=2-1
+- | 2026-12-30 on | Q3 sales | Sales were 4% below plan.

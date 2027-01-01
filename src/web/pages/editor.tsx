@@ -814,15 +814,12 @@ function Editor({
     () => whensOfText(`${form.title}\n${text}`, today()),
     [form.title, text],
   )
-  // Dates that start after the time the text speaks of, said beside When. A draft's words count
-  // from the day they last changed; nobody knows that day for a published item's, so there only a
-  // time with its year is read.
+  // Dates that start after the time the text speaks of, said beside When. The words count from the
+  // day the service says they were written, and from today once they change; where nobody knows
+  // that day, as for a published item's, only a time with its year is read.
   const asOpened = form.title === initial.title && text === plainText(initial.body)
-  const written = !notLive
-    ? null
-    : mode === 'new' || !asOpened
-      ? today()
-      : (original?.session?.writtenOn ?? original?.sentAt ?? null)
+  const opened = original?.writtenOn ?? null
+  const written = mode === 'new' || (opened && !asOpened) ? today() : opened
   const dateHint = useDateHint(me.name, {
     title: form.title,
     text,

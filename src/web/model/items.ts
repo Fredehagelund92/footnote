@@ -140,6 +140,11 @@ export type Fact = {
   /** When a suggestion waiting for review was sent (ISO): how long it has waited. */
   sentAt?: string
   /**
+   * For what is not published yet: the service's day its words were written, which "last month" in
+   * them counts from. Null when nobody knows it, as for an imported file or a change to an item.
+   */
+  writtenOn?: string | null
+  /**
    * A suggestion an owner returned to its writer with a note: they edit it and send it again. It
    * is no draft of theirs alone, so it is sent, never saved as a draft.
    */
