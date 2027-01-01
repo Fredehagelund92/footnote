@@ -20,6 +20,7 @@ import type { FieldMark, MarkedField } from '../../domain/provenance.ts'
 import { ownerRole } from '../../domain/served-review.ts'
 import { shiftDate } from '../../domain/validity.ts'
 import type { Term } from '../../domain/vocabulary.ts'
+import { fullDayWords } from '../../domain/dates.ts'
 import type { Clock } from '../clock.ts'
 import type { Database, Queryable } from '../db/database.ts'
 import { publishUnderPolicy, type PolicyOutcome } from '../modules/agents/index.ts'
@@ -605,7 +606,7 @@ export function createDraftSession(options: {
           status: published ? 'published' : 'sent',
           sent: true,
           message: published
-            ? `Published with ${published.setBy.name}'s permission to publish without review in ${published.areaName}: agents get it now. An owner of ${published.areaName} can undo it from its history.`
+            ? `Published with ${published.setBy.name}'s permission to publish without review in ${published.areaName}: agents get it now. An owner of ${published.areaName} can undo it from its history.${published.checkDate ? ` Its check date had passed: the next one is ${fullDayWords(published.checkDate)}.` : ''}`
             : `Sent to ${area ? ownerRole(area.name) : 'the owner of its domain'}. It waits for their check, and nothing changes until they publish it.`,
           ...named,
           revision: sent.revision,

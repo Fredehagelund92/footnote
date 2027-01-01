@@ -195,6 +195,12 @@ export type UndoOffer = { token: string; until: string | null }
 /** The result of a write that can be taken back. */
 export type Undoable = { undo: UndoOffer }
 
+/**
+ * The new check dates (ISO) of what a publish served with a check date that had passed, one for
+ * each; left out when every item kept its own.
+ */
+export type MovedCheckDates = { checkDates?: string[] }
+
 /* ---------- the library ---------- */
 
 /** Every context item the person may read, with what this visit did to them. */
@@ -551,7 +557,7 @@ export interface FootnoteApi {
     isNew: boolean
     relations?: Record<string, Relation>
     gap?: string
-  }) => Promise<{ id: string }>
+  }) => Promise<{ id: string } & MovedCheckDates>
   /**
    * Save as draft (FR-139): the words kept as the person's own draft, which only they can see and
    * agents don't get, to finish later. `fact` is a new item or a change to a published one; `gap`
@@ -605,17 +611,19 @@ export interface FootnoteApi {
   applyBulk: (
     input: BulkChange,
   ) => Promise<
-    { done: string[]; failed: string[]; skipped?: Skip[]; already?: string[] } & Undoable
+    { done: string[]; failed: string[]; skipped?: Skip[]; already?: string[] } & Undoable &
+      MovedCheckDates
   >
   /**
    * A suggestion sent from the editor to the owners: `fact` is the version it suggests. It waits,
    * visibly, until they decide. `gap` is the Nothing written yet card it answers, as for `saveItem`.
+   * `published`: the person may publish it by now, so the service did at once, and `id` is the item.
    */
   sendSuggestion: (input: {
     sent: Omit<Sent, 'id'>
     fact: Fact
     gap?: string
-  }) => Promise<{ id: string }>
+  }) => Promise<{ id: string; published: boolean } & MovedCheckDates>
   withdrawSuggestion: (input: { id: string }) => Promise<void>
   /** Takes back exactly what one write changed, and nothing done since. */
   undo: (input: { token: string }) => Promise<void>
@@ -626,7 +634,9 @@ export interface FootnoteApi {
   /** One pair, holder first, in either order of ids; null when the two no longer disagree. */
   conflict: (input: { holderId: string; otherId: string }) => Promise<Conflict | null>
   /** Keeps one (the other is archived), keeps both, or removes the flag, with a reason. */
-  settleConflict: (input: SettleConflict) => Promise<Undoable & { decision: ConflictDecision }>
+  settleConflict: (
+    input: SettleConflict,
+  ) => Promise<Undoable & MovedCheckDates & { decision: ConflictDecision }>
   /** Suggests to an item's owners that it is archived, with a reason; it waits in their Inbox (FR-112). */
   suggestArchiving: (input: { id: string; reason: string }) => Promise<void>
 
@@ -785,9 +795,9 @@ export interface FootnoteApi {
     id: string
     relations?: Record<string, Relation>
     saveQuestion?: boolean
-  }) => Promise<Undoable>
+  }) => Promise<Undoable & MovedCheckDates>
   /** Publishes the ready suggestions the person has read, each as one Publish would. */
-  publishReviews: (input: { ids: string[] }) => Promise<Undoable>
+  publishReviews: (input: { ids: string[] }) => Promise<Undoable & MovedCheckDates>
   /** Archives the item a retirement suggests archiving. */
   archiveReview: (input: { id: string }) => Promise<Undoable>
   /**

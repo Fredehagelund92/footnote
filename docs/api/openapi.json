@@ -18141,6 +18141,16 @@
                         }
                       ]
                     },
+                    "checkDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "undo": {
                       "type": "object",
                       "properties": {
@@ -18168,6 +18178,7 @@
                   "required": [
                     "proposal",
                     "edition",
+                    "checkDate",
                     "undo"
                   ]
                 }
@@ -21210,11 +21221,22 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "checkDate": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
                           "id",
-                          "edition"
+                          "edition",
+                          "checkDate"
                         ]
                       }
                     },
@@ -38527,6 +38549,26 @@
                         "at"
                       ]
                     },
+                    "checkDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^itm_[a-z0-9]{8,16}$"
+                          },
+                          "checkDate": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkDate"
+                        ]
+                      }
+                    },
                     "undo": {
                       "type": "object",
                       "properties": {
@@ -38553,6 +38595,7 @@
                   },
                   "required": [
                     "decision",
+                    "checkDates",
                     "undo"
                   ]
                 }
@@ -43028,6 +43071,16 @@
                             }
                           ]
                         },
+                        "checkDate": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "undo": {
                           "type": "object",
                           "properties": {
@@ -43057,6 +43110,7 @@
                         "itemId",
                         "proposalId",
                         "edition",
+                        "checkDate",
                         "undo"
                       ]
                     },
@@ -44040,6 +44094,24 @@
                         ]
                       }
                     },
+                    "checkDates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "checkDate": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "checkDate"
+                        ]
+                      }
+                    },
                     "change": {
                       "anyOf": [
                         {
@@ -44098,6 +44170,7 @@
                     "sent",
                     "skipped",
                     "failed",
+                    "checkDates",
                     "change",
                     "undo"
                   ]

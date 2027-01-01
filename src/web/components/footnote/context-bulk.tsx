@@ -54,7 +54,7 @@ import {
   type FactAction,
   type Me,
 } from '@/lib/bulk'
-import { nextLine, nothingToPublish, publishedWhen } from '@/lib/publish-lines'
+import { nextLine, nothingToPublish, publishedWhen, withCheckDates } from '@/lib/publish-lines'
 import { api } from '@/api'
 import { useLibrary, useRefreshAfter } from '@/api/queries'
 import { useUndo } from '@/lib/undo'
@@ -233,8 +233,12 @@ export function ContextBulk({
           : action === 'archive'
             ? 'Agents stop getting them from the next question.'
             : action === 'publish'
-              ? publishedWhen(ok.length - sent.length, sent.length)
-              : undefined,
+              ? withCheckDates(
+                  publishedWhen(ok.length - sent.length, sent.length),
+                  result.checkDates,
+                  ok.length - sent.length,
+                )
+              : withCheckDates('', result.checkDates, ok.length).trim() || undefined,
       undone: { title: `Undone: ${count(ok.length, 'item')} as before` },
     })
   }

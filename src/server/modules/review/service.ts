@@ -198,10 +198,14 @@ export function createReviewService(tx: Queryable, clock: Clock) {
       return {
         proposal: await moved(p, state, 'decided', data, `decision.${input.outcome}`),
         edition: null,
+        checkDate: null,
       }
     }
     refuseWithoutSource(version.version)
-    version = await startReview(p, version)
+    const written = version
+    version = await startReview(p, written)
+    // What the publisher is told: the new check date, when the one written had passed.
+    const checkDate = version.id === written.id ? null : version.version.reviewDate
     decision = { ...decision, itemVersionId: version.id }
     // A rescue (FR-814) changes a retired item: it is accepted while the item is still retired and
     // out of the Bin, and accepting it serves the item again. The live version and the rescue are
@@ -241,6 +245,7 @@ export function createReviewService(tx: Queryable, clock: Clock) {
       outcome: 'accept',
       capacity,
       reason: input.reason,
+      ...(checkDate ? { checkDate: { before: written.version.reviewDate, after: checkDate } } : {}),
       ...byProposer(p, await me()),
       ...policy?.details,
     }
@@ -262,9 +267,9 @@ export function createReviewService(tx: Queryable, clock: Clock) {
         { ...data, waitingFor: waiting.problem },
         'decision.accept',
       )
-      return { proposal: updated, edition: null }
+      return { proposal: updated, edition: null, checkDate }
     }
-    return publishAccepted(p, version, data)
+    return { ...(await publishAccepted(p, version, data)), checkDate }
   }
 
   /** The days to the next check: the shorter issue period for an open issue still going on. */
@@ -292,7 +297,7 @@ export function createReviewService(tx: Queryable, clock: Clock) {
         reviewDate: shiftDate(clock.today(), await reviewDays(version.version)),
       },
       version.id,
-      { editedBy: await me() },
+      { editedBy: await me(), recheck: p.action === 'recheck' },
     )
     await tx.query('update proposals set item_version_id=$2 where id=$1', [p.id, inserted.id])
     return stored(inserted.id)
@@ -464,10 +469,14 @@ export function createReviewService(tx: Queryable, clock: Clock) {
         throw new ORPCError('CONFLICT', { message: 'A policy only publishes a new context item.' })
       const result =
         p.action === 'retire'
-          ? await decideRetirement(p, input)
+          ? { ...(await decideRetirement(p, input)), checkDate: null }
           : await decideItem(p, input, policy)
       if (comment) await decisionComment(result.proposal, comment)
-      return { proposal: publicRecord(result.proposal), edition: result.edition }
+      return {
+        proposal: publicRecord(result.proposal),
+        edition: result.edition,
+        checkDate: result.checkDate,
+      }
     },
 
     /**

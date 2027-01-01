@@ -441,7 +441,9 @@ it, the two disagree, or they are unrelated): an owner of the suggestion's area 
 administrator writes one row per answer, for the version under review, and rows never change.
 The owner's answer also goes on the version: a review edit may add to a version's replaced
 items and conflicts, its content unchanged, even when the owner wrote the suggestion
-(`proposals_guard_state`).
+(`proposals_guard_state`). So may a publish after the check date passed: the version it publishes
+has a later check date and nothing else changed, whoever wrote it, and never while another person
+is reviewing the suggestion.
 
 The person who made a decision may undo it within `limits.undo_seconds`.
 `cl_undo_until(at)` is that window, and every row policy and guard that holds it reads it; so
