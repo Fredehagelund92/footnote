@@ -82,7 +82,7 @@
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Largest store | The Oslo store was the largest in October.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Weather | It was the warmest October since 1990. | missed
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Tax on boots | A tax of 2% was added to boots in October 2026.
-2026-10-01 to 2026-10-31 | 2026-12-30 on | Two prices | Tents had two prices in October because the old list was still in use. | missed
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Two prices | Tents had two prices in October because the old list was still in use.
 2026-12-25 | 2026-12-30 on | Late figures | Figures were late last Friday.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer app orders | Orders in the app were down 12% in October after the login broke.
 2026-11-01 to 2026-11-30 | 2026-12-30 on | Parcels lost | The carrier lost 300 parcels in November 2026.
@@ -250,7 +250,7 @@
 - | 2026-12-30 on | Backlog | The backlog from October was cleared.
 - | 2026-12-30 on | Prices | Prices were 4% higher than in October 2026.
 - | 2026-12-01 on | Late invoices | Invoices for October arrived in December.
-- | 2026-12-30 on | Tracking fixed | Tracking broke in October and works again.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Tracking fixed | Tracking broke in October and works again.
 - | 2026-12-30 on | Partner left | The partner who joined in October 2026 sold nothing.
 - | 2026-01-01 to 2026-12-31 | Yearly target | The target for 2026 was missed.
 - | 2026-12-30 on | Average basket | The average basket was 62 euros in the year to October 2026.
@@ -366,7 +366,7 @@
 2026-09-01 to 2026-09-30 | 2026-12-30 on | Double refunds | Refunds were paid twice in September 2026. The cause is a bug in the payment job.
 2026-08-01 to 2026-08-31 | 2026-12-30 on | Low stock of tents | Tent orders halved in August. It is a one-off. Stock was back to normal in September.
 - | 2026-12-30 on | Recovered | Orders fell in October. They recovered on 30 December.
-- | 2026-12-30 on | Still low | Visits fell in October. They are still low.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Visits down | Visits fell in October. They are still low.
 - | 2026-12-30 on | How we count visits | A visit is one person on one day. Visits were counted twice in October.
 
 # A month in figures, and a quarter as a name.
@@ -393,7 +393,7 @@
 # Something happened or changed in the time: whether it lasted is not for the hint to say.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Norway loaded again | Norway orders were missing in October and were loaded again on 2 November.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Trial extended | The trial ran in October and was extended to the end of January.
-2026-10-01 to 2026-10-31 | 2026-12-30 on | Promotion | Sales had a promotion in October, and its discount codes were valid until 31 January.
+- | 2026-12-30 on | Promotion | Sales had a promotion in October, and its discount codes were valid until 31 January.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Sample | The sample was drawn in October and was too small.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Manual | The manual was translated in October.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Prize | The store won a prize in October.
@@ -415,7 +415,7 @@
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Rounding | Prices were rounded up in October.
 2026-10-01 to 2026-12-29 | 2026-12-30 on | Two systems | Orders ran through two systems from October to 29 December.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Free delivery | Free delivery was dropped in October.
-2026-10-01 to 2026-10-31 | 2026-12-30 on | Names | Size names were made the same in all countries in October.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Names | Size names were made the same in all countries in October. | missed
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Old site | The old site was shut down in October 2026.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Currency | Euro was made the only currency in October.
 2026-10-01 to 2026-10-31 | 2026-12-30 on | Survey | The survey was sent to 5,000 customers in October.
@@ -507,3 +507,40 @@
 - | 2026-12-30 on | Better delivery | Deliveries were faster than in 2026-10.
 - | 2026-12-30 on | Lease over | The lease on the Lund store expired in October.
 - | 2026-12-30 on | Survey | Customers told us in October that delivery was slow.
+
+# How things are, before or after the news: it takes nothing from it.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Orders are down in Norway | Orders in Norway fell by a third in October because the Oslo warehouse was closed.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Why orders in Norway are lower | Orders in Norway fell by a third in October because the Oslo warehouse was closed.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer orders | Orders in Norway are low. They fell in October because the warehouse was closed.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer orders | Norway is our second market. Orders there fell by a third in October because the warehouse was closed.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer orders | Orders in Norway fell by a third in October. This should not be read as lower demand.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Late parcels | Parcels were late in October. We will change carrier.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Slow site | We have two sites. The old one was slow in October.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Returns are still high | Returns doubled in October after a faulty batch.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Visits down | Visits fell in October. They are low now.
+
+# A definition or a rule, and a new rule from now on.
+- | 2026-12-30 on | Refunds | Refunds were counted twice in October. They are now counted once.
+- | 2026-12-30 on | Refunds | Refunds were counted twice in October. Now they are counted once.
+- | 2026-12-30 on | Net orders | In October orders were counted gross. Starting now they are counted net.
+- | 2026-12-30 on | Net orders | In October orders were counted gross. As of now they are counted net.
+- | 2026-12-30 on | Net orders | In October orders were counted gross. Always use net.
+- | 2026-12-30 on | Net orders | In October orders were counted gross. Use net orders from here on.
+- | 2026-12-30 on | Net orders | In October orders were counted gross. We now count them net.
+- | 2026-12-30 on | Net orders | Orders are counted net of returns. In October some were counted gross.
+- | 2026-12-30 on | Net orders | Orders in Norway were counted gross in October. Orders should be counted net.
+- | 2026-12-30 on | Refunds | Refunds were late in October. Refunds will be paid within five days.
+- | 2026-12-30 on | Sessions | A session is a visit of up to 30 minutes. Sessions were counted twice in October.
+- | 2026-12-30 on | Opening hours | Stores close at six. They closed late in October.
+
+# Named to compare, across a few words.
+- | 2026-12-30 on | Weak orders | Orders were weak, just like they were in October.
+- | 2026-12-30 on | More visits | Visits were double those we had in October.
+- | 2026-12-30 on | Fewer orders | Orders dropped to the level seen in October.
+- | 2026-12-30 on | Weak orders | Orders were weak. The same happened in October.
+- | 2026-12-30 on | Margin | Margin was measured the same way in October.
+- | 2026-12-30 on | Slow post | Post was as slow as it had been in October.
+- | 2026-12-30 on | More visits | Visits were twice the number we saw in October.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Gift cards | Gift cards were counted as revenue in October.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Level of returns | The level of returns rose in October.
+2026-10-01 to 2026-10-31 | 2026-12-30 on | Fewer orders | Orders fell as we moved the warehouse in October.

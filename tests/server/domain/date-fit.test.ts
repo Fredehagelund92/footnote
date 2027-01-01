@@ -60,6 +60,18 @@ describe('the hint in words', () => {
     )
   })
 
+  it('names a day at the end of a sentence without its full stop', () => {
+    expect(words(about('The store was closed on 14 October.'))).toBe(
+      'This says 14 October, but your dates start on 30 December.',
+    )
+    expect(words(about('The store was closed from 1 to 14 October.'))).toBe(
+      'This says from 1 to 14 October, but your dates start on 30 December.',
+    )
+    expect(words(about('Orders fell in the week of 12 October.'))).toBe(
+      'This says the week of 12 October, but your dates start on 30 December.',
+    )
+  })
+
   it('says which month "last month" is, and the year of the start when it is another one', () => {
     expect(words(about('Orders fell by a third last month.'))).toBe(
       'This says last month (November 2026), but your dates start on 30 December.',

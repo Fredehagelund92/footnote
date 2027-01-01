@@ -81,7 +81,7 @@ When your text says what happened in a time that ended before your dates start, 
 
 Set When to the time your text is about, if that is what you mean. The line goes by itself once the dates or the text fit. It never changes a date, and you can publish with it there.
 
-It is a rule that reads the words, with no AI model, in English. When it is not sure, it says nothing: a time you name only to compare or in passing, a rule that counts from now on, or a month without its year in an item published earlier or a file that was imported. It reads a quarter, such as Q3 sales, only when an admin has set when your fiscal year starts.
+It is a rule that reads the words, with no AI model, in English. When it is not sure, it says nothing: a time you name only to compare or in passing, a note about a definition or a rule, or a month without its year in an item published earlier or a file that was imported. It reads a quarter, such as Q3 sales, only when an admin has set when your fiscal year starts. Now and then it reads a sentence wrong: the line may miss a note, or show on one whose dates are right. Then leave your dates as they are.
 
 ## Try it before you publish
 
