@@ -4,8 +4,8 @@ import { expect, go, mode, newContext, signInAs, test } from './go.ts'
 
 // J248, dates that start after the time the words speak of: a note about September dated from today
 // is never found by a question about September, so the editor says it under When once the writer
-// pauses, with one press that sets the dates and one that puts the line away. It never changes a
-// date by itself and never holds back Publish. The owner who reviews a suggestion reads it too.
+// pauses, and it goes once the text or the dates fit. It never changes a date by itself and never
+// holds back Publish. The owner who reviews a suggestion reads it too.
 // Today is 23 October 2026 in the demo.
 
 const TITLE = 'Parcel strike in Norway'
@@ -16,24 +16,22 @@ const SAYS = 'This says September, but your dates start on 23 October.'
 const text = (page: Page) => page.getByRole('textbox', { name: 'What agents should know' })
 const when = (page: Page) => page.getByRole('button', { name: /^When/ })
 const says = (page: Page) => page.getByRole('status').filter({ hasText: 'your dates start on' })
-const use = (page: Page) => page.getByRole('button', { name: 'Use 1 to 30 Sept 2026' })
-const keep = (page: Page) => page.getByRole('button', { name: 'Keep my dates' })
 
-/** Picks From a date, today, as a person does who means "as of now". */
-async function fromToday(page: Page) {
+/** Picks From a date, as a person does who means "as of then". */
+async function fromDay(page: Page, day: string) {
   await when(page).click()
   await page.getByRole('radio', { name: 'From a date' }).click()
-  await page.getByRole('textbox', { name: 'Type a date' }).fill('23 October 2026')
+  await page.getByRole('textbox', { name: 'Type a date' }).fill(day)
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
-  await expect(when(page)).toHaveAccessibleName(/From 23 Oct 2026/)
 }
 
 /** A new note about September, dated from today. */
 async function write(page: Page, words = FELL) {
   await newContext(page)
   await page.getByRole('textbox', { name: 'Title' }).fill(TITLE)
-  await fromToday(page)
+  await fromDay(page, '23 October 2026')
+  await expect(when(page)).toHaveAccessibleName(/From 23 Oct 2026/)
   await text(page).click()
   await page.keyboard.insertText(words)
 }
@@ -54,16 +52,15 @@ async function complete(page: Page) {
   await page.keyboard.press('Escape')
 }
 
-test('one press sets the dates to the time the text speaks of', async ({ page }) => {
+test('it says so once the writer pauses, changes no date, and goes when the person sets them', async ({
+  page,
+}) => {
   await write(page)
   await expect(says(page)).toHaveText(SAYS)
-  // Nothing moved by itself.
   await expect(when(page)).toHaveAccessibleName(/From 23 Oct 2026/)
-  await use(page).click()
-  await expect(when(page)).toHaveAccessibleName(/1 to 30 Sept 2026/)
-  await expect(when(page)).toBeFocused()
+  await fromDay(page, '1 September 2026')
+  await expect(when(page)).toHaveAccessibleName(/From 1 Sept 2026/)
   await expect(says(page)).toHaveCount(0)
-  await expect(keep(page)).toHaveCount(0)
 })
 
 test('it goes by itself when the text or the dates fit, and says nothing of a time named to compare', async ({
@@ -81,34 +78,6 @@ test('it goes by itself when the text or the dates fit, and says nothing of a ti
   await page.getByRole('radio', { name: 'Always' }).click()
   await page.keyboard.press('Escape')
   await expect(says(page)).toHaveCount(0)
-})
-
-test('put away by keys alone, it stays away for these words and dates, and Publish never waits', async ({
-  page,
-}) => {
-  await write(page)
-  await expect(says(page)).toHaveText(SAYS)
-  await when(page).focus()
-  await page.keyboard.press('Tab')
-  await expect(use(page)).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(keep(page)).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(says(page)).toHaveCount(0)
-  await expect(when(page)).toBeFocused()
-
-  // Other words are another matter; the same words again are not.
-  await text(page).click()
-  await page.keyboard.press('ControlOrMeta+End')
-  await page.keyboard.insertText(' It lasted two weeks.')
-  await expect(says(page)).toHaveText(SAYS)
-  await keep(page).click()
-  await expect(says(page)).toHaveCount(0)
-  await complete(page)
-  await page.waitForTimeout(1500)
-  await expect(says(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Publish', exact: true }).click()
-  await expect(page).toHaveURL(/\/context\/(?!new)[^/]+$/)
 })
 
 test('it does not hold back Publish while it shows', async ({ page }) => {
@@ -151,11 +120,9 @@ for (const { name, width, height } of [
         .analyze()
       expect(results.violations.map((v) => `${v.impact}: ${v.id}`)).toEqual([])
       // All of it is on the page: nothing is cut off or runs out at the side.
-      for (const part of [says(page), use(page), keep(page)]) {
-        const box = (await part.boundingBox())!
-        expect(box.x).toBeGreaterThanOrEqual(0)
-        expect(box.x + box.width).toBeLessThanOrEqual(width)
-      }
+      const box = (await says(page).boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
     })
   }
 }

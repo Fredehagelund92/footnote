@@ -655,10 +655,6 @@ function Editor({
   // does a draft that kept itself before a date was picked: its Always was never chosen either.
   const datesOpen = mode === 'new' || original?.status === 'Draft'
   const [whenChosen, setWhenChosen] = React.useState(() => !datesOpen || initial.when !== 'always')
-  const setWhen = (w: WhenValue) => {
-    setWhenChosen(true)
-    setForm((f) => ({ ...f, when: w.mode, from: w.from, until: w.until }))
-  }
 
   const editor = useEditor({
     immediatelyRender: true,
@@ -820,7 +816,7 @@ function Editor({
   const asOpened = form.title === initial.title && text === plainText(initial.body)
   const opened = original?.writtenOn ?? null
   const written = mode === 'new' || (opened && !asOpened) ? today() : opened
-  const dateHint = useDateHint(me.name, {
+  const dateHint = useDateHint({
     title: form.title,
     text,
     kind: form.kind,
@@ -2305,20 +2301,13 @@ function Editor({
                   value={whenOf(form)}
                   asking={asksWhen ? 'When did it happen? Pick a date' : undefined}
                   offers={whenOffers}
-                  onChange={setWhen}
+                  onChange={(w) => {
+                    setWhenChosen(true)
+                    setForm((f) => ({ ...f, when: w.mode, from: w.from, until: w.until }))
+                  }}
                 />
               </Coming>
-              <DateHintLine
-                hint={dateHint.hint}
-                onUse={(w) => {
-                  setWhen(w)
-                  focusField('when')
-                }}
-                onKeep={() => {
-                  dateHint.putAway()
-                  focusField('when')
-                }}
-              />
+              <DateHintLine words={dateHint} />
               {versionOf('when', 'mt-1 mb-2 max-w-xl')}
             </PropertyRow>
           </PropertyGroup>

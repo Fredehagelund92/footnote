@@ -5,9 +5,9 @@ import type { ItemKind } from '../../../src/domain/item.ts'
 import { anyDate, shiftDate } from '../../../src/domain/validity.ts'
 
 /** "2026-10-01 to 2026-10-31", "2026-10-14", "2026-10-01 on", or null for "-" and "always". */
-function daysOf(words: string): { from: string; until: string | null } | null {
+function daysOf(words: string): { from: string; to: string | null } | null {
   const days = /^(\d{4}-\d\d-\d\d)(?: to (\d{4}-\d\d-\d\d)| (on))?$/.exec(words)
-  if (days) return { from: days[1]!, until: days[3] ? null : (days[2] ?? days[1]!) }
+  if (days) return { from: days[1]!, to: days[3] ? null : (days[2] ?? days[1]!) }
   if (words === '-' || words === 'always') return null
   throw new Error(`Not days: ${words}`)
 }
@@ -24,9 +24,7 @@ const notes = readFileSync(new URL('./date-fit-notes.txt', import.meta.url), 'ut
     const input: DateFitInput = {
       title,
       text,
-      validity: dates
-        ? { start: dates.from, end: dates.until && shiftDate(dates.until, 1) }
-        : anyDate,
+      validity: dates ? { start: dates.from, end: dates.to && shiftDate(dates.to, 1) } : anyDate,
       kind: (said.get('kind') ?? 'event') as ItemKind,
       written: said.get('written') ?? '2026-12-30',
       fiscalYearStart: fiscal ? { month: fiscal[0]!, day: fiscal[1]! } : null,
@@ -36,7 +34,7 @@ const notes = readFileSync(new URL('./date-fit-notes.txt', import.meta.url), 'ut
 
 describe('the notes', () => {
   it.each(notes)('$title: $text', ({ input, answer, missed }) => {
-    expect(dateMisfit(input)?.speaksOf ?? null).toEqual(missed ? null : answer)
+    expect(dateMisfit(input)?.period ?? null).toEqual(missed ? null : answer)
   })
 })
 
@@ -81,16 +79,18 @@ describe('what it needs to know', () => {
     )
   })
 
-  it("reads a fiscal quarter only on the workspace's calendar, and Q3 only where the year starts in January", () => {
-    const fiscal = 'Orders fell by a third in fiscal Q1 2026.'
-    const april = { fiscalYearStart: { month: 4, day: 1 } }
-    expect(dateMisfit(about(fiscal))).toBeNull()
-    expect(dateMisfit(about('Orders fell by a third in Q3 2026.'))?.speaksOf).toEqual({
-      from: '2026-07-01',
-      until: '2026-09-30',
-    })
+  it('reads a quarter only once the workspace has set its calendar', () => {
+    const on = (month: number) => ({ fiscalYearStart: { month, day: 1 } })
+    expect(dateMisfit(about('Orders fell by a third in fiscal Q1 2026.'))).toBeNull()
+    expect(dateMisfit(about('Orders fell by a third in Q3 2026.'))).toBeNull()
+    expect(words(about('Orders fell by a third in Q3 2026.', on(1)))).toBe(
+      'This says Q3 2026, but your dates start on 30 December.',
+    )
     // Which Q3 is meant, nobody said.
-    expect(dateMisfit(about('Orders fell by a third in Q3 2026.', april))).toBeNull()
+    expect(dateMisfit(about('Orders fell by a third in Q3 2026.', on(4)))).toBeNull()
+    expect(words(about('Larchwood Q3 sales were 4% below plan.', on(2)))).toBe(
+      'This says Q3, but your dates start on 30 December.',
+    )
   })
 
   it('leaves dates to come alone, against the day they are chosen on', () => {
