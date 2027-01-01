@@ -79,7 +79,7 @@ import {
   draftTryOf,
   newValuesOf,
   draftValueKeys,
-  factOfDraft,
+  factOfProposal,
   factOfWaiting,
   factOfReadDraft,
   itemPageOf,
@@ -807,7 +807,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       names,
       items: [
         ...factsOf(index.items, names, vocabulary.nameOf),
-        ...drafts.map((d) => factOfDraft(d, names, vocabulary)),
+        ...drafts.map((d) => factOfProposal(d, names, vocabulary, calendar.shift)),
         ...waiting.map((p) => factOfWaiting(p, names, vocabulary, calendar.shift)),
       ],
     }
@@ -840,7 +840,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     if (editable(proposal.state))
       return {
         item: {
-          ...factOfDraft(proposal, names, vocabulary),
+          ...factOfProposal(proposal, names, vocabulary, calendar.shift),
           ...(proposal.state === 'changes_requested' ? { returned: true } : {}),
           // Only its writer reads a draft: the editor keeps up with their agent's changes to it.
           ...(proposal.state === 'draft' ? { session: sessionOf(proposal) } : {}),
@@ -1456,6 +1456,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       return {
         name: named.name,
         writingHelp: named.writingHelp,
+        ...(named.fiscalYearStart ? { fiscalYearStart: named.fiscalYearStart } : {}),
         domains: workspace.domains,
         people,
         invites: invited,
@@ -1542,7 +1543,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const names = { person: () => who.name, domainOwners: () => [] }
       // Writing help or the person's agent may have named a value since the words were read.
       const vocabulary = await readWordsFor(draftValueKeys(proposal))
-      return { ...factOfDraft(proposal, names, vocabulary), session: sessionOf(proposal) }
+      return {
+        ...factOfProposal(proposal, names, vocabulary, calendar.shift),
+        session: sessionOf(proposal),
+      }
     },
     conflicts: async ({ whose }) =>
       (await read(() => client.conflicts.list({ whose }))).rows.map(conflictRowOf),

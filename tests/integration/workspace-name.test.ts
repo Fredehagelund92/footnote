@@ -70,6 +70,16 @@ describe('the workspace name', () => {
     expect(await name('stranger')).toEqual({ name: 'Larchwood Outdoor', writingHelp: false })
   })
 
+  it('comes with the day the fiscal year starts on, once an admin sets it', async () => {
+    const saved = await call('PUT', '/settings/calendar.fiscal_year_start', 'admin', {
+      version: 1,
+      value: { month: 4, day: 1 },
+      reason: 'Our year starts in April.',
+    })
+    expect(saved.statusCode, saved.body).toBe(200)
+    expect(await name('stranger')).toMatchObject({ fiscalYearStart: { month: 4, day: 1 } })
+  })
+
   it('is one line of at most 80 characters, with no space at either end', async () => {
     for (const value of ['Two\nlines', ' Spaced', 'x'.repeat(81), 42])
       expect((await setName('admin', value, 2)).statusCode, String(value)).toBe(422)

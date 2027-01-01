@@ -586,6 +586,42 @@ describe('review and release', () => {
     expect((await sheet(plain.id)) as unknown).toMatchObject({ instructionLike: [] })
   })
 
+  it('says when the dates start after the time a suggestion speaks of, and holds nothing back', async () => {
+    const late = {
+      title: 'Orders in Norway fell in September',
+      summary: 'Orders in Norway fell by a third in September because the site was down.',
+      validity: { start: '2026-10-08', end: null },
+    }
+    const p = await submitted(late)
+    expect((await sheet(p.id)) as unknown).toMatchObject({
+      dateHint: 'This says September, but its dates start on 8 October.',
+      canPublish: true,
+    })
+    const fits = await submitted({
+      ...late,
+      title: 'Orders in Norway fell in September, dated',
+      validity: { start: '2026-09-01', end: '2026-10-01' },
+    })
+    expect(await sheet(fits.id)).not.toHaveProperty('dateHint')
+
+    // A published item may hold words of another year: only a time with its year is read in it.
+    const item = await acceptedItem({ title: 'Return rate in Norway' })
+    const change = await submitted({ ...late, title: 'Return rate in Norway' }, 'author', item)
+    expect(await sheet(change.id)).not.toHaveProperty('dateHint')
+    const year = await submitted(
+      {
+        ...late,
+        title: 'Return rate in Norway',
+        summary: 'Orders in Norway fell by a third in September 2026 because the site was down.',
+      },
+      'author',
+      item,
+    )
+    expect((await sheet(year.id)) as unknown).toMatchObject({
+      dateHint: 'This says September 2026, but its dates start on 8 October.',
+    })
+  })
+
   it('lists a returned suggestion for its sender, who edits it and sends it again from the editor', async () => {
     const item = await acceptedItem({ title: 'Gift cards' })
     const p = await submitted(

@@ -27,9 +27,9 @@ import {
 } from '../../domain/driver-read.ts'
 import { questionWords } from '../../domain/question-order.ts'
 import { noteFindings, topicFor } from '../../domain/gap-reports.ts'
+import { asksDefinition } from '../../domain/asks-meaning.ts'
 import {
   assumedDate,
-  asksDefinition,
   extractScope,
   leftOver,
   readQuestion,
@@ -39,14 +39,13 @@ import {
   type UnknownBreakdownWord,
   type UnknownValueWord,
 } from '../../domain/scope.ts'
+import { dayWords, windowWords } from '../../domain/calendar.ts'
 import {
   dateNote,
   dayIn,
-  dayWords,
   readPeriodWords,
   UTC_CALENDAR,
   whatFootnoteReads,
-  windowWords,
   type Calendar,
 } from '../../domain/dates.ts'
 import { isAnyDate, shiftDate } from '../../domain/validity.ts'

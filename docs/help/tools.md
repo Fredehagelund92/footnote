@@ -255,6 +255,8 @@ An area counts only when the metrics it names give no single domain.
 | `needs_area`         | The words do not point to one domain. Ask the person which, and pass `area`                    |
 | `possible_duplicate` | Published items look alike. Ask the person, then call again with `item_id` or `new_item: true` |
 
+When a draft's dates start after the time its text speaks of, `message` says so: This says October, but its dates start on 30 December. The agent then asks the person which dates it is about.
+
 To write context from a document, the agent saves each item as its own draft and sends none. The person reviews them in Your drafts, in the Inbox, and publishes them together.
 
 One person's agents can save 50 new drafts in 24 hours, with 50 waiting unsent. Admins change this with `limits.agent_drafts`. Each new draft's reply says how many wait, and the limits, in `drafts`:

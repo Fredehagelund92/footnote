@@ -3,7 +3,7 @@ title: Write context
 line: How to add a context item, what to put in it, its writing checks, trying it, drafts, and waiting for review.
 group: Context
 order: 2
-minutes: 8
+minutes: 9
 reviewed: 2026-12-07
 open:
   label: Write context
@@ -72,6 +72,23 @@ Each check is a rule that reads the words, as a spell checker does, with no AI m
 Choose a check to light the words it means in your text, and choose it again to turn the light off. Set When, under a check about time, goes to When.
 
 The checks advise and never stop you from publishing. They read your words, not the world, so they can't tell you an item is true.
+
+## When the dates start too late
+
+Agents find an item only for the days its When covers. A note about October that starts on 30 December is not found by a question about October.
+
+When your text says what happened in a time that ended before your dates start, the editor says so under When, once you pause: This says October, but your dates start on 30 December.
+
+Set When to the time your text is about, if that is what you mean. The line goes by itself once the dates or the text fit. It never changes a date, and you can publish with it there.
+
+It is a rule that reads the words, with no AI model, in English. When it is not sure, it says nothing:
+
+- A time you name only to compare or in passing.
+- A note about a definition or a rule.
+- A month without its year, in an item published earlier or a file that was imported.
+- A quarter, such as Q3 sales, until an admin has set when your fiscal year starts.
+
+Now and then it reads a sentence wrong: the line may miss a note, or show on one whose dates are right. Then leave your dates as they are.
 
 ## Try it before you publish
 

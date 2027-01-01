@@ -6,7 +6,7 @@ import type {
   LanguageModelV4Usage,
 } from '@ai-sdk/provider'
 import { MockLanguageModelV4 } from 'ai/test'
-import { asksWhatItIs } from '../../../domain/scope.ts'
+import { asksWhatItIs } from '../../../domain/asks-meaning.ts'
 import type { ModelChoice } from '../models/index.ts'
 import { CHECK_REQUEST } from './loop-check.ts'
 import { isPlanCall, PLAN_TOOL, scriptedPlanOf } from './loop-plan.ts'

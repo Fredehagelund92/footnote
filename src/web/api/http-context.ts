@@ -22,6 +22,7 @@ import type { Moves, Scope, Vocabulary as ServiceVocabulary } from '@domain/item
 import { defaultNotToConclude, ownCaveat } from '@domain/proposal-rules'
 import { parseMentions, serializeMentions, type MentionPart } from '@domain/mentions'
 import { anyDate, shiftDate } from '@domain/validity'
+import { writtenDay, type Written } from '@domain/written-day'
 import { metricKeyOf } from '@domain/vocabulary'
 import type { Link, LinkEnd, Rel } from '@/lib/links'
 import { mentionParts, mentionToken, parseMentionId } from '@/lib/mentions'
@@ -474,21 +475,29 @@ export function sessionOf(
   return { revision: proposal.revision, fields }
 }
 
+/** A proposal nobody has published, as its page and the editor read it, with the day of its words. */
+export const factOfProposal = (
+  proposal: Parameters<typeof factOfDraft>[0] & Written,
+  names: Names,
+  words: Words,
+  shift: number,
+): Fact => ({
+  ...factOfDraft(proposal, names, words),
+  writtenOn: writtenDay(proposal, shift),
+})
+
 /**
  * A suggestion waiting for review, as the Context list and its page show it to the people who may
  * open it (its sender, the owners of its domain, admins): its words, who sent it and when.
  */
 export function factOfWaiting(
-  proposal: Pick<
-    ProposalRecord,
-    'id' | 'title' | 'areaId' | 'draft' | 'proposerId' | 'submittedAt'
-  >,
+  proposal: Parameters<typeof factOfProposal>[0],
   names: Names,
   words: Words,
   shift: number,
 ): Fact {
   return {
-    ...factOfDraft(proposal, names, words),
+    ...factOfProposal(proposal, names, words, shift),
     status: 'Waiting',
     ...(proposal.submittedAt ? { sentAt: serviceDay(proposal.submittedAt, shift) } : {}),
   }

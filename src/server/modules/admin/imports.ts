@@ -3,16 +3,20 @@ import { parse } from 'yaml'
 import type * as z from 'zod/mini'
 import type { ItemImportReport, itemImportSchema } from '../../../contract/admin.ts'
 import type { ProposalRecord } from '../../../contract/proposals.ts'
+import { misfitWords } from '../../../domain/date-fit.ts'
 import type { FormatFinding } from '../../../domain/draft.ts'
 import { ITEM_IMPORT_MAX_PROPOSALS, readItemFile } from '../../../domain/item-file.ts'
 import { type ItemVersion, itemVersionDigests } from '../../../domain/item-version.ts'
+import type { Clock } from '../../clock.ts'
 import type { Queryable } from '../../db/database.ts'
-import { type ProposalsService, readVersion } from '../proposals/index.ts'
+import { misfitOf, type ProposalsService, readVersion } from '../proposals/index.ts'
 import { recordAudit } from './audit.ts'
+import { readCalendar } from './settings.ts'
 
 type Entry = ItemImportReport['entries'][number]
 
 export interface ImportServices {
+  clock: Clock
   proposals: ProposalsService
   /** Submits a proposal the way the form does, review checks included. */
   submit(id: string, revision: number): Promise<ProposalRecord>
@@ -77,6 +81,7 @@ export async function importItems(
   const file = readItemFile(document)
   if (file.error) return counted([], file.error)
 
+  const { fiscalYearStart } = await readCalendar(tx)
   const entries: Entry[] = []
   const plan: { entry: Entry; draft: NonNullable<(typeof file.entries)[number]['draft']> }[] = []
   const seen = new Set<string>()
@@ -140,6 +145,15 @@ export async function importItems(
       )
         findings.push(found)
     if (findings.some((f) => f.severity === 'error')) continue
+    // Said, never refused: the file may mean the dates it gives.
+    const misfit = misfitOf(prepared.draft, null, services.clock, fiscalYearStart)
+    if (misfit)
+      findings.push({
+        code: 'dates_after_time',
+        field: 'validity',
+        message: `${misfitWords(misfit, 'its')} Questions about that time won't find it.`,
+        severity: 'warning',
+      })
     plan.push({ entry, draft: read.draft })
   }
 

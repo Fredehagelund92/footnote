@@ -562,7 +562,12 @@ export function createMockApi({ browserDemo = false }: { browserDemo?: boolean }
               domain: card.domain,
               status: 'Waiting',
               by: r.synced ? '' : r.from,
-              ...(sent ? { sentAt: new Date(sent).toISOString().slice(0, 10) } : {}),
+              ...(sent
+                ? {
+                    sentAt: new Date(sent).toISOString().slice(0, 10),
+                    writtenOn: r.synced ? null : new Date(sent).toISOString().slice(0, 10),
+                  }
+                : {}),
             },
           ]
         : []
@@ -570,7 +575,7 @@ export function createMockApi({ browserDemo = false }: { browserDemo?: boolean }
     const sentNow = state.sent.flatMap((x): Fact[] => {
       const fact = sentFacts.get(x.id)
       return fact && x.by === me()
-        ? [{ ...fact, id: x.id, status: 'Waiting', by: x.by, sentAt: today() }]
+        ? [{ ...fact, id: x.id, status: 'Waiting', by: x.by, sentAt: today(), writtenOn: today() }]
         : []
     })
     return [...reviewed, ...sentNow]
@@ -994,7 +999,9 @@ export function createMockApi({ browserDemo = false }: { browserDemo?: boolean }
           pair && conflictOf(pair[0], pair[1], meAsPerson(), workspace.domainMap(), undefined)
         // The person's own draft saves itself as they write it, at its revision.
         const session =
-          item.status === 'Draft' && item.by === me() ? { session: sessionOf(item.id) } : {}
+          item.status === 'Draft' && item.by === me()
+            ? { session: sessionOf(item.id), writtenOn: today() }
+            : {}
         return {
           item: { ...withScope(item), ...session, ...checkDateOf(item) },
           // A draft was never published, so it has no versions yet, as the service has it.
@@ -1014,7 +1021,7 @@ export function createMockApi({ browserDemo = false }: { browserDemo?: boolean }
       read('draftNow', id, () => {
         const item = shownFacts().find((f) => f.id === id)
         if (item?.status !== 'Draft' || item.by !== me()) return null
-        return { ...withScope(item), session: sessionOf(id) }
+        return { ...withScope(item), session: sessionOf(id), writtenOn: today() }
       }),
     conflicts: ({ whose }) => read('conflicts', whose, () => conflictRows(whose)),
     conflict: ({ holderId, otherId }) =>

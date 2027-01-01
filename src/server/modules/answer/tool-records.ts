@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { nounId } from '../../../domain/ask-nouns.ts'
-import { windowWords } from '../../../domain/dates.ts'
+import { windowWords } from '../../../domain/calendar.ts'
 import { kindFilters } from '../../../domain/mcp-text.ts'
 import type { RecordsItem, RecordsKind } from '../../../domain/records.ts'
 import { isCalendarDate, shiftDate } from '../../../domain/validity.ts'

@@ -6,6 +6,8 @@ import {
   dayShiftOf,
   draftOf,
   factOfDraft,
+  factOfProposal,
+  factOfWaiting,
   factOfPage,
   historyOf,
   itemPageOf,
@@ -655,6 +657,48 @@ describe('a draft, as the Context list and its page read it', () => {
   })
 })
 
+describe('the day the words of a suggestion were written', () => {
+  const at = (day: string) => `${day}T10:00:00.000Z`
+  const proposal = {
+    id: 'x',
+    title: 'Orders fell',
+    areaId: 'area_sales',
+    proposerId: 'per_ines',
+    draft: { title: 'Orders fell', summary: 'Orders fell in October.' },
+    action: 'create',
+    channel: 'form',
+    provenance: null,
+    fieldStamps: {
+      title: { by: 'person' as const, revision: 1, at: at('2026-11-20') },
+      summary: { by: 'agent' as const, revision: 2, at: at('2026-11-27') },
+      validity: { by: 'person' as const, revision: 3, at: at('2026-12-01') },
+    },
+    submittedAt: at('2026-12-02'),
+    createdAt: at('2026-11-20'),
+  }
+  const day = (more = {}, shift = 0) =>
+    factOfProposal({ ...proposal, ...more }, names, words, shift).writtenOn
+
+  it('is the day they last changed, whoever changed them, on the calendar of the service', () => {
+    expect(day()).toBe('2026-11-27')
+    expect(day({}, -30)).toBe('2026-10-28')
+    expect(day({ fieldStamps: {} })).toBe('2026-12-02')
+    expect(day({ fieldStamps: {}, submittedAt: null })).toBe('2026-11-20')
+  })
+
+  it('is unknown for a change to an item, a file and a document from a source, also once sent', () => {
+    for (const older of [
+      { action: 'change' },
+      { channel: 'import' },
+      { provenance: { by: 'source' as const, fields: {}, flags: [] } },
+    ]) {
+      expect(day(older)).toBeNull()
+      const waiting = factOfWaiting({ ...proposal, ...older }, names, words, 0)
+      expect(waiting).toMatchObject({ status: 'Waiting', sentAt: '2026-12-02', writtenOn: null })
+    }
+  })
+})
+
 describe('a draft the person writes with their agent, as the editor keeps up with it', () => {
   const at = (s: number) => `2026-11-27T10:00:${String(s).padStart(2, '0')}.000Z`
   it("names each field by the editor's words: the text is the summary and the detail", () => {
@@ -669,7 +713,12 @@ describe('a draft the person writes with their agent, as the editor keeps up wit
       },
       provenance: {
         by: 'agent',
-        fields: { title: 'confirmed', body: 'prefilled', summary: 'derived', validity: 'derived' },
+        fields: {
+          title: 'confirmed',
+          body: 'prefilled',
+          summary: 'derived',
+          validity: 'derived',
+        },
         flags: [],
       },
     })

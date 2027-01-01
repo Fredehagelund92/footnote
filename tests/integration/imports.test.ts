@@ -196,6 +196,37 @@ describe('import', () => {
     expect(await counts(['proposals', 'import_batches', 'audit_log'])).toEqual(before)
   })
 
+  it('warns of dates that start after the time an entry speaks of, and imports it all the same', async () => {
+    const fell = (when: string) => ({
+      title: `Orders in Norway fell in ${when}`,
+      summaryMarkup: `@[Orders](metric:orders) in Norway fell by a third in ${when} because the site was down.`,
+      validity: { start: '2026-10-08', end: null },
+    })
+    const report = await ok<ItemImportReport>('POST', '/imports', 'author', {
+      content: stringify({
+        items: [
+          item(fell('September 2026')),
+          // Nobody knows when a file was written, so a month without its year is left alone.
+          item(fell('September')),
+        ],
+      }),
+      dryRun: true,
+      submit: true,
+    })
+    expect(report.entries.map((entry) => entry.findings)).toEqual([
+      [
+        {
+          code: 'dates_after_time',
+          field: 'validity',
+          message:
+            "This says September 2026, but its dates start on 8 October. Questions about that time won't find it.",
+          severity: 'warning',
+        },
+      ],
+      [],
+    ])
+  })
+
   it('reports a file that is not an item file', async () => {
     expect((await importFile('{ not: [yaml')).error).toBe('The file is neither YAML nor JSON')
     expect((await importFile({ questions: [] })).error).toContain('Expected a list of items')

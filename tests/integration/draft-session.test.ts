@@ -152,6 +152,39 @@ describe('a draft the person writes with their agent', () => {
       expect(JSON.stringify(reply.out)).not.toContain('Webshop sales to Norway stopped')
   })
 
+  it('tells the agent when the dates start after the time the text speaks of, on a new draft and on a change', async () => {
+    const { token } = await agentOf()
+    // Dated from the first day of this month, about the year before it.
+    const month = new Date().toISOString().slice(0, 7)
+    const year = Number(month.slice(0, 4)) - 1
+    const said = `This says March ${year}, but its dates start on 1 `
+    const written = await call(token, 'write_draft', {
+      ...complete,
+      text: `Orders in Norway fell by a third in March ${year} because the site was down.`,
+      title: `Orders in Norway fell in March ${year}`,
+      window: { from: `${month}-01` },
+    })
+    expect(written.out).toMatchObject({ status: 'draft_saved', saved: true })
+    expect(written.out.message).toContain(said)
+    expect(written.out.message).toContain('Ask the person which dates it is about.')
+
+    const renamed = await call(token, 'write_draft', {
+      draft_id: written.out.draft_id,
+      revision: written.out.revision,
+      title: `Fewer orders in Norway in March ${year}`,
+    })
+    expect(renamed.out).toMatchObject({ status: 'draft_changed' })
+    expect(renamed.out.message).toContain(said)
+
+    const dated = await call(token, 'write_draft', {
+      draft_id: written.out.draft_id,
+      revision: renamed.out.revision,
+      window: { from: `${year}-03-01`, to: `${year}-03-31` },
+    })
+    expect(dated.out).toMatchObject({ status: 'draft_changed' })
+    expect(dated.out.message).not.toContain('This says')
+  })
+
   it('AT2 and AT3: keeps a field the person changed since the revision read, and applies the rest', async () => {
     const { token } = await agentOf()
     const written = await call(token, 'write_draft', { text, ...complete })

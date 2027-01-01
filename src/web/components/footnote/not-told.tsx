@@ -1,5 +1,5 @@
 import type { NotTold } from '@contract/answer'
-import { dayWords, windowWords } from '@domain/dates'
+import { dayWords, windowWords } from '@domain/calendar'
 import { shiftDate } from '@domain/validity'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { FoldTrigger } from '@/components/footnote/fold'

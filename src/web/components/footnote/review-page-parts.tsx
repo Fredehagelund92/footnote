@@ -1,4 +1,10 @@
-import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, TriangleAlertIcon } from '@/components/icons'
+import {
+  CalendarIcon,
+  CircleCheckIcon,
+  CircleHelpIcon,
+  CircleXIcon,
+  TriangleAlertIcon,
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { Mark } from '@/components/footnote/mark'
 import { KindLabel } from '@/components/footnote/review-parts'
@@ -73,6 +79,24 @@ export function ClaimCheck({
           </tbody>
         </table>
       </div>
+    </section>
+  )
+}
+
+/**
+ * That the suggestion's dates start after the time it speaks of: worth knowing before Publish, and
+ * never in its way.
+ */
+export function DateHintNote({ words }: { words: string }) {
+  return (
+    <section aria-label="Its dates" className="mb-6 flex flex-col gap-1 border-b pb-6 text-sm">
+      <p className="flex items-start gap-2 font-medium">
+        <CalendarIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        {words}
+      </p>
+      <p className="pl-6 text-muted-foreground">
+        Questions about that time won’t find it. Check its dates before you publish.
+      </p>
     </section>
   )
 }

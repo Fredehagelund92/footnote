@@ -1,3 +1,4 @@
+import { dayWords, shortMonths, windowWords, type ChosenPeriod } from './calendar.ts'
 import { anyDate, isAnyDate, isCalendarDate, shiftDate, type DateWindow } from './validity.ts'
 import { normalizeName } from './vocabulary.ts'
 
@@ -36,38 +37,16 @@ const monthNames = [
   'november',
   'december',
 ]
-const shortMonths = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (year: number, month: number, day: number) => `${year}-${pad(month)}-${pad(day)}`
 const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
 const yearOf = (day: string) => Number(day.slice(0, 4))
 const monthOf = (day: string) => Number(day.slice(5, 7))
 
-/** A day as people read it: "14 Oct 2026". */
-export const dayWords = (day: string) =>
-  `${Number(day.slice(8, 10))} ${shortMonths[monthOf(day) - 1]} ${day.slice(0, 4)}`
-
 /** A day as the voice guide writes it in a sentence: "14 October 2026". */
 export const longDayWords = (day: string) => {
   const month = monthNames[monthOf(day) - 1]!
   return `${Number(day.slice(8, 10))} ${month[0]!.toUpperCase()}${month.slice(1)} ${day.slice(0, 4)}`
-}
-
-/**
- * The days of a window (end exclusive) as people read them: "7 Oct 2026", "1-7 Oct 2026"; every
- * date (`anyDate`) is "any date".
- */
-export function windowWords(window: DateWindow, { upTo = false } = {}): string {
-  if (isAnyDate(window)) return 'any date'
-  if (window.end === null) return `from ${dayWords(window.start)}`
-  const last = shiftDate(window.end, -1)
-  if (upTo && window.start === anyDate.start) return `up to ${dayWords(last)}`
-  if (last <= window.start) return dayWords(window.start)
-  const [from, to] = [dayWords(window.start), dayWords(last)]
-  if (window.start.slice(0, 7) === last.slice(0, 7)) return `${from.split(' ')[0]}-${to}`
-  if (window.start.slice(0, 4) === last.slice(0, 4))
-    return `${from.split(' ').slice(0, 2).join(' ')} to ${to}`
-  return `${from} to ${to}`
 }
 
 const monthWord = (day: string) => {
@@ -144,15 +123,6 @@ export function dayIn(instant: Date, timeZone: string): string {
   return `${part('year')}-${part('month')}-${part('day')}`
 }
 
-/** Whether a time zone is one the reader can count today in: an IANA name such as Europe/Oslo. */
-export function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: name })
-    return true
-  } catch {
-    return false
-  }
-}
 /**
  * The periods people name, as inclusive days counted from today; weeks start on Monday. A "this"
  * period runs to today, a "last" one is the last complete one, and a "next" one is whole.
@@ -1061,28 +1031,18 @@ function numericPeriod(words: string): Named | null {
   return isCalendarDate(day) ? { period: { from: day, to: day }, what: ['day first'] } : null
 }
 
-/**
- * The period the words of a text name. `text` is normalised (lower case, single spaces), and
- * `taken` holds the places other names already took, which are never read as dates. With `loose`,
- * what people write loosely is read too, and nothing comes back unreadable. `timeZone` is the one
- * today is counted in, and `fiscalYearStart` the workspace's: with it, fiscal words are read on
- * the fiscal calendar for agents too.
- */
-export function readDates(
+type ClaimOptions = {
+  taken?: ReadonlySet<number>
+  fiscalYearStart?: FiscalYearStart | null
+  loose?: boolean
+}
+
+/** Every period the words of a text name, in order, and the words that name one Footnote can't read. */
+function claimsIn(
   text: string,
   today: string,
-  {
-    taken = new Set<number>(),
-    timeZone = 'UTC',
-    fiscalYearStart = null,
-    loose = false,
-  }: {
-    taken?: ReadonlySet<number>
-    timeZone?: string
-    fiscalYearStart?: FiscalYearStart | null
-    loose?: boolean
-  } = {},
-): DatesRead {
+  { taken = new Set<number>(), fiscalYearStart = null, loose = false }: ClaimOptions,
+): Claim[] {
   // A name stops a date: "Q3" never runs into the name after it.
   const claims: Claim[] = []
   for (const m of text.matchAll(numericDate)) {
@@ -1142,7 +1102,41 @@ export function readDates(
       if (claims.some((c) => c.start < end && m.index < c.end)) continue
       claims.push({ start: m.index, end, unreadable: true })
     }
-  claims.sort((a, b) => a.start - b.start)
+  return claims.sort((a, b) => a.start - b.start)
+}
+
+/** A period a text names, with where its words are; no `period` when Footnote can't place them. */
+export type NamedPeriod = DateSpan & { period?: Period }
+
+/**
+ * Every period the words of a text name, each on its own, read as a person writes them (`loose`):
+ * what a note's own words speak of, where `readDates` gives the one period of a question. `text`
+ * is lower case with single spaces.
+ */
+export const periodsNamed = (
+  text: string,
+  today: string,
+  fiscalYearStart: FiscalYearStart | null = null,
+): NamedPeriod[] =>
+  claimsIn(text, today, { fiscalYearStart, loose: true }).map((claim) => ({
+    start: claim.start,
+    end: claim.end,
+    ...('period' in claim ? { period: claim.period } : {}),
+  }))
+
+/**
+ * The period the words of a text name. `text` is normalised (lower case, single spaces), and
+ * `taken` holds the places other names already took, which are never read as dates. With `loose`,
+ * what people write loosely is read too, and nothing comes back unreadable. `timeZone` is the one
+ * today is counted in, and `fiscalYearStart` the workspace's: with it, fiscal words are read on
+ * the fiscal calendar for agents too.
+ */
+export function readDates(
+  text: string,
+  today: string,
+  { timeZone = 'UTC', loose = false, ...options }: ClaimOptions & { timeZone?: string } = {},
+): DatesRead {
+  const claims = claimsIn(text, today, { ...options, loose })
   if (!claims.length) return { status: 'none' }
   const spans = claims.map(({ start, end }) => ({ start, end }))
   const words = (c: DateSpan) => `'${text.slice(c.start, c.end)}'`
@@ -1453,19 +1447,6 @@ export function whatFootnoteReads(today: string): string {
   const quarter = `Q${Math.floor((monthOf(lastQuarter.from) - 1) / 3) + 1} ${yearOf(lastQuarter.from)}`
   return `The dates that can be read: a day (${dayWords(today)}), a range of days (${range}), a month (${month}), a quarter (${quarter}), a year (${yearOf(today)}), this, last or next week, month, quarter or year, year to date, and the last 30 days. Ask with one of these, or pass window with from and to.`
 }
-
-/**
- * The periods a person may choose for a question on Ask's read line (R12): named ones, each read
- * as its words are, any date, or the days they picked, first and last.
- */
-export const chosenPeriodNames = [
-  'today',
-  'any date',
-  'last month',
-  'last quarter',
-  'last year',
-] as const
-export type ChosenPeriod = (typeof chosenPeriodNames)[number] | { from: string; to: string }
 
 /** The days a chosen period stands for, counted from today on the workspace's calendar. */
 export function chosenDays(

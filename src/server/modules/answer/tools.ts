@@ -12,16 +12,14 @@ import { answer, ASK_MAX_ITEMS, heldBackOf } from '../../../domain/answer.ts'
 import { answerStateOf, answerStates } from '../../../domain/answer-state.ts'
 import { vagueMetricWord } from '../../../domain/ask-held.ts'
 import { nounId, termKeyOf } from '../../../domain/ask-nouns.ts'
+import { chosenPeriodNames, dayWords, windowWords } from '../../../domain/calendar.ts'
 import {
   anchorOf,
   chosenDays,
-  chosenPeriodNames,
   crossCheckedDays,
   dayIn,
-  dayWords,
   otherReading,
   readDates,
-  windowWords,
   type Calendar,
 } from '../../../domain/dates.ts'
 import { readQuery, rankItems, type SearchItem } from '../../../domain/context-search.ts'

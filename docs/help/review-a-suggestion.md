@@ -57,6 +57,7 @@ Press J, or the Down or Right arrow, to go on without deciding: that card stays 
 
 - Publish, or Send back with a note: the note is the first comment, and the sender answers there. It waits in their Inbox under Returned to you, where Edit and send again opens it in the editor. A suggestion to archive is archived or closed, not returned.
 - Don't publish closes a new item or a change you don't want. Write why: its sender reads the reason in their Inbox, under Closed. Agents never get it.
+- A suggestion dated after the time it speaks of says so, such as one about October dated from 30 December. Questions about October won't find it, so check its dates. It never holds back Publish.
 - A suggestion written against an earlier version of its item, because the item was checked or changed since, says so. Return it, so its sender writes it against what agents get now.
 - A suggestion to archive you don't want: choose Don't archive and say why. Nothing changes, and the reason is kept with the decision.
 - A suggestion to archive that its sender took back in the comments shows their words. Close the suggestion and nothing changes, or archive anyway, which asks first.

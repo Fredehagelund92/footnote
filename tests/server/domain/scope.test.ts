@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import {
-  assumedDate,
-  asksDefinition,
-  asksWhatItIs,
-  extractScope,
-  readQuestion,
-} from '../../../src/domain/scope.ts'
+import { asksDefinition, asksWhatItIs } from '../../../src/domain/asks-meaning.ts'
+import { assumedDate, extractScope, readQuestion } from '../../../src/domain/scope.ts'
 import {
   normalizeName,
   normalizeWithMap,

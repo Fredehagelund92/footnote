@@ -1,6 +1,7 @@
 import { aboutBusinessBlock } from './about-business.ts'
 import { ANSWER_LINES } from './answer-state.ts'
-import { dayWords, fiscalYearDays, UTC_CALENDAR, type Calendar } from './dates.ts'
+import { dayWords } from './calendar.ts'
+import { fiscalYearDays, UTC_CALENDAR, type Calendar } from './dates.ts'
 import type { ContextKind } from './item.ts'
 import { concepts } from './words.ts'
 

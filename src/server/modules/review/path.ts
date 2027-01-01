@@ -10,6 +10,7 @@ import type {
 import type { DraftTry, TryDraftInput, VersionPair } from '../../../contract/context.ts'
 import { answer, topicWords, type Answer, type AnswerBundle } from '../../../domain/answer.ts'
 import { notToldOf } from '../../../domain/not-told.ts'
+import { misfitWords } from '../../../domain/date-fit.ts'
 import { CLAIMS_SHOWN, claimCheck } from '../../../domain/claim-check.ts'
 import { docDiff, docMarkdown, plainText, type DocSide } from '../../../domain/doc-diff.ts'
 import { driverClashes, driverHow, type DriverSide } from '../../../domain/drivers.ts'
@@ -58,6 +59,7 @@ import {
   insertVersion,
   readVersion,
   type StoredVersion,
+  misfitOf,
 } from '../proposals/index.ts'
 import {
   isAdmin,
@@ -68,6 +70,7 @@ import {
   rolesIn,
   type LoadedProposal,
 } from './records.ts'
+import { readCalendar } from '../admin/index.ts'
 import type { CommentsService } from '../comments/index.ts'
 import { refuseWithoutSource, type ReviewService, type UnderPolicy } from './service.ts'
 import { missing } from '../../../contract/refusals.ts'
@@ -501,6 +504,14 @@ export function createReviewPath(
     })
   }
 
+  /** That the suggested version's dates start after the time its words speak of, in a sentence. */
+  async function dateHintOf(r: Reading): Promise<Pick<ReviewSheet, 'dateHint'>> {
+    if (!r.after) return {}
+    const { fiscalYearStart } = await readCalendar(tx)
+    const misfit = misfitOf(r.after.version, r.p, clock, fiscalYearStart)
+    return misfit ? { dateHint: misfitWords(misfit, 'its') } : {}
+  }
+
   /** The comment with which the sender of a suggestion to archive took it back, if they did. */
   const withdrawalOf = (r: Reading) =>
     r.mode === 'retire' ? comments.withdrawal(r.p.id) : Promise.resolve(null)
@@ -635,6 +646,7 @@ export function createReviewPath(
         ? { sentence: claims.sentence, rows: claims.rows.slice(0, CLAIMS_SHOWN) }
         : null,
       instructionLike: instructionLikeOf(r),
+      ...(await dateHintOf(r)),
       // A value its writer added, which publishing it publishes too (values without figures).
       newValues: r.added.map((value) => ({
         name: value.name,

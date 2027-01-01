@@ -8,6 +8,7 @@ import {
 } from '../../domain/agent-draft.ts'
 import { policySkipWords } from '../../domain/agent-policies.ts'
 import { termDomain } from '../../domain/catalogue.ts'
+import { misfitWords } from '../../domain/date-fit.ts'
 import type { Draft } from '../../domain/draft.ts'
 import {
   changedSince,
@@ -25,6 +26,7 @@ import type { Clock } from '../clock.ts'
 import type { Database, Queryable } from '../db/database.ts'
 import { publishUnderPolicy, type PolicyOutcome } from '../modules/agents/index.ts'
 import { createBundleCache, type BundleCache } from '../modules/answer/index.ts'
+import { readCalendar } from '../modules/admin/index.ts'
 import { principalFor } from '../modules/auth/index.ts'
 import { createCommentsService } from '../modules/comments/index.ts'
 import {
@@ -33,6 +35,7 @@ import {
   refusedWords,
   saveAgentDraft,
   type AgentDraftCount,
+  misfitOf,
 } from '../modules/proposals/index.ts'
 import { adoptPublished } from '../modules/saved-questions/index.ts'
 import { productName } from '../brand.ts'
@@ -377,7 +380,7 @@ export function createDraftSession(options: {
           return resultFor({
             status: 'draft_saved',
             saved: true,
-            message: `Saved as draft ${saved.number}. It is the person's draft, and it is not sent. ${waitingWords(count)}`,
+            message: `Saved as draft ${saved.number}. It is the person's draft, and it is not sent. ${waitingWords(count)}${await datesWords(tx, saved)}`,
             ...(await shown(tx, saved)),
             drafts: {
               waiting: count.waiting,
@@ -432,7 +435,7 @@ export function createDraftSession(options: {
           saved: result.applied.length > 0,
           message:
             status === 'draft_changed'
-              ? `Changed ${result.applied.join(', ')}.${conflicts.length ? ` The person changed ${result.conflicts.join(', ')} since revision ${args.revision}: kept as they wrote it.` : ''}`
+              ? `Changed ${result.applied.join(', ')}.${conflicts.length ? ` The person changed ${result.conflicts.join(', ')} since revision ${args.revision}: kept as they wrote it.` : ''}${await datesWords(tx, result.proposal)}`
               : status === 'conflict'
                 ? `The person changed ${result.conflicts.join(', ')} since revision ${args.revision}, so nothing was changed.`
                 : 'Every field given is already as you wrote it. Nothing was changed.',
@@ -464,6 +467,13 @@ export function createDraftSession(options: {
         { flags: refused.flags },
       )
     return null
+  }
+
+  /** For the reply's message: that the draft's dates start after the time its words speak of. */
+  async function datesWords(tx: Queryable, p: ProposalRecord) {
+    const { fiscalYearStart } = await readCalendar(tx)
+    const misfit = misfitOf(p.draft, p, clock, fiscalYearStart)
+    return misfit ? ` ${misfitWords(misfit, 'its')} Ask the person which dates it is about.` : ''
   }
 
   /** The draft as a reply shows it: its id, revision, link, fields and what stops it being sent. */

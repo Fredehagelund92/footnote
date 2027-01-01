@@ -8,7 +8,7 @@ import {
   aboutBusinessLength,
   normalizeAboutBusiness,
 } from '../domain/about-business.ts'
-import { isTimeZone } from '../domain/dates.ts'
+import { isTimeZone } from '../domain/calendar.ts'
 import { EDITION_EXPORT_FORMAT } from '../domain/edition-export.ts'
 import { ITEM_FILE_MAX_LENGTH } from '../domain/item-file.ts'
 import { isHost, NEVER_READ_HOSTS_MAX, normalizeHost } from '../domain/never-read-hosts.ts'
@@ -266,7 +266,12 @@ export type HostingValue = z.infer<typeof hostingValueSchema>
  * What everyone in the workspace reads of it (FR-818): its name, empty until an admin names it,
  * and whether writing help is there to ask: an admin turned it on and an AI model is connected.
  */
-export const workspaceSchema = z.object({ name: z.string(), writingHelp: z.boolean() })
+export const workspaceSchema = z.object({
+  name: z.string(),
+  writingHelp: z.boolean(),
+  /** The day its fiscal year starts on, once an admin set it: what Q3 or FY26 means here. */
+  fiscalYearStart: z.optional(z.object({ month: z.number(), day: z.number() })),
+})
 export type WorkspaceInfo = z.infer<typeof workspaceSchema>
 export const setSettingSchema = z.strictObject({
   key: settingKey,
