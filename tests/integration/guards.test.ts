@@ -233,9 +233,12 @@ it('enforces proposal transitions and revision increments', async () => {
 
 describe('a submitted version', () => {
   /** A submitted proposal for a fresh version, with the owner as the person making changes. */
-  async function underReview(state: 'submitted' | 'in_review' = 'submitted') {
+  async function underReview(
+    state: 'submitted' | 'in_review' = 'submitted',
+    written: Parameters<typeof version>[1] = {},
+  ) {
     await client.query("select set_config('cl.person_id',$1,true)", [people.owner])
-    const v = await version(client)
+    const v = await version(client, written)
     const proposal = await client.query<{ id: string }>(
       `insert into proposals (action,state,area_id,item_id,item_version_id,proposer_id,channel,submitted_at)
        select 'create',$2,area_id,item_id,id,proposer_id,'form',now() from item_versions where id=$1 returning id`,
@@ -327,6 +330,91 @@ describe('a submitted version', () => {
         await swap(v.proposal, edited.id)
       }),
     ).rejects.toThrow('version is fixed after submit')
+  })
+
+  describe('written by the person who publishes it, past its check date (FR-135)', () => {
+    /** Their own suggestion under review, and the version that would take its place. */
+    async function takes(
+      who: string,
+      change: Parameters<typeof version>[1],
+      { claimedBy }: { claimedBy?: string } = {},
+    ) {
+      await transaction(client, async () => {
+        const v = await underReview('submitted', { author: who, reviewDate: '2026-03-31' })
+        await client.query("select set_config('cl.person_id',$1,true)", [who])
+        if (claimedBy)
+          await client.query(
+            "update proposals set state='in_review',claimed_by=$2,claimed_at=now() where id=$1",
+            [v.proposal, claimedBy],
+          )
+        const later = await version(client, {
+          item: v.item,
+          previous: v.id,
+          author: who,
+          editedBy: who,
+          reviewDate: '2027-01-06',
+          ...change,
+        })
+        await swap(v.proposal, later.id)
+      })
+    }
+
+    it.each([
+      ['an owner of its domain', people.owner],
+      ['an admin', people.admin],
+    ] as const)('takes a later check date from %s', async (_who, who) => {
+      await takes(who, {})
+    })
+
+    it('takes it for a check that waited too long, which stays a check', async () => {
+      await transaction(client, async () => {
+        await client.query("select set_config('cl.person_id',$1,true)", [people.owner])
+        const live = await version(client, { author: people.owner })
+        const check = { item: live.item, author: people.owner, recheck: true }
+        const old = await version(client, {
+          ...check,
+          previous: live.id,
+          reviewDate: '2026-03-31',
+        })
+        const proposal = await client.query<{ id: string }>(
+          `insert into proposals (action,state,area_id,item_id,item_version_id,proposer_id,channel,submitted_at)
+           select 'recheck','submitted',area_id,item_id,id,proposer_id,'form',now() from item_versions where id=$1 returning id`,
+          [old.id],
+        )
+        const next = { previous: old.id, editedBy: people.owner, reviewDate: '2027-01-06' }
+        const later = await version(client, { ...check, ...next })
+        await swap(proposal.rows[0]!.id, later.id)
+      })
+    })
+
+    it.each([
+      ['a new title', { title: 'Another title' }],
+      ['a new summary', { summary: 'Other words' }],
+      ['another risk', { risk: 'low' }],
+      ['another owner', { owner: people.member }],
+      ['another domain', { area: 'marketing' }],
+      ['other dates', { validity: { from: '2026-08-04', until: '2026-09-01' } }],
+      ['another scope', { scope: false }],
+      ['an earlier check date', { reviewDate: '2026-03-30' }],
+      ['the same check date', { reviewDate: '2026-03-31' }],
+      ['another writer', { author: people.author }],
+      ['no editor', { editedBy: undefined }],
+    ] as const)('refuses %s with it', async (_case, change) => {
+      await expect(
+        // An admin may write in any domain, so only the content decides.
+        takes(people.admin, change),
+      ).rejects.toThrow('version is fixed after submit')
+    })
+
+    it('refuses it from a writer who does not own the domain', async () => {
+      await expect(takes(people.author, {})).rejects.toThrow('version is fixed after submit')
+    })
+
+    it('refuses it while another owner is reviewing the suggestion', async () => {
+      await expect(takes(people.owner, {}, { claimedBy: people.admin })).rejects.toThrow(
+        'version is fixed after submit',
+      )
+    })
   })
 
   it.each([

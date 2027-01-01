@@ -55,6 +55,7 @@ import { today } from '@/lib/today'
 import { DeleteDialog } from '@/components/footnote/delete-dialog'
 import { useWaitingDecision } from '@/components/footnote/waiting-decision'
 import { usePublishDrafts } from '@/lib/publish-drafts'
+import { withCheckDates } from '@/lib/publish-lines'
 import { toApiError } from '@/api/errors'
 import { waitingLine } from '@/model/waiting'
 import {
@@ -180,12 +181,14 @@ export function FactPage({ id }: { id: string }) {
       }
       navigate('/context')
       undo.offer(done.sent.length ? `Sent to the owners of ${done.to}` : 'Published', done.undo, {
-        description:
+        description: withCheckDates(
           fact.kind === 'driver'
             ? agentsReadDrivers
             : done.sent.length
               ? 'Agents get it once an owner publishes it.'
               : 'Agents get it from the next question.',
+          done.checkDates,
+        ),
       })
     } catch (error) {
       toast(owner ? "Couldn't publish it" : "Couldn't send it", {

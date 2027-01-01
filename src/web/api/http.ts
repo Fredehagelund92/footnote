@@ -55,6 +55,7 @@ import {
   footnoteApiMethods,
   type FootnoteApi,
   type FootnoteApiMethod,
+  type MovedCheckDates,
   type Relation,
   type Session,
   type UndoOffer,
@@ -1061,6 +1062,12 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     return { undo: decided.undo }
   }
 
+  /** The check dates a publish moved, as every publish answers them. */
+  const moved = (dates: readonly (string | null)[]): MovedCheckDates => {
+    const checkDates = dates.filter((date) => date !== null)
+    return checkDates.length ? { checkDates } : {}
+  }
+
   /**
    * Publishes a suggestion, or archives what a retirement names: one accept by an owner. Each
    * answer goes to the live item it was given for, and only to it: one answer never stands for
@@ -1082,7 +1089,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     const done = await write('review.publish', input, (o) => client.review.publish(input, o))
     // Deciding gives it a new revision: the next decision on it reads it again.
     refs.delete(id)
-    return { undo: done.undo }
+    return { undo: done.undo, ...moved([done.checkDate]) }
   }
 
   /** What the business is about, and its version, for an admin; null for anyone else. */
@@ -1559,7 +1566,11 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
     settleConflict: async (input) => {
       const done = await write('conflicts.settle', input, (o) => client.conflicts.settle(input, o))
       const people = await readPeople()
-      return { undo: done.undo, decision: decisionOf(done.decision, { person: people.name }) }
+      return {
+        undo: done.undo,
+        decision: decisionOf(done.decision, { person: people.name }),
+        ...moved(done.checkDates.map((r) => r.checkDate)),
+      }
     },
     suggestArchiving: async ({ id, reason }) => {
       const input = { id, reason }
@@ -1643,7 +1654,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const done = await publishFromEditor(fact, isNew, relations, gap)
       if (!done.published) return { id: isNew ? done.proposalId : fact.id }
       published[done.itemId] = 'just now'
-      return { id: done.itemId }
+      return { id: done.itemId, ...moved([done.checkDate]) }
     },
     saveDraft: async ({ fact, isNew, gap }) => ({
       id: (await saveDraftFromEditor(fact, isNew, gap)).proposalId,
@@ -1741,6 +1752,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
         already: already.map((r) => r.id),
         skipped: refused.map((r) => ({ id: r.id, title: r.title, why: r.why, reason: r.message })),
         undo: done.undo ?? { token: '', until: null },
+        ...moved(done.checkDates.map((r) => r.checkDate)),
       }
     },
     // Owners publish in one step; a suggestion waits for them, on the item and in the Inbox.
@@ -1748,10 +1760,10 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       const done = await publishFromEditor(fact, !suggestion.factId, {}, gap)
       if (done.published) {
         published[done.itemId] = 'just now'
-        return { id: done.itemId }
+        return { id: done.itemId, published: true, ...moved([done.checkDate]) }
       }
       sent = [{ ...suggestion, id: done.proposalId }, ...sent]
-      return { id: done.proposalId }
+      return { id: done.proposalId, published: false }
     },
     withdrawSuggestion: async ({ id }) => {
       const proposal = await read(() => client.proposals.get({ id: id.replace(/^waiting:/, '') }))
@@ -2056,6 +2068,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
       ).catch(() => null)
       if (!saved) return done
       return {
+        ...done,
         undo: rememberUndo(async () => {
           const token = saved.undo.token
           await write('decisions.undo', { token }, (o) => client.decisions.undo({ token }, o))
@@ -2078,7 +2091,7 @@ export function createHttpApi({ baseUrl, fetch, shelf }: HttpApiOptions): Footno
           'conflict',
           done.skipped[0]?.message ?? 'None of them could be published.',
         )
-      return { undo: done.undo }
+      return { undo: done.undo, ...moved(done.published.map((r) => r.checkDate)) }
     },
     returnReview: async ({ id, note }) => {
       const ref = await refFor(id)

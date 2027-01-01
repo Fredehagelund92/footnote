@@ -92,7 +92,9 @@ function notReady(error: unknown) {
   return data?.findings?.find((f) => f.severity === 'error')?.message ?? error.message
 }
 const plainError = (error: unknown) =>
-  error instanceof ORPCError ? error.message : "It couldn't be changed."
+  error instanceof ORPCError
+    ? error.message
+    : "Something went wrong on our side, so it wasn't changed. Try again in a minute."
 
 /** What Undo of a change needs, kept with it. */
 type UndoRecord = {
@@ -295,9 +297,10 @@ export function createContextService(
 
   /**
    * Publishes a change to a live item as its owner in one step: a change made from the live
-   * version with `patch`, submitted, checked and published. Returns the decision it made.
+   * version with `patch`, submitted, checked and published. Returns the decision it made, and the
+   * item's new check date when the one it had had passed.
    */
-  async function publishChange(itemId: string, patch: Draft): Promise<string> {
+  async function publishChange(itemId: string, patch: Draft) {
     // Whole, before the change's first history entry (lockReleases).
     await lockReleases(tx)
     const created = await proposals.create({ itemId, draft: patch })
@@ -305,7 +308,10 @@ export function createContextService(
     await review.checkSubmitted(submitted.id)
     const current = await proposals.get(submitted.id)
     const published = await path.publish({ id: current.id, revision: current.revision })
-    return published.undo.token.slice('decision:'.length)
+    return {
+      decision: published.undo.token.slice('decision:'.length),
+      checkDate: published.checkDate,
+    }
   }
 
   /**
@@ -340,7 +346,7 @@ export function createContextService(
         ),
       ),
     ]
-    return publishChange(itemId, { scope: { ...live.scope, metrics } })
+    return (await publishChange(itemId, { scope: { ...live.scope, metrics } })).decision
   }
 
   async function lastDecision(itemId: string, outcome: 'retire' | 'accept'): Promise<string> {
@@ -374,7 +380,7 @@ export function createContextService(
   /**
    * The person's own draft published as from the editor: sent, through the checks, and published
    * at once where they own its domain or are an admin. Anywhere else it waits for the domain's
-   * owners.
+   * owners. Returns its new check date, when the one it had had passed.
    */
   async function publishDraft(row: BulkRow, mine: BulkPerson, undo: UndoRecord) {
     // Whole, before the first history entry (lockReleases): submit's share of it, taken first,
@@ -387,7 +393,7 @@ export function createContextService(
     const submitted = await proposals.submit(row.id, draft!.revision)
     await review.checkSubmitted(submitted.id)
     ;(undo.sent ??= []).push(row.id)
-    if (!publishesNow(row, mine)) return
+    if (!publishesNow(row, mine)) return null
     const current = await proposals.get(submitted.id)
     // The editor's rule: an overlap nobody answered is unrelated.
     const published = await path.publish(
@@ -395,18 +401,26 @@ export function createContextService(
       { clashesOnly: true },
     )
     ;(undo.decisions ??= []).push(published.undo.token.slice('decision:'.length))
+    return published.checkDate
   }
 
-  /** One row of a change, done in full or not at all; what Undo needs goes into `undo`. */
-  async function applyRow(row: BulkRow, read: BulkInput, mine: BulkPerson, undo: UndoRecord) {
+  /**
+   * One row of a change, done in full or not at all; what Undo needs goes into `undo`. Returns the
+   * item's new check date, when publishing the change gave it one because the old one had passed.
+   */
+  async function applyRow(
+    row: BulkRow,
+    read: BulkInput,
+    mine: BulkPerson,
+    undo: UndoRecord,
+  ): Promise<string | null> {
     switch (read.action) {
       case 'publish':
-        await publishDraft(row, mine, undo)
-        return
+        return publishDraft(row, mine, undo)
       case 'archive':
         await review.retire(row.id, reasons.archive)
         ;(undo.decisions ??= []).push(await lastDecision(row.id, 'retire'))
-        return
+        return null
       case 'delete': {
         const [draft] = await tx.query<{ revision: number }>(
           'select revision from proposals where id = $1',
@@ -414,7 +428,7 @@ export function createContextService(
         )
         await proposals.discard(row.id, draft!.revision)
         ;(undo.drafts ??= []).push(row.id)
-        return
+        return null
       }
       case 'domain': {
         const to = read.areaId!
@@ -425,20 +439,24 @@ export function createContextService(
           [before, to],
         )
         const owner = mine.owns.includes(to) ? mine.id : (await domainOwners(to))[0]
-        ;(undo.decisions ??= []).push(
-          await publishChange(row.id, { areaId: to, ...(owner ? { ownerId: owner } : {}) }),
-        )
+        const moved = await publishChange(row.id, {
+          areaId: to,
+          ...(owner ? { ownerId: owner } : {}),
+        })
+        ;(undo.decisions ??= []).push(moved.decision)
         // Its own owners go with it only where they own the new domain too.
         const kept = fits.map((f) => f.id)
         if (kept.length !== before.length) {
           ;(undo.owners ??= {})[row.id] = before
           await setOwners(row.id, kept)
         }
-        return
+        return moved.checkDate
       }
-      case 'kind':
-        ;(undo.decisions ??= []).push(await publishChange(row.id, { kind: read.kind! }))
-        return
+      case 'kind': {
+        const changed = await publishChange(row.id, { kind: read.kind! })
+        ;(undo.decisions ??= []).push(changed.decision)
+        return changed.checkDate
+      }
       case 'owner_add':
       case 'owner_set': {
         const before = await ownersBefore(row.id)
@@ -447,13 +465,13 @@ export function createContextService(
         // Adding to a domain's owners names them too, so the item keeps everyone who answered for it.
         const start = before.length ? before : row.owners.filter((o) => o !== who)
         await setOwners(row.id, read.action === 'owner_set' ? [who] : [...start, who])
-        return
+        return null
       }
       case 'check': {
         const pointed = await pointAtSplitMetrics(row.id)
         if (pointed) {
           ;(undo.decisions ??= []).push(pointed)
-          return
+          return null
         }
         const checked = await review.recheck(row.id, reasons.check)
         const [decision] = await tx.query<{ id: string }>(
@@ -461,7 +479,7 @@ export function createContextService(
           [checked.proposal.id],
         )
         ;(undo.decisions ??= []).push(decision!.id)
-        return
+        return null
       }
     }
   }
@@ -472,14 +490,16 @@ export function createContextService(
     const failed: ItemBulkResult['failed'] = []
     const undo: UndoRecord = {}
     const sent: string[] = []
+    const checkDates: ItemBulkResult['checkDates'] = []
     for (const row of act) {
       await tx.query('savepoint item_change')
       // What Undo needs for this row joins the change's only once the row is done.
       const own: UndoRecord = {}
       try {
-        await applyRow(row, read, mine, own)
+        const checkDate = await applyRow(row, read, mine, own)
         await tx.query('release savepoint item_change')
         done.push(row)
+        if (checkDate) checkDates.push({ id: row.id, checkDate })
         undo.decisions = [...(undo.decisions ?? []), ...(own.decisions ?? [])]
         undo.drafts = [...(undo.drafts ?? []), ...(own.drafts ?? [])]
         undo.owners = { ...undo.owners, ...own.owners }
@@ -500,7 +520,8 @@ export function createContextService(
         else failed.push({ id: row.id, title: row.title, message: plainError(error) })
       }
     }
-    if (!done.length) return { done: [], sent: [], skipped, failed, change: null, undo: null }
+    if (!done.length)
+      return { done: [], sent: [], skipped, failed, checkDates: [], change: null, undo: null }
     const summary =
       read.action === 'publish'
         ? publishSummary(
@@ -527,6 +548,7 @@ export function createContextService(
       sent,
       skipped,
       failed,
+      checkDates,
       change: { id: change!.id, summary },
       undo: await undoOffer(tx, `change:${change!.id}`),
     }
@@ -1131,6 +1153,7 @@ export function createContextService(
       itemId: published.proposal.itemId!,
       proposalId: submitted.id,
       edition: published.edition?.label ?? null,
+      checkDate: published.checkDate,
       undo: published.undo,
     }
   }

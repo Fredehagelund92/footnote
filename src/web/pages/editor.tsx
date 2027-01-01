@@ -146,6 +146,7 @@ import {
 import { homeDomain, ownersOf, type Domain, type Domains } from '@/model/people'
 import { ApiError, toApiError, type Clash } from '@/api/errors'
 import { missingSource, planFacts, publishParts } from '@/lib/bulk'
+import { withCheckDates } from '@/lib/publish-lines'
 import { useUndo } from '@/lib/undo'
 import { today } from '@/lib/today'
 import { dateLabel, type Validity } from '@/model/validity'
@@ -1090,7 +1091,7 @@ function Editor({
     undo.offer(sent ? `Sent to the owners of ${parts.to}` : 'Published', result.undo, {
       description: sent
         ? 'Agents get it once an owner publishes it.'
-        : 'Agents get it from the next question.',
+        : withCheckDates('Agents get it from the next question.', result.checkDates),
     })
     navigate('/context')
   }
@@ -1107,7 +1108,7 @@ function Editor({
     const fact = { ...draft, id: kept ?? draft.id }
     if (isSuggest) {
       // It waits visibly: a line on the item, and a row under All in your Inbox.
-      const { id } = await write('sendSuggestion', {
+      const { id, published, checkDates } = await write('sendSuggestion', {
         fact,
         gap: query.get('gap') ?? undefined,
         sent: {
@@ -1121,6 +1122,13 @@ function Editor({
       })
       session.end()
       guard.release()
+      if (published) {
+        toast('Published', {
+          description: withCheckDates('Agents get it from the next question.', checkDates),
+        })
+        navigate(`/context/${id}`)
+        return
+      }
       toast(`Sent to ${ownerName}, owner of ${domains[form.domain]?.name}`, {
         description: 'Agents get it once the owner publishes it.',
       })
@@ -1129,7 +1137,7 @@ function Editor({
       navigate(item ? `/context/${item.id}` : '/inbox', item ? undefined : { tab: 'all', card: id })
       return
     }
-    const { id } = await write('saveItem', {
+    const { id, checkDates } = await write('saveItem', {
       fact,
       isNew: !kept,
       // Each overlap as the owner answered it; one left alone is unrelated, as it reads.
@@ -1150,19 +1158,24 @@ function Editor({
     guard.release()
     if (query.get('setup')) {
       toast('Published', {
-        description: 'Your first context item. Ask the same question again to see it answered.',
+        description: withCheckDates(
+          'Your first context item. Ask the same question again to see it answered.',
+          checkDates,
+        ),
       })
       navigate('/inbox')
       return
     }
     // Edited from a conflict: it stays flagged until its owner settles it, with a reason.
     if (original && beside) {
-      toast('Saved', { description: 'Agents get it from the next question.' })
+      toast('Saved', {
+        description: withCheckDates('Agents get it from the next question.', checkDates),
+      })
       navigate(conflictPath(`${original.id}.${beside.id}`), { settle: 'not_conflict' })
       return
     }
     toast(verb === 'Save' ? 'Saved' : 'Published', {
-      description: 'Agents get it from the next question.',
+      description: withCheckDates('Agents get it from the next question.', checkDates),
     })
     // Written about a question: its page asks it again.
     const asked = query.get('q')

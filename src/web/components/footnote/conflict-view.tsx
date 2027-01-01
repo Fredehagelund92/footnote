@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { withCheckDates } from '@/lib/publish-lines'
 import { toast } from '@/lib/toast'
 import {
   AtSignIcon,
@@ -697,7 +698,12 @@ export function ConflictView({
             : outcome === 'kept_both'
               ? 'Kept both'
               : 'Not a conflict'
-        toast(message, left ? { description: `You can undo this for ${left}.` } : {})
+        const description = withCheckDates(
+          left ? `You can undo this for ${left}.` : '',
+          result.checkDates,
+          outcome === 'not_conflict' ? 2 : 1,
+        ).trim()
+        toast(message, description ? { description } : {})
         // Undo is on the page; Command and Z takes it back too, from any screen.
         undo.remember(message, result.undo, {
           undone: { title: 'Undone', description: 'Both items are as they were.' },

@@ -1447,7 +1447,7 @@ export function createMockApi({ browserDemo = false }: { browserDemo?: boolean }
         const id = `sent_${Date.now().toString(36)}`
         if (!sent.factId) sentFacts.set(id, fact)
         dispatch({ type: 'send', sent: { ...sent, id } })
-        return { id }
+        return { id, published: false }
       }),
     // Ask someone who knows: a card's link, the one question it opens, and the answer.
     copyQuestionLink: ({ card: id }) =>

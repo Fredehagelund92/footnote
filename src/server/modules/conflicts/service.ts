@@ -339,9 +339,10 @@ export function createConflictsService(
 
   /**
    * Publishes the item without the flag on `withoutId`, as its owner in one step; the decision it
-   * made. Its words do not change, so the review asks nothing about the items it overlaps (FR-225).
+   * made, and the item's new check date when the one it had had passed. Its words do not change, so
+   * the review asks nothing about the items it overlaps (FR-225).
    */
-  async function unflag(item: ServingItem, withoutId: string): Promise<string> {
+  async function unflag(item: ServingItem, withoutId: string) {
     // Whole, before the change's first history entry (lockReleases).
     await lockReleases(tx)
     const created = await proposals.create({
@@ -352,7 +353,10 @@ export function createConflictsService(
     await review.checkSubmitted(submitted.id)
     const current = await proposals.get(submitted.id)
     const published = await path.publish({ id: current.id, revision: current.revision })
-    return published.undo.token.slice('decision:'.length)
+    return {
+      decision: published.undo.token.slice('decision:'.length),
+      checkDate: published.checkDate,
+    }
   }
 
   async function retireDecision(itemId: string): Promise<string> {
@@ -433,17 +437,23 @@ export function createConflictsService(
       throw new ORPCError('FORBIDDEN', { message: refusal(input.outcome) })
 
     const made: string[] = []
+    const checkDates: SettledConflict['checkDates'] = []
+    const dropFlag = async (item: ServingItem, withoutId: string) => {
+      const { decision, checkDate } = await unflag(item, withoutId)
+      made.push(decision)
+      if (checkDate) checkDates.push({ id: item.id, checkDate })
+    }
     if (input.outcome === 'kept_one') {
       const [stays, goes] = keep === 'holder' ? [holder, other] : [other, holder]
       await review.retire(goes.id, reason)
       made.push(await retireDecision(goes.id))
       // The item that stays drops its flag on the archived one, so its next change is not refused.
       if (stays.conflicts.includes(goes.id) && (mine.admin || mayChangeItem(mine, settled(stays))))
-        made.push(await unflag(stays, goes.id))
+        await dropFlag(stays, goes.id)
     }
     if (input.outcome === 'not_conflict') {
-      made.push(await unflag(holder, other.id))
-      if (otherHolds) made.push(await unflag(other, holder.id))
+      await dropFlag(holder, other.id)
+      if (otherHolds) await dropFlag(other, holder.id)
     }
     const [row] = await tx.query<Decided>(
       `insert into conflict_decisions as d
@@ -503,7 +513,11 @@ export function createConflictsService(
       await tell(holder, settled(holder).owners, mine, told)
       await tell(other, settled(other).owners, mine, told)
     }
-    return { decision: publicDecision(row!), undo: await undoOffer(tx, `conflict:${row!.id}`) }
+    return {
+      decision: publicDecision(row!),
+      checkDates,
+      undo: await undoOffer(tx, `conflict:${row!.id}`),
+    }
   }
 
   /** Takes back a decision, by the person who made it, within the undo window. */

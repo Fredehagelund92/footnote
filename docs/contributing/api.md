@@ -545,7 +545,9 @@ and when the service stops taking it (`cl_undo_until`; null when it is taken at 
   Overlaps (live items whose scope and dates overlap) are for information only.
 - `POST /review/{id}/publish` takes `{ revision, relations?, reason? }` and accepts the
   suggestion, which publishes it, for an owner of its domain or an administrator; a clash with
-  no answer is 422. `POST /review/{id}/return` takes `{ revision, note, body? }`: the suggestion
+  no answer is 422. The answer's `checkDate` is the item's new check date when the one it was sent
+  with had passed (FR-135), else null; `POST /items/publish` answers it too.
+  `POST /review/{id}/return` takes `{ revision, note, body? }`: the suggestion
   goes back to its writer, and the note is its first comment, marked returned (`body` is the
   note as the comment box wrote it, with its mentions; without it the comment is the note's
   words). `POST /review/{id}/close` takes `{ revision, reason? }` and closes a suggestion:
@@ -560,7 +562,7 @@ and when the service stops taking it (`cl_undo_until`; null when it is taken at 
   clash, no detail to compare, no new source and no new value without one. A retirement and a
   draft for a Nothing written yet card always get their own look. It names every one it left out, with a code
   (`not_read`, `needs_care`, `not_waiting`, `not_allowed` or `refused`), and one token undoes
-  them all.
+  them all. Each one it published has its own `checkDate`.
 - `POST /decisions/undo` takes `{ token }` (FR-227). Only the person who decided undoes it, and
   only within `limits.undo_seconds` (15 by default); twice is once (409). Undoing a publish is a
   new `decision_undone` edition that serves again what the publish changed, and the suggestion
@@ -714,7 +716,8 @@ can be taken back answers with `undo: { token, until }`, as a decision does.
   checked and published at once by an owner of the draft's domain or an admin, as its writer's;
   a writer's own draft for another domain goes to its owners, and `sent` names those. A draft the
   checks refuse is skipped as `not_ready` with their first reason. A row that fails stays as it
-  was, in `failed` with why, to try again. One `change:<id>` token undoes the whole change within
+  was, in `failed` with why, to try again. `checkDates` names each row whose publish moved a passed
+  check date, with its new one. One `change:<id>` token undoes the whole change within
   `limits.undo_seconds`, for its maker only; Undo of a publish makes each draft a draft again,
   its writer's.
 - `GET /context/changes` is the History log: each change to many items, newest first, with what
@@ -820,7 +823,8 @@ is in `src/contract/conflicts.ts`, the rules in `src/domain/conflicts.ts`.
   other, when both hold it), so it needs its owner; keeping both needs an owner of either. Keeping
   one also drops the kept item's flag on the archived one. The other owners are mentioned in a
   comment on the item (on the one that stays, when one is archived), and the decision is on both
-  items' history (`conflict`). Its `undo` token, `conflict:<id>`, goes to `POST /decisions/undo`
+  items' history (`conflict`). `checkDates` names each item it published whose check date had
+  passed, with its new one (FR-135). Its `undo` token, `conflict:<id>`, goes to `POST /decisions/undo`
   within the undo window, by the person who decided, and takes back exactly what it did.
 - `GET /items/{id}/page` gives `conflicts`: the live items the item is in a conflict with, either
   way round, that the person may read.

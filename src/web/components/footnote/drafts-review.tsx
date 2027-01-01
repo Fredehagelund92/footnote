@@ -17,7 +17,7 @@ import {
   publishedLine,
   publishesNow,
 } from '@/lib/bulk'
-import { publishedWhen } from '@/lib/publish-lines'
+import { publishedWhen, withCheckDates } from '@/lib/publish-lines'
 import { useListKeys } from '@/lib/list'
 import { publishSplit, usePublishDrafts } from '@/lib/publish-drafts'
 import { changeQuery, href, navigate, useRoute } from '@/lib/router'
@@ -124,7 +124,11 @@ export default function DraftsReview({
         return
       }
       undo.offer(line, done.undo, {
-        description: publishedWhen(done.published.length, done.sent.length),
+        description: withCheckDates(
+          publishedWhen(done.published.length, done.sent.length),
+          done.checkDates,
+          done.published.length,
+        ),
       })
       if (done.published.length + done.sent.length === rows.length) onFinished()
     } catch (error) {
@@ -309,7 +313,10 @@ function DraftReader({
         return
       }
       undo.offer(done.sent.length ? `Sent to the owners of ${done.to}` : 'Published', done.undo, {
-        description: publishedWhen(done.published.length, done.sent.length),
+        description: withCheckDates(
+          publishedWhen(done.published.length, done.sent.length),
+          done.checkDates,
+        ),
       })
     } catch (error) {
       toast(owner ? "Couldn't publish it" : "Couldn't send it", {
